@@ -1,24 +1,24 @@
 {
-	"name": "@MODULE_NAME@",
+	"name": "BoxLang TUI",
 	"version": "@build.version@+@build.number@",
-	"location": "https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/@MODULE_SLUG@/@build.version@/@MODULE_SLUG@-@build.version@.zip",
+	"location": "https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/@build.version@/bx-tui-@build.version@.zip",
 	"author": "Ortus Solutions",
-	"homepage": "https://github.com/ortus-boxlang/@MODULE_SLUG@",
-	"documentation": "https://github.com/ortus-boxlang/@MODULE_SLUG@",
+	"homepage": "https://github.com/ortus-boxlang/bx-tui",
+	"documentation": "https://github.com/ortus-boxlang/bx-tui",
 	"repository": {
 		"type": "git",
-		"URL": "https://github.com/ortus-boxlang/@MODULE_SLUG@"
+		"URL": "https://github.com/ortus-boxlang/bx-tui"
 	},
 	"bugs": "https://ortussolutions.atlassian.net/browse/BLMODULES",
-	"slug": "@MODULE_SLUG@",
-	"shortDescription": "@MODULE_DESCRIPTION@",
+	"slug": "bx-tui",
+	"shortDescription": "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): ratatui-style widgets and layout, input and mouse, images, a PTY and terminal emulator, and a test backend.",
 	"type": "boxlang-modules",
 	"keywords": [
 		"boxlang"
 	],
 	"boxlang": {
 		"minimumVersion": "1.0.0",
-		"moduleName": "@MODULE_REGISTERED_NAME@"
+		"moduleName": "bxtui"
 	},
 	"private": false,
 	"license": [

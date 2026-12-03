@@ -31,8 +31,7 @@ import ortus.boxlang.runtime.scopes.VariablesScope;
 import ortus.boxlang.runtime.services.ModuleService;
 
 /**
- * Use this as a base integration test for your non web-support package
- * modules. If you want web based testing, use the BaseWebIntegrationTest
+ * Use this as a base integration test for the module. bx-tui is not a web module, so there is no web-support base test.
  */
 public abstract class BaseIntegrationTest {
 
