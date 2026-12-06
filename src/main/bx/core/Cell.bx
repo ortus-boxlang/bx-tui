@@ -1,0 +1,60 @@
+/**
+ * One terminal cell: a symbol and a style. Immutable.
+ *
+ * A symbol is one grapheme: a base character plus any combining marks. A wide symbol (width 2) is
+ * stored in its left cell, and the cell to its right is a continuation cell with no symbol.
+ */
+class {
+
+	/** An empty cell: a space with no style */
+	static function blank() {
+		return new Cell( " ", new Style() );
+	}
+
+	/** The right half of a wide symbol. It draws nothing of its own. */
+	static function continuation( any style ) {
+		return new Cell( "", isNull( arguments.style ) ? new Style() : arguments.style, 0 );
+	}
+
+	/**
+	 * @symbol one grapheme. Defaults to a space.
+	 * @style  the cell's Style. Defaults to no style.
+	 * @width  leave out to measure the symbol. Continuation cells pass 0.
+	 */
+	function init( string symbol = " ", any style, numeric width ) {
+		variables.symbol = arguments.symbol;
+		variables.style  = isNull( arguments.style ) ? new Style() : arguments.style;
+		if ( isNull( arguments.width ) ) {
+			// an empty or zero-width symbol is shown as a one column blank
+			variables.width = len( arguments.symbol ) == 0 ? 1 : max( 1, Text::width( arguments.symbol ) );
+		} else {
+			variables.width = arguments.width;
+		}
+		return this;
+	}
+
+	function symbol() { return variables.symbol; }
+	function style() { return variables.style; }
+
+	/** 1 or 2 columns. A continuation cell is 0. */
+	function width() { return variables.width; }
+
+	function isContinuation() { return variables.width == 0; }
+	function isWide() { return variables.width == 2; }
+
+	/** The same symbol with another style */
+	function withStyle( required style ) {
+		return new Cell( variables.symbol, arguments.style, variables.width );
+	}
+
+	function equals( required other ) {
+		return variables.symbol == other.symbol()
+			&& variables.width == other.width()
+			&& variables.style.equals( other.style() );
+	}
+
+	function toString() {
+		return "Cell(" & ( variables.width == 0 ? "continuation" : variables.symbol ) & ")";
+	}
+
+}
