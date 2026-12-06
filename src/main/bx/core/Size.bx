@@ -1,0 +1,25 @@
+/**
+ * An immutable width and height in terminal cells.
+ */
+class {
+
+	function init( required numeric width, required numeric height ) {
+		variables.width  = max( 0, arguments.width );
+		variables.height = max( 0, arguments.height );
+		return this;
+	}
+
+	function width() { return variables.width; }
+	function height() { return variables.height; }
+	function area() { return variables.width * variables.height; }
+	function isEmpty() { return variables.width == 0 || variables.height == 0; }
+
+	function equals( required other ) {
+		return variables.width == other.width() && variables.height == other.height();
+	}
+
+	function toString() {
+		return "Size(#variables.width#x#variables.height#)";
+	}
+
+}

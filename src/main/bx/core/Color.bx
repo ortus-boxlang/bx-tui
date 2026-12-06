@@ -1,0 +1,89 @@
+/**
+ * An immutable terminal color. Build one with the static factories:
+ * Color::named( "red" ), Color::index( 208 ), Color::rgb( 122, 162, 247 ), Color::hex( "#7aa2f7" ), Color::none().
+ * A named color keeps its name, so each engine maps it to the user's own palette.
+ */
+class {
+
+	static function names() {
+		return [
+			"black", "red", "green", "yellow", "blue", "magenta", "cyan", "white",
+			"bright-black", "bright-red", "bright-green", "bright-yellow",
+			"bright-blue", "bright-magenta", "bright-cyan", "bright-white"
+		];
+	}
+
+	static function none() {
+		return new Color( "none", "" );
+	}
+
+	static function named( required string name ) {
+		var lowered = lCase( trim( arguments.name ) ).replace( "_", "-", "all" );
+		if ( !arrayFind( Color::names(), lowered ) ) {
+			throw( type = "InvalidColor", message = "Unknown color name [#arguments.name#]. Use one of: #arrayToList( Color::names(), ', ' )#" );
+		}
+		return new Color( "named", lowered );
+	}
+
+	static function index( required numeric number ) {
+		if ( arguments.number < 0 || arguments.number > 255 || arguments.number != int( arguments.number ) ) {
+			throw( type = "InvalidColor", message = "Color index must be a whole number from 0 to 255, got [#arguments.number#]" );
+		}
+		return new Color( "index", int( arguments.number ) );
+	}
+
+	static function rgb( required numeric red, required numeric green, required numeric blue ) {
+		for ( var channel in [ arguments.red, arguments.green, arguments.blue ] ) {
+			if ( channel < 0 || channel > 255 || channel != int( channel ) ) {
+				throw( type = "InvalidColor", message = "Color channels must be whole numbers from 0 to 255, got [#channel#]" );
+			}
+		}
+		return new Color( "rgb", { red : int( arguments.red ), green : int( arguments.green ), blue : int( arguments.blue ) } );
+	}
+
+	static function hex( required string value ) {
+		var digits = trim( arguments.value );
+		if ( left( digits, 1 ) == "##" ) {
+			digits = mid( digits, 2, len( digits ) );
+		}
+		if ( len( digits ) == 3 ) {
+			digits = mid( digits, 1, 1 ) & mid( digits, 1, 1 ) & mid( digits, 2, 1 ) & mid( digits, 2, 1 ) & mid( digits, 3, 1 ) & mid( digits, 3, 1 );
+		}
+		if ( !reFind( "^[0-9a-fA-F]{6}$", digits ) ) {
+			throw( type = "InvalidColor", message = "Hex color must be 3 or 6 hex digits, got [#arguments.value#]" );
+		}
+		return Color::rgb(
+			inputBaseN( mid( digits, 1, 2 ), 16 ),
+			inputBaseN( mid( digits, 3, 2 ), 16 ),
+			inputBaseN( mid( digits, 5, 2 ), 16 )
+		);
+	}
+
+	function init( required string kind, required value ) {
+		variables.kind  = arguments.kind;
+		variables.value = arguments.value;
+		return this;
+	}
+
+	/** none, named, index or rgb */
+	function kind() { return variables.kind; }
+
+	/** The name, the index number, or a struct { red, green, blue }. Empty for none. */
+	function value() { return variables.value; }
+
+	function isNone() { return variables.kind == "none"; }
+
+	function equals( required other ) {
+		return this.toString() == other.toString();
+	}
+
+	function toString() {
+		switch ( variables.kind ) {
+			case "named": return "Color(#variables.value#)";
+			case "index": return "Color(index #variables.value#)";
+			case "rgb": return "Color(rgb #variables.value.red#,#variables.value.green#,#variables.value.blue#)";
+			default: return "Color(none)";
+		}
+	}
+
+}

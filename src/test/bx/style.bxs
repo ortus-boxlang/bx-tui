@@ -1,0 +1,76 @@
+// Size, Color and Style behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, "InvalidColor", label );
+}
+
+import bxModules.bxtui.core.Size;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Style;
+
+// Size
+s = new Size( 80, 24 );
+expect( s.width(), 80, "size width" );
+expect( s.area(), 1920, "size area" );
+expect( new Size( -3, 5 ).width(), 0, "size clamps negatives" );
+expect( new Size( 0, 5 ).isEmpty(), true, "size empty" );
+expect( s.equals( new Size( 80, 24 ) ), true, "size equals" );
+expect( s.toString(), "Size(80x24)", "size toString" );
+
+// Color factories
+expect( Color::named( "red" ).toString(), "Color(red)", "named" );
+expect( Color::named( "Bright_Blue" ).toString(), "Color(bright-blue)", "named normalizes case and underscores" );
+expect( Color::named( "red" ).kind(), "named", "named kind" );
+expect( Color::index( 208 ).toString(), "Color(index 208)", "index" );
+expect( Color::rgb( 122, 162, 247 ).toString(), "Color(rgb 122,162,247)", "rgb" );
+expect( Color::hex( "##7aa2f7" ).toString(), "Color(rgb 122,162,247)", "hex six digits" );
+expect( Color::hex( "fff" ).toString(), "Color(rgb 255,255,255)", "hex three digits no hash" );
+expect( Color::none().isNone(), true, "none" );
+expect( Color::rgb( 1, 2, 3 ).value().green, 2, "rgb value" );
+expect( Color::named( "red" ).equals( Color::named( "red" ) ), true, "color equals" );
+expect( Color::named( "red" ).equals( Color::named( "blue" ) ), false, "color not equals" );
+
+// Color errors
+expectError( () => Color::named( "plaid" ), "unknown name" );
+expectError( () => Color::index( 256 ), "index too big" );
+expectError( () => Color::index( 1.5 ), "index fraction" );
+expectError( () => Color::rgb( 0, 0, 300 ), "channel too big" );
+expectError( () => Color::hex( "zzz" ), "bad hex" );
+
+// Style is immutable and chainable
+plain = new Style();
+expect( plain.isEmpty(), true, "plain is empty" );
+red = plain.foreground( Color::named( "red" ) );
+expect( plain.isEmpty(), true, "setting does not change the original" );
+expect( red.hasForeground(), true, "has foreground" );
+expect( red.getForeground().toString(), "Color(red)", "get foreground" );
+expect( red.hasBackground(), false, "no background" );
+
+loud = red.bold().underline();
+expect( loud.flag( "bold" ), true, "bold" );
+expect( loud.flag( "underline" ), true, "underline" );
+expect( loud.flag( "italic" ), false, "unset flag is off" );
+expect( red.flag( "bold" ), false, "original has no bold" );
+expect( loud.toString(), "Style(fg=Color(red) bold underline)", "style toString" );
+
+// merge: the other style wins where it is set
+base = new Style().foreground( Color::named( "red" ) ).bold().italic();
+over = new Style().foreground( Color::named( "blue" ) ).bold( false );
+merged = base.merge( over );
+expect( merged.getForeground().toString(), "Color(blue)", "merge foreground" );
+expect( merged.flag( "bold" ), false, "merge turns bold off" );
+expect( merged.flag( "italic" ), true, "merge keeps what the other did not set" );
+expect( merged.toString(), "Style(fg=Color(blue) -bold italic)", "merge toString" );
+expect( base.merge( new Style() ).equals( base ), true, "merging empty changes nothing" );
+
+// every flag
+all = new Style().bold().italic().underline().dim().reverse().strike();
+for ( flagName in [ "bold", "italic", "underline", "dim", "reverse", "strike" ] ) {
+    expect( all.flag( flagName ), true, "flag " & flagName );
+}
+
+println( "style ok" );
