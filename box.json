@@ -11,13 +11,13 @@
 	},
 	"bugs": "https://ortussolutions.atlassian.net/browse/BLMODULES",
 	"slug": "bx-tui",
-	"shortDescription": "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): ratatui-style widgets and layout, input and mouse, images, a PTY and terminal emulator, and a test backend.",
+	"shortDescription": "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): one design and one API, controls, layout, input and mouse, windows, themes, and a headless memory engine.",
 	"type": "boxlang-modules",
 	"keywords": [
 		"boxlang"
 	],
 	"boxlang": {
-		"minimumVersion": "1.0.0",
+		"minimumVersion": "1.20.0",
 		"moduleName": "bxtui"
 	},
 	"private": false,
