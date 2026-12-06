@@ -16,9 +16,9 @@
 
 <p>&nbsp;</p>
 
-**The terminal UI module for BoxLang.** One API, ratatui style, that behaves the same on the JVM (`boxlang`) and on native binaries built with MatchBox (Rust).
+**The terminal UI module for BoxLang.** One design and one API that behave the same on the JVM (`boxlang`) and on native binaries built with MatchBox (Rust).
 
-> Status: design phase. Nothing is published. The API and the plan are in [docs/design.md](docs/design.md).
+> Status: design phase. Nothing is published. The design is in [docs/design.md](docs/design.md) and the extension design in [docs/extensions.md](docs/extensions.md).
 
 What it is for:
 
