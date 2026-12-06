@@ -1,0 +1,203 @@
+/**
+ * A grid of cells the size of the screen. A view draws into a Buffer, the engine shows it.
+ *
+ * Drawing is clipped: writing past an edge drops what does not fit and never throws. Reading or
+ * setting one cell outside the grid throws a BufferBounds error, because that is always a bug.
+ * Cells are immutable, so a copy of a Buffer can share them.
+ */
+class {
+
+	function init( required numeric width, required numeric height ) {
+		variables.width  = max( 0, arguments.width );
+		variables.height = max( 0, arguments.height );
+		variables.blank  = Cell::blank();
+		variables.cells  = [];
+		var total = variables.width * variables.height;
+		for ( var i = 1; i <= total; i++ ) {
+			variables.cells.append( variables.blank );
+		}
+		return this;
+	}
+
+	function width() { return variables.width; }
+	function height() { return variables.height; }
+	function size() { return new Size( variables.width, variables.height ); }
+
+	/** The whole grid as a Rect at 0,0 */
+	function area() { return new Rect( 0, 0, variables.width, variables.height ); }
+
+	function inBounds( required numeric x, required numeric y ) {
+		return arguments.x >= 0 && arguments.x < variables.width && arguments.y >= 0 && arguments.y < variables.height;
+	}
+
+	function get( required numeric x, required numeric y ) {
+		this.requireBounds( arguments.x, arguments.y );
+		return variables.cells[ this.indexOf( arguments.x, arguments.y ) ];
+	}
+
+	/**
+	 * Put one cell. A wide cell also claims the cell to its right. If a wide cell would not fit in the
+	 * last column, a blank is put there instead. Replacing half of a wide symbol blanks the other half.
+	 */
+	function set( required numeric x, required numeric y, required cell ) {
+		this.requireBounds( arguments.x, arguments.y );
+		var x = arguments.x;
+		var y = arguments.y;
+		var cell = arguments.cell;
+		if ( cell.isContinuation() ) {
+			throw( type = "BufferBounds", message = "A continuation cell cannot be set on its own" );
+		}
+		if ( cell.isWide() && x + 1 >= variables.width ) {
+			cell = Cell::blank().withStyle( cell.style() );
+		}
+		this.breakWide( x, y );
+		if ( cell.isWide() ) {
+			this.breakWide( x + 1, y );
+			variables.cells[ this.indexOf( x, y ) ] = cell;
+			variables.cells[ this.indexOf( x + 1, y ) ] = Cell::continuation( cell.style() );
+		} else {
+			variables.cells[ this.indexOf( x, y ) ] = cell;
+		}
+		return this;
+	}
+
+	/**
+	 * Write text starting at x,y with one style. Returns the number of columns written.
+	 * Text is clipped at every edge, including the left one when x is negative. A wide character cut by an edge
+	 * is not drawn, and the half that shows is left blank. Control characters such as newline are skipped.
+	 */
+	function write( required numeric x, required numeric y, required string text, any style ) {
+		var style = isNull( arguments.style ) ? new Style() : arguments.style;
+		if ( arguments.y < 0 || arguments.y >= variables.height ) {
+			return 0;
+		}
+		var column  = arguments.x;
+		var written = 0;
+		for ( var grapheme in Text::graphemes( arguments.text ) ) {
+			var cellWidth = grapheme.width;
+			if ( column >= variables.width ) {
+				break;
+			}
+			// left of the screen: advance without drawing. A wide character cut by the edge leaves its visible half blank.
+			if ( column < 0 ) {
+				if ( column + cellWidth > 0 ) {
+					this.set( 0, arguments.y, Cell::blank().withStyle( style ) );
+				}
+				column += cellWidth;
+				continue;
+			}
+			// a wide character that does not fit leaves its visible half blank and ends the line
+			if ( column + cellWidth > variables.width ) {
+				this.set( column, arguments.y, Cell::blank().withStyle( style ) );
+				break;
+			}
+			this.set( column, arguments.y, new Cell( grapheme.symbol, style, cellWidth ) );
+			column  += cellWidth;
+			written += cellWidth;
+		}
+		return written;
+	}
+
+	/** Fill a Rect, clipped to the grid, with one cell. Use a blank cell to erase. */
+	function fill( required rect, required cell ) {
+		var area = this.area().intersect( arguments.rect );
+		for ( var y = area.y(); y < area.bottom(); y++ ) {
+			for ( var x = area.x(); x < area.right(); x++ ) {
+				this.set( x, y, arguments.cell );
+			}
+		}
+		return this;
+	}
+
+	/** Reset every cell to a blank */
+	function clear() {
+		this.fill( this.area(), variables.blank );
+		return this;
+	}
+
+	/** Change the size, keeping what still fits and filling new space with blanks */
+	function resize( required numeric width, required numeric height ) {
+		var newWidth  = max( 0, arguments.width );
+		var newHeight = max( 0, arguments.height );
+		var next = [];
+		for ( var y = 0; y < newHeight; y++ ) {
+			for ( var x = 0; x < newWidth; x++ ) {
+				if ( x < variables.width && y < variables.height ) {
+					next.append( variables.cells[ this.indexOf( x, y ) ] );
+				} else {
+					next.append( variables.blank );
+				}
+			}
+		}
+		variables.width  = newWidth;
+		variables.height = newHeight;
+		variables.cells  = next;
+		// a wide symbol cut off at the new right edge must not be left without its other half
+		for ( var y = 0; y < variables.height; y++ ) {
+			if ( variables.width > 0 && variables.cells[ this.indexOf( variables.width - 1, y ) ].isWide() ) {
+				variables.cells[ this.indexOf( variables.width - 1, y ) ] = variables.blank;
+			}
+			if ( variables.width > 0 && variables.cells[ this.indexOf( 0, y ) ].isContinuation() ) {
+				variables.cells[ this.indexOf( 0, y ) ] = variables.blank;
+			}
+		}
+		return this;
+	}
+
+	/** An independent Buffer with the same cells */
+	function copy() {
+		var other = new Buffer( variables.width, variables.height );
+		other.load( variables.cells );
+		return other;
+	}
+
+	/** The symbols of one row as a string. A wide symbol counts once, so the string can be shorter than the width. */
+	function rowText( required numeric y ) {
+		this.requireBounds( 0, arguments.y, true );
+		var line = "";
+		for ( var x = 0; x < variables.width; x++ ) {
+			var cell = variables.cells[ this.indexOf( x, arguments.y ) ];
+			if ( !cell.isContinuation() ) {
+				line &= cell.symbol();
+			}
+		}
+		return line;
+	}
+
+	/** Replace all cells at once, for copy(). The array must match the current size. */
+	function load( required array cells ) {
+		variables.cells = [];
+		for ( var cell in arguments.cells ) {
+			variables.cells.append( cell );
+		}
+		return this;
+	}
+
+	// ---- internals
+
+	function indexOf( required numeric x, required numeric y ) {
+		return arguments.y * variables.width + arguments.x + 1;
+	}
+
+	function requireBounds( required numeric x, required numeric y, boolean rowOnly = false ) {
+		var badRow = arguments.y < 0 || arguments.y >= variables.height;
+		var badColumn = !arguments.rowOnly && ( arguments.x < 0 || arguments.x >= variables.width );
+		if ( badRow || badColumn ) {
+			throw(
+				type    = "BufferBounds",
+				message = "Cell [#arguments.x#,#arguments.y#] is outside the #variables.width#x#variables.height# buffer"
+			);
+		}
+	}
+
+	/** About to overwrite x,y: if it is half of a wide symbol, blank the other half */
+	function breakWide( required numeric x, required numeric y ) {
+		var existing = variables.cells[ this.indexOf( arguments.x, arguments.y ) ];
+		if ( existing.isContinuation() && arguments.x > 0 ) {
+			variables.cells[ this.indexOf( arguments.x - 1, arguments.y ) ] = variables.blank;
+		} else if ( existing.isWide() && arguments.x + 1 < variables.width ) {
+			variables.cells[ this.indexOf( arguments.x + 1, arguments.y ) ] = variables.blank;
+		}
+	}
+
+}
