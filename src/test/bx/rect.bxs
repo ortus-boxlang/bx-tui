@@ -1,0 +1,14 @@
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+r = new bxModules.bxtui.core.Rect( 2, 3, 10, 4 );
+expect( r.right(), 12, "right" );
+expect( r.bottom(), 7, "bottom" );
+expect( r.area(), 40, "area" );
+expect( r.contains( 2, 3 ), true, "contains top left" );
+expect( r.contains( 12, 3 ), false, "right edge is outside" );
+expect( r.inner( 1 ).toString(), "Rect(3,4,8x2)", "inner number" );
+expect( r.inner( { left: 2 } ).toString(), "Rect(4,3,8x4)", "inner struct" );
+expect( r.intersect( new bxModules.bxtui.core.Rect( 10, 5, 10, 10 ) ).toString(), "Rect(10,5,2x2)", "intersect" );
+expect( r.intersect( new bxModules.bxtui.core.Rect( 50, 50, 1, 1 ) ).isEmpty(), true, "no overlap is empty" );
+println( "rect ok" );

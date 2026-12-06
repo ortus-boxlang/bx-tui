@@ -45,7 +45,7 @@ class {
 	/**
 	 * The module description
 	 */
-	this.description = "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): ratatui-style widgets and layout, input and mouse, images, a PTY and terminal emulator, and a test backend.";
+	this.description = "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): one design and one API, controls, layout, input and mouse, windows, themes, and a headless memory engine.";
 
 	/**
 	 * The module web URL
@@ -76,8 +76,7 @@ class {
 		 * Every module has a settings configuration object
 		 */
 		settings = {
-			loadedOn : now(),
-			loadedBy : "Luis Majano"
+			minimumBoxLangVersion : "1.20.0"
 		};
 
 		/**
