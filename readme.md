@@ -1,4 +1,4 @@
-# ⚡︎ BoxLang Module: @MODULE_NAME@
+# ⚡︎ BoxLang Module: BoxLang TUI
 
 ```
 |:------------------------------------------------------:|
@@ -16,13 +16,15 @@
 
 <p>&nbsp;</p>
 
-This template can be used to create Ortus based BoxLang Modules. To use, just click the `Use this Template` button in the github repository: https://github.com/ortus-boxlang/boxlang-module-template and run the setup task from where you cloned it.
+**The terminal UI module for BoxLang.** One design and one API that behave the same on the JVM (`boxlang`) and on native binaries built with MatchBox (Rust).
 
-```bash
-box task run taskFile=src/build/SetupTemplate
-```
+> Status: design phase. Nothing is published. The design is in [docs/design.md](docs/design.md) and the extension design in [docs/extensions.md](docs/extensions.md).
 
-The `SetupTemplate` task will ask you for your module name, id and description and configure the template for you! Enjoy!
+What it is for:
+
+- Full-screen terminal apps: layout, styled text, widgets, keyboard, mouse, resize, images.
+- Headless rendering: draw an app into a cell buffer, assert on it in tests, turn it into text or a PNG.
+- Pseudo-terminals and terminal emulation: run a program in a PTY, read its screen, record it.
 
 ## Install Skills
 

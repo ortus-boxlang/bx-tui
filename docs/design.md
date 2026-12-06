@@ -1,0 +1,365 @@
+# bx-tui design
+
+Status: approved plan v5, not built yet. Nothing here is code. Items marked **spike** must be proven before we rely on them. The event and extension design is in [extensions.md](extensions.md).
+
+## 1. Goal
+
+`bx-tui` is **the** terminal UI module for BoxLang. One API and one design that behave the same on:
+
+- the JVM (`boxlang`, `bx`, MiniServer, any JVM host), and
+- native binaries built with MatchBox (the Rust runtime).
+
+An app written against `bx-tui` must not know which runtime it runs on. When the two runtimes differ, MatchBox changes to match BoxLang, unless the feature is a blatant JVM-only one.
+
+First consumers: BxRig (replaces its `TuiKit`), bx-agents, and the BxRig developer tools (the terminal recorders).
+
+### Non-goals
+
+- A web or GUI toolkit.
+- Wrapping ratatui one to one. We use its ideas (cell buffer, layout constraints, stateful widgets), not its Rust types.
+- Terminals without cursor addressing. They get plain text at most.
+
+### Principles
+
+1. **One contract.** The `bx-tui` API is the only documented way to build a TUI. MatchBox's `tui.TUI` becomes an internal backend.
+2. **Parity with BoxLang.** Same behavior on both runtimes. Any difference is a bug in MatchBox unless it is JVM-only by nature.
+3. **Conformance over promises.** One shared test suite runs on every engine. An engine is supported only if it passes.
+4. **Headless first.** Everything renders into memory. Tests, docs and recordings use that, not a real terminal.
+5. **Capabilities are negotiated.** Apps ask what the terminal supports and degrade the same way on every engine.
+6. **Convention over configuration**, in the ColdBox style. Every convention folder is optional.
+7. **Stable.** Semver, a deprecation policy and a changelog from the first release.
+
+### Naming
+
+- Module slug `bx-tui`, Java and BoxLang package `ortus.boxlang.modules.tui`, one global BIF `tui()`.
+- No obscure abbreviations in public names. Mutable builders, immutable value types.
+- Minimum BoxLang version: **1.20**. The attribute shorthand (`@click`, `:rows`) needs BoxLang 1.21 (BoxLang#745) and is optional until then.
+
+## 2. What is verified
+
+All checked by running the same script on BoxLang 1.20 and on MatchBox, except where noted.
+
+| Area | Result |
+| --- | --- |
+| Change listeners | Structs, arrays and class `variables` scopes work on both runtimes through `value.$bx.registerChangeListener( [key], listener )`. One listener per key, a key listener wins over the catch-all, listener return value is stored. Merged in MatchBox (#208, #209, #211). |
+| Not listenable | Queries and class `this` scope (JVM). `arrayClear()`, `arrayPop()` and `arrayDelete()` do not notify (both runtimes). |
+| `$bx` convention | `meta`, `$class`, `getTarget()`, `registerChangeListener()`, `removeChangeListener()` on structs, arrays, instances. |
+| Template output | `bx:savecontent` with `variable`, `trim`, `append`, `return` matches on both (matchbox#212). |
+| Custom tag files | `<bx:_name />` loads `name.bxm` with `attributes`, `caller`, `thisComponent`, start and end modes. Same on both (matchbox#212). |
+| Module components | A module's `components/Window.bx` class gives a plain `<bx:window />` tag. Identical output on both for self-closing, with body, inside `savecontent`, and parent to child through `context.findClosestComponent()` and `dataCollection`. |
+| Custom prefixes | `<tui:panel>` with `<bx:import>` or `<cfimport>` does **not** work on 1.20. |
+| Attribute names | `x-on:click` works on both. `@click`, `:rows`, `.prop` work on MatchBox, and need BoxLang 1.21. |
+| Body output | Portable with `newBuffer()` plus `processBody( context, body, buffer )`. `context.getBuffer()` is JVM only. |
+
+Known BoxLang oddity: `arrayDeleteAt()` notifies after the removal and ignores the listener result. MatchBox copies it. Report upstream.
+
+## 3. Entry point
+
+`tui()` is the only global BIF. Every argument is optional.
+
+| Argument | Default | Purpose |
+| --- | --- | --- |
+| `debug` | `false` | Writes `tui.log` in the working directory, turns on hot reload |
+| `engine` | `"auto"` | `"auto"`, `"memory"`, or force `"tamboui"` / `"ratatui"` |
+| `mode` | `"fullscreen"` | `"fullscreen"` (alternate screen) or `"inline"` (scrollback) |
+| `theme` | `"default"` | Starting theme |
+| `color` | `"auto"` | `"auto"`, `"truecolor"`, `"256"`, `"16"`, `"none"` (honors `NO_COLOR`) |
+| `unicode` | `"auto"` | `true`, `false` (ASCII fallback) |
+| `keymap` | none | A struct or a file path |
+
+```boxlang
+tui( debug = true, theme = "tokyo" ).run( view )   // quick script
+tui( engine = "memory" )                           // tests
+```
+
+A real app is a folder (section 6). The call that starts it, for example `tui().app( path ).run()`, is a proposal to settle in M1.
+
+Forcing an engine the runtime does not have throws `EngineUnavailableException` with a clear message.
+
+## 4. Engines and layers
+
+```
+ Views: component tags, closures
+ MVC: store, models, handlers, context
+ Elements, window manager, themes        (draw into a Buffer)
+ Core contract: Buffer, Style, Layout, Event
+ Engine strategy: TamboUI | ratatui | memory     (shaded jar, hidden)
+```
+
+- **TamboUI** on the JVM. The module jar is shaded so TamboUI and JLine stay invisible.
+- **ratatui** on MatchBox, through `matchbox-tui`.
+- **memory** everywhere. A pure BoxLang terminal with an in-memory grid of cells.
+
+### Memory engine
+
+- Tests: render a view and compare `toText()` with a golden snapshot.
+- Conformance: the reference the other engines are compared with.
+- Docs and recordings: `toPng()`, `toAnsi()`, asciicast output.
+- Simulation: `send( "ctrl+k" )` and mouse events drive a whole app headless in CI.
+
+### Terminal detection
+
+- Capabilities are detected, never assumed: color depth, unicode, mouse, image protocols, size.
+- **No terminal** (pipe, CI, dumb terminal): inline mode prints plain text. Fullscreen fails with a clear error unless `engine = "memory"`.
+- **Windows OS**: Windows Terminal and modern consoles (Windows 10 1809+). Legacy ConHost gets the ASCII and 16 color fallback. Windows CI from M2.
+
+### Screen modes
+
+Fullscreen and inline are both in v1. Fullscreen is the default and restores the terminal on exit. Inline renders in the scrollback and serves prompts, progress and spinners.
+
+## 5. Mouse
+
+Mouse input is in v1 from the start and built into every control: click, double click, scroll wheel, drag, and window move and resize. Keyboard always works too. Engines report mouse capability, and the memory engine can simulate it.
+
+## 6. Conventions (ColdBox style)
+
+```
+myapp/
+  config/Tui.bx        configure(): settings, theme, keymap, windows, environment overrides
+  handlers/            action classes
+  models/              reactive model classes
+  views/               .bxm templates (or closures)
+  components/          reusable view plus state
+  layouts/             window and screen frames
+  themes/              theme JSON or structs
+  extensions/          see extensions.md
+```
+
+```boxlang
+// config/Tui.bx
+class {
+    function configure() {
+        settings = { refreshRate: 1000, title: "Monitor" }
+        theme    = "midnight"
+        keymap   = { "ctrl+k": "process.kill", "q": "app.quit" }
+        environments = { development: ".*dev.*" }
+    }
+    function development() { settings.debug = true }
+}
+```
+
+Read settings with `context.getSetting( "title" )`.
+
+## 7. MVC
+
+| Piece | Role | Familiar from |
+| --- | --- | --- |
+| Model | Class with reactive properties and domain logic | ColdBox model, Pinia store |
+| View | Declarative description of what to show | Vue template, Alpine markup |
+| Handler | Actions that react to input and call models | ColdBox handler |
+| Component | View plus local state, properties, lifecycle | Vue component |
+| Store | Application-wide state container (holds models) | Pinia, `Alpine.store` |
+| Context | Per-call object giving access to all of the above | ColdBox request context |
+
+Rules: properties flow down, events flow up, models own logic, views never mutate state directly (they call actions).
+
+### Injected references
+
+Every component gets plain references: `variables` (private reactive state), `properties` (read-only, from the parent), `parent`, `store` (global), `environment` (read-only, seeded from process environment variables) and `context`.
+
+Names containing `KEY`, `TOKEN`, `SECRET` or `PASSWORD` are redacted in `tui.log`.
+
+### Reactivity through `$bx`
+
+One mechanism on both runtimes. A model's `variables.$bx.registerChangeListener( listener )` catches setters, `obj.x = y` and direct writes.
+
+- Any change bumps the model's version counter and marks the application dirty. The next frame redraws.
+- When a struct or array is assigned, the model attaches a listener to it, so nested changes count.
+- `@computed` functions are cached and recomputed when the model's version changes. Reads are not observable, so there is no exact dependency tracking.
+- Models reassign arrays or call `touch()` after `arrayClear()`, `arrayPop()` or `arrayDelete()`, and keep arrays of structs instead of queries.
+
+```boxlang
+// models/ProcessList.bx
+class extends="ortus.boxlang.modules.tui.Model" {
+    property name="processes" default="";
+
+    @computed
+    function busiest() { return variables.processes.sort( ... ).first() }
+
+    function kill( id ) { variables.processes = variables.processes.filter( ( p ) => p.id != id ) }
+}
+```
+
+## 8. Context
+
+| Group | Methods |
+| --- | --- |
+| State | `store`, `variables`, `properties`, `parent`, `environment`, `model( name )`, `getSetting( name )` |
+| App | `quit()`, `exit( code )`, `redraw()` |
+| Windows | `openWindow( name, properties )`, `closeWindow()`, `toast( message, level )`, `confirm( message )`, `prompt( ... )` |
+| Events | `emit( name, data )` (to parent), `announce( name, data )` (application-wide), `on( name, handler )` |
+| Input | `focus( id )`, `focused()`, `runAction( name )`, `keys` (the registry) |
+| Terminal | `size()`, `capabilities()`, `engine()` |
+| Theme | `theme()`, `setTheme( name )` |
+| Timing | `after( milliseconds, handler )`, `every( milliseconds, handler )`, `cancel( handle )` |
+| Background | `background( () => work, ( result ) => ... )` runs off the interface thread and applies the result on it |
+| Logging | `log( message )`, `debug( message )` |
+
+State changes only happen on the interface thread, so there are no races.
+
+## 9. Views
+
+Two ways, both on both runtimes.
+
+### Component tags (module components)
+
+bx-tui is a module. Each control is a component class in its `components/` folder (`Window.bx`, `Row.bx`, `Panel.bx`, `Table.bx`, ...). A component adds its element to its parent's `dataCollection`, and the root renders the finished tree. No underscore, no second parser.
+
+```xml
+<bx:window title="Monitor">
+  <bx:row>
+    <bx:panel title="CPU" fill="1"><bx:sparkline x-bind:data="store.cpu" /></bx:panel>
+    <bx:table x-bind:rows="models.processes.items" x-on:select="select">
+      <bx:column key="name" heading="Name" />
+    </bx:table>
+  </bx:row>
+</bx:window>
+```
+
+- Loops and conditions use `<bx:loop>` and `<bx:if>`.
+- **Attribute style: document both.** `x-on:click` and `x-bind:rows` work today on both runtimes. `@click` and `:rows` work on MatchBox now and on **BoxLang 1.21** (BoxLang#745). Examples show both until 1.21 ships.
+- Tag names share one namespace with core and other modules. None of our names collide with the 49 core components. bx-ui-forms is a web module, so we keep the natural names.
+
+### Closure API
+
+Nested closures, mirroring the markup:
+
+```boxlang
+.view( ( ui ) => ui.panel( "Load", () => ui.gauge( store.load ) ) )
+```
+
+### Layout
+
+Both models. Flex-style is the default: `fill`, `width`, `height`, `min`, `max`, `gap`, `padding`, `align`. A raw constraints escape hatch (lengths, percentages, ratios) maps straight onto engine layout.
+
+### Events from controls
+
+An event attribute takes an action name or a closure:
+
+```xml
+<bx:table x-on:select="process.select" />
+<bx:table x-on:select="( e ) => context.model( 'processes' ).select( e.row )" />
+```
+
+Closure form is the same in the closure API.
+
+## 10. Controls
+
+One element library. "Core" ships in M4, "polyfill" controls are built in BoxLang on top of core ones in M8.
+
+| Category | Controls | Tier |
+| --- | --- | --- |
+| Layout | row, column, grid, stack, split pane, scroll view, spacer, panel, card, divider | core |
+| Text | label, styled text, paragraph, markdown viewer, code viewer with syntax highlight, log viewer (tail, filter) | core. markdown and syntax: polyfill |
+| Text input | text, password, textarea, search box, autocomplete, masked input | text core, rest polyfill |
+| Numeric | number stepper, slider, range slider | polyfill |
+| Date and time | date picker, time picker | polyfill |
+| Choice | select (dropdown), list box, multi select, checkbox, checkbox group, radio group, toggle switch, segmented control | core |
+| Collections | list, table, sortable table, data grid (virtual scrolling, column resize, cell edit), tree, tree table | list and table core, grid and tree polyfill |
+| Navigation | tabs, menu bar, context menu, breadcrumbs, pager, stepper (wizard), command palette | tabs and menu core, rest polyfill |
+| Feedback | progress bar, spinner, gauge, sparkline, bar and line chart, heat strip, badge, toast, tooltip | core |
+| Windows | modal, popover, drawer, confirm, prompt | window manager (M6) |
+| Files | file picker, directory tree | polyfill |
+| Forms | form with validation, field groups, error summary | polyfill |
+| Media | image (sixel or kitty where supported, block fallback) | polyfill |
+| Terminal | terminal pane (runs a child process in a pseudo-terminal) | M9 |
+
+Every control takes keyboard and mouse input, theme tokens, focus and disabled state, and has a golden snapshot in the memory engine. The element reference (attributes, events, keys) is written as each control lands.
+
+## 11. Actions and shortcuts
+
+Everything is a named action with a label, group and `when` condition. Shortcuts bind to actions. The command palette lists actions.
+
+```boxlang
+app.action( "process.kill", {
+    label: "Kill process", group: "Processes",
+    when: ( context ) => context.variables.selected != 0,
+    run:  ( context ) => context.model( "processes" ).kill( context.variables.selected )
+} )
+app.bind( "ctrl+k", "process.kill" )
+app.bind( "g g", "list.top" )     // chords
+```
+
+- Scopes: global, window, focused component. The most specific wins.
+- `tui().keys` has `list()`, `forScope()`, `forAction()`, `conflicts()`, `rebind()` and `save()`.
+- Built on it: key help panel, footer hints, command palette, rebinding editor.
+- **Persistence:** rebound keys and the chosen theme are saved per app in the user's config folder (for example `~/.config/<appName>/tui.json`, AppData on Windows). `config/Tui.bx` supplies defaults.
+
+## 12. Windows (in-app)
+
+OpenCode style windows. A window manager polyfill provides z-order, focus trapping, drag, resize, minimize and close. Kinds: modal, popover, toast, palette, drawer. A window is a template or a closure with its own state and key scope.
+
+## 13. Themes
+
+```boxlang
+tui().themes.register( "midnight", { primary: "#7aa2f7", danger: "#f7768e" } )
+tui().themes.extend( "tokyo", "midnight", { accent: "#bb9af7" } )
+tui().themes.load( "themes/" )
+```
+
+Shipped themes come from BxRig and bx-agents after an inventory. `theme.registered` and `theme.changed` are announced.
+
+## 14. Events and extensions
+
+Both extension styles ship: interceptor classes for events, and plugin objects with `register()` for contributing controls, themes and actions. See [extensions.md](extensions.md).
+
+## 15. Debug mode and hot reload
+
+`tui( debug = true )` writes `tui.log` in the working directory, never to the terminal. It records the engine and capabilities, input events, actions, state changes with their source, frame timings and dirty reasons, window and focus changes, and errors with stack traces. Levels `info`, `debug`, `trace`. Secrets are redacted. An optional on-screen overlay is toggled by a shortcut.
+
+In debug mode views, components and themes are watched, redrawn on change, and state is kept.
+
+## 16. Pseudo-terminal
+
+A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig.
+
+## 17. Demos at release
+
+- btop clone, two builds: JVM using OSHI (shipped with the demo, not with bx-tui), and a MatchBox build producing a single Rust binary. One `SystemSource` interface with a deterministic fake for golden tests.
+- Chat and agent UI (replaces the bx-agents interface).
+- File manager.
+- Form wizard.
+- Log viewer.
+
+## 18. Migration
+
+bx-agents and BxRig migrate together in M10, after an inventory of their elements and themes.
+
+## 19. Gap list
+
+| Runtime | Gap | Plan |
+| --- | --- | --- |
+| MatchBox | `exit` component in custom tags, `customComponentsDirectory`, `<bx:module>` | Match BoxLang when an app needs them |
+| MatchBox | `break` or `continue` inside `bx:savecontent` that targets an outer loop | Documented limit |
+| MatchBox | `$bx.meta` for classes has empty properties, annotations, documentation and path | Fill in if a model needs them |
+| MatchBox | Some BIFs missing (for example `structKeyList`) | Add as controls need them, each with a parity test |
+| MatchBox | Tree-shaking for prelude functions used only by `bx:include` files is unchecked | Test, then fix |
+| JVM | `@click`, `:rows`, `.prop` attribute names | BoxLang 1.21 (BoxLang#745) |
+| JVM | Queries and the `this` scope are not listenable | Arrays of structs, or `touch()` |
+| JVM | `arrayDeleteAt()` notification order | Report to BoxLang |
+
+## 20. Milestones
+
+The extensions design is written before M5 starts. Windows OS CI runs from M2.
+
+| # | Milestone | Done when |
+| --- | --- | --- |
+| M0 | This document and the naming guide | Merged |
+| M1 | Core contract, memory engine, conformance harness, jar skeleton. Component spike repeated for row and table | Goldens render in memory |
+| M2 | TamboUI engine (inline and fullscreen), mouse input | Same goldens on the JVM on three operating systems |
+| M3 | ratatui engine through `matchbox-tui` | Same goldens on MatchBox |
+| M4 | Core controls and themes, mouse in every control | Parity matrix green |
+| M5 | Store, models on `$bx`, components, context, conventions loader | Reactive demo runs on both runtimes |
+| M6 | Actions, keymap registry, window manager, command palette, window drag and resize | Shortcuts and windows work |
+| M7 | Component tags over the control set, prompts, wizard, debug mode, hot reload | A template app runs on both runtimes |
+| M8 | Polyfill controls: inputs, data grid, tree, date and time, forms, markdown, syntax, images | Each has a golden |
+| M9 | Pseudo-terminal, terminal pane, emulator, recorder | `tools/` recorders replaced |
+| M10 | Demos, docs, release, bx-agents and BxRig migrate | Published |
+| After M10 | Investigate a single JVM binary (jlink, GraalVM, hybrid) once everything is finished and tested | Decision recorded |
+
+## 21. Risks
+
+- Tag name clashes with other modules. M1 tests it.
+- Module component behavior on 1.20 and MatchBox could diverge on edge cases (async bodies, error paths). The conformance suite covers them.
+- Reactivity limits above (no read tracking, `arrayClear()` and friends).
+- Windows legacy console support is limited by choice.
