@@ -1,0 +1,94 @@
+/**
+ * An immutable text style. Every call returns a new Style, so a style can be shared safely.
+ * A flag that was never set is unset, and merge() lets the other style win only where it is set.
+ *
+ *   style = new Style().foreground( Color::named( "red" ) ).bold()
+ */
+class {
+
+	static function flags() {
+		return [ "bold", "italic", "underline", "dim", "reverse", "strike" ];
+	}
+
+	/** @state the internal settings, passed only by Style itself */
+	function init( struct state = {} ) {
+		variables.state = arguments.state;
+		return this;
+	}
+
+	// Setters. Each returns a new Style.
+
+	function foreground( required color ) { return this.with( "foreground", arguments.color ); }
+	function background( required color ) { return this.with( "background", arguments.color ); }
+	function bold( boolean on = true ) { return this.with( "bold", arguments.on ); }
+	function italic( boolean on = true ) { return this.with( "italic", arguments.on ); }
+	function underline( boolean on = true ) { return this.with( "underline", arguments.on ); }
+	function dim( boolean on = true ) { return this.with( "dim", arguments.on ); }
+	function reverse( boolean on = true ) { return this.with( "reverse", arguments.on ); }
+	function strike( boolean on = true ) { return this.with( "strike", arguments.on ); }
+
+	// Getters
+
+	function hasForeground() { return variables.state.keyExists( "foreground" ); }
+	function hasBackground() { return variables.state.keyExists( "background" ); }
+
+	/** The foreground color. Check hasForeground() first. */
+	function getForeground() { return variables.state.foreground; }
+
+	/** The background color. Check hasBackground() first. */
+	function getBackground() { return variables.state.background; }
+
+	/** Whether a flag is on. An unset flag is off. */
+	function flag( required string name ) {
+		return variables.state.keyExists( arguments.name ) && variables.state[ arguments.name ];
+	}
+
+	/** Is anything set at all */
+	function isEmpty() {
+		return variables.state.isEmpty();
+	}
+
+	/** A new style where the other style wins wherever it sets something */
+	function merge( required other ) {
+		var combined = {};
+		combined.append( variables.state );
+		combined.append( other.settings() );
+		return new Style( combined );
+	}
+
+	/** A copy of the settings, for engines and merge() */
+	function settings() {
+		var copy = {};
+		copy.append( variables.state );
+		return copy;
+	}
+
+	function equals( required other ) {
+		return this.toString() == other.toString();
+	}
+
+	function toString() {
+		var parts = [];
+		if ( variables.state.keyExists( "foreground" ) ) {
+			parts.append( "fg=" & variables.state.foreground.toString() );
+		}
+		if ( variables.state.keyExists( "background" ) ) {
+			parts.append( "bg=" & variables.state.background.toString() );
+		}
+		for ( var name in Style::flags() ) {
+			if ( variables.state.keyExists( name ) ) {
+				parts.append( ( variables.state[ name ] ? "" : "-" ) & name );
+			}
+		}
+		return "Style(" & arrayToList( parts, " " ) & ")";
+	}
+
+	/** A new style with one setting changed */
+	function with( required string key, required value ) {
+		var changed = {};
+		changed.append( variables.state );
+		changed[ arguments.key ] = arguments.value;
+		return new Style( changed );
+	}
+
+}
