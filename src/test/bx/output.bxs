@@ -1,0 +1,80 @@
+// Buffer.toText, toAnsi and diff behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Ansi;
+
+nl = char( 10 );
+esc = char( 27 );
+
+// ---- Ansi codes
+expect( Ansi::codes( new Style() ), "", "empty style" );
+expect( Ansi::codes( new Style().bold().underline() ), "1;4", "flags in order" );
+expect( Ansi::codes( new Style().foreground( Color::named( "red" ) ) ), "31", "named fg" );
+expect( Ansi::codes( new Style().foreground( Color::named( "bright-blue" ) ) ), "94", "bright fg" );
+expect( Ansi::codes( new Style().background( Color::named( "green" ) ) ), "42", "named bg" );
+expect( Ansi::codes( new Style().background( Color::named( "bright-white" ) ) ), "107", "bright bg" );
+expect( Ansi::codes( new Style().foreground( Color::index( 208 ) ) ), "38;5;208", "index fg" );
+expect( Ansi::codes( new Style().background( Color::rgb( 1, 2, 3 ) ) ), "48;2;1;2;3", "rgb bg" );
+expect( Ansi::codes( new Style().foreground( Color::none() ) ), "", "none color" );
+expect( Ansi::codes( new Style().bold( false ) ), "", "flag turned off" );
+expect( Ansi::codes( new Style().bold().foreground( Color::named( "red" ) ).background( Color::named( "black" ) ) ), "1;31;40", "combined" );
+
+// ---- toText
+b = new Buffer( 4, 2 );
+b.write( 0, 0, "ab" );
+b.write( 0, 1, "世c" );
+expect( b.toText(), "ab  " & nl & "世c ", "toText keeps trailing spaces" );
+expect( b.toText( true ), "ab" & nl & "世c", "toText trim" );
+expect( new Buffer( 0, 0 ).toText(), "", "empty buffer text" );
+
+// ---- toAnsi
+red = new Style().foreground( Color::named( "red" ) );
+a = new Buffer( 4, 2 );
+a.write( 0, 0, "ab" );
+a.write( 2, 0, "cd", red );
+a.write( 0, 1, "xy" );
+expected = "ab" & esc & "[0;31mcd" & esc & "[0m" & nl & "xy  ";
+expect( a.toAnsi(), expected, "toAnsi runs and reset" );
+w = new Buffer( 3, 1 );
+w.write( 0, 0, "世", new Style().bold() );
+expect( w.toAnsi(), esc & "[0;1m世" & esc & "[0m ", "wide cell drawn once, styled run ends before the blank" );
+
+// ---- diff
+old = new Buffer( 3, 2 );
+next = old.copy();
+expect( old.diff( next ).len(), 0, "same buffers have no diff" );
+next.write( 1, 0, "x" );
+next.write( 0, 1, "yz", red );
+d = old.diff( next );
+expect( d.len(), 3, "three changed cells" );
+expect( d[ 1 ].x, 1, "first x" );
+expect( d[ 1 ].y, 0, "first y" );
+expect( d[ 1 ].cell.symbol(), "x", "first symbol" );
+expect( d[ 2 ].x, 0, "row order x" );
+expect( d[ 2 ].y, 1, "row order y" );
+expect( d[ 3 ].cell.style().equals( red ), true, "style change carried" );
+// a style-only change is a change
+styled = old.copy();
+styled.set( 2, 1, new Cell( " ", red ) );
+expect( old.diff( styled ).len(), 1, "style only change" );
+// wide cells
+wideOld = new Buffer( 4, 1 );
+wideNew = new Buffer( 4, 1 );
+wideNew.write( 0, 0, "世" );
+d = wideOld.diff( wideNew );
+expect( d.len(), 1, "continuation is not reported" );
+expect( d[ 1 ].cell.symbol(), "世", "wide cell reported" );
+back = wideNew.diff( wideOld );
+expect( back.len(), 2, "wide replaced by blanks reports both cells" );
+// size change returns everything
+small = new Buffer( 2, 1 );
+expect( small.diff( new Buffer( 3, 2 ) ).len(), 6, "size change repaints everything" );
+expect( new Buffer( 3, 2 ).diff( new Buffer( 0, 0 ) ).len(), 0, "diff to empty is empty" );
+
+println( "output ok" );

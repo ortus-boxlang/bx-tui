@@ -164,6 +164,65 @@ class {
 		return line;
 	}
 
+	/** The symbols of the whole buffer, one line per row. Pass trim to drop trailing spaces, which suits golden files. */
+	function toText( boolean trim = false ) {
+		var lines = [];
+		for ( var y = 0; y < variables.height; y++ ) {
+			var line = this.rowText( y );
+			lines.append( arguments.trim ? rtrim( line ) : line );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/** The buffer with ANSI colors and attributes, one line per row. Every row ends with a reset when it has styled cells. */
+	function toAnsi() {
+		var esc   = Ansi::esc();
+		var lines = [];
+		for ( var y = 0; y < variables.height; y++ ) {
+			var line    = "";
+			var current = "";
+			for ( var x = 0; x < variables.width; x++ ) {
+				var cell = variables.cells[ this.indexOf( x, y ) ];
+				if ( cell.isContinuation() ) {
+					continue;
+				}
+				var codes = Ansi::codes( cell.style() );
+				if ( codes != current ) {
+					line &= esc & "[0" & ( len( codes ) ? ";" & codes : "" ) & "m";
+					current = codes;
+				}
+				line &= cell.symbol();
+			}
+			if ( len( current ) ) {
+				line &= esc & "[0m";
+			}
+			lines.append( line );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/**
+	 * The cells of other that differ from this buffer, as an array of { x, y, cell } in row order.
+	 * Continuation cells are left out because their wide cell draws them. If the sizes differ, every cell of other is returned.
+	 */
+	function diff( required other ) {
+		var changes = [];
+		var sameSize = other.width() == variables.width && other.height() == variables.height;
+		for ( var y = 0; y < other.height(); y++ ) {
+			for ( var x = 0; x < other.width(); x++ ) {
+				var next = other.get( x, y );
+				if ( next.isContinuation() ) {
+					continue;
+				}
+				if ( sameSize && variables.cells[ this.indexOf( x, y ) ].equals( next ) ) {
+					continue;
+				}
+				changes.append( { x : x, y : y, cell : next } );
+			}
+		}
+		return changes;
+	}
+
 	/** Replace all cells at once, for copy(). The array must match the current size. */
 	function load( required array cells ) {
 		variables.cells = [];

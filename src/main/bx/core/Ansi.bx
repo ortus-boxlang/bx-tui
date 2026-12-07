@@ -1,0 +1,48 @@
+/**
+ * Turns a Style into ANSI SGR codes. Used by Buffer.toAnsi() and by engines that write to a terminal.
+ * Named colors use the 16 standard codes, so the user's own palette decides the exact shade.
+ */
+class {
+
+	/** The escape character */
+	static function esc() {
+		return char( 27 );
+	}
+
+	/** SGR parameters for a style, like "1;31". Empty string when the style draws nothing special. */
+	static function codes( required style ) {
+		var parts = [];
+		if ( arguments.style.flag( "bold" ) ) { parts.append( "1" ); }
+		if ( arguments.style.flag( "dim" ) ) { parts.append( "2" ); }
+		if ( arguments.style.flag( "italic" ) ) { parts.append( "3" ); }
+		if ( arguments.style.flag( "underline" ) ) { parts.append( "4" ); }
+		if ( arguments.style.flag( "reverse" ) ) { parts.append( "7" ); }
+		if ( arguments.style.flag( "strike" ) ) { parts.append( "9" ); }
+		if ( arguments.style.hasForeground() ) {
+			var fg = Ansi::color( arguments.style.getForeground(), false );
+			if ( len( fg ) ) { parts.append( fg ); }
+		}
+		if ( arguments.style.hasBackground() ) {
+			var bg = Ansi::color( arguments.style.getBackground(), true );
+			if ( len( bg ) ) { parts.append( bg ); }
+		}
+		return parts.toList( ";" );
+	}
+
+	/** SGR parameters for one color, as foreground or background. Empty for Color::none(). */
+	static function color( required color, required boolean background ) {
+		var offset = arguments.background ? 10 : 0;
+		switch ( arguments.color.kind() ) {
+			case "named":
+				var position = arrayFind( Color::names(), arguments.color.value() ) - 1;
+				return ( position < 8 ? 30 + position : 90 + position - 8 ) + offset;
+			case "index":
+				return ( 38 + offset ) & ";5;" & arguments.color.value();
+			case "rgb":
+				var value = arguments.color.value();
+				return ( 38 + offset ) & ";2;" & value.red & ";" & value.green & ";" & value.blue;
+		}
+		return "";
+	}
+
+}
