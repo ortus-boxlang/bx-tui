@@ -1,13 +1,30 @@
 /**
- * Terminal text measurement. Splits a string into the cells it occupies: one grapheme per entry with
- * its display width (1 or 2 columns). Zero-width marks join the grapheme before them.
+ * Terminal text measurement. Splits a string into the cells it takes on screen, and measures how many columns that is.
  *
- * BoxLang reads astral characters (emoji) as two UTF-16 units and MatchBox as one code point.
- * graphemes() accepts both, so both runtimes give the same cells.
+ * A terminal shows most characters in one column, wide characters such as Chinese and emoji in two,
+ * and combining marks in none because they attach to the character before them. Text knows these rules from a
+ * fixed table of ranges, so BoxLang and MatchBox always agree.
+ *
+ * BoxLang reads a character outside the Basic Multilingual Plane, such as an emoji, as two UTF-16 units, and
+ * MatchBox reads it as one code point. graphemes() accepts both, so both runtimes give the same cells.
+ *
+ * Example:
+ *
+ *   Text::width( "a世" );        // 3
+ *   Text::graphemes( "a世" );    // [ { symbol : "a", width : 1 }, { symbol : "世", width : 2 } ]
+ *
+ * @see Cell
+ * @see Buffer
  */
 class {
 
-	/** Display width of one code point: 0 (combining or control), 1, or 2 (wide) */
+	/**
+	 * The display width of one code point.
+	 *
+	 * @codePoint The Unicode code point, such as 97 for a.
+	 *
+	 * @return 0 for a control character or a combining mark, 2 for a wide character, and 1 for everything else.
+	 */
 	static function charWidth( required numeric codePoint ) {
 		var cp = arguments.codePoint;
 		// printable ASCII is by far the most common
@@ -30,6 +47,11 @@ class {
 		return 1;
 	}
 
+	/**
+	 * The code point ranges that take no column: combining marks, joiners, variation selectors and similar.
+	 *
+	 * @return An array of two item arrays, each holding the first and the last code point of a range.
+	 */
 	static function zeroWidthRanges() {
 		return [
 			[ 768, 879 ],       // combining diacritical marks
@@ -46,6 +68,11 @@ class {
 		];
 	}
 
+	/**
+	 * The code point ranges that take two columns: East Asian wide characters and emoji.
+	 *
+	 * @return An array of two item arrays, each holding the first and the last code point of a range.
+	 */
 	static function wideRanges() {
 		return [
 			[ 4352, 4447 ],     // hangul jamo
@@ -70,10 +97,15 @@ class {
 	}
 
 	/**
-	 * Split text into display cells. Returns an array of { symbol, width }.
-	 * A zero-width mark joins the symbol before it. A joiner (U+200D) also joins the next character,
-	 * and U+FE0F (emoji presentation) makes a narrow symbol two columns wide.
+	 * Split text into the cells it takes on screen.
+	 *
+	 * A zero width mark joins the symbol before it. A joiner (U+200D) also joins the next character,
+	 * and U+FE0F (emoji presentation) makes a one column symbol two columns wide.
 	 * Control characters such as newline and tab are dropped.
+	 *
+	 * @text The text to split.
+	 *
+	 * @return An array of structs, each with a symbol (the characters of one grapheme) and a width (1 or 2).
 	 */
 	static function graphemes( required string text ) {
 		var result = [];
@@ -119,7 +151,13 @@ class {
 		return result;
 	}
 
-	/** Total display width of the text in columns */
+	/**
+	 * The total display width of some text, in columns.
+	 *
+	 * @text The text to measure. Control characters count as 0.
+	 *
+	 * @return The number of columns the text takes.
+	 */
 	static function width( required string text ) {
 		var total = 0;
 		for ( var cell in Text::graphemes( arguments.text ) ) {
