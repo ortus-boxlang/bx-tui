@@ -1,5 +1,6 @@
 /**
- * This is a BOXLANG BIF
+ * A placeholder BIF that came with the module template. It is not part of the bx-tui API and is meant to be
+ * removed once the tui() function is added.
  *
  * Annotations you can use on a BIF:
  * <pre>
@@ -22,10 +23,9 @@
 class {
 
     /**
-     * An example BOXLANG BIF
+     * Returns a fixed greeting.
      *
-     * @name
-     * @age
+     * @return The text "Hello from an ExampleBxBIF!".
      */
     function invoke() {
         return "Hello from an ExampleBxBIF!";

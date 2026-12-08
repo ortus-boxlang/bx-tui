@@ -1,0 +1,47 @@
+import bxModules.bxtui.core.Size;
+
+/**
+ * Specs for Size: an immutable width and height in terminal cells.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/style.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Size", () => {
+
+			it( "reports its width, height and area", () => {
+				var dims = new Size( 80, 24 );
+				expect( dims.width() ).toBe( 80 );
+				expect( dims.height() ).toBe( 24 );
+				expect( dims.area() ).toBe( 1920 );
+			} );
+
+			it( "stores a negative dimension as zero", () => {
+				var dims = new Size( -3, 5 );
+				expect( dims.width() ).toBe( 0 );
+				expect( dims.height() ).toBe( 5 );
+			} );
+
+			it( "is empty when either dimension is zero", () => {
+				expect( new Size( 0, 5 ).isEmpty() ).toBeTrue();
+				expect( new Size( 5, 0 ).isEmpty() ).toBeTrue();
+				expect( new Size( 1, 1 ).isEmpty() ).toBeFalse();
+			} );
+
+			it( "equals a size with the same width and height", () => {
+				expect( new Size( 80, 24 ).equals( new Size( 80, 24 ) ) ).toBeTrue();
+				expect( new Size( 80, 24 ).equals( new Size( 80, 25 ) ) ).toBeFalse();
+			} );
+
+			it( "prints a short text form", () => {
+				expect( new Size( 80, 24 ).toString() ).toBe( "Size(80x24)" );
+			} );
+
+		} );
+	}
+
+}
