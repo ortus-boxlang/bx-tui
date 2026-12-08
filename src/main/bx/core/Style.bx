@@ -1,72 +1,210 @@
 /**
- * An immutable text style. Every call returns a new Style, so a style can be shared safely.
- * A flag that was never set is unset, and merge() lets the other style win only where it is set.
+ * An immutable text style: an optional foreground color, an optional background color and six on or off flags.
  *
- *   style = new Style().foreground( Color::named( "red" ) ).bold()
+ * Every setter returns a new Style and leaves the original alone, so a Style can be shared safely.
+ * A setting that was never set is unset, which is not the same as off. merge() relies on that: the other style
+ * wins only where it set something, so bold( false ) turns bold off but leaves it alone when it was never set.
+ *
+ * Example:
+ *
+ *   warning = new Style().foreground( Color::named( "yellow" ) ).bold();
+ *   dimmed  = warning.merge( new Style().bold( false ).dim() );
+ *
+ * @see Color
+ * @see Cell
  */
 class {
 
+	/** The settings that were set. Possible keys: foreground, background, and the flag names from flags(). */
+	property name="state" type="struct";
+
+	/**
+	 * The names of the six flags: bold, italic, underline, dim, reverse and strike.
+	 *
+	 * @return An array of flag names, in the order they are printed by toString().
+	 */
 	static function flags() {
 		return [ "bold", "italic", "underline", "dim", "reverse", "strike" ];
 	}
 
-	/** @state the internal settings, passed only by Style itself */
+	/**
+	 * Create a Style. Leave the argument out to get an empty Style, and build it up with the setters.
+	 *
+	 * @state Internal. The settings of the new Style, passed only by Style itself.
+	 *
+	 * @return The new Style.
+	 */
 	function init( struct state = {} ) {
 		variables.state = arguments.state;
 		return this;
 	}
 
-	// Setters. Each returns a new Style.
+	// ---- Setters. Each returns a new Style.
 
-	function foreground( required color ) { return this.with( "foreground", arguments.color ); }
-	function background( required color ) { return this.with( "background", arguments.color ); }
-	function bold( boolean on = true ) { return this.with( "bold", arguments.on ); }
-	function italic( boolean on = true ) { return this.with( "italic", arguments.on ); }
-	function underline( boolean on = true ) { return this.with( "underline", arguments.on ); }
-	function dim( boolean on = true ) { return this.with( "dim", arguments.on ); }
-	function reverse( boolean on = true ) { return this.with( "reverse", arguments.on ); }
-	function strike( boolean on = true ) { return this.with( "strike", arguments.on ); }
+	/**
+	 * Set the text color.
+	 *
+	 * @color A Color. Pass Color::none() to say no color explicitly.
+	 *
+	 * @return A new Style.
+	 */
+	function foreground( required color ) { return withSetting( "foreground", arguments.color ); }
 
-	// Getters
+	/**
+	 * Set the background color.
+	 *
+	 * @color A Color. Pass Color::none() to say no color explicitly.
+	 *
+	 * @return A new Style.
+	 */
+	function background( required color ) { return withSetting( "background", arguments.color ); }
 
+	/**
+	 * Turn bold on or off.
+	 *
+	 * @on True for bold, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function bold( boolean on = true ) { return withSetting( "bold", arguments.on ); }
+
+	/**
+	 * Turn italic on or off.
+	 *
+	 * @on True for italic, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function italic( boolean on = true ) { return withSetting( "italic", arguments.on ); }
+
+	/**
+	 * Turn underline on or off.
+	 *
+	 * @on True for underline, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function underline( boolean on = true ) { return withSetting( "underline", arguments.on ); }
+
+	/**
+	 * Turn dim on or off.
+	 *
+	 * @on True for dim, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function dim( boolean on = true ) { return withSetting( "dim", arguments.on ); }
+
+	/**
+	 * Turn reverse video on or off. Reverse swaps the foreground and background.
+	 *
+	 * @on True for reverse, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function reverse( boolean on = true ) { return withSetting( "reverse", arguments.on ); }
+
+	/**
+	 * Turn strikethrough on or off.
+	 *
+	 * @on True for strikethrough, false to turn it off. Defaults to true.
+	 *
+	 * @return A new Style.
+	 */
+	function strike( boolean on = true ) { return withSetting( "strike", arguments.on ); }
+
+	// ---- Getters
+
+	/**
+	 * Whether a foreground color was set.
+	 *
+	 * @return True when foreground() was called.
+	 */
 	function hasForeground() { return variables.state.keyExists( "foreground" ); }
+
+	/**
+	 * Whether a background color was set.
+	 *
+	 * @return True when background() was called.
+	 */
 	function hasBackground() { return variables.state.keyExists( "background" ); }
 
-	/** The foreground color. Check hasForeground() first. */
+	/**
+	 * The foreground color. Check hasForeground() first, because reading an unset color is an error.
+	 *
+	 * @return A Color.
+	 */
 	function getForeground() { return variables.state.foreground; }
 
-	/** The background color. Check hasBackground() first. */
+	/**
+	 * The background color. Check hasBackground() first, because reading an unset color is an error.
+	 *
+	 * @return A Color.
+	 */
 	function getBackground() { return variables.state.background; }
 
-	/** Whether a flag is on. An unset flag is off. */
+	/**
+	 * Whether a flag is on. A flag that was never set is off.
+	 *
+	 * @name One of the names returned by flags().
+	 *
+	 * @return True when the flag was turned on.
+	 */
 	function flag( required string name ) {
 		return variables.state.keyExists( arguments.name ) && variables.state[ arguments.name ];
 	}
 
-	/** Is anything set at all */
+	/**
+	 * Whether nothing was set at all. A Style with only bold( false ) set is not empty.
+	 *
+	 * @return True when the Style has no settings.
+	 */
 	function isEmpty() {
 		return variables.state.isEmpty();
 	}
 
-	/** A new style where the other style wins wherever it sets something */
+	/**
+	 * Combine two styles. The other style wins wherever it sets something, and this style fills the rest.
+	 *
+	 * @other The Style to apply on top of this one.
+	 *
+	 * @return A new Style.
+	 */
 	function merge( required other ) {
 		var combined = {};
 		combined.append( variables.state );
-		combined.append( other.settings() );
+		combined.append( arguments.other.settings() );
 		return new Style( combined );
 	}
 
-	/** A copy of the settings, for engines and merge() */
+	/**
+	 * A copy of the settings as a struct. Engines read this, and merge() uses it. Changing the copy does not change the Style.
+	 *
+	 * @return A struct with any of the keys foreground, background and the flag names.
+	 */
 	function settings() {
 		var copy = {};
 		copy.append( variables.state );
 		return copy;
 	}
 
+	/**
+	 * Whether another Style has the same settings. Styles are equal when their text forms match.
+	 *
+	 * @other The Style to compare with.
+	 *
+	 * @return True when both have the same settings.
+	 */
 	function equals( required other ) {
-		return this.toString() == other.toString();
+		return this.toString() == arguments.other.toString();
 	}
 
+	/**
+	 * A short text form for logs and test failures, such as Style(fg=Color(red) bold -italic).
+	 * A flag that was turned off shows with a minus sign, and an unset flag is left out.
+	 *
+	 * @return The text.
+	 */
 	function toString() {
 		var parts = [];
 		if ( variables.state.keyExists( "foreground" ) ) {
@@ -83,8 +221,17 @@ class {
 		return "Style(" & arrayToList( parts, " " ) & ")";
 	}
 
-	/** A new style with one setting changed */
-	function with( required string key, required value ) {
+	// ---- Internals
+
+	/**
+	 * A new Style with one setting changed. Every setter goes through here.
+	 *
+	 * @key   The setting to change: foreground, background, or a flag name.
+	 * @value The new value.
+	 *
+	 * @return A new Style.
+	 */
+	private function withSetting( required string key, required value ) {
 		var changed = {};
 		changed.append( variables.state );
 		changed[ arguments.key ] = arguments.value;

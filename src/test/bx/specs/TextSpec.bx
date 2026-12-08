@@ -1,0 +1,94 @@
+import bxModules.bxtui.core.Text;
+
+/**
+ * Specs for Text: how many terminal columns text takes, and how it splits into graphemes.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/buffer.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Text", () => {
+
+			describe( "width", () => {
+				it( "counts one column for each ASCII character", () => {
+					expect( Text::width( "abc" ) ).toBe( 3 );
+				} );
+
+				it( "is 0 for empty text", () => {
+					expect( Text::width( "" ) ).toBe( 0 );
+				} );
+
+				it( "counts two columns for each CJK character", () => {
+					expect( Text::width( "世界" ) ).toBe( 4 );
+				} );
+
+				it( "counts one column for box drawing characters", () => {
+					expect( Text::width( "┌─┐" ) ).toBe( 3 );
+				} );
+
+				it( "counts one column for a precomposed accent", () => {
+					expect( Text::width( "é" ) ).toBe( 1 );
+				} );
+
+				it( "adds nothing for a combining accent", () => {
+					expect( Text::width( "e" & char( 769 ) ) ).toBe( 1 );
+				} );
+
+				it( "drops control characters", () => {
+					expect( Text::width( "a" & char( 10 ) & "b" ) ).toBe( 2 );
+				} );
+
+				it( "counts two columns for an emoji", () => {
+					expect( Text::width( "👍" ) ).toBe( 2 );
+					expect( Text::width( "a👍b" ) ).toBe( 4 );
+				} );
+			} );
+
+			describe( "charWidth", () => {
+				it( "is 1 for printable ASCII", () => {
+					expect( Text::charWidth( 97 ) ).toBe( 1 );
+				} );
+
+				it( "is 0 for control characters", () => {
+					expect( Text::charWidth( 10 ) ).toBe( 0 );
+					expect( Text::charWidth( 127 ) ).toBe( 0 );
+				} );
+
+				it( "is 2 for a wide character", () => {
+					expect( Text::charWidth( 19990 ) ).toBe( 2 );
+				} );
+
+				it( "is 0 for a combining mark", () => {
+					expect( Text::charWidth( 769 ) ).toBe( 0 );
+				} );
+			} );
+
+			describe( "graphemes", () => {
+				it( "gives each character its own width", () => {
+					var parts = Text::graphemes( "a世" );
+					expect( parts ).toHaveLength( 2 );
+					expect( parts[ 1 ].symbol ).toBe( "a" );
+					expect( parts[ 2 ].width ).toBe( 2 );
+				} );
+
+				it( "joins a combining mark to the character before it", () => {
+					var parts = Text::graphemes( "e" & char( 769 ) & "x" );
+					expect( parts ).toHaveLength( 2 );
+					expect( parts[ 1 ].symbol ).toBe( "e" & char( 769 ) );
+				} );
+
+				it( "keeps an emoji as one grapheme", () => {
+					var parts = Text::graphemes( "👍x" );
+					expect( parts ).toHaveLength( 2 );
+					expect( parts[ 1 ].symbol ).toBe( "👍" );
+				} );
+			} );
+
+		} );
+	}
+
+}

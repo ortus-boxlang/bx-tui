@@ -1,0 +1,134 @@
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+
+/**
+ * Specs for Style: an immutable foreground, background and set of flags.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/look.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Style", () => {
+
+			describe( "a new Style", () => {
+				it( "is empty", () => {
+					expect( new Style().isEmpty() ).toBeTrue();
+				} );
+
+				it( "has no colors and no flags on", () => {
+					var look = new Style();
+					expect( look.hasForeground() ).toBeFalse();
+					expect( look.hasBackground() ).toBeFalse();
+					for ( var name in Style::flags() ) {
+						expect( look.flag( name ) ).toBeFalse( "flag [#name#]" );
+					}
+				} );
+			} );
+
+			describe( "its setters", () => {
+				it( "return a new Style and leave the original alone", () => {
+					var plain = new Style();
+					var red   = plain.foreground( Color::named( "red" ) );
+					expect( plain.isEmpty() ).toBeTrue();
+					expect( red.isEmpty() ).toBeFalse();
+				} );
+
+				it( "set the foreground and the background", () => {
+					var look = new Style().foreground( Color::named( "red" ) ).background( Color::index( 4 ) );
+					expect( look.hasForeground() ).toBeTrue();
+					expect( look.hasBackground() ).toBeTrue();
+					expect( look.getForeground().toString() ).toBe( "Color(red)" );
+					expect( look.getBackground().toString() ).toBe( "Color(index 4)" );
+				} );
+
+				it( "turn each of the six flags on", () => {
+					var look = new Style().bold().italic().underline().dim().reverse().strike();
+					for ( var name in [ "bold", "italic", "underline", "dim", "reverse", "strike" ] ) {
+						expect( look.flag( name ) ).toBeTrue( "flag [#name#]" );
+					}
+				} );
+
+				it( "turn a flag off with false", () => {
+					var look = new Style().bold().bold( false );
+					expect( look.flag( "bold" ) ).toBeFalse();
+					expect( look.isEmpty() ).toBeFalse();
+				} );
+
+				it( "chain", () => {
+					var loud = new Style().foreground( Color::named( "red" ) ).bold().underline();
+					expect( loud.flag( "bold" ) ).toBeTrue();
+					expect( loud.flag( "underline" ) ).toBeTrue();
+					expect( loud.flag( "italic" ) ).toBeFalse();
+				} );
+			} );
+
+			describe( "merge()", () => {
+				beforeEach( () => {
+					variables.base = new Style().foreground( Color::named( "red" ) ).bold().italic();
+					variables.over = new Style().foreground( Color::named( "blue" ) ).bold( false );
+				} );
+
+				it( "lets the other style win where it sets something", () => {
+					var merged = base.merge( over );
+					expect( merged.getForeground().toString() ).toBe( "Color(blue)" );
+					expect( merged.flag( "bold" ) ).toBeFalse();
+				} );
+
+				it( "keeps what the other style did not set", () => {
+					expect( base.merge( over ).flag( "italic" ) ).toBeTrue();
+				} );
+
+				it( "does nothing when the other style is empty", () => {
+					expect( base.merge( new Style() ).equals( base ) ).toBeTrue();
+				} );
+
+				it( "leaves both styles unchanged", () => {
+					base.merge( over );
+					expect( base.getForeground().toString() ).toBe( "Color(red)" );
+					expect( over.getForeground().toString() ).toBe( "Color(blue)" );
+				} );
+			} );
+
+			describe( "settings()", () => {
+				it( "returns a copy that does not change the style", () => {
+					var look = new Style().bold();
+					var copy  = look.settings();
+					copy.italic = true;
+					expect( look.flag( "italic" ) ).toBeFalse();
+				} );
+			} );
+
+			describe( "equals() and toString()", () => {
+				it( "equals a style with the same settings", () => {
+					var one = new Style().foreground( Color::named( "red" ) ).bold();
+					var two = new Style().foreground( Color::named( "red" ) ).bold();
+					expect( one.equals( two ) ).toBeTrue();
+				} );
+
+				it( "does not equal a style with other settings", () => {
+					expect( new Style().bold().equals( new Style().italic() ) ).toBeFalse();
+				} );
+
+				it( "prints the colors and the flags that were set", () => {
+					var look = new Style().foreground( Color::named( "red" ) ).bold().underline();
+					expect( look.toString() ).toBe( "Style(fg=Color(red) bold underline)" );
+				} );
+
+				it( "prints a flag that was turned off with a minus sign", () => {
+					var look = new Style().foreground( Color::named( "blue" ) ).bold( false ).italic();
+					expect( look.toString() ).toBe( "Style(fg=Color(blue) -bold italic)" );
+				} );
+
+				it( "prints an empty style as Style()", () => {
+					expect( new Style().toString() ).toBe( "Style()" );
+				} );
+			} );
+
+		} );
+	}
+
+}
