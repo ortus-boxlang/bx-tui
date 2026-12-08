@@ -1,64 +1,73 @@
 /**
- * This is the module descriptor and entry point for your module in the runtime.
- * The unique name of the moduel is the name of the directory on the modules folder.
- * A BoxLang mapping will be created for you with the name of the module.
+ * The module descriptor and entry point of bx-tui, the terminal UI module for BoxLang.
  *
- * A module can have the following folders that will be automatically registered:
- * + bifs - Custom BIFs that will be registered into the runtime
- * + interceptors - Custom interceptors that will be registered into the runtime via the configure() method
- * + libs - Custom java libraries that your module leverages
- * + tags - Custom tags that will be registered into the runtime
+ * The runtime reads this class when it registers the module. The module is named after its folder in the
+ * modules directory, and the runtime creates a mapping for it from this.mapping, so the core classes are
+ * available as bxModules.bxtui.core.Rect, bxModules.bxtui.core.Buffer and so on.
  *
- * Every module will have its own classloader that will be used to load the module libs and dependencies.
+ * The runtime registers these folders on its own:
+ * + bifs - Built in functions, such as the tui() function
+ * + interceptors - Interceptors, registered through the configure() method
+ * + libs - Java libraries the module uses
+ * + tags - Custom tags
+ *
+ * Every module has its own class loader, which is used to load the module libs and dependencies.
+ *
+ * @see https://boxlang.ortusbooks.com/boxlang-framework/module-development/module-descriptor
  */
 class {
 
+	/** The runtime's record of this module. The module service injects it before configure() runs. */
 	property name="moduleRecord";
+
+	/** The running BoxLang runtime. The module service injects it before configure() runs. */
 	property name="boxRuntime";
+
+	/** A logger for this module. The module service injects it before configure() runs. */
 	property name="log";
 
 	/**
 	 * --------------------------------------------------------------------------
 	 * Module Properties
 	 * --------------------------------------------------------------------------
-	 * Here is where you define the properties of your module that the module service
-	 * will use to register and activate your module
+	 * The properties the module service uses to register and activate the module.
 	 */
 
 	/**
-	 * Your module version. Try to use semantic versioning
+	 * The module version, in semantic versioning. The build replaces the placeholders with the
+	 * release version and the build number.
 	 * @mandatory
 	 */
 	this.version = "@build.version@+@build.number@";
 
 	/**
-	 * The BoxLang mapping for your module.  All BoxLang modules are registered with an internal
-	 * mapping prefix of : bxModules.{this.mapping}, /bxmodules/{this.mapping}. Ex: bxModules.test, /bxmodules/test
+	 * The BoxLang mapping for the module. Every module is registered with the prefix
+	 * bxModules.{this.mapping} and /bxmodules/{this.mapping}. For bx-tui that is bxModules.bxtui.
 	 */
 	this.mapping = "bxtui";
 
 	/**
-	 * Who built the module
+	 * Who built the module.
 	 */
 	this.author = "Luis Majano";
 
 	/**
-	 * The module description
+	 * What the module does, shown by module listings.
 	 */
 	this.description = "The terminal UI module for BoxLang on the JVM and MatchBox (Rust): one design and one API, controls, layout, input and mouse, windows, themes, and a headless memory engine.";
 
 	/**
-	 * The module web URL
+	 * The module web URL.
 	 */
 	this.webURL = "https://www.ortussolutions.com";
 
 	/**
-	 * This boolean flag tells the module service to skip the module registration/activation process.
+	 * When false, the module service skips registering and activating the module.
 	 */
 	this.enabled = true;
 
-    /**
-	 * The module dependencies that this module needs to be activated before this module is activated
+	/**
+	 * Modules that must be activated before this one. bx-tui has none.
 	 */
 	this.dependencies = [];
 
@@ -69,59 +78,56 @@ class {
 	 */
 
 	/**
-	 * Called by the ModuleService on module registration
+	 * Called by the module service when the module is registered. Fills in the module settings,
+	 * object mappings, datasources, interceptors and custom interception points. bx-tui only sets
+	 * the minimum BoxLang version.
 	 */
 	function configure(){
 		/**
-		 * Every module has a settings configuration object
+		 * The module settings. minimumBoxLangVersion is the oldest BoxLang runtime the module supports.
 		 */
 		settings = {
 			minimumBoxLangVersion : "1.20.0"
 		};
 
 		/**
-		 * Every module can have a list of object mappings
-		 * that can be created by boxLang.  This is a great way
-		 * to create objects that can be used by the module
-		 * or other modules.
-		 * The mappings will be created in the following format:
-		 * bxModules.{this.mapping}.{mappingName}
-		 * Ex: bxModules.test.MyObject => bxModules.test.models.MyObject
+		 * Object mappings give classes a short name. A mapping is created as
+		 * bxModules.{this.mapping}.{mappingName}, for example
+		 * bxModules.test.MyObject => bxModules.test.models.MyObject. bx-tui defines none yet.
 		 */
 		objectMappings = {
 			// { name="MyObject", class="models.utilities.MyObject" }
 		}
 
 		/**
-		 * DataSources can be defined by a module and they will be registered
-		 * for you in the runtime
+		 * Datasources the module registers into the runtime. bx-tui defines none.
 		 */
 		datasources = {
 			// { name="MyDSN", class="coldbox.system.datasources.ColdBoxDataSource", properties={dsn="mydsn"} }
 		};
 
 		/**
-		 * The module interceptors to register into the runtime
+		 * Interceptors the module registers into the runtime. bx-tui defines none yet.
 		 */
 		interceptors = [
 			// { class="path.to.Interceptor", properties={} }
 		];
 
 		/**
-		 * A list of custom interception points to register into the runtime
+		 * Custom interception points the module adds to the runtime. bx-tui defines none yet.
 		 */
 		customInterceptionPoints = [];
 	}
 
 	/**
-	 * Called by the ModuleService on module activation
+	 * Called by the module service when the module is activated, after configure(). bx-tui has nothing to start yet.
 	 */
 	function onLoad(){
 
 	}
 
 	/**
-	 * Called by the ModuleService on module deactivation
+	 * Called by the module service when the module is deactivated. bx-tui has nothing to stop yet.
 	 */
 	function onUnload(){
 
@@ -131,11 +137,13 @@ class {
 	 * --------------------------------------------------------------------------
 	 * Module Events
 	 * --------------------------------------------------------------------------
-	 * You can listen to any runtime events by creating the methods
-	 * that match the approved runtime interception points
+	 * A method named after a runtime interception point is called when that event fires.
 	 */
 
-	 function afterModuleActivations(){
-		// do something
-	 }
+	/**
+	 * Called by the runtime after every module has been activated. bx-tui does nothing here yet.
+	 */
+	function afterModuleActivations(){
+		// nothing to do yet
+	}
 }

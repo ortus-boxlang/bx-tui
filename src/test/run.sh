@@ -1,0 +1,66 @@
+#!/bin/bash
+#
+# Runs the bx-tui tests from the repository root.
+#
+#   src/test/run.sh            TestBox specs on BoxLang, then the parity scripts on MatchBox when it is installed
+#   src/test/run.sh specs      only the TestBox specs
+#   src/test/run.sh parity     only the parity scripts, on BoxLang and on MatchBox
+#
+# Needs:
+#   - the module assembled in build/module (./gradlew build -x test, or copy src/main/bx there)
+#   - TestBox in ./testbox (box install)
+#   - boxlang on the PATH, and optionally matchbox
+#
+# Overrides: MATCHBOX=/path/to/matchbox picks the MatchBox binary.
+
+set -u
+cd "$( dirname "${BASH_SOURCE[0]}" )/../.."
+ROOT="$( pwd )"
+MODE="${1:-all}"
+MATCHBOX="${MATCHBOX:-$( command -v matchbox || true )}"
+STATUS=0
+
+if [ ! -d "$ROOT/build/module" ]; then
+	echo "build/module is missing. Build the module first." >&2
+	exit 2
+fi
+
+# BoxLang finds the module as bxModules.bxtui through a private home that points at build/module
+HOME_DIR="$( mktemp -d )"
+mkdir -p "$HOME_DIR/modules"
+ln -s "$ROOT/build/module" "$HOME_DIR/modules/bxtui"
+trap 'rm -rf "$HOME_DIR"' EXIT
+
+if [ "$MODE" = "all" ] || [ "$MODE" = "specs" ]; then
+	if [ ! -d "$ROOT/testbox" ]; then
+		echo "testbox is missing. Run: box install" >&2
+		exit 2
+	fi
+	echo "== TestBox specs on BoxLang"
+	REPORT_DIR="$HOME_DIR/report"
+	mkdir -p "$REPORT_DIR"
+	BOXLANG_HOME="$HOME_DIR" boxlang "$ROOT/testbox/system/runners/BoxLangRunner.bx" \
+		--directory=src/test/bx/specs --recurse=true --reporter=text --reportpath="$REPORT_DIR" || STATUS=1
+	# The TestBox runner always exits with 0, so read the list of failures it writes instead
+	FAILED_FILE="$REPORT_DIR/.testbox-failed.json"
+	if [ ! -f "$FAILED_FILE" ]; then
+		echo "TestBox did not write a result, so the specs did not run." >&2
+		STATUS=1
+	elif ! grep -q '"bundles":\[\]' "$FAILED_FILE" || ! grep -q '"bundleErrors":\[\]' "$FAILED_FILE"; then
+		echo "TestBox reported failing specs: $( cat "$FAILED_FILE" )" >&2
+		STATUS=1
+	fi
+fi
+
+if [ "$MODE" = "all" ] || [ "$MODE" = "parity" ]; then
+	for script in "$ROOT"/src/test/bx/parity/*.bxs; do
+		echo "== parity $( basename "$script" ) on BoxLang"
+		BOXLANG_HOME="$HOME_DIR" boxlang "$script" || STATUS=1
+		if [ -n "$MATCHBOX" ]; then
+			echo "== parity $( basename "$script" ) on MatchBox"
+			"$MATCHBOX" --module "$ROOT/build/module" "$script" || STATUS=1
+		fi
+	done
+fi
+
+exit $STATUS
