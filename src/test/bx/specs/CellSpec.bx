@@ -1,0 +1,88 @@
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+
+/**
+ * Specs for Cell: one symbol with a style, immutable.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/buffer.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Cell", () => {
+
+			beforeEach( () => {
+				variables.shade = new Style().foreground( Color::named( "red" ) );
+			} );
+
+			describe( "blank", () => {
+				it( "is a one column space", () => {
+					var empty = Cell::blank();
+					expect( empty.symbol() ).toBe( " " );
+					expect( empty.width() ).toBe( 1 );
+				} );
+			} );
+
+			describe( "width", () => {
+				it( "is measured from the symbol", () => {
+					expect( new Cell( "x" ).width() ).toBe( 1 );
+					expect( new Cell( "世" ).width() ).toBe( 2 );
+					expect( new Cell( "世" ).isWide() ).toBeTrue();
+				} );
+			} );
+
+			describe( "continuation", () => {
+				it( "is the right half of a wide symbol with no width", () => {
+					var half = Cell::continuation();
+					expect( half.isContinuation() ).toBeTrue();
+					expect( half.width() ).toBe( 0 );
+					expect( half.symbol() ).toBe( "" );
+				} );
+
+				it( "takes the style of the wide cell", () => {
+					expect( Cell::continuation( shade ).style().equals( shade ) ).toBeTrue();
+				} );
+			} );
+
+			describe( "style", () => {
+				it( "is kept by the cell", () => {
+					expect( new Cell( "x", shade ).style().equals( shade ) ).toBeTrue();
+				} );
+
+				it( "can be replaced without changing the original", () => {
+					var plain = new Cell( "x" );
+					var styled = plain.withStyle( shade );
+					expect( styled.style().equals( shade ) ).toBeTrue();
+					expect( plain.style().isEmpty() ).toBeTrue();
+				} );
+			} );
+
+			describe( "equals", () => {
+				it( "is true for the same symbol and style", () => {
+					expect( new Cell( "x" ).equals( new Cell( "x" ) ) ).toBeTrue();
+				} );
+
+				it( "is false for another symbol", () => {
+					expect( new Cell( "x" ).equals( new Cell( "y" ) ) ).toBeFalse();
+				} );
+
+				it( "is false for another style", () => {
+					expect( new Cell( "x" ).equals( new Cell( "x", shade ) ) ).toBeFalse();
+				} );
+			} );
+
+			describe( "toString", () => {
+				it( "shows the symbol", () => {
+					expect( new Cell( "x" ).toString() ).toBe( "Cell(x)" );
+					expect( Cell::continuation().toString() ).toBe( "Cell(continuation)" );
+				} );
+			} );
+
+		} );
+	}
+
+}
