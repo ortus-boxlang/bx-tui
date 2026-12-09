@@ -69,6 +69,20 @@ jobs:
           # this is done in order to build the module structure before testing
           ./gradlew shadowJar test --stacktrace --console=plain
 
+      # TestBox specs and parity scripts run on BoxLang through src/test/run.sh (Linux only: it is a bash script)
+      - name: Run TestBox Specs On BoxLang
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          JAR=$(ls "$PWD"/src/test/resources/libs/boxlang-*.jar | head -n 1)
+          mkdir -p "$HOME/bin"
+          printf '#!/bin/bash\nexec java -jar "%s" "$@"\n' "$JAR" > "$HOME/bin/boxlang"
+          chmod +x "$HOME/bin/boxlang"
+          export PATH="$HOME/bin:$PATH"
+          src/test/install-testbox.sh
+          # the module was assembled in build/module by the previous step
+          src/test/run.sh all
+
       - name: Publish Test Reports
         uses: mikepenz/action-junit-report@v6.4.0
         if: always()
@@ -103,3 +117,50 @@ jobs:
           SLACK_USERNAME: CI
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
           MSG_MINIMAL: true
+
+  # The same module code must give the same results on MatchBox (Rust). Allowed to fail until MatchBox develop
+  # has every fix the module needs, so a red result here is a signal and not a blocker.
+  matchbox:
+    name: Parity On MatchBox
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Checkout MatchBox
+        uses: actions/checkout@v6
+        with:
+          repository: ortus-boxlang/matchbox
+          ref: develop
+          path: matchbox
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            matchbox/target
+          key: matchbox-${{ runner.os }}-${{ hashFiles('matchbox/Cargo.lock') }}
+
+      - name: Build MatchBox
+        run: cargo build --release --manifest-path matchbox/Cargo.toml
+
+      - name: Assemble Module
+        run: |
+          mkdir -p build/module
+          cp -r src/main/bx/. build/module/
+
+      - name: Run Parity Scripts
+        run: |
+          # BoxLang is not needed here: only MatchBox runs the scripts
+          for script in src/test/bx/parity/*.bxs; do
+            echo "== $script"
+            matchbox/target/release/matchbox --module build/module "$script"
+          done
