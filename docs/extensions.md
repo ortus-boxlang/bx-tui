@@ -1,3 +1,9 @@
+---
+title: Extensions
+order: 11
+summary: Events, interceptors and plugins.
+---
+
 # bx-tui extensions
 
 Status: design, not built. Part of [design.md](design.md). Items marked **spike** must be proven first.

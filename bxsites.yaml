@@ -1,0 +1,20 @@
+name: "bx-tui"
+description: "The terminal UI module for BoxLang on the JVM and MatchBox (Rust). One design, one API."
+baseURL: "https://ortus-boxlang.github.io/bx-tui/"
+source: docs
+theme:
+    name: bootstrap
+    options:
+        colorMode: dark
+        navCollapsible: true
+search: true
+repo:
+    url: "https://github.com/ortus-boxlang/bx-tui"
+    editUri: "edit/development/docs/"
+# the DocBox API reference is generated into docs/api/docbox by `bxSites docbox`
+docbox:
+    projectTitle: "bx-tui API"
+    mappings:
+        core: src/main/bx/core
+    pagePathPrefix: api/docbox
+    tags: [ api, docbox ]
