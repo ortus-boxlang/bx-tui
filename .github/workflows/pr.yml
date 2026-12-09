@@ -26,10 +26,6 @@ jobs:
   format_check:
     name: Checks Source Code Formatting
     runs-on: ubuntu-latest
-    # Report only for now: the BoxLang formatter (snapshot) removes the `static` modifier from
-    # `static function`, which breaks the module, and the sources are not formatted yet.
-    # Remove this line once the formatter keeps `static` and the code has been formatted once.
-    continue-on-error: true
     permissions:
       checks: write
       pull-requests: write
@@ -44,7 +40,11 @@ jobs:
         with:
           version: snapshot
 
+      # Report only for now: the BoxLang formatter (snapshot) removes the `static` modifier from
+      # `static function`, which breaks the module, and the sources are not formatted yet.
+      # Remove continue-on-error once the formatter keeps `static` and the code has been formatted once.
       - name: Check BoxLang Formatting
+        continue-on-error: true
         run: boxlang format --check --source src
 
       - name: Setup Java
