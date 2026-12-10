@@ -1,0 +1,171 @@
+/**
+ * A drop down. Closed it shows [ Choice v ]. Open it shows the options on the rows below, so give it a height of one
+ * plus the number of options. Attributes: options, value, placeholder. Keys: enter or space open it, up and down move,
+ * enter chooses, escape closes. Mouse: press the head to open or close, press an option to choose it. The action is
+ * "change" with the chosen value.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "select".
+	 */
+	function name() { return "select"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = startIndex( element, options );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = state.index;
+		}if ( !state.keyExists( "open" ) ) {
+			state.open = false;
+		}
+		var shown = arrayLen( options ) ? options[ state.index ].label : ( element.attributes.placeholder ?: "" );
+		scene.put( area, 0, 0, "[ " & shown & ( state.open ? " ^ ]" : " v ]" ), scene.style( element, "input" ) );
+		if ( state.open ) {
+			for ( var n = 1; n <= arrayLen( options ) && n < area.height(); n++ ) {
+				scene.put( area, 0, n, ( n == state.cursor ? "> " : "  " ) & options[ n ].label, n == state.cursor ? scene.theme().style( "selected" ) : scene.theme().style( "text" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = startIndex( element, options );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = state.index;
+		}if ( !state.keyExists( "open" ) ) {
+			state.open = false;
+		}
+		var name = event.keyName();
+		if ( !state.open ) {
+			if ( name == "enter" || name == "space" || name == "down" ) {
+				state.open = true;
+				state.cursor = state.index;
+			}
+			return javacast( "null", 0 );
+		}
+		if ( name == "escape" ) {
+			state.open = false;
+		} else if ( name == "enter" || name == "space" ) {
+			return choose( element, state, options, state.cursor );
+		} else {
+			state.cursor = bxModules.bxtui.core.Ui::move( state.cursor, name, arrayLen( options ) );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() != "press" ) {
+			return javacast( "null", 0 );
+		}
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = startIndex( element, options );
+		}
+		var row = event.y() - area.y();
+		if ( row == 0 ) {
+			state.open = !( state.open ?: false );
+			state.cursor = state.index;
+		} else if ( ( state.open ?: false ) && row <= arrayLen( options ) ) {
+			return choose( element, state, options, row );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The options of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of structs { value, label }.
+	 */
+	private function optionsOf( required element ) {
+		return bxModules.bxtui.core.Ui::options( arguments.element.attributes.options ?: [] );
+	}
+
+	/**
+	 * Choose an option, close the list and answer.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @options The options.
+	 * @row     The option, counted from 1.
+	 *
+	 * @return The "change" action.
+	 */
+	private function choose( required element, required struct state, required array options, required numeric row ) {
+		arguments.state.index = arguments.row;
+		arguments.state.cursor = arguments.row;
+		arguments.state.open = false;
+		return bxModules.bxtui.core.Ui::action( "change", arguments.options[ arguments.row ].value, arguments.element.id );
+	}
+
+	/**
+	 * The first chosen position: the option that matches the value attribute, or 1.
+	 *
+	 * @element The element.
+	 * @options The options.
+	 *
+	 * @return A position counted from 1.
+	 */
+	private function startIndex( required element, required array options ) {
+		for ( var n = 1; n <= arrayLen( arguments.options ); n++ ) {
+			if ( toString( arguments.options[ n ].value ) == toString( arguments.element.attributes.value ?: "" ) ) {
+				return n;
+			}
+		}
+		return 1;
+	}
+
+}

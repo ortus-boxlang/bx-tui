@@ -1,0 +1,49 @@
+== table-select 24x5
+focus e0
+  Name     Age
+------------------------
+> ann      30
+  bob      25
+  cy       41
+> key down => {name:change,target:e0,value:{age:25,name:bob}}
+focus e0
+  Name     Age
+------------------------
+  ann      30
+> bob      25
+  cy       41
+> key enter => {name:activate,target:e0,value:{age:25,name:bob}}
+focus e0
+  Name     Age
+------------------------
+  ann      30
+> bob      25
+  cy       41
+> key down => {name:change,target:e0,value:{age:41,name:cy}}
+focus e0
+  Name     Age
+------------------------
+  ann      30
+  bob      25
+> cy       41
+> press 3 2 => {name:change,target:e0,value:{age:30,name:ann}}
+focus e0
+  Name     Age
+------------------------
+> ann      30
+  bob      25
+  cy       41
+> key end => {name:change,target:e0,value:{age:41,name:cy}}
+focus e0
+  Name     Age
+------------------------
+  ann      30
+  bob      25
+> cy       41
+> key home => {name:change,target:e0,value:{age:30,name:ann}}
+focus e0
+  Name     Age
+------------------------
+> ann      30
+  bob      25
+  cy       41

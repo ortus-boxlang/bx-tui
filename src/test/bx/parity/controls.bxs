@@ -1,0 +1,12 @@
+// The control matrix: every case draws, takes its steps, and matches its golden record. UPDATE_GOLDEN=1 rewrites them.
+import src.test.bx.support.ControlMatrix;
+
+for ( name in ControlMatrix::names() ) {
+    shown = ControlMatrix::record( name );
+    if ( ControlMatrix::updating() ) {
+        ControlMatrix::update( name, shown );
+    } else if ( shown != ControlMatrix::golden( name ) ) {
+        throw( "failed: control case [" & name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+println( "controls ok" );

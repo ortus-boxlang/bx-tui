@@ -1,0 +1,15 @@
+== segmented 30x1
+focus e0
+[Day]  Week   Month
+> key right => {name:change,target:e0,value:Week}
+focus e0
+ Day  [Week]  Month
+> key right => {name:change,target:e0,value:Month}
+focus e0
+ Day   Week  [Month]
+> key left => {name:change,target:e0,value:Week}
+focus e0
+ Day  [Week]  Month
+> press 14 0 => {name:change,target:e0,value:Month}
+focus e0
+ Day   Week  [Month]

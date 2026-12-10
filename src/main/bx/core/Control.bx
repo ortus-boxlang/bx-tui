@@ -1,0 +1,75 @@
+/**
+ * The contract every control follows: the box, the button, the table and every control that M4 to M8 add. A control
+ * draws one element of the tree into a Buffer and answers keys and mouse. It keeps no state of its own: what changes
+ * (cursor, scroll offset, selection, open or closed) lives in a state struct that Interaction keeps for each element,
+ * so a redraw and a golden screen are deterministic.
+ *
+ * An action is the answer to input: a struct { name, value, target } such as { name : "change", value : true,
+ * target : "agree" }. A control returns null when the input was not for it.
+ *
+ * Like Engine, this interface is the contract. MatchBox cannot resolve interfaces by module path yet, so controls
+ * follow it without writing implements, and the specs check that every method exists.
+ *
+ * @see Controls
+ * @see Theme
+ */
+interface {
+
+	/**
+	 * The control's name, as used for the element type.
+	 *
+	 * @return A lowercase word such as "button".
+	 */
+	function name();
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element, because some controls depend on their attributes (a table is focusable when it is selectable).
+	 *
+	 * @return True for input controls such as a button, false for plain output such as a label.
+	 */
+	function focusable( required element );
+
+	/**
+	 * Draw the element. A control that holds children draws them with scene.draw( child, rect ) or scene.place(), and
+	 * reads or writes what it keeps between frames through scene.state( element ).
+	 *
+	 * @element The element: { type, id, attributes, children }.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene: the Buffer, the Theme, the states and the focus.
+	 */
+	function draw( required element, required area, required scene );
+
+	/**
+	 * Handle a key press while this control has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The struct kept for this element. The control may change it.
+	 *
+	 * @return An action struct, or null when the key was not used.
+	 */
+	function key( required element, required event, required struct state );
+
+	/**
+	 * Handle a mouse event inside this control's area.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the control was drawn in.
+	 * @state   The struct kept for this element. The control may change it.
+	 *
+	 * @return An action struct, or null when the event was not used.
+	 */
+	function mouse( required element, required event, required area, required struct state );
+
+	/**
+	 * Advance time. Interaction calls it for every control on each tick, so a spinner or a toast can age.
+	 *
+	 * @element The element.
+	 * @state   The struct kept for this element. The control may change it.
+	 */
+	function tick( required element, required struct state );
+
+}

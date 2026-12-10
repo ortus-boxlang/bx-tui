@@ -1,0 +1,132 @@
+/**
+ * A one line text field. Attributes: value (at the start), placeholder, password (show * instead of the text),
+ * maxlength. Empty space in the field shows as underscores so its size is visible. Keys: typing, backspace, delete, left,
+ * right, home, end, ctrl+u (clear), enter (action "submit"). Mouse: press to place the cursor. Typing and deleting answer
+ * with "change" and the new text.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "textinput".
+	 */
+	function name() { return "textinput"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		if ( !state.keyExists( "value" ) ) {
+			state.value = toString( element.attributes.value ?: "" );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = len( state.value );
+		}
+		var width = area.width();
+		var shown = bxModules.bxtui.core.Ui::flag( element.attributes, "password" ) ? repeatString( "*", len( state.value ) ) : state.value;
+		var start = max( 0, state.cursor - width + 1 );
+		var text = len( shown ) == 0 && !scene.isFocused( element ) ? ( element.attributes.placeholder ?: "" ) : bxModules.bxtui.core.Ui::clip( bxModules.bxtui.core.Ui::tail( shown, start + 1 ), width );
+		var style = len( shown ) == 0 && !scene.isFocused( element ) ? scene.theme().style( "muted" ) : scene.style( element, "input" );
+		scene.put( area, 0, 0, text & repeatString( "_", max( 0, width - len( text ) ) ), style );
+		if ( scene.isFocused( element ) && state.cursor - start < width ) {
+			var at = new bxModules.bxtui.core.Rect( area.x() + state.cursor - start, area.y(), 1, 1 );
+			scene.paint( at, new bxModules.bxtui.core.Style().reverse() );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !state.keyExists( "value" ) ) {
+			state.value = toString( element.attributes.value ?: "" );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = len( state.value );
+		}
+		var name = event.keyName();
+		var before = state.value;
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		var limit = bxModules.bxtui.core.Ui::number( element.attributes, "maxlength", 100000 );
+		if ( typed != "" ) {
+			if ( len( state.value ) < limit ) {
+				state.value = bxModules.bxtui.core.Ui::head( state.value, state.cursor ) & typed & bxModules.bxtui.core.Ui::tail( state.value, state.cursor + 1 );
+				state.cursor++;
+			}
+		} else if ( name == "backspace" && state.cursor > 0 ) {
+			state.value = bxModules.bxtui.core.Ui::head( state.value, state.cursor - 1 ) & bxModules.bxtui.core.Ui::tail( state.value, state.cursor + 1 );
+			state.cursor--;
+		} else if ( name == "delete" && state.cursor < len( state.value ) ) {
+			state.value = bxModules.bxtui.core.Ui::head( state.value, state.cursor ) & bxModules.bxtui.core.Ui::tail( state.value, state.cursor + 2 );
+		} else if ( name == "left" && !event.has( "ctrl" ) ) {
+			state.cursor = max( 0, state.cursor - 1 );
+		} else if ( name == "right" && !event.has( "ctrl" ) ) {
+			state.cursor = min( len( state.value ), state.cursor + 1 );
+		} else if ( name == "home" ) {
+			state.cursor = 0;
+		} else if ( name == "end" ) {
+			state.cursor = len( state.value );
+		} else if ( name == "u" && event.has( "ctrl" ) ) {
+			state.value = "";
+			state.cursor = 0;
+		} else if ( name == "enter" ) {
+			return bxModules.bxtui.core.Ui::action( "submit", state.value, element.id );
+		}
+		if ( state.value != before ) {
+			return bxModules.bxtui.core.Ui::action( "change", state.value, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" ) {
+			if ( !state.keyExists( "value" ) ) {
+				state.value = toString( element.attributes.value ?: "" );
+			}
+			var start = max( 0, ( state.cursor ?: len( state.value ) ) - area.width() + 1 );
+			state.cursor = min( len( state.value ), start + event.x() - area.x() );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

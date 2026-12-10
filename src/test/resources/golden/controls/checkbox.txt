@@ -1,0 +1,16 @@
+== checkbox 20x2
+focus e0_0
+[ ] Agree
+[x] Locked
+> key space => {name:change,target:e0_0,value:true}
+focus e0_0
+[x] Agree
+[x] Locked
+> press 1 0 => {name:change,target:e0_0,value:false}
+focus e0_0
+[ ] Agree
+[x] Locked
+> key enter => {name:change,target:e0_0,value:true}
+focus e0_0
+[x] Agree
+[x] Locked

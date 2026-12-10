@@ -1,0 +1,5 @@
+== paragraph 16x4
+focus 
+the quick brown
+fox jumps over
+the lazy dog

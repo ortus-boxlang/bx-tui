@@ -1,0 +1,39 @@
+== textinput 12x1
+focus e0
+name________
+> key h => {name:change,target:e0,value:h}
+focus e0
+h___________
+> key i => {name:change,target:e0,value:hi}
+focus e0
+hi__________
+> key shift+a => {name:change,target:e0,value:hiA}
+focus e0
+hiA_________
+> key left => none
+focus e0
+hiA_________
+> key backspace => {name:change,target:e0,value:hA}
+focus e0
+hA__________
+> key home => none
+focus e0
+hA__________
+> key delete => {name:change,target:e0,value:A}
+focus e0
+A___________
+> key end => none
+focus e0
+A___________
+> key ctrl+u => {name:change,target:e0,value:}
+focus e0
+____________
+> key x => {name:change,target:e0,value:x}
+focus e0
+x___________
+> key enter => {name:submit,target:e0,value:x}
+focus e0
+x___________
+> press 0 0 => none
+focus e0
+x___________

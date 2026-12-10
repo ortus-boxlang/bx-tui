@@ -1,0 +1,127 @@
+/**
+ * A list of items with one selected, shown as "> item". The list element is the same control. Attributes: options
+ * (strings or { value, label }). Keys: up, down, home, end, page up, page down move (action "change"), enter activates
+ * (action "activate"). Mouse: press a row to select it, the wheel scrolls three rows.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "listbox".
+	 */
+	function name() { return "listbox"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.index, area.height() );
+		for ( var n = state.top; n <= arrayLen( options ) && n < state.top + area.height(); n++ ) {
+			var here = n == state.index;
+			scene.put( area, 0, n - state.top, ( here ? "> " : "  " ) & "" & options[ n ].label, here && scene.isFocused( element ) ? scene.theme().style( "selected" ) : scene.style( element, "input" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		var name = event.keyName();
+		if ( name == "enter" ) {
+			return arrayLen( options ) ? bxModules.bxtui.core.Ui::action( "activate", options[ state.index ].value, element.id ) : javacast( "null", 0 );
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.index, name, arrayLen( options ), 5 );
+		if ( next != state.index ) {
+			state.index = next;
+			return bxModules.bxtui.core.Ui::action( "change", options[ next ].value, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
+			state.top = max( 1, min( max( 1, arrayLen( options ) - area.height() + 1 ), state.top + ( event.mouseType() == "scrollup" ? -3 : 3 ) ) );
+			return javacast( "null", 0 );
+		}
+		if ( event.mouseType() == "press" ) {
+			var row = state.top + event.y() - area.y();
+			if ( row >= 1 && row <= arrayLen( options ) ) {
+				state.index = row;
+				return bxModules.bxtui.core.Ui::action( "change", options[ row ].value, element.id );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The options of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of structs { value, label }.
+	 */
+	private function optionsOf( required element ) {
+		return bxModules.bxtui.core.Ui::options( arguments.element.attributes.options ?: [] );
+	}
+
+}

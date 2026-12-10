@@ -1,0 +1,81 @@
+/**
+ * Wraps its first child and shows a tip on the last row of its area while the pointer is over it. Attribute: tip.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "tooltip".
+	 */
+	function name() { return "tooltip"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		if ( arrayLen( element.children ) ) {
+			scene.draw( element.children[ 1 ], area );
+		}
+		if ( state.hover ?: false ) {
+			scene.put( area, max( 0, min( area.width() - len( element.attributes.tip ?: "" ) - 2, ( state.at ?: 0 ) - area.x() ) ), area.height() - 1, " " & ( element.attributes.tip ?: "" ) & " ", scene.theme().style( "tooltip" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "move" ) {
+			state.hover = area.contains( event.x(), event.y() );
+			state.at = event.x();
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

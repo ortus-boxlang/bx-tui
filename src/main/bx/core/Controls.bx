@@ -1,0 +1,112 @@
+/**
+ * The registry of controls. A control is found by the element type, so a plugin adds a control by registering it. A
+ * new registry is empty: Controls::standard() gives one with every core control.
+ *
+ * Example:
+ *
+ *   controls = Controls::standard();
+ *   controls.register( new MyGauge() );
+ *   controls.get( "button" );
+ *
+ * @see Control
+ */
+class {
+
+	/** The controls by element type. */
+	property name="registry" type="struct";
+
+	/**
+	 * Create an empty registry.
+	 *
+	 * @return The registry.
+	 */
+	function init() {
+		variables.registry = {};
+		return this;
+	}
+
+	/**
+	 * Add a control under its name and any aliases.
+	 *
+	 * @control The control. It follows the Control interface.
+	 * @aliases Other element types that use the same control.
+	 *
+	 * @return This registry, to chain.
+	 */
+	function register( required control, array aliases = [] ) {
+		variables.registry[ lCase( arguments.control.name() ) ] = arguments.control;
+		for ( var alias in arguments.aliases ) {
+			variables.registry[ lCase( alias ) ] = arguments.control;
+		}
+		return this;
+	}
+
+	/**
+	 * The control for an element type.
+	 *
+	 * @name The element type.
+	 *
+	 * @return The control.
+	 *
+	 * @throws UnknownControl When no control has that name.
+	 */
+	function get( required string name ) {
+		if ( !variables.registry.keyExists( lCase( arguments.name ) ) ) {
+			throw( type = "UnknownControl", message = "No control named [#arguments.name#]. Registered: #names().toList( ', ' )#." );
+		}
+		return variables.registry[ lCase( arguments.name ) ];
+	}
+
+	/**
+	 * Whether a control is registered.
+	 *
+	 * @name The element type.
+	 *
+	 * @return True or false.
+	 */
+	function has( required string name ) {
+		return variables.registry.keyExists( lCase( arguments.name ) );
+	}
+
+	/**
+	 * The registered element types, sorted.
+	 *
+	 * @return An array of names.
+	 */
+	function names() {
+		return structKeyArray( variables.registry ).sort( "text" );
+	}
+
+	/**
+	 * A registry with every core control.
+	 *
+	 * @return A Controls.
+	 */
+	static function standard() {
+		var controls = new Controls();
+		for ( var entry in Controls::catalog() ) {
+			controls.register( new "bxModules.bxtui.controls.#entry.class#"(), entry.aliases ?: [] );
+		}
+		return controls;
+	}
+
+	/**
+	 * The core controls: the class name in controls/ and the extra element types it answers to.
+	 *
+	 * @return An array of structs { class, aliases }.
+	 */
+	static function catalog() {
+		return [
+			{ class : "Box", aliases : [ "window", "panel", "card" ] }, { class : "Row" }, { class : "Column" }, { class : "Grid" },
+			{ class : "Stack" }, { class : "Split" }, { class : "Scroll" }, { class : "Spacer" }, { class : "Divider" },
+			{ class : "Label" }, { class : "Text" }, { class : "Paragraph" }, { class : "Log" },
+			{ class : "Button" }, { class : "Checkbox" }, { class : "CheckboxGroup" }, { class : "RadioGroup" },
+			{ class : "Toggle" }, { class : "Segmented" }, { class : "Select" }, { class : "ListBox", aliases : [ "list" ] },
+			{ class : "MultiSelect" }, { class : "TextInput", aliases : [ "input" ] },
+			{ class : "Table" }, { class : "Tabs" }, { class : "MenuBar" },
+			{ class : "Progress" }, { class : "Spinner" }, { class : "Gauge" }, { class : "Sparkline" }, { class : "Heat" },
+			{ class : "Badge" }, { class : "Toast" }, { class : "Tooltip" }
+		];
+	}
+
+}

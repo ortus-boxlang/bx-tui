@@ -1,0 +1,127 @@
+/**
+ * Tabs over panes. The children are the panes, and the title attribute of each child is its tab label. The bar is
+ * one line, then a rule, then the chosen pane. The chosen tab shows in brackets. Keys: left and right. Mouse: press a tab.
+ * The action is "change" with the label of the chosen tab.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "tabs".
+	 */
+	function name() { return "tabs"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}
+		var titles = titlesOf( element );
+		var parts = [];
+		for ( var n = 1; n <= arrayLen( titles ); n++ ) {
+			parts.append( n == state.index ? "[" & titles[ n ] & "]" : " " & titles[ n ] & " " );
+		}
+		scene.put( area, 0, 0, parts.toList( " " ), scene.style( element, "button" ) );
+		if ( area.height() > 1 ) {
+			scene.put( area, 0, 1, repeatString( "-", area.width() ), scene.theme().style( "border" ) );
+		}
+		if ( arrayLen( element.children ) >= state.index && area.height() > 2 ) {
+			scene.draw( element.children[ state.index ], new bxModules.bxtui.core.Rect( area.x(), area.y() + 2, area.width(), area.height() - 2 ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}
+		var titles = titlesOf( element );
+		var step = event.keyName() == "left" ? -1 : ( event.keyName() == "right" ? 1 : 0 );
+		if ( step != 0 && arrayLen( titles ) ) {
+			var next = max( 1, min( arrayLen( titles ), state.index + step ) );
+			if ( next != state.index ) {
+				state.index = next;
+				return bxModules.bxtui.core.Ui::action( "change", titles[ next ], element.id );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" && event.y() == area.y() ) {
+			var titles = titlesOf( element );
+			var at = event.x() - area.x();
+			var start = 0;
+			for ( var n = 1; n <= arrayLen( titles ); n++ ) {
+				var size = len( titles[ n ] ) + 2;
+				if ( at >= start && at < start + size ) {
+					state.index = n;
+					return bxModules.bxtui.core.Ui::action( "change", titles[ n ], element.id );
+				}
+				start += size + 1;
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The tab labels: the title of each child, or the tabs attribute when the children have none.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of strings.
+	 */
+	private function titlesOf( required element ) {
+		if ( arguments.element.attributes.keyExists( "tabs" ) ) {
+			return isArray( arguments.element.attributes.tabs ) ? arguments.element.attributes.tabs : listToArray( arguments.element.attributes.tabs );
+		}
+		return arguments.element.children.map( ( child ) => child.attributes.title ?: child.type );
+	}
+
+}

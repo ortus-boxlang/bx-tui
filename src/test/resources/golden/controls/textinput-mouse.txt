@@ -1,0 +1,12 @@
+== textinput-mouse 12x1
+focus e0
+hello_______
+> press 2 0 => none
+focus e0
+hello_______
+> key x => {name:change,target:e0,value:hexllo}
+focus e0
+hexllo______
+> press 40 0 => none
+focus e0
+hexllo______

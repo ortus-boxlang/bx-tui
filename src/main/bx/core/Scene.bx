@@ -1,0 +1,235 @@
+/**
+ * What a control draws with: the Buffer, the Theme, the state kept for each element, the focus, and a list of where
+ * every element was drawn (the hit map that mouse handling reads). Interaction makes one for each frame.
+ *
+ * @see Interaction
+ * @see Control
+ */
+class {
+
+	/** The Buffer being drawn. */
+	property name="buffer";
+
+	/** The Theme that gives styles. */
+	property name="themeObject";
+
+	/** The Controls registry. */
+	property name="controls";
+
+	/** State structs by element id. */
+	property name="states" type="struct";
+
+	/** The id of the focused element. */
+	property name="focusId" type="string";
+
+	/** What was drawn, in drawing order: structs { element, area }. The last one that contains a point is the innermost. */
+	property name="hitList" type="array";
+
+	/**
+	 * Create a scene.
+	 *
+	 * @buffer   The Buffer to draw into.
+	 * @theme    The Theme.
+	 * @controls The Controls registry.
+	 * @states   The state structs by element id. It is shared, so changes survive from frame to frame.
+	 * @focusId  The id of the focused element, or "".
+	 *
+	 * @return The scene.
+	 */
+	function init( required buffer, required theme, required controls, required struct states, string focusId = "" ) {
+		variables.buffer      = arguments.buffer;
+		variables.themeObject = arguments.theme;
+		variables.controls    = arguments.controls;
+		variables.states      = arguments.states;
+		variables.focusId     = arguments.focusId;
+		variables.hitList     = [];
+		return this;
+	}
+
+	/**
+	 * The Buffer.
+	 *
+	 * @return The Buffer.
+	 */
+	function frame() { return variables.buffer; }
+
+	/**
+	 * The Theme.
+	 *
+	 * @return The Theme.
+	 */
+	function theme() { return variables.themeObject; }
+
+	/**
+	 * The Controls registry.
+	 *
+	 * @return The registry.
+	 */
+	function controls() { return variables.controls; }
+
+	/**
+	 * The id of the focused element.
+	 *
+	 * @return The id, or "".
+	 */
+	function focusedId() { return variables.focusId; }
+
+	/**
+	 * Where each element was drawn so far.
+	 *
+	 * @return An array of structs { element, area }, in drawing order.
+	 */
+	function hits() { return variables.hitList; }
+
+	/**
+	 * The state struct of an element. It is created empty the first time.
+	 *
+	 * @element The element.
+	 *
+	 * @return The struct. Changing it changes what is kept.
+	 */
+	function state( required element ) {
+		if ( !variables.states.keyExists( arguments.element.id ) ) {
+			variables.states[ arguments.element.id ] = {};
+		}
+		return variables.states[ arguments.element.id ];
+	}
+
+	/**
+	 * Whether an element has the focus.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function isFocused( required element ) {
+		return arguments.element.id == variables.focusId;
+	}
+
+	/**
+	 * Whether an element is disabled by its attribute.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function isDisabled( required element ) {
+		return bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "disabled" );
+	}
+
+	/**
+	 * The Style for an element: the base token, with ".focus" added when it has the focus, or ".disabled" when it is off.
+	 *
+	 * @element The element.
+	 * @base    The token name such as "button".
+	 *
+	 * @return A Style.
+	 */
+	function style( required element, required string base ) {
+		if ( isDisabled( arguments.element ) ) {
+			return variables.themeObject.style( arguments.base & ".disabled" );
+		}
+		return variables.themeObject.style( isFocused( arguments.element ) ? arguments.base & ".focus" : arguments.base );
+	}
+
+	/**
+	 * Write text inside an area, cut to its right edge. Nothing is written outside the area.
+	 *
+	 * @area  The Rect.
+	 * @dx    The column inside the area, counted from 0.
+	 * @dy    The row inside the area, counted from 0.
+	 * @text  The text.
+	 * @style The Style, or leave out for none.
+	 */
+	function put( required area, required numeric dx, required numeric dy, required string text, any style ) {
+		if ( arguments.dy < 0 || arguments.dy >= arguments.area.height() || arguments.dx >= arguments.area.width() ) {
+			return;
+		}
+		var shown = bxModules.bxtui.core.Ui::clip( arguments.text, arguments.area.width() - arguments.dx );
+		if ( shown == "" ) {
+			return;
+		}
+		if ( !isNull( arguments.style ) ) {
+			variables.buffer.write( arguments.area.x() + arguments.dx, arguments.area.y() + arguments.dy, shown, arguments.style );
+		} else {
+			variables.buffer.write( arguments.area.x() + arguments.dx, arguments.area.y() + arguments.dy, shown );
+		}
+	}
+
+	/**
+	 * Fill an area with one style, keeping its text. Used for highlights and bars.
+	 *
+	 * @area  The Rect.
+	 * @style The Style to put on every cell.
+	 */
+	function paint( required area, required style ) {
+		for ( var row = arguments.area.y(); row < arguments.area.bottom(); row++ ) {
+			for ( var column = arguments.area.x(); column < arguments.area.right(); column++ ) {
+				if ( variables.buffer.inBounds( column, row ) ) {
+					var cell = variables.buffer.get( column, row );
+					variables.buffer.set( column, row, cell.withStyle( cell.style().merge( arguments.style ) ) );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Draw an element in an area, with the control registered for its type. The area is kept in the hit map.
+	 *
+	 * @element The element.
+	 * @area    The Rect.
+	 */
+	function draw( required element, required area ) {
+		var visible = arguments.area.intersect( variables.buffer.area() );
+		if ( visible.isEmpty() ) {
+			return;
+		}
+		variables.hitList.append( { element : arguments.element, area : visible } );
+		variables.controls.get( arguments.element.type ).draw( arguments.element, visible, this );
+	}
+
+	/**
+	 * Split an area among children and draw each in its part. The hints on a child are width or height (fixed), min,
+	 * max and fill (weight, the default is 1).
+	 *
+	 * @children  The child elements.
+	 * @area      The Rect to split.
+	 * @direction "row" or "column".
+	 * @gap       The cells between children.
+	 */
+	function place( required array children, required area, required string direction, numeric gap = 0 ) {
+		if ( arrayLen( arguments.children ) == 0 || arguments.area.isEmpty() ) {
+			return;
+		}
+		var direction = arguments.direction;
+		var constraints = arguments.children.map( ( child ) => Scene::constraintFor( child, direction ) );
+		var rects = bxModules.bxtui.core.Layout::split( arguments.area, arguments.direction, constraints, { gap : arguments.gap } );
+		for ( var n = 1; n <= arrayLen( arguments.children ); n++ ) {
+			draw( arguments.children[ n ], rects[ n ] );
+		}
+	}
+
+	/**
+	 * The Constraint a child asks for from its attributes.
+	 *
+	 * @child     The child element.
+	 * @direction "row" for width, "column" for height.
+	 *
+	 * @return A Constraint. fill with weight 1 when no hint is given.
+	 */
+	static function constraintFor( required child, required string direction ) {
+		var attributes = arguments.child.attributes;
+		var sizeKey = arguments.direction == "row" ? "width" : "height";
+		if ( attributes.keyExists( sizeKey ) ) {
+			return bxModules.bxtui.core.Constraint::fixed( attributes[ sizeKey ] );
+		}
+		if ( attributes.keyExists( "min" ) ) {
+			return bxModules.bxtui.core.Constraint::min( attributes.min );
+		}
+		if ( attributes.keyExists( "max" ) ) {
+			return bxModules.bxtui.core.Constraint::max( attributes.max );
+		}
+		return bxModules.bxtui.core.Constraint::fill( attributes.fill ?: 1 );
+	}
+
+}

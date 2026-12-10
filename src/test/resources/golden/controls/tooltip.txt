@@ -1,0 +1,10 @@
+== tooltip 20x2
+focus 
+hover me
+> move 3 0 => none
+focus 
+hover me
+    Press to save
+> move 30 9 => none
+focus 
+hover me

@@ -1,0 +1,72 @@
+/**
+ * Specs for Theme and Themes: token fallback, extension and the registry.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Theme", () => {
+
+			it( "turns a color string into a foreground", () => {
+				var theme = new bxModules.bxtui.core.Theme( { primary : "##7aa2f7" } );
+				expect( theme.style( "primary" ).hasForeground() ).toBeTrue();
+			} );
+
+			it( "reads fg, bg and flags from a struct", () => {
+				var theme = new bxModules.bxtui.core.Theme( { x : { fg : "red", bg : "blue", bold : true } } );
+				var style = theme.style( "x" );
+				expect( style.hasBackground() ).toBeTrue();
+				expect( style.flag( "bold" ) ).toBeTrue();
+				expect( style.flag( "italic" ) ).toBeFalse();
+			} );
+
+			it( "falls back from a dotted token to its parent, then to text", () => {
+				var theme = new bxModules.bxtui.core.Theme( { text : { dim : true }, button : { bold : true } } );
+				expect( theme.style( "button.focus" ).flag( "bold" ) ).toBeTrue();
+				expect( theme.style( "other.thing" ).flag( "dim" ) ).toBeTrue();
+				expect( theme.has( "button.focus" ) ).toBeFalse();
+			} );
+
+			it( "gives an empty style when nothing matches and there is no text token", () => {
+				expect( new bxModules.bxtui.core.Theme().style( "any" ).isEmpty() ).toBeTrue();
+			} );
+
+			it( "rejects a bad color", () => {
+				expect( () => new bxModules.bxtui.core.Theme( { x : "##12" } ) ).toThrow( "InvalidColor" );
+			} );
+
+			it( "extends without changing the original", () => {
+				var base = new bxModules.bxtui.core.Theme( { a : "red" } );
+				var next = base.extend( { b : "blue" } );
+				expect( next.has( "b" ) ).toBeTrue();
+				expect( next.has( "a" ) ).toBeTrue();
+				expect( base.has( "b" ) ).toBeFalse();
+			} );
+		} );
+
+		describe( "Themes", () => {
+
+			it( "starts with the default theme", () => {
+				var themes = new bxModules.bxtui.core.Themes();
+				expect( themes.names() ).toBe( [ "default" ] );
+				expect( themes.get( "default" ).style( "button.focus" ).flag( "reverse" ) ).toBeTrue();
+			} );
+
+			it( "registers and extends by name, ignoring case", () => {
+				var themes = new bxModules.bxtui.core.Themes();
+				themes.register( "Midnight", { primary : "##7aa2f7" } );
+				themes.extend( "tokyo", "midnight", { accent : "##bb9af7" } );
+				expect( themes.get( "TOKYO" ).has( "primary" ) ).toBeTrue();
+				expect( themes.get( "tokyo" ).has( "accent" ) ).toBeTrue();
+				expect( themes.names() ).toBe( [ "default", "midnight", "tokyo" ] );
+			} );
+
+			it( "throws UnknownTheme for a missing name", () => {
+				expect( () => new bxModules.bxtui.core.Themes().get( "nope" ) ).toThrow( "UnknownTheme" );
+			} );
+		} );
+	}
+
+}

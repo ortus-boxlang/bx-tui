@@ -1,0 +1,85 @@
+/**
+ * A line. Attributes: vertical (true for an up and down line), label (text set into a horizontal line).
+ * Theme token: border.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "divider".
+	 */
+	function name() { return "divider"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var line = scene.theme().style( "border" );
+		if ( bxModules.bxtui.core.Ui::flag( element.attributes, "vertical" ) ) {
+			for ( var row = 0; row < area.height(); row++ ) {
+				scene.put( area, 0, row, "|", line );
+			}
+			return;
+		}
+		var label = element.attributes.label ?: "";
+		if ( label == "" ) {
+			scene.put( area, 0, 0, repeatString( "-", area.width() ), line );
+		} else {
+			var head = "-- " & label & " ";
+			scene.put( area, 0, 0, bxModules.bxtui.core.Ui::clip( head, area.width() ) & repeatString( "-", max( 0, area.width() - len( head ) ) ), line );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

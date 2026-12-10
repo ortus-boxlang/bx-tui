@@ -1,0 +1,240 @@
+/**
+ * The parity matrix of the core controls. Each case is a small tree, a screen size and a list of input steps. A run draws
+ * the tree, then applies each step (a key, a mouse event or a tick), redraws, and records the screen and the action that
+ * came back. The record is compared with a golden file in src/test/resources/golden/controls, so one file checks what a
+ * control draws, how it answers keys, how it answers the mouse and how it treats the disabled state, on every runtime.
+ *
+ * Steps are written as text:
+ *
+ *   key enter          a key press, any shortcut such as ctrl+u or shift+tab
+ *   press 3 1          a left mouse press at column 3, row 1
+ *   scrollup 3 1       a wheel step (scrolldown too)
+ *   move 3 1           the pointer moved
+ *   tick               one tick of time
+ *
+ * UPDATE_GOLDEN=1 rewrites the golden files.
+ */
+class {
+
+	/**
+	 * The names of every case, in order.
+	 *
+	 * @return An array of names.
+	 */
+	static function names() {
+		return ControlMatrix::cases().map( ( c ) => c.name );
+	}
+
+	/**
+	 * Run a case and give the record.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The text that is compared with the golden file.
+	 */
+	static function record( required string name ) {
+		var found = ControlMatrix::cases().filter( ( c ) => c.name == name );
+		var run = found[ 1 ];
+		var ui = new bxModules.bxtui.core.Interaction( run.root );
+		var frame = new bxModules.bxtui.core.Buffer( run.width, run.height );
+		var out = "== " & run.name & " " & run.width & "x" & run.height & char( 10 );
+		ui.draw( frame );
+		out &= "focus " & ui.focus() & char( 10 ) & ControlMatrix::screen( frame );
+		for ( var step in run.steps ) {
+			var action = ui.handle( ControlMatrix::eventOf( step ) );
+			ui.draw( frame );
+			out &= "> " & step & " => " & ( isNull( action ) ? "none" : ControlMatrix::show( action ) ) & char( 10 );
+			out &= "focus " & ui.focus() & char( 10 ) & ControlMatrix::screen( frame );
+		}
+		return out;
+	}
+
+	/**
+	 * The screen as text, always ending in a line break.
+	 *
+	 * @frame The Buffer.
+	 *
+	 * @return The text.
+	 */
+	static function screen( required frame ) {
+		var text = arguments.frame.toText( true );
+		return right( text, 1 ) == char( 10 ) ? text : text & char( 10 );
+	}
+
+	/**
+	 * The golden text of a case.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The stored text.
+	 */
+	static function golden( required string name ) {
+		return fileRead( ControlMatrix::path( arguments.name ) );
+	}
+
+	/**
+	 * Store the golden text of a case.
+	 *
+	 * @name The case name.
+	 * @text The text.
+	 */
+	static function update( required string name, required string text ) {
+		fileWrite( ControlMatrix::path( arguments.name ), arguments.text );
+	}
+
+	/**
+	 * Whether goldens are rewritten instead of compared.
+	 *
+	 * @return True when UPDATE_GOLDEN is 1.
+	 */
+	static function updating() {
+		return getSystemSetting( "UPDATE_GOLDEN", "" ) == "1";
+	}
+
+	/**
+	 * Turn a step into an Event.
+	 *
+	 * @step The step text.
+	 *
+	 * @return An Event.
+	 */
+	static function eventOf( required string step ) {
+		var words = listToArray( arguments.step, " " );
+		switch ( words[ 1 ] ) {
+			case "key":
+				return bxModules.bxtui.core.Event::key( words[ 2 ] );
+			case "press":
+				return bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" );
+			case "scrollup":
+			case "scrolldown":
+			case "move":
+				return bxModules.bxtui.core.Event::mouse( words[ 1 ], words[ 2 ], words[ 3 ] );
+			case "tick":
+				return bxModules.bxtui.core.Event::tick( 100 );
+		}
+		throw( type = "InvalidArgument", message = "Unknown step [#arguments.step#]." );
+	}
+
+	/**
+	 * A value as text, the same on every runtime: structs by sorted key.
+	 *
+	 * @value Any value.
+	 *
+	 * @return The text.
+	 */
+	static function show( required value ) {
+		if ( isArray( arguments.value ) ) {
+			return "[" & arguments.value.map( ( item ) => ControlMatrix::show( item ) ).toList( "," ) & "]";
+		}
+		if ( isStruct( arguments.value ) ) {
+			var keys = structKeyArray( arguments.value ).sort( "text" );
+			return "{" & keys.map( ( key ) => lCase( key ) & ":" & ControlMatrix::show( value[ key ] ) ).toList( "," ) & "}";
+		}
+		return toString( arguments.value );
+	}
+
+	/**
+	 * Make an element.
+	 *
+	 * @type       The control name.
+	 * @attributes The attributes.
+	 * @children   The children.
+	 *
+	 * @return An element.
+	 */
+	static function n( required string type, struct attributes = {}, array children = [] ) {
+		return bxModules.bxtui.core.Elements::make( arguments.type, arguments.attributes, arguments.children );
+	}
+
+	/**
+	 * The cases.
+	 *
+	 * @return An array of structs { name, width, height, root, steps }.
+	 */
+	static function cases() {
+		var n = ControlMatrix::n;
+		var fruit = [ "apple", "banana", "cherry", "date" ];
+		return [
+			{ name : "button", width : 20, height : 3, steps : [ "key enter", "press 2 0", "press 15 2" ],
+				root : n( "column", {}, [ n( "button", { label : "Save", height : 1 } ), n( "button", { label : "Off", disabled : true, height : 1 } ) ] ) },
+			{ name : "disabled-skips-focus", width : 20, height : 3, steps : [ "key tab", "press 2 1", "key tab", "key shift+tab" ],
+				root : n( "column", {}, [ n( "button", { id : "a", label : "One", height : 1 } ), n( "button", { id : "b", label : "Two", disabled : true, height : 1 } ), n( "button", { id : "c", label : "Three", height : 1 } ) ] ) },
+			{ name : "checkbox", width : 20, height : 2, steps : [ "key space", "press 1 0", "key enter" ],
+				root : n( "column", {}, [ n( "checkbox", { label : "Agree", height : 1 } ), n( "checkbox", { label : "Locked", checked : true, disabled : true, height : 1 } ) ] ) },
+			{ name : "toggle", width : 20, height : 1, steps : [ "key space", "press 1 0" ],
+				root : n( "toggle", { label : "Wifi" } ) },
+			{ name : "checkbox-group", width : 20, height : 4, steps : [ "key down", "key space", "press 3 2", "key up", "key enter" ],
+				root : n( "checkboxgroup", { options : fruit, value : [ "apple" ] } ) },
+			{ name : "radio-group", width : 20, height : 3, steps : [ "key down", "key down", "key down", "press 2 0" ],
+				root : n( "radiogroup", { options : [ "red", "green", "blue" ] } ) },
+			{ name : "segmented", width : 30, height : 1, steps : [ "key right", "key right", "key left", "press 14 0" ],
+				root : n( "segmented", { options : [ "Day", "Week", "Month" ] } ) },
+			{ name : "select", width : 20, height : 5, steps : [ "key enter", "key down", "key down", "key enter", "press 3 0", "press 3 1", "press 3 0", "key escape" ],
+				root : n( "select", { options : fruit } ) },
+			{ name : "listbox", width : 20, height : 3, steps : [ "key down", "key down", "key down", "key end", "key enter", "key home", "press 4 1", "scrolldown 3 1", "scrollup 3 1" ],
+				root : n( "list", { options : fruit } ) },
+			{ name : "multiselect", width : 20, height : 3, steps : [ "key space", "key down", "key space", "press 4 2", "key enter" ],
+				root : n( "multiselect", { options : fruit } ) },
+			{ name : "textinput", width : 12, height : 1, steps : [ "key h", "key i", "key shift+a", "key left", "key backspace", "key home", "key delete", "key end", "key ctrl+u", "key x", "key enter", "press 0 0" ],
+				root : n( "input", { placeholder : "name" } ) },
+			{ name : "textinput-password", width : 12, height : 1, steps : [ "key a", "key b" ],
+				root : n( "input", { password : true, value : "pw" } ) },
+			{ name : "textinput-mouse", width : 12, height : 1, steps : [ "press 2 0", "key x", "press 40 0" ],
+				root : n( "input", { value : "hello" } ) },
+			{ name : "table", width : 24, height : 5, steps : [],
+				root : n( "table", { rows : [ { name : "ann", age : 30 }, { name : "bob", age : 25 } ] }, [ n( "column", { key : "name", heading : "Name", width : 8 } ), n( "column", { key : "age", heading : "Age" } ) ] ) },
+			{ name : "table-select", width : 24, height : 5, steps : [ "key down", "key enter", "key down", "press 3 2", "key end", "key home" ],
+				root : n( "table", { selectable : true, rows : [ { name : "ann", age : 30 }, { name : "bob", age : 25 }, { name : "cy", age : 41 } ] }, [ n( "column", { key : "name", heading : "Name", width : 8 } ), n( "column", { key : "age", heading : "Age" } ) ] ) },
+			{ name : "table-sort", width : 24, height : 5, steps : [ "press 12 0", "press 12 0", "press 3 0", "key s" ],
+				root : n( "table", { sortable : true, rows : [ { name : "cy", age : 41 }, { name : "ann", age : 30 }, { name : "bob", age : 25 } ] }, [ n( "column", { key : "name", heading : "Name", width : 8 } ), n( "column", { key : "age", heading : "Age" } ) ] ) },
+			{ name : "tabs", width : 24, height : 4, steps : [ "key right", "key right", "press 1 0", "press 8 0" ],
+				root : n( "tabs", {}, [ n( "label", { title : "One", text : "first" } ), n( "label", { title : "Two", text : "second" } ), n( "label", { title : "Three", text : "third" } ) ] ) },
+			{ name : "menubar", width : 24, height : 4, steps : [ "key enter", "key down", "key enter", "press 1 0", "press 2 2", "key down", "key right", "key escape" ],
+				root : n( "menubar", { menus : [ { label : "File", items : [ "New", "Open" ] }, { label : "Edit", items : [ { label : "Copy", action : "edit.copy" } ] } ] } ) },
+			{ name : "split", width : 21, height : 2, steps : [ "key right", "key left", "press 10 0", "press 4 0", "press 4 1", "press 10 0", "press 4 1" ],
+				root : n( "split", { ratio : 50 }, [ n( "label", { text : "left" } ), n( "label", { text : "right" } ) ] ) },
+			{ name : "split-column", width : 12, height : 7, steps : [ "key down" ],
+				root : n( "split", { direction : "column" }, [ n( "label", { text : "top" } ), n( "label", { text : "bottom" } ) ] ) },
+			{ name : "scroll", width : 14, height : 3, steps : [ "key down", "key pagedown", "scrolldown 2 1", "scrollup 2 1", "key end", "key home" ],
+				root : n( "scroll", { content : 8 }, [ n( "column", {}, [ n( "label", { text : "one" } ), n( "label", { text : "two" } ), n( "label", { text : "three" } ), n( "label", { text : "four" } ), n( "label", { text : "five" } ), n( "label", { text : "six" } ), n( "label", { text : "seven" } ), n( "label", { text : "eight" } ) ] ) ] ) },
+			{ name : "layout", width : 20, height : 6, steps : [],
+				root : n( "panel", { title : "Box" }, [ n( "row", { height : 1 }, [ n( "label", { text : "a" } ), n( "label", { text : "b" } ), n( "spacer", { width : 2 } ), n( "label", { text : "c" } ) ] ), n( "divider", { label : "mid", height : 1 } ), n( "grid", { columns : 2 }, [ n( "label", { text : "1" } ), n( "label", { text : "2" } ), n( "label", { text : "3" } ) ] ) ] ) },
+			{ name : "card-rounded", width : 14, height : 5, steps : [],
+				root : n( "card", { title : "Card", border : "rounded", text : "hi" } ) },
+			{ name : "stack", width : 10, height : 2, steps : [],
+				root : n( "stack", { active : 2 }, [ n( "label", { text : "one" } ), n( "label", { text : "two" } ) ] ) },
+			{ name : "label-text", width : 20, height : 4, steps : [],
+				root : n( "column", {}, [ n( "label", { text : "mid", align : "center", height : 1 } ), n( "label", { text : "end", align : "right", height : 1 } ), n( "text", { spans : [ { text : "ok ", style : "success" }, { text : "bad", style : "danger" } ], height : 1 } ), n( "badge", { text : "new", height : 1 } ) ] ) },
+			{ name : "paragraph", width : 16, height : 4, steps : [],
+				root : n( "paragraph", { text : "the quick brown fox jumps over the lazy dog" } ) },
+			{ name : "log", width : 14, height : 3, steps : [ "key up", "key up", "key end", "scrollup 1 1", "scrolldown 1 1" ],
+				root : n( "log", { lines : [ "start", "alpha", "beta", "gamma", "delta", "stop" ] } ) },
+			{ name : "log-filter", width : 14, height : 3, steps : [],
+				root : n( "log", { filter : "A", lines : [ "start", "alpha", "beta", "gamma", "delta", "stop" ] } ) },
+			{ name : "progress-gauge", width : 30, height : 3, steps : [],
+				root : n( "column", {}, [ n( "progress", { value : 50, height : 1 } ), n( "gauge", { label : "CPU", value : 95, height : 1 } ), n( "gauge", { label : "MEM", value : 20, max : 40, height : 1 } ) ] ) },
+			{ name : "spinner", width : 12, height : 1, steps : [ "tick", "tick", "tick", "tick" ],
+				root : n( "spinner", { text : "wait" } ) },
+			{ name : "sparkline-heat", width : 20, height : 2, steps : [],
+				root : n( "column", {}, [ n( "sparkline", { values : [ 1, 3, 5, 7, 2, 8, 4 ], height : 1 } ), n( "heat", { values : [ 0, 0.2, 0.5, 0.8, 1 ], height : 1 } ) ] ) },
+			{ name : "toast", width : 24, height : 6, steps : [ "tick", "tick", "tick" ],
+				root : n( "stack", {}, [ n( "label", { text : "page" } ), n( "toast", { message : "Saved", ttl : 3 } ) ] ) },
+			{ name : "toast-dismiss", width : 24, height : 6, steps : [ "press 19 5", "press 19 5" ],
+				root : n( "stack", {}, [ n( "label", { text : "page" } ), n( "toast", { message : "Saved" } ) ] ) },
+			{ name : "tooltip", width : 20, height : 2, steps : [ "move 3 0", "move 30 9" ],
+				root : n( "tooltip", { tip : "Press to save" }, [ n( "label", { text : "hover me" } ) ] ) }
+		];
+	}
+
+	/**
+	 * Where the golden file of a case is.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The path.
+	 */
+	private static function path( required string name ) {
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/controls/" & arguments.name & ".txt" );
+	}
+
+}

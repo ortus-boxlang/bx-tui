@@ -1,0 +1,102 @@
+/**
+ * Children laid out in equal cells, row by row. Attributes: columns (default 2), gap.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "grid".
+	 */
+	function name() { return "grid"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var count = arrayLen( element.children );
+		if ( count == 0 ) {
+			return;
+		}
+		var columns = max( 1, bxModules.bxtui.core.Ui::number( element.attributes, "columns", 2 ) );
+		var rows = ceiling( count / columns );
+		var gap = bxModules.bxtui.core.Ui::number( element.attributes, "gap", 0 );
+		var lines = bxModules.bxtui.core.Layout::split( area, "column", repeatArray( rows ), { gap : gap } );
+		for ( var r = 1; r <= rows; r++ ) {
+			var cells = bxModules.bxtui.core.Layout::split( lines[ r ], "row", repeatArray( columns ), { gap : gap } );
+			for ( var c = 1; c <= columns; c++ ) {
+				var at = ( r - 1 ) * columns + c;
+				if ( at <= count ) {
+					scene.draw( element.children[ at ], cells[ c ] );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * An array of equal fill constraints.
+	 *
+	 * @count How many.
+	 *
+	 * @return An array of Constraints.
+	 */
+	private function repeatArray( required numeric count ) {
+		var list = [];
+		for ( var n = 1; n <= arguments.count; n++ ) {
+			list.append( bxModules.bxtui.core.Constraint::fill( 1 ) );
+		}
+		return list;
+	}
+
+}

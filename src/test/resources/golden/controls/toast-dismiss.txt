@@ -1,0 +1,22 @@
+== toast-dismiss 24x6
+focus 
+page
+
+
+               +-------+
+               | Saved |
+               +-------+
+> press 19 5 => {name:dismiss,target:e0_1,value:true}
+focus 
+page
+
+
+
+
+> press 19 5 => none
+focus 
+page
+
+
+
+

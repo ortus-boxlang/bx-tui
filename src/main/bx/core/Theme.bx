@@ -1,0 +1,140 @@
+/**
+ * A set of named styles. A control asks for a token such as "button.focus" and gets a Style, so no control hard codes a
+ * color. Tokens are dotted: asking for "button.focus" when it is not set falls back to "button", then to "text", then to
+ * an empty Style.
+ *
+ * A token is written as a color string ("#7aa2f7", "red") for the foreground, or as a struct with any of fg, bg, bold,
+ * dim, italic, underline, reverse and strike.
+ *
+ * Example:
+ *
+ *   theme = new Theme( { text : "white", primary : { fg : "#7aa2f7", bold : true }, "button.focus" : { reverse : true } } );
+ *   theme.style( "button.focus" );
+ *
+ * @see Themes
+ */
+class {
+
+	/** The token map as given. */
+	property name="tokens" type="struct";
+
+	/** The styles built from the tokens, by token name. */
+	property name="styles" type="struct";
+
+	/**
+	 * Create a theme.
+	 *
+	 * @tokens A struct of token name to color string or style struct.
+	 *
+	 * @return The theme.
+	 *
+	 * @throws InvalidColor When a color in a token is not valid.
+	 */
+	function init( struct tokens = {} ) {
+		variables.tokens = duplicate( arguments.tokens );
+		variables.styles = {};
+		for ( var name in variables.tokens ) {
+			variables.styles[ lCase( name ) ] = Theme::build( variables.tokens[ name ] );
+		}
+		return this;
+	}
+
+	/**
+	 * The Style of a token, with fallback to its parents.
+	 *
+	 * @name A token name such as "button.focus".
+	 *
+	 * @return A Style. Empty when nothing matches.
+	 */
+	function style( required string name ) {
+		var key = lCase( arguments.name );
+		while ( len( key ) ) {
+			if ( variables.styles.keyExists( key ) ) {
+				return variables.styles[ key ];
+			}
+			key = listLen( key, "." ) > 1 ? listDeleteAt( key, listLen( key, "." ), "." ) : "";
+		}
+		return variables.styles.keyExists( "text" ) ? variables.styles.text : new bxModules.bxtui.core.Style();
+	}
+
+	/**
+	 * Whether a token is set exactly, with no fallback.
+	 *
+	 * @name The token name.
+	 *
+	 * @return True or false.
+	 */
+	function has( required string name ) {
+		return variables.styles.keyExists( lCase( arguments.name ) );
+	}
+
+	/**
+	 * The token map, to extend a theme.
+	 *
+	 * @return A copy of the tokens struct.
+	 */
+	function tokens() {
+		return duplicate( variables.tokens );
+	}
+
+	/**
+	 * A new theme with some tokens changed or added.
+	 *
+	 * @changes The tokens to set.
+	 *
+	 * @return A new Theme. This one is not changed.
+	 */
+	function extend( required struct changes ) {
+		var merged = duplicate( variables.tokens );
+		for ( var name in arguments.changes ) {
+			merged[ name ] = arguments.changes[ name ];
+		}
+		return new Theme( merged );
+	}
+
+	/**
+	 * Build a Style from a token value.
+	 *
+	 * @value A color string, or a struct with fg, bg and flags.
+	 *
+	 * @return A Style.
+	 *
+	 * @throws InvalidColor When a color is not valid.
+	 */
+	static function build( required value ) {
+		var style = new bxModules.bxtui.core.Style();
+		var settings = isSimpleValue( arguments.value ) ? { fg : arguments.value } : arguments.value;
+		if ( settings.keyExists( "fg" ) ) {
+			style = style.foreground( Theme::color( settings.fg ) );
+		}
+		if ( settings.keyExists( "bg" ) ) {
+			style = style.background( Theme::color( settings.bg ) );
+		}
+		for ( var flag in [ "bold", "dim", "italic", "underline", "reverse", "strike" ] ) {
+			if ( settings.keyExists( flag ) && settings[ flag ] ) {
+				// a switch, because MatchBox cannot call a method by a name held in a variable
+				switch ( flag ) {
+					case "bold": style = style.bold(); break;
+					case "dim": style = style.dim(); break;
+					case "italic": style = style.italic(); break;
+					case "underline": style = style.underline(); break;
+					case "reverse": style = style.reverse(); break;
+					case "strike": style = style.strike(); break;
+				}
+			}
+		}
+		return style;
+	}
+
+	/**
+	 * A color from text: "#rrggbb", "#rgb", or a color name such as "bright-red".
+	 *
+	 * @text The color text.
+	 *
+	 * @return A Color.
+	 */
+	private static function color( required string text ) {
+		return left( arguments.text, 1 ) == "##" ? bxModules.bxtui.core.Color::hex( arguments.text ) : bxModules.bxtui.core.Color::named( arguments.text );
+	}
+
+}

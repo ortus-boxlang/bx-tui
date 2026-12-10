@@ -1,0 +1,125 @@
+/**
+ * A choice of one, drawn as (*) Label rows. Attributes: options, value (the chosen value at the start). Keys: up
+ * and down choose the previous or next. Mouse: press a row. The action is "change" with the chosen value.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "radiogroup".
+	 */
+	function name() { return "radiogroup"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = startIndex( element, options );
+		}
+		for ( var n = 1; n <= arrayLen( options ) && n <= area.height(); n++ ) {
+			var here = scene.isFocused( element ) && n == state.index;
+			scene.put( area, 0, n - 1, ( n == state.index ? "(*) " : "( ) " ) & options[ n ].label, here ? scene.theme().style( "selected" ) : scene.style( element, "input" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var options = optionsOf( element );
+		if ( !state.keyExists( "index" ) ) {
+			state.index = startIndex( element, options );
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.index, event.keyName(), arrayLen( options ) );
+		if ( next != state.index ) {
+			state.index = next;
+			return bxModules.bxtui.core.Ui::action( "change", options[ next ].value, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" ) {
+			var options = optionsOf( element );
+			var row = event.y() - area.y() + 1;
+			if ( row >= 1 && row <= arrayLen( options ) ) {
+				state.index = row;
+				return bxModules.bxtui.core.Ui::action( "change", options[ row ].value, element.id );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The options of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of structs { value, label }.
+	 */
+	private function optionsOf( required element ) {
+		return bxModules.bxtui.core.Ui::options( arguments.element.attributes.options ?: [] );
+	}
+
+	/**
+	 * The first chosen position: the option that matches the value attribute, or 1.
+	 *
+	 * @element The element.
+	 * @options The options.
+	 *
+	 * @return A position counted from 1.
+	 */
+	private function startIndex( required element, required array options ) {
+		for ( var n = 1; n <= arrayLen( arguments.options ); n++ ) {
+			if ( toString( arguments.options[ n ].value ) == toString( arguments.element.attributes.value ?: "" ) ) {
+				return n;
+			}
+		}
+		return 1;
+	}
+
+}

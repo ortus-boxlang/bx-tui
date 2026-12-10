@@ -1,0 +1,30 @@
+== log 14x3
+focus e0
+gamma
+delta
+stop
+> key up => {name:scroll,target:e0,value:1}
+focus e0
+beta
+gamma
+delta
+> key up => {name:scroll,target:e0,value:2}
+focus e0
+alpha
+beta
+gamma
+> key end => {name:scroll,target:e0,value:0}
+focus e0
+gamma
+delta
+stop
+> scrollup 1 1 => {name:scroll,target:e0,value:3}
+focus e0
+start
+alpha
+beta
+> scrolldown 1 1 => {name:scroll,target:e0,value:0}
+focus e0
+gamma
+delta
+stop

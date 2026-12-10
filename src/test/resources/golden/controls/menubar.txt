@@ -1,0 +1,45 @@
+== menubar 24x4
+focus e0
+ File   Edit
+
+
+> key enter => none
+focus e0
+[File]  Edit
+> New
+  Open
+> key down => none
+focus e0
+[File]  Edit
+  New
+> Open
+> key enter => {name:select,target:e0,value:File/Open}
+focus e0
+ File   Edit
+
+
+> press 1 0 => none
+focus e0
+[File]  Edit
+> New
+  Open
+> press 2 2 => {name:select,target:e0,value:File/Open}
+focus e0
+ File   Edit
+
+
+> key down => none
+focus e0
+[File]  Edit
+> New
+  Open
+> key right => none
+focus e0
+ File  [Edit]
+       > Copy
+
+> key escape => none
+focus e0
+ File   Edit
+
+

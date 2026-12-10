@@ -3,7 +3,7 @@
  * container tag around it (window, row, panel or table) collects it in its dataCollection. The root, the window, hands
  * the finished tree to Renderer.
  *
- * An element is a plain struct { type, attributes, children }. Types are "window", "row", "panel", "table" and "column".
+ * An element is a plain struct { type, attributes, children }, plus an id once Interaction or Elements::assignIds has seen it. The type is the name of a control, see Controls.
  *
  * @see Renderer
  */
@@ -12,7 +12,7 @@ class {
 	/**
 	 * Make an element.
 	 *
-	 * @type       "window", "row", "panel", "table" or "column".
+	 * @type       The control name, such as "panel" or "button".
 	 * @attributes The tag attributes as written.
 	 * @children   The child elements, in order.
 	 *
@@ -20,6 +20,25 @@ class {
 	 */
 	static function make( required string type, struct attributes = {}, array children = [] ) {
 		return { type : lCase( arguments.type ), attributes : arguments.attributes, children : arguments.children };
+	}
+
+	/**
+	 * Give every element an id: its id attribute when it has one, otherwise its position such as "e0_2_1". Ids are what
+	 * Interaction keeps state and focus by.
+	 *
+	 * @element The root element. It is changed in place.
+	 * @path    The id of the root. Defaults to "e0". Ids start with a letter on purpose: 0.0 and 0 compare equal as numbers.
+	 *
+	 * @return The same element.
+	 */
+	static function assignIds( required element, string path = "e0" ) {
+		arguments.element.id = arguments.element.attributes.id ?: arguments.path;
+		var position = 0;
+		for ( var child in arguments.element.children ) {
+			Elements::assignIds( child, arguments.path & "_" & position );
+			position++;
+		}
+		return arguments.element;
 	}
 
 	/**
