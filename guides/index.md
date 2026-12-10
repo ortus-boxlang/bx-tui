@@ -10,6 +10,11 @@ summary: How each part of the core works.
 - [Styling](styling.md): `Color`, `Style` and `Ansi`
 - [Text and cells](text-and-cells.md): `Text` and `Cell`
 - [Buffer](buffer.md): drawing, clipping, wide characters and output
+- [Events and keys](events.md): `Event` and `Key`
+- [Engines](engines.md): `Engine` and `MemoryEngine`
+- [Running an app](running-an-app.md): `tui()` and the run loop
 - [Layout](layout.md): `Constraint` and `Layout::split`
+- [Components](components.md): tags that build a view
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
+- [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check
