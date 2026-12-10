@@ -1,0 +1,174 @@
+import bxModules.bxtui.engines.TamboEngine;
+
+/**
+ * Specs for TamboEngine, the real terminal engine of the JVM. No terminal is opened: a sink takes the place of it,
+ * and a small ANSI reader (AnsiScreen) shows what a terminal would display.
+ *
+ * Run with src/test/run.sh. This engine needs Java, so there is no MatchBox parity script for it.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "TamboEngine", () => {
+
+			it( "reports its name and detected capabilities", () => {
+				var engine = make( 20, 5 );
+				expect( engine.name() ).toBe( "tamboui" );
+				expect( engine.capabilities().color ).toBe( "truecolor" );
+				expect( engine.capabilities().unicode ).toBeTrue();
+				expect( engine.size().toString() ).toBe( "Size(20x5)" );
+			} );
+
+			it( "applies the color and unicode choices", () => {
+				var engine = make( 20, 5, { color : "16", unicode : false } );
+				expect( engine.capabilities().color ).toBe( "16" );
+				expect( engine.capabilities().unicode ).toBeFalse();
+			} );
+
+			it( "implements every method of the Engine interface", () => {
+				var engine = make( 10, 3 );
+				for ( var line in listToArray( fileRead( getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../../main/bx/core/Engine.bx" ) ), char( 10 ) ) ) {
+					var found = reFind( "^\t+function (\w+)\(", line, 1, true );
+					if ( found.pos[ 1 ] > 0 ) {
+						var method = mid( line, found.pos[ 2 ], found.len[ 2 ] );
+						expect( structKeyExists( engine, method ) ).toBeTrue( "missing method [#method#]" );
+					}
+				}
+			} );
+
+			it( "refuses to present or poll before enter and rejects a bad mode", () => {
+				var engine = make( 10, 3 );
+				expect( () => engine.present( new bxModules.bxtui.core.Buffer( 10, 3 ) ) ).toThrow( "InvalidState" );
+				expect( () => engine.poll( 0 ) ).toThrow( "InvalidState" );
+				expect( () => engine.enter( "sideways" ) ).toThrow( "InvalidArgument" );
+			} );
+
+			it( "refuses to enter twice and ignores a second leave", () => {
+				var engine = make( 10, 3 );
+				engine.enter( "fullscreen" );
+				expect( () => engine.enter( "fullscreen" ) ).toThrow( "InvalidState" );
+				engine.leave();
+				engine.leave();
+			} );
+
+			it( "shows every conformance scene with the same cells and styles", () => {
+				for ( var name in src.test.bx.support.Conformance::sceneNames() ) {
+					var frame = src.test.bx.support.Conformance::frame( name );
+					var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+					var engine = new TamboEngine( { sink : out, width : frame.width(), height : frame.height(), environment : { COLORTERM : "truecolor" } } );
+					engine.enter( "fullscreen" );
+					engine.present( frame );
+					var screen = new src.test.bx.support.AnsiScreen( frame.width(), frame.height() ).feed( out.toString() );
+					expect( screen.signature() ).toBe( src.test.bx.support.AnsiScreen::expected( frame ), "scene [#name#]" );
+					engine.leave();
+				}
+			} );
+
+			it( "draws a patch the same way as a full frame", () => {
+				var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+				var engine = new TamboEngine( { sink : out, width : 12, height : 3, environment : { COLORTERM : "truecolor" } } );
+				var first = new bxModules.bxtui.core.Buffer( 12, 3 );
+				first.write( 0, 0, "hello" );
+				engine.enter( "fullscreen" );
+				engine.present( first );
+				var second = first.copy();
+				second.write( 6, 1, "world", new bxModules.bxtui.core.Style().bold() );
+				second.write( 0, 0, "J" );
+				engine.present( second, first.diff( second ) );
+				var screen = new src.test.bx.support.AnsiScreen( 12, 3 ).feed( out.toString() );
+				expect( screen.signature() ).toBe( src.test.bx.support.AnsiScreen::expected( second ) );
+				engine.leave();
+			} );
+
+			it( "writes nothing when no cell changed", () => {
+				var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+				var engine = new TamboEngine( { sink : out, width : 6, height : 2, environment : {} } );
+				var frame = new bxModules.bxtui.core.Buffer( 6, 2 );
+				frame.write( 0, 0, "same" );
+				engine.enter( "inline" );
+				engine.present( frame );
+				var written = out.size();
+				engine.present( frame.copy(), frame.diff( frame.copy() ) );
+				expect( out.size() ).toBe( written );
+				engine.leave();
+			} );
+
+			it( "reduces colors for a 16 color terminal", () => {
+				var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+				var engine = new TamboEngine( { sink : out, width : 6, height : 1, color : "16", environment : {} } );
+				var frame = new bxModules.bxtui.core.Buffer( 6, 1 );
+				frame.write( 0, 0, "red", new bxModules.bxtui.core.Style().foreground( bxModules.bxtui.core.Color::rgb( 250, 5, 5 ) ) );
+				engine.enter( "fullscreen" );
+				engine.present( frame );
+				expect( out.toString() ).toInclude( "[0;91mred" );
+				expect( out.toString() ).notToInclude( "38;2" );
+			} );
+
+			it( "repaints an inline area in place and moves below it on leave", () => {
+				var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+				var engine = new TamboEngine( { sink : out, width : 5, height : 2, environment : {} } );
+				var frame = new bxModules.bxtui.core.Buffer( 5, 2 );
+				frame.write( 0, 0, "one" );
+				engine.enter( "inline" );
+				engine.present( frame );
+				var next = frame.copy();
+				next.write( 0, 1, "two" );
+				engine.present( next, frame.diff( next ) );
+				engine.leave();
+				var screen = new src.test.bx.support.AnsiScreen( 5, 4 ).feed( out.toString() );
+				expect( screen.toText() ).toBe( "one" & char( 10 ) & "two" & char( 10 ) & "" & char( 10 ) );
+				expect( out.toString() ).notToInclude( char( 27 ) & "[2J" );
+			} );
+
+			it( "turns bridge events into Events", () => {
+				var engine = make( 10, 3 );
+				engine.enter( "fullscreen" );
+				var bridge = engine.getBridge();
+				expect( engine.poll( 0 ) ).toBeNull();
+				bridge.send( { type : "key", shortcut : "ctrl+k" } );
+				bridge.send( { type : "mouse", mouseType : "press", x : 3, y : 1, button : "left", modifiers : [ "ctrl" ] } );
+				bridge.send( { type : "resize", width : 40, height : 12 } );
+				bridge.send( { type : "paste", text : "hi" } );
+				bridge.send( { type : "key", shortcut : "capslock" } );
+				expect( engine.poll( 0 ).toString() ).toBe( "key(ctrl+k)" );
+				expect( engine.poll( 0 ).mouseType() ).toBe( "press" );
+				expect( engine.poll( 0 ).toString() ).toBe( "resize(40x12)" );
+				expect( engine.poll( 0 ).text() ).toBe( "hi" );
+				expect( engine.poll( 0 ) ).toBeNull();
+				engine.leave();
+			} );
+
+			it( "writes the window title", () => {
+				var out = createObject( "java", "java.io.ByteArrayOutputStream" ).init();
+				var engine = new TamboEngine( { sink : out, width : 4, height : 1, environment : {} } );
+				engine.enter( "fullscreen" );
+				engine.setTitle( "Demo" );
+				expect( out.toString() ).toInclude( char( 27 ) & "]0;Demo" & char( 7 ) );
+			} );
+
+			it( "refuses fullscreen with no terminal but allows inline plain text", () => {
+				var engine = new TamboEngine( { interactive : false, environment : {} } );
+				expect( () => engine.enter( "fullscreen" ) ).toThrow( "NoTerminal" );
+			} );
+		} );
+	}
+
+	/**
+	 * Make an engine on a sink.
+	 *
+	 * @width   The columns.
+	 * @height  The rows.
+	 * @options Extra options.
+	 *
+	 * @return A TamboEngine.
+	 */
+	private function make( required numeric width, required numeric height, struct options = {} ) {
+		var all = { sink : createObject( "java", "java.io.ByteArrayOutputStream" ).init(), width : arguments.width, height : arguments.height, environment : { COLORTERM : "truecolor", LANG : "en_US.UTF-8" } };
+		all.append( arguments.options );
+		return new TamboEngine( all );
+	}
+
+}

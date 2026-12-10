@@ -1,0 +1,181 @@
+/**
+ * A tiny terminal for tests. It reads the escape sequences an engine writes (cursor moves, colors, text) and keeps
+ * what the screen would show, so a test can check what a real terminal would display without opening one.
+ *
+ * It understands: text, CR, LF, ESC[r;cH (move), ESC[nA and ESC[nB (up and down), ESC[2J (clear) and ESC[...m (style).
+ * Every cell is kept as "symbol|codes", where codes are the style parameters without the leading reset.
+ */
+class {
+
+	/** The columns. */
+	property name="width" type="numeric";
+
+	/** The rows. */
+	property name="height" type="numeric";
+
+	/**
+	 * Create a blank screen.
+	 *
+	 * @width  The columns.
+	 * @height The rows.
+	 */
+	function init( required numeric width, required numeric height ) {
+		variables.width  = arguments.width;
+		variables.height = arguments.height;
+		variables.x      = 0;
+		variables.y      = 0;
+		variables.codes  = "";
+		variables.cells  = [];
+		clear();
+		return this;
+	}
+
+	/**
+	 * Blank the whole screen.
+	 */
+	function clear() {
+		variables.cells = [];
+		for ( var n = 1; n <= variables.width * variables.height; n++ ) {
+			variables.cells.append( " |" );
+		}
+	}
+
+	/**
+	 * Read terminal output.
+	 *
+	 * @text The text and escape sequences.
+	 *
+	 * @return This screen.
+	 */
+	function feed( required string text ) {
+		var esc    = char( 27 );
+		var source = arguments.text;
+		var i      = 1;
+		var plain  = "";
+		var flush  = () => {
+			for ( var g in bxModules.bxtui.core.Text::graphemes( plain ) ) {
+				put( g.symbol, g.width );
+			}
+			plain = "";
+		};
+		while ( i <= len( source ) ) {
+			var ch = mid( source, i, 1 );
+			if ( ch == esc && mid( source, i + 1, 1 ) == "[" ) {
+				flush();
+				var end = i + 2;
+				while ( end <= len( source ) && !reFind( "[A-Za-z]", mid( source, end, 1 ) ) ) {
+					end++;
+				}
+				command( mid( source, i + 2, end - i - 2 ), mid( source, end, 1 ) );
+				i = end + 1;
+			} else if ( ch == char( 13 ) ) {
+				flush();
+				variables.x = 0;
+				i++;
+			} else if ( ch == char( 10 ) ) {
+				flush();
+				variables.y = min( variables.height - 1, variables.y + 1 );
+				i++;
+			} else {
+				plain &= ch;
+				i++;
+			}
+		}
+		flush();
+		return this;
+	}
+
+	/**
+	 * The screen as text, one line per row, without trailing spaces.
+	 *
+	 * @return The text.
+	 */
+	function toText() {
+		var lines = [];
+		for ( var row = 0; row < variables.height; row++ ) {
+			var line = "";
+			for ( var column = 0; column < variables.width; column++ ) {
+				line &= listFirst( variables.cells[ row * variables.width + column + 1 ], "|", true );
+			}
+			lines.append( reReplace( line, " +$", "" ) );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/**
+	 * What every cell holds, for comparing with a Buffer.
+	 *
+	 * @return An array of "symbol|codes" strings, row by row.
+	 */
+	function signature() {
+		return duplicate( variables.cells );
+	}
+
+	/**
+	 * What the cells of a Buffer should look like on screen, in the same form as signature().
+	 *
+	 * @buffer The Buffer.
+	 * @level  The color level the engine used.
+	 *
+	 * @return An array of "symbol|codes" strings, row by row. A cell that a wide symbol covers is "|".
+	 */
+	static function expected( required buffer, string level = "truecolor" ) {
+		var result = [];
+		for ( var y = 0; y < arguments.buffer.height(); y++ ) {
+			for ( var x = 0; x < arguments.buffer.width(); x++ ) {
+				var cell = arguments.buffer.get( x, y );
+				result.append( cell.isContinuation() ? "|" : cell.symbol() & "|" & bxModules.bxtui.core.Ansi::codes( cell.style(), arguments.level ) );
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Put one symbol at the cursor and move on.
+	 *
+	 * @symbol The symbol.
+	 * @width  1 or 2 columns.
+	 */
+	private function put( required string symbol, required numeric width ) {
+		if ( variables.x >= variables.width || variables.y >= variables.height ) {
+			return;
+		}
+		var at = variables.y * variables.width + variables.x + 1;
+		variables.cells[ at ] = arguments.symbol & "|" & variables.codes;
+		if ( arguments.width == 2 && variables.x + 1 < variables.width ) {
+			variables.cells[ at + 1 ] = "|";
+		}
+		variables.x += arguments.width;
+	}
+
+	/**
+	 * Run one escape sequence.
+	 *
+	 * @params The text between ESC[ and the final letter.
+	 * @final  The final letter.
+	 */
+	private function command( required string params, required string final ) {
+		switch ( arguments.final ) {
+			case "H":
+				variables.y = max( 0, min( variables.height - 1, val( listFirst( arguments.params, ";", true ) ?: 1 ) - 1 ) );
+				variables.x = max( 0, val( listLast( arguments.params, ";", true ) ?: 1 ) - 1 );
+				break;
+			case "A":
+				variables.y = max( 0, variables.y - max( 1, val( arguments.params ) ) );
+				break;
+			case "B":
+				variables.y = min( variables.height - 1, variables.y + max( 1, val( arguments.params ) ) );
+				break;
+			case "J":
+				if ( arguments.params == "2" ) {
+					clear();
+				}
+				break;
+			case "m":
+				// "0" or "0;1;31": drop the reset and keep the rest
+				variables.codes = reReplace( arguments.params, "^0;?", "" );
+				break;
+		}
+	}
+
+}

@@ -44,6 +44,10 @@ dependencies {
 	}
 
 	// Implementation Dependencies FOR THIS MODULE
+	// The real terminal engine. Shaded and relocated into the module jar, see shadowJar below
+	implementation 'dev.tamboui:tamboui-core:0.7.0'
+	implementation 'dev.tamboui:tamboui-tui:0.7.0'
+	implementation 'dev.tamboui:tamboui-jline3-backend:0.7.0'
 
 	// Test Frameworks
 	testImplementation 'io.github.cdimascio:dotenv-java:3.2.0'
@@ -144,6 +148,13 @@ shadowJar {
 	archiveClassifier = ''
     mergeServiceFiles()
     destinationDirectory = file( "build/libs" )
+    // Keep TamboUI and JLine out of the way of every other module
+    relocate 'dev.tamboui', 'ortus.boxlang.modules.tui.shaded.dev.tamboui'
+    relocate 'org.jline', 'ortus.boxlang.modules.tui.shaded.org.jline'
+    // JLine finds its terminal providers by class names written inside these files, and relocation does not touch file content
+    filesMatching( 'META-INF/jline/providers/*' ) {
+        filter { line -> line.replace( 'org.jline.', 'ortus.boxlang.modules.tui.shaded.org.jline.' ) }
+    }
 }
 
 /**

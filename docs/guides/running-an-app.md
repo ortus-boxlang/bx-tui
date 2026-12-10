@@ -30,13 +30,20 @@ result = app.run(
 | `color` | `"auto"` | `auto`, `truecolor`, `256`, `16`, `none`. `auto` gives `none` when `NO_COLOR` is set |
 | `unicode` | `"auto"` | `auto`, `true`, `false`. `auto` means true |
 | `keymap` | none | A struct of shortcut to action name. Stored in the options |
-| `width`, `height` | `80`, `24` | The screen size of the memory engine |
+| `width`, `height` | `80`, `24` | The screen size of the memory engine. A real terminal reports its own size, and `height` is the number of rows an inline app uses |
 
 `width` and `height` are an addition to the design table, because the memory engine has no real terminal to measure.
 
 ## Engine selection
 
-`auto` and `memory` give the `MemoryEngine`. It is the only engine so far. Asking for `tamboui` or `ratatui` throws `EngineUnavailableException` until those engines exist. Any other name throws `InvalidArgument`.
+| `engine` | Result |
+|---|---|
+| `auto` | The real engine of the runtime when a terminal is attached, otherwise `memory`. On the JVM the real engine is `tamboui`. |
+| `memory` | The `MemoryEngine`, always. |
+| `tamboui` | The `TamboEngine`. JVM only. |
+| `ratatui` | The MatchBox engine. Not built yet, so it throws `EngineUnavailableException`. |
+
+Forcing an engine the runtime does not have throws `EngineUnavailableException`. It never switches silently. Any other name throws `InvalidArgument`. The rule is `Engines::choose`.
 
 ## The run loop
 

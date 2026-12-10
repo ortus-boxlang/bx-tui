@@ -1,0 +1,283 @@
+/**
+ * The real terminal on the JVM. It uses TamboUI and JLine, hidden behind the Java class TerminalBridge, for raw mode,
+ * the alternate screen, mouse capture, the size and the input. It does not draw with TamboUI widgets: the core already
+ * turns a Buffer into text (Painter), and the engine writes that text, so every engine shows the same cells.
+ *
+ * Fullscreen uses the alternate screen and restores the terminal on leave(). Inline draws in the scrollback below the
+ * prompt and leaves the cursor under the drawing when it ends.
+ *
+ * With no terminal (a pipe, a file, CI) inline mode writes plain text to standard output with no colors, and fullscreen
+ * refuses to start. A "sink" option replaces the terminal with any Java OutputStream, which is how the tests run.
+ *
+ * Example:
+ *
+ *   engine = new TamboEngine( { sink : new java.io.ByteArrayOutputStream(), width : 40, height : 10 } );
+ *   engine.enter( "fullscreen" );
+ *   engine.present( frame );
+ *   engine.leave();
+ *
+ * This engine only exists on the JVM: it needs Java. MatchBox uses the ratatui engine instead.
+ *
+ * Like MemoryEngine, it follows the Engine interface method for method without writing implements="...Engine", because
+ * MatchBox compiles every class of the module and cannot yet resolve an interface named by a module path. TamboEngineSpec
+ * checks that every method the interface declares exists here.
+ *
+ * @see Engine
+ * @see Painter
+ * @see Capabilities
+ */
+class {
+
+	/** The Java TerminalBridge while entered, null otherwise. */
+	property name="bridge";
+
+	/** The capabilities after detection and the user's choices. */
+	property name="caps" type="struct";
+
+	/** "fullscreen" or "inline" while entered, "" otherwise. */
+	property name="mode" type="string";
+
+	/** The last frame that was drawn, to work out what changed. Null before the first frame. */
+	property name="previous";
+
+	/** The options given to the constructor. */
+	property name="options" type="struct";
+
+	/**
+	 * Create the engine. Nothing touches the terminal until enter().
+	 *
+	 * @options A struct, all keys optional:
+	 *          sink        A java.io.OutputStream to write to instead of the terminal.
+	 *          width       The columns of a sink. Defaults to 80.
+	 *          height      The rows of a sink. Defaults to 24.
+	 *          environment A struct of environment variables to detect from. Defaults to the real environment.
+	 *          interactive Whether a terminal is present. Defaults to true for a sink and to the real answer otherwise.
+	 *          mouse       Whether to ask for mouse events. Defaults to true.
+	 *          color       "auto", "truecolor", "256", "16" or "none". Defaults to "auto".
+	 *          unicode     "auto", true or false. Defaults to "auto".
+	 *
+	 * @return The engine.
+	 */
+	function init( struct options = {} ) {
+		variables.options  = arguments.options;
+		variables.bridge   = javacast( "null", 0 );
+		variables.mode     = "";
+		variables.previous = javacast( "null", 0 );
+		var sinkGiven   = structKeyExists( variables.options, "sink" );
+		var interactive = variables.options.interactive ?: ( sinkGiven ? true : createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" ).isInteractive() );
+		var environment = variables.options.environment ?: TamboEngine::realEnvironment();
+		variables.caps = bxModules.bxtui.engines.Capabilities::choose(
+			bxModules.bxtui.engines.Capabilities::detect(
+				environment,
+				interactive,
+				variables.options.width ?: 80,
+				variables.options.height ?: 24
+			),
+			variables.options.color ?: "auto",
+			variables.options.unicode ?: "auto"
+		);
+		return this;
+	}
+
+	/**
+	 * The engine's name.
+	 *
+	 * @return "tamboui".
+	 */
+	function name() { return "tamboui"; }
+
+	/**
+	 * What the terminal can do.
+	 *
+	 * @return A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+	 */
+	function capabilities() { return duplicate( variables.caps ); }
+
+	/**
+	 * The size of the screen now.
+	 *
+	 * @return A Size.
+	 */
+	function size() {
+		if ( !isNull( variables.bridge ) ) {
+			return new bxModules.bxtui.core.Size( variables.bridge.width(), variables.bridge.height() );
+		}
+		return new bxModules.bxtui.core.Size( variables.caps.width, variables.caps.height );
+	}
+
+	/**
+	 * Take over the terminal.
+	 *
+	 * @mode "fullscreen" or "inline".
+	 *
+	 * @throws InvalidArgument  When the mode is not one of the two.
+	 * @throws InvalidState     When the engine is already entered.
+	 * @throws NoTerminal       When fullscreen is asked for and there is no terminal.
+	 */
+	function enter( required string mode ) {
+		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
+			throw( type = "InvalidArgument", message = "Mode must be fullscreen or inline, got [#arguments.mode#]." );
+		}
+		if ( variables.mode != "" ) {
+			throw( type = "InvalidState", message = "The engine is already entered in [#variables.mode#] mode." );
+		}
+		var wanted = lCase( arguments.mode );
+		var Bridge = createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" );
+		if ( structKeyExists( variables.options, "sink" ) ) {
+			variables.bridge = Bridge.openSink( variables.options.sink, variables.caps.width, variables.caps.height );
+		} else if ( variables.caps.interactive ) {
+			variables.bridge = Bridge.open( wanted, variables.caps.mouse && ( variables.options.mouse ?: true ) );
+			variables.caps.width  = variables.bridge.width();
+			variables.caps.height = variables.bridge.height();
+		} else if ( wanted == "fullscreen" ) {
+			throw( type = "NoTerminal", message = "Fullscreen needs a terminal and there is none. Use inline mode or engine = ""memory""." );
+		} else {
+			variables.caps.color = "none";
+			variables.caps.mouse = false;
+			variables.bridge = Bridge.openSink( createObject( "java", "java.lang.System" ).out, variables.caps.width, variables.caps.height );
+		}
+		variables.mode     = wanted;
+		variables.previous = javacast( "null", 0 );
+		if ( wanted == "fullscreen" ) {
+			variables.bridge.write( bxModules.bxtui.core.Ansi::esc() & "[2J" & bxModules.bxtui.core.Ansi::esc() & "[H" );
+		}
+	}
+
+	/**
+	 * Give the terminal back. Calling it when not entered does nothing, so cleanup code can always call it.
+	 */
+	function leave() {
+		if ( variables.mode == "" ) {
+			return;
+		}
+		var esc = bxModules.bxtui.core.Ansi::esc();
+		try {
+			if ( variables.mode == "inline" && !isNull( variables.previous ) ) {
+				var rows = variables.previous.height();
+				variables.bridge.write( esc & "[0m" & ( rows > 1 ? esc & "[" & ( rows - 1 ) & "B" : "" ) & char( 13 ) & char( 10 ) );
+			} else {
+				variables.bridge.write( esc & "[0m" );
+			}
+		} finally {
+			variables.bridge.close();
+			variables.bridge   = javacast( "null", 0 );
+			variables.mode     = "";
+			variables.previous = javacast( "null", 0 );
+		}
+	}
+
+	/**
+	 * Draw a frame.
+	 *
+	 * @buffer  The new frame, as a Buffer.
+	 * @patches The cells that changed since the last frame, from Buffer.diff. Leave it out to draw everything. An empty
+	 *          array writes nothing. Ignored when the size changed, and in inline mode, which repaints its whole area
+	 *          when anything changed.
+	 *
+	 * @throws InvalidState When enter() was not called.
+	 */
+	function present( required buffer, array patches ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before present()." );
+		}
+		var esc     = bxModules.bxtui.core.Ansi::esc();
+		var level   = variables.caps.color;
+		var changed = isNull( variables.previous ) || variables.previous.width() != arguments.buffer.width() || variables.previous.height() != arguments.buffer.height();
+		var text    = "";
+		// nothing changed: the run loop presents again after every poll, so do not rewrite the screen
+		if ( !changed && !isNull( arguments.patches ) && arrayLen( arguments.patches ) == 0 ) {
+			return;
+		}
+		if ( variables.mode == "inline" ) {
+			if ( changed && isNull( variables.previous ) && arguments.buffer.height() > 1 ) {
+				// make room for the drawing, then come back to its top
+				var rows = arguments.buffer.height() - 1;
+				text &= repeatString( char( 13 ) & char( 10 ), rows ) & esc & "[" & rows & "A";
+			}
+			text &= bxModules.bxtui.core.Painter::full( arguments.buffer, "inline", level );
+		} else if ( changed || isNull( arguments.patches ) ) {
+			text = ( changed && !isNull( variables.previous ) ? esc & "[2J" : "" ) & bxModules.bxtui.core.Painter::full( arguments.buffer, "fullscreen", level );
+		} else {
+			text = bxModules.bxtui.core.Painter::patches( arguments.patches, level );
+		}
+		variables.bridge.write( text );
+		variables.previous = arguments.buffer.copy();
+	}
+
+	/**
+	 * Wait for the next event.
+	 *
+	 * @timeoutMilliseconds How long to wait at most. 0 returns at once.
+	 *
+	 * @return An Event, or null when nothing arrived in time.
+	 */
+	function poll( required numeric timeoutMilliseconds ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before poll()." );
+		}
+		var raw = variables.bridge.poll( arguments.timeoutMilliseconds );
+		if ( isNull( raw ) ) {
+			return javacast( "null", 0 );
+		}
+		return TamboEngine::toEvent( raw );
+	}
+
+	/**
+	 * Set the title of the terminal window.
+	 *
+	 * @title The text to show.
+	 *
+	 * @throws InvalidState When enter() was not called.
+	 */
+	function setTitle( required string title ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before setTitle()." );
+		}
+		variables.bridge.setTitle( arguments.title );
+	}
+
+	/**
+	 * Turn the map that TerminalBridge returns into an Event. A key the Event class does not know is dropped.
+	 *
+	 * @raw The Java map.
+	 *
+	 * @return An Event, or null.
+	 */
+	static function toEvent( required raw ) {
+		var type = raw.get( "type" );
+		try {
+			switch ( type ) {
+				case "key":
+					return bxModules.bxtui.core.Event::key( raw.get( "shortcut" ) );
+				case "mouse":
+					var held = [];
+					for ( var name in raw.get( "modifiers" ) ) {
+						held.append( name );
+					}
+					return bxModules.bxtui.core.Event::mouse( raw.get( "mouseType" ), raw.get( "x" ), raw.get( "y" ), raw.get( "button" ), held );
+				case "resize":
+					return bxModules.bxtui.core.Event::resize( raw.get( "width" ), raw.get( "height" ) );
+				case "paste":
+					return bxModules.bxtui.core.Event::paste( raw.get( "text" ) );
+			}
+		} catch ( InvalidArgument e ) {
+			return javacast( "null", 0 );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * The real environment variables as a struct.
+	 *
+	 * @return A struct of strings.
+	 */
+	private static function realEnvironment() {
+		var result = {};
+		var system = createObject( "java", "java.lang.System" ).getenv();
+		for ( var name in system.keySet() ) {
+			result[ name ] = system.get( name );
+		}
+		return result;
+	}
+
+}

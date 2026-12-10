@@ -1,0 +1,55 @@
+/**
+ * Which engine a session uses. tui( engine = "auto" ) asks here, so the rule lives in one place and can be tested
+ * without a terminal.
+ *
+ * The rule: a real terminal engine when one exists on this runtime and the process is attached to a terminal,
+ * otherwise the memory engine. Forcing an engine the runtime does not have is an error, never a silent switch.
+ *
+ * @see Tui
+ */
+class {
+
+	/**
+	 * The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and is added in M3.
+	 *
+	 * @return An array of engine names.
+	 */
+	static function available() {
+		var found = [];
+		// the server scope of BoxLang on the JVM has a java key, MatchBox has none
+		if ( structKeyExists( server, "java" ) ) {
+			found.append( "tamboui" );
+		}
+		return found;
+	}
+
+	/**
+	 * Pick the engine for a session.
+	 *
+	 * @requested   "auto", "memory", "tamboui" or "ratatui".
+	 * @available   The names of the real engines this runtime has, from available().
+	 * @interactive True when a real terminal is on both ends.
+	 *
+	 * @return "memory", "tamboui" or "ratatui".
+	 *
+	 * @throws InvalidArgument            When the name is not one of the four.
+	 * @throws EngineUnavailableException When a real engine was forced and this runtime does not have it.
+	 */
+	static function choose( required string requested, required array available, required boolean interactive ) {
+		var name = lCase( arguments.requested );
+		if ( !listFindNoCase( "auto,memory,tamboui,ratatui", name ) ) {
+			throw( type = "InvalidArgument", message = "Engine must be auto, memory, tamboui or ratatui, got [#arguments.requested#]." );
+		}
+		if ( name == "auto" ) {
+			return arguments.interactive && arrayLen( arguments.available ) ? arguments.available[ 1 ] : "memory";
+		}
+		if ( name != "memory" && !arrayFindNoCase( arguments.available, name ) ) {
+			throw(
+				type    = "EngineUnavailableException",
+				message = "The [#name#] engine is not available on this runtime. " & ( name == "tamboui" ? "It needs the JVM." : "It needs MatchBox and is planned for a later version." ) & " Use engine = ""memory""."
+			);
+		}
+		return name;
+	}
+
+}

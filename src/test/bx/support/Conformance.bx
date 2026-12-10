@@ -42,6 +42,20 @@ class {
 	}
 
 	/**
+	 * The frame a scene draws, as a Buffer, with no engine involved.
+	 *
+	 * @name The scene name.
+	 *
+	 * @return A new Buffer of the size the scene asks for.
+	 */
+	static function frame( required string name ) {
+		var size  = Conformance::sceneSize( arguments.name );
+		var frame = new bxModules.bxtui.core.Buffer( size.width, size.height );
+		Conformance::draw( arguments.name, frame );
+		return frame;
+	}
+
+	/**
 	 * The screen size a scene needs.
 	 *
 	 * @name The scene name.

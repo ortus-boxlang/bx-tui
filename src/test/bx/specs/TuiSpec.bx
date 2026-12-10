@@ -20,8 +20,9 @@ class extends="testbox.system.BaseSpec" {
 				expect( app.options().debug ).toBeFalse();
 			} );
 
-			it( "treats auto as the memory engine", () => {
-				expect( tui().engine().name() ).toBe( "memory" );
+			it( "picks a real engine for auto only when a terminal is attached", () => {
+				// the answer depends on where the tests run, so check it is one of the two possible
+				expect( listFindNoCase( "memory,tamboui", tui().engine().name() ) > 0 ).toBeTrue();
 			} );
 
 			it( "takes the size, mode, theme and color", () => {
@@ -32,8 +33,14 @@ class extends="testbox.system.BaseSpec" {
 				expect( app.engine().capabilities().color ).toBe( "16" );
 			} );
 
-			it( "throws EngineUnavailableException for an engine that does not exist yet", () => {
-				expect( () => tui( engine = "tamboui" ) ).toThrow( "EngineUnavailableException" );
+			it( "gives the TamboEngine when it is forced on the JVM", () => {
+				// creating the engine does not open the terminal, so this is safe without one
+				var app = tui( engine = "tamboui", color = "16" );
+				expect( app.engine().name() ).toBe( "tamboui" );
+				expect( app.options().color ).toBe( "16" );
+			} );
+
+			it( "throws EngineUnavailableException for the ratatui engine, which is not built yet", () => {
 				expect( () => tui( engine = "ratatui" ) ).toThrow( "EngineUnavailableException" );
 			} );
 

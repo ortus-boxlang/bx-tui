@@ -1,0 +1,26 @@
+// Painter, Ansi color reduction and Capabilities give the same text on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+esc = char( 27 );
+frame = new bxModules.bxtui.core.Buffer( 4, 2 );
+frame.write( 0, 0, "ab", new bxModules.bxtui.core.Style().bold() );
+frame.write( 0, 1, "c" );
+expect( bxModules.bxtui.core.Painter::full( frame ), esc & "[1;1H" & esc & "[0;1mab" & esc & "[0m  " & esc & "[2;1Hc   ", "full" );
+inline = bxModules.bxtui.core.Painter::full( frame, "inline" );
+expect( right( inline, 5 ), char( 13 ) & esc & "[1A", "inline return" );
+after = frame.copy();
+after.write( 2, 1, "z" );
+expect( bxModules.bxtui.core.Painter::patches( frame.diff( after ) ), esc & "[2;3Hz", "patch" );
+
+red = new bxModules.bxtui.core.Style().bold().foreground( bxModules.bxtui.core.Color::rgb( 250, 5, 5 ) );
+expect( bxModules.bxtui.core.Ansi::codes( red ), "1;38;2;250;5;5", "truecolor" );
+expect( bxModules.bxtui.core.Ansi::codes( red, "256" ), "1;38;5;196", "256" );
+expect( bxModules.bxtui.core.Ansi::codes( red, "16" ), "1;91", "16" );
+expect( bxModules.bxtui.core.Ansi::codes( red, "none" ), "1", "none" );
+
+caps = bxModules.bxtui.engines.Capabilities::detect( { COLORTERM : "truecolor", LANG : "en_US.UTF-8" }, true, 90, 30 );
+expect( caps.color & "/" & caps.unicode & "/" & caps.mouse & "/" & caps.images & "/" & caps.width, "truecolor/true/true/halfblocks/90", "capabilities" );
+expect( bxModules.bxtui.engines.Capabilities::detect( { NO_COLOR : "1" }, true ).color, "none", "NO_COLOR" );
+expect( bxModules.bxtui.engines.Capabilities::choose( caps, "16", false ).color, "16", "choose" );
+println( "painter ok" );

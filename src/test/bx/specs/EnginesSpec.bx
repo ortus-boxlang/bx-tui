@@ -1,0 +1,52 @@
+import bxModules.bxtui.core.Engines;
+
+/**
+ * Specs for Engines: which engine tui() picks.
+ *
+ * Run with src/test/run.sh. The same rules are checked on MatchBox through src/test/bx/parity/tui.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Engines.choose", () => {
+
+			it( "gives the memory engine for auto without a terminal", () => {
+				expect( Engines::choose( "auto", [ "tamboui" ], false ) ).toBe( "memory" );
+			} );
+
+			it( "gives the real engine for auto with a terminal", () => {
+				expect( Engines::choose( "auto", [ "tamboui" ], true ) ).toBe( "tamboui" );
+				expect( Engines::choose( "AUTO", [ "ratatui" ], true ) ).toBe( "ratatui" );
+			} );
+
+			it( "gives the memory engine for auto when the runtime has no real engine", () => {
+				expect( Engines::choose( "auto", [], true ) ).toBe( "memory" );
+			} );
+
+			it( "always honors memory and an engine the runtime has", () => {
+				expect( Engines::choose( "memory", [ "tamboui" ], true ) ).toBe( "memory" );
+				expect( Engines::choose( "tamboui", [ "tamboui" ], false ) ).toBe( "tamboui" );
+			} );
+
+			it( "never silently switches a forced engine", () => {
+				expect( () => Engines::choose( "tamboui", [], true ) ).toThrow( "EngineUnavailableException" );
+				expect( () => Engines::choose( "ratatui", [ "tamboui" ], true ) ).toThrow( "EngineUnavailableException" );
+			} );
+
+			it( "rejects an unknown engine name", () => {
+				expect( () => Engines::choose( "gpu", [], false ) ).toThrow( "InvalidArgument" );
+			} );
+		} );
+
+		describe( "Engines.available", () => {
+
+			it( "lists tamboui on the JVM", () => {
+				expect( Engines::available() ).toBe( [ "tamboui" ] );
+			} );
+		} );
+	}
+
+}

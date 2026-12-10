@@ -6,8 +6,10 @@
  *   tui( engine = "memory" )                              for tests
  *   tui( debug = true, theme = "tokyo" ).run( view )      a quick script
  *
- * Engines: "auto" and "memory" give the MemoryEngine, which is the only engine so far. "tamboui" and "ratatui" are
- * planned and throw EngineUnavailableException until they exist. Any other name throws InvalidArgument.
+ * Engines: "auto" picks the real terminal engine of the runtime when the process is attached to a terminal, and the
+ * MemoryEngine otherwise. "memory" always gives the MemoryEngine. "tamboui" (JVM) gives the TamboEngine. "ratatui"
+ * (MatchBox) is planned. Forcing an engine this runtime does not have throws EngineUnavailableException, and any other
+ * name throws InvalidArgument. See Engines.
  *
  * @see Tui
  */
@@ -24,8 +26,8 @@ class {
 	 * @color   "auto", "truecolor", "256", "16" or "none". "auto" gives "none" when the NO_COLOR variable is set.
 	 * @unicode "auto", true or false. "auto" means true.
 	 * @keymap  A struct of shortcut to action name. Stored in the options.
-	 * @width   The screen columns of the memory engine. Defaults to 80.
-	 * @height  The screen rows of the memory engine. Defaults to 24.
+	 * @width   The screen columns of the memory engine. A real terminal reports its own size. Defaults to 80.
+	 * @height  The screen rows of the memory engine. A real terminal reports its own size. Defaults to 24.
 	 *
 	 * @return A Tui app session.
 	 *
@@ -43,21 +45,30 @@ class {
 		numeric width = 80,
 		numeric height = 24
 	) {
-		var engineName = lCase( arguments.engine );
-		if ( !listFindNoCase( "auto,memory,tamboui,ratatui", engineName ) ) {
-			throw( type = "InvalidArgument", message = "Engine must be auto, memory, tamboui or ratatui, got [#arguments.engine#]." );
+		var interactive = false;
+		if ( structKeyExists( server, "java" ) ) {
+			interactive = createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" ).isInteractive();
 		}
-		if ( listFindNoCase( "tamboui,ratatui", engineName ) ) {
-			throw(
-				type    = "EngineUnavailableException",
-				message = "The [#engineName#] engine is not available in this version of bx-tui. Use engine = ""memory""."
-			);
-		}
+		var engineName = bxModules.bxtui.core.Engines::choose( arguments.engine, bxModules.bxtui.core.Engines::available(), interactive );
 		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
 			throw( type = "InvalidArgument", message = "Mode must be fullscreen or inline, got [#arguments.mode#]." );
 		}
 		if ( !listFindNoCase( "auto,truecolor,256,16,none", arguments.color ) ) {
 			throw( type = "InvalidArgument", message = "Color must be auto, truecolor, 256, 16 or none, got [#arguments.color#]." );
+		}
+
+		if ( engineName == "tamboui" ) {
+			var real = new bxModules.bxtui.engines.TamboEngine( { color : arguments.color, unicode : arguments.unicode } );
+			return new bxModules.bxtui.core.Tui( real, {
+				debug   : arguments.debug,
+				engine  : "tamboui",
+				mode    : lCase( arguments.mode ),
+				theme   : arguments.theme,
+				color   : real.capabilities().color,
+				unicode : real.capabilities().unicode,
+				keymap  : arguments.keymap,
+				height  : arguments.height
+			} );
 		}
 
 		var chosenColor = lCase( arguments.color );
