@@ -1,0 +1,77 @@
+/**
+ * A small named event registry. Handlers run in the order they were added. A handler that returns true stops the
+ * handlers after it. Context.on, emit and announce use it, and the extension events of extensions.md reuse the rule.
+ *
+ * @see Context
+ */
+class {
+
+	/** Handlers by event name: arrays of { id, handler }. */
+	property name="handlers" type="struct";
+
+	/** The next handle number. */
+	property name="next" type="numeric";
+
+	/**
+	 * Create an empty registry.
+	 *
+	 * @return The registry.
+	 */
+	function init() {
+		variables.handlers = {};
+		variables.next     = 1;
+		return this;
+	}
+
+	/**
+	 * Add a handler.
+	 *
+	 * @name    The event name.
+	 * @handler A function that takes the data struct.
+	 *
+	 * @return A handle that off() takes.
+	 */
+	function on( required string name, required handler ) {
+		var key = lCase( arguments.name );
+		if ( !variables.handlers.keyExists( key ) ) {
+			variables.handlers[ key ] = [];
+		}
+		var id = variables.next++;
+		variables.handlers[ key ].append( { id : id, handler : arguments.handler } );
+		return id;
+	}
+
+	/**
+	 * Remove a handler.
+	 *
+	 * @handle The value on() returned.
+	 */
+	function off( required numeric handle ) {
+		for ( var key in variables.handlers ) {
+			for ( var n = arrayLen( variables.handlers[ key ] ); n >= 1; n-- ) {
+				if ( variables.handlers[ key ][ n ].id == arguments.handle ) {
+					variables.handlers[ key ].deleteAt( n );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Run the handlers of an event.
+	 *
+	 * @name The event name.
+	 * @data The data struct handlers receive.
+	 *
+	 * @return True when a handler stopped the rest by returning true.
+	 */
+	function fire( required string name, struct data = {} ) {
+		for ( var entry in duplicate( variables.handlers[ lCase( arguments.name ) ] ?: [] ) ) {
+			var stop = entry.handler( arguments.data );
+			if ( !isNull( stop ) && isBoolean( stop ) && stop ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+}

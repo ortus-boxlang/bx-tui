@@ -1,0 +1,25 @@
+/**
+ * A class used by the reactive spike: it listens to its own variables scope.
+ */
+class {
+
+	property name="count" default="0";
+
+	/** Hits recorded by the listener. */
+	variables.hits = [];
+
+	function init() {
+		variables.items = [];
+		variables.bag = {};
+		variables.$bx.registerChangeListener( ( key, newValue, oldValue ) => {
+			variables.hits.append( key );
+			return newValue;
+		} );
+		return this;
+	}
+
+	function bump() { variables.count = variables.count + 1; }
+	function add( x ) { variables.items.append( x ); }
+	function put( k, v ) { variables.bag[ k ] = v; }
+	function hits() { return variables.hits; }
+}

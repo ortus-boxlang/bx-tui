@@ -1,0 +1,152 @@
+/**
+ * A reusable piece of view with its own state: properties that flow down from the parent, local reactive state, events
+ * that flow up, and a lifecycle. A component is what <bx:...> tags and layouts compose in M7.
+ *
+ * Rules from the design: properties flow down and are read only, events flow up through emit(), the view never changes
+ * state itself and calls an action instead.
+ *
+ * Example:
+ *
+ *   card = new Component( { title : "CPU" }, parentComponent, app );
+ *   card.state().open = true;
+ *   card.on( "select", ( data ) => ... );
+ *   card.mount();
+ *
+ * @see Context
+ * @see Reactive
+ */
+class {
+
+	/** The read only properties from the parent. */
+	property name="props" type="struct";
+
+	/** The local reactive state. */
+	property name="localState" type="struct";
+
+	/** The parent Component, or null at the top. */
+	property name="parentComponent";
+
+	/** The App. */
+	property name="owner";
+
+	/** The events of this component, which children emit into. */
+	property name="eventRegistry";
+
+	/** The tracker of the local state. */
+	property name="tracker";
+
+	/** True after mount(). */
+	property name="isMounted" type="boolean";
+
+	/**
+	 * Create a component.
+	 *
+	 * @properties The properties from the parent.
+	 * @parent     The parent Component. Leave out at the top.
+	 * @app        The App. Needed for context().
+	 *
+	 * @return The component.
+	 */
+	function init( struct properties = {}, any parent, any app ) {
+		variables.props           = duplicate( arguments.properties );
+		variables.localState      = {};
+		variables.parentComponent = isNull( arguments.parent ) ? javacast( "null", 0 ) : arguments.parent;
+		variables.owner           = isNull( arguments.app ) ? javacast( "null", 0 ) : arguments.app;
+		variables.eventRegistry   = new bxModules.bxtui.mvc.Events();
+		variables.isMounted       = false;
+		variables.tracker         = new bxModules.bxtui.mvc.Reactive();
+		variables.tracker.watch( variables.localState );
+		if ( !isNull( variables.owner ) ) {
+			var store = variables.owner.store();
+			variables.tracker.onChange( ( key, newValue, oldValue ) => store.markDirty() );
+		}
+		return this;
+	}
+
+	/**
+	 * The properties from the parent.
+	 *
+	 * @return A copy, so the component cannot change what the parent owns.
+	 */
+	function properties() { return duplicate( variables.props ); }
+
+	/**
+	 * The local reactive state. Changes mark the app dirty.
+	 *
+	 * @return The struct.
+	 */
+	function state() { return variables.localState; }
+
+	/**
+	 * The parent component.
+	 *
+	 * @return The parent, or null at the top.
+	 */
+	function parent() { return variables.parentComponent; }
+
+	/**
+	 * The events registry that children emit into.
+	 *
+	 * @return An Events.
+	 */
+	function events() { return variables.eventRegistry; }
+
+	/**
+	 * Listen for an event a child emitted.
+	 *
+	 * @name    The event name.
+	 * @handler A function that takes the data struct.
+	 *
+	 * @return A handle.
+	 */
+	function on( required string name, required handler ) { return variables.eventRegistry.on( arguments.name, arguments.handler ); }
+
+	/**
+	 * Tell the parent component. Does nothing at the top.
+	 *
+	 * @name The event name.
+	 * @data A struct.
+	 */
+	function emit( required string name, struct data = {} ) {
+		if ( !isNull( variables.parentComponent ) ) {
+			variables.parentComponent.events().fire( arguments.name, arguments.data );
+		}
+	}
+
+	/**
+	 * The context of this component.
+	 *
+	 * @return A Context.
+	 *
+	 * @throws InvalidState When the component was made without an app.
+	 */
+	function context() {
+		if ( isNull( variables.owner ) ) {
+			throw( type = "InvalidState", message = "This component was made without an app, so it has no context." );
+		}
+		return new bxModules.bxtui.mvc.Context( variables.owner, this );
+	}
+
+	/**
+	 * Run the lifecycle start once. Override mounted() to do work.
+	 */
+	function mount() {
+		if ( !variables.isMounted ) {
+			variables.isMounted = true;
+			mounted();
+		}
+	}
+
+	/**
+	 * Called once by mount(). Does nothing here.
+	 */
+	function mounted() {}
+
+	/**
+	 * Whether mount() ran.
+	 *
+	 * @return True or false.
+	 */
+	function mountedYet() { return variables.isMounted; }
+
+}

@@ -1,0 +1,215 @@
+/**
+ * The per-call object that handlers, components and views receive. It gives plain references to the state and the
+ * app, and the methods of design.md section 8 that M5 can serve. Windows, prompts, focus, the key registry and background
+ * work arrive with M6 and M7.
+ *
+ * The references are public keys: store, variables, properties, parent, environment. Read them like
+ * context.store.state.title or context.variables.selected.
+ *
+ * Example:
+ *
+ *   function increment( context ) {
+ *       context.model( "counter" ).increment();
+ *       context.log( "now #context.model( 'counter' ).count()#" );
+ *   }
+ *
+ * @see App
+ * @see Component
+ */
+class {
+
+	/** The app. */
+	property name="owner";
+
+	/**
+	 * Create a context.
+	 *
+	 * @app       The App.
+	 * @component The Component this context is for, or leave out for the app level.
+	 *
+	 * @return The context.
+	 */
+	function init( required app, any component ) {
+		variables.owner     = arguments.app;
+		this.store          = arguments.app.store();
+		this.environment    = arguments.app.environment();
+		this.variables      = {};
+		this.properties     = {};
+		this.parent         = javacast( "null", 0 );
+		if ( !isNull( arguments.component ) ) {
+			this.variables  = arguments.component.state();
+			this.properties = arguments.component.properties();
+			this.parent     = arguments.component.parent();
+		}
+		return this;
+	}
+
+	/**
+	 * A model of the store.
+	 *
+	 * @name The model name.
+	 *
+	 * @return The model.
+	 */
+	function model( required string name ) { return variables.owner.store().model( arguments.name ); }
+
+	/**
+	 * A setting from config/Tui.bx.
+	 *
+	 * @name    The setting name.
+	 * @default The value when it is not set.
+	 *
+	 * @return The value.
+	 */
+	function getSetting( required string name, any default ) {
+		var settings = variables.owner.settings();
+		if ( settings.keyExists( arguments.name ) ) {
+			return settings[ arguments.name ];
+		}
+		if ( isNull( arguments.default ) ) {
+			throw( type = "UnknownSetting", message = "No setting named [#arguments.name#]. Set: #structKeyArray( settings ).sort( 'text' ).toList( ', ' )#." );
+		}
+		return arguments.default;
+	}
+
+	/**
+	 * Stop the run loop.
+	 */
+	function quit() { variables.owner.requestQuit( 0 ); }
+
+	/**
+	 * Stop the run loop with an exit code.
+	 *
+	 * @code The code. The run result carries it.
+	 */
+	function exit( required numeric code ) { variables.owner.requestQuit( arguments.code ); }
+
+	/**
+	 * Draw a new frame on the next loop, even when nothing changed.
+	 */
+	function redraw() { variables.owner.store().markDirty(); }
+
+	/**
+	 * Tell the parent component. At the app level the app events get it.
+	 *
+	 * @name The event name.
+	 * @data A struct.
+	 */
+	function emit( required string name, struct data = {} ) {
+		if ( !isNull( this.parent ) ) {
+			this.parent.events().fire( arguments.name, arguments.data );
+		} else {
+			variables.owner.events().fire( arguments.name, arguments.data );
+		}
+	}
+
+	/**
+	 * Tell the whole app.
+	 *
+	 * @name The event name.
+	 * @data A struct.
+	 */
+	function announce( required string name, struct data = {} ) { variables.owner.events().fire( arguments.name, arguments.data ); }
+
+	/**
+	 * Listen for an app wide event.
+	 *
+	 * @name    The event name.
+	 * @handler A function that takes the data struct.
+	 *
+	 * @return A handle.
+	 */
+	function on( required string name, required handler ) { return variables.owner.events().on( arguments.name, arguments.handler ); }
+
+	/**
+	 * The terminal size.
+	 *
+	 * @return A Size.
+	 */
+	function size() { return variables.owner.tui().engine().size(); }
+
+	/**
+	 * What the terminal can do.
+	 *
+	 * @return The capabilities struct of the engine.
+	 */
+	function capabilities() { return variables.owner.tui().engine().capabilities(); }
+
+	/**
+	 * The engine.
+	 *
+	 * @return The Engine.
+	 */
+	function engine() { return variables.owner.tui().engine(); }
+
+	/**
+	 * The current Theme.
+	 *
+	 * @return A Theme.
+	 */
+	function theme() { return variables.owner.themes().get( variables.owner.themeName() ); }
+
+	/**
+	 * Change the theme and announce theme.changed.
+	 *
+	 * @name The theme name.
+	 *
+	 * @throws UnknownTheme When no theme has that name.
+	 */
+	function setTheme( required string name ) {
+		variables.owner.themes().get( arguments.name );
+		var before = variables.owner.themeName();
+		variables.owner.setThemeName( arguments.name );
+		variables.owner.events().fire( "theme.changed", { from : before, to : arguments.name } );
+		variables.owner.store().markDirty();
+	}
+
+	/**
+	 * Run a function once after a delay.
+	 *
+	 * @milliseconds The delay.
+	 * @handler      A function with no arguments.
+	 *
+	 * @return A handle.
+	 */
+	function after( required numeric milliseconds, required handler ) { return variables.owner.timers().after( arguments.milliseconds, arguments.handler ); }
+
+	/**
+	 * Run a function again and again.
+	 *
+	 * @milliseconds The time between runs.
+	 * @handler      A function with no arguments.
+	 *
+	 * @return A handle.
+	 */
+	function every( required numeric milliseconds, required handler ) { return variables.owner.timers().every( arguments.milliseconds, arguments.handler ); }
+
+	/**
+	 * Stop a timer.
+	 *
+	 * @handle The handle after() or every() returned.
+	 */
+	function cancel( required numeric handle ) { variables.owner.timers().cancel( arguments.handle ); }
+
+	/**
+	 * Run an action by name, as a key press would.
+	 *
+	 * @name The action: "handler.method" or "app.quit".
+	 */
+	function runAction( required string name ) { variables.owner.runAction( arguments.name ); }
+
+	/**
+	 * Write a line to the app log. It goes to memory, never to the terminal, and App.logLines() reads it.
+	 *
+	 * @message The text.
+	 */
+	function log( required string message ) { variables.owner.record( "info", arguments.message ); }
+
+	/**
+	 * Write a debug line. It is kept only when the debug setting is true.
+	 *
+	 * @message The text.
+	 */
+	function debug( required string message ) { variables.owner.record( "debug", arguments.message ); }
+
+}

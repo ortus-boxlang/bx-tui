@@ -1,0 +1,68 @@
+/**
+ * The base class of a reactive model. A model holds state and domain logic, and every write to its variables, to a
+ * struct or array inside them, counts as a change. The store marks the app dirty on a change and the next frame redraws.
+ *
+ * Example:
+ *
+ *   class extends="bxModules.bxtui.mvc.Model" {
+ *       function init() {
+ *           super.init();
+ *           variables.count = 0;
+ *           return this;
+ *       }
+ *       function increment() { variables.count++; }
+ *       function busiest() { return cached( "busiest", () => ... ); }
+ *   }
+ *
+ * A class that cannot extend can use the tracker by composition: create a Reactive and call watch( variables ).
+ * The store only needs the four methods version(), touch(), onChange() and cached().
+ *
+ * @see Reactive
+ * @see Store
+ */
+class {
+
+	/** The tracker of this model. */
+	property name="reactive";
+
+	/**
+	 * Start tracking the variables scope. A subclass calls super.init() first.
+	 *
+	 * @return The model.
+	 */
+	function init() {
+		variables.reactive = new bxModules.bxtui.mvc.Reactive();
+		variables.reactive.watch( variables );
+		return this;
+	}
+
+	/**
+	 * The number of changes so far.
+	 *
+	 * @return A number that only grows.
+	 */
+	function version() { return variables.reactive.version(); }
+
+	/**
+	 * Count a change by hand, after arrayClear(), arrayPop() or arrayDelete().
+	 */
+	function touch() { variables.reactive.touch(); }
+
+	/**
+	 * Call a function on every change.
+	 *
+	 * @listener A function that takes ( key, newValue, oldValue ).
+	 */
+	function onChange( required listener ) { variables.reactive.onChange( arguments.listener ); }
+
+	/**
+	 * A value computed again only after a change.
+	 *
+	 * @name     The cache name.
+	 * @producer A function with no arguments.
+	 *
+	 * @return The value.
+	 */
+	function cached( required string name, required producer ) { return variables.reactive.cached( arguments.name, arguments.producer ); }
+
+}
