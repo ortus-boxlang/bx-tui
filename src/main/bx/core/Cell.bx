@@ -33,7 +33,7 @@ class {
 	 * @return A new Cell.
 	 */
 	static function blank() {
-		return new Cell( " ", new Style() );
+		return new Cell( " ", new bxModules.bxtui.core.Style() );
 	}
 
 	/**
@@ -44,7 +44,7 @@ class {
 	 * @return A new Cell.
 	 */
 	static function continuation( any style ) {
-		return new Cell( "", isNull( arguments.style ) ? new Style() : arguments.style, 0 );
+		return new Cell( "", isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style, 0 );
 	}
 
 	/**
@@ -58,10 +58,10 @@ class {
 	 */
 	function init( string symbol = " ", any style, numeric width ) {
 		variables.symbol = arguments.symbol;
-		variables.style  = isNull( arguments.style ) ? new Style() : arguments.style;
+		variables.style  = isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style;
 		if ( isNull( arguments.width ) ) {
 			// an empty or zero-width symbol is shown as a one column blank
-			variables.width = len( arguments.symbol ) == 0 ? 1 : max( 1, Text::width( arguments.symbol ) );
+			variables.width = len( arguments.symbol ) == 0 ? 1 : max( 1, bxModules.bxtui.core.Text::width( arguments.symbol ) );
 		} else {
 			variables.width = arguments.width;
 		}

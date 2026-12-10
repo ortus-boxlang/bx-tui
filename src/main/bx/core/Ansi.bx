@@ -62,7 +62,7 @@ class {
 		var offset = arguments.background ? 10 : 0;
 		switch ( arguments.color.kind() ) {
 			case "named":
-				var position = arrayFind( Color::names(), arguments.color.value() ) - 1;
+				var position = arrayFind( bxModules.bxtui.core.Color::names(), arguments.color.value() ) - 1;
 				return ( position < 8 ? 30 + position : 90 + position - 8 ) + offset;
 			case "index":
 				return ( 38 + offset ) & ";5;" & arguments.color.value();
