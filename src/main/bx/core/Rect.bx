@@ -1,8 +1,41 @@
 /**
- * An immutable rectangle of terminal cells. Origin is the top left corner.
+ * An immutable rectangle of terminal cells. The origin is the top left corner, x grows to the right and y grows down.
+ *
+ * A Rect never has a negative size: a negative width or height is stored as 0. A Rect with no area is empty.
+ * Rects describe where things are drawn. Layout splits one into smaller Rects, and a Buffer clips drawing to its own area().
+ *
+ * Example:
+ *
+ *   area = new Rect( 0, 0, 80, 24 );
+ *   area.inner( 1 ).toString();   // Rect(1,1,78x22)
+ *
+ * @see Size
+ * @see Buffer
  */
 class {
 
+	/** The column of the left edge. Can be negative for a Rect that starts off screen. */
+	property name="x" type="numeric";
+
+	/** The row of the top edge. Can be negative for a Rect that starts off screen. */
+	property name="y" type="numeric";
+
+	/** The number of columns. Never negative. */
+	property name="width" type="numeric";
+
+	/** The number of rows. Never negative. */
+	property name="height" type="numeric";
+
+	/**
+	 * Create a Rect.
+	 *
+	 * @x      The column of the left edge.
+	 * @y      The row of the top edge.
+	 * @width  The number of columns. A negative number is stored as 0.
+	 * @height The number of rows. A negative number is stored as 0.
+	 *
+	 * @return The new Rect.
+	 */
 	function init( required numeric x, required numeric y, required numeric width, required numeric height ) {
 		variables.x      = arguments.x;
 		variables.y      = arguments.y;
@@ -11,40 +44,105 @@ class {
 		return this;
 	}
 
+	/**
+	 * The column of the left edge.
+	 *
+	 * @return The x position.
+	 */
 	function x() { return variables.x; }
+
+	/**
+	 * The row of the top edge.
+	 *
+	 * @return The y position.
+	 */
 	function y() { return variables.y; }
+
+	/**
+	 * The number of columns.
+	 *
+	 * @return The width, 0 or more.
+	 */
 	function width() { return variables.width; }
+
+	/**
+	 * The number of rows.
+	 *
+	 * @return The height, 0 or more.
+	 */
 	function height() { return variables.height; }
+
+	/**
+	 * The column just past the right edge. A cell at this column is outside the Rect.
+	 *
+	 * @return x plus width.
+	 */
 	function right() { return variables.x + variables.width; }
+
+	/**
+	 * The row just past the bottom edge. A cell on this row is outside the Rect.
+	 *
+	 * @return y plus height.
+	 */
 	function bottom() { return variables.y + variables.height; }
+
+	/**
+	 * The number of cells inside the Rect.
+	 *
+	 * @return width times height.
+	 */
 	function area() { return variables.width * variables.height; }
+
+	/**
+	 * Whether the Rect has no cells, because its width or its height is 0.
+	 *
+	 * @return True when the area is 0.
+	 */
 	function isEmpty() { return variables.width == 0 || variables.height == 0; }
 
 	/**
-	 * Is the cell at x,y inside this rectangle
+	 * Whether the cell at a position is inside this Rect. The left and top edges are inside, the right and bottom edges are not.
+	 *
+	 * @x The column to test.
+	 * @y The row to test.
+	 *
+	 * @return True when the cell is inside.
 	 */
 	function contains( required numeric x, required numeric y ) {
 		return arguments.x >= variables.x && arguments.x < this.right() && arguments.y >= variables.y && arguments.y < this.bottom();
 	}
 
 	/**
-	 * The overlap with another rectangle, empty when they do not overlap
+	 * The overlap with another Rect. The result is empty when the two do not overlap.
+	 *
+	 * @other The Rect to overlap with.
+	 *
+	 * @return A new Rect covering the cells both Rects share.
 	 */
 	function intersect( required other ) {
-		var leftEdge   = max( variables.x, other.x() );
-		var topEdge    = max( variables.y, other.y() );
-		var rightEdge  = min( this.right(), other.right() );
-		var bottomEdge = min( this.bottom(), other.bottom() );
+		var leftEdge   = max( variables.x, arguments.other.x() );
+		var topEdge    = max( variables.y, arguments.other.y() );
+		var rightEdge  = min( this.right(), arguments.other.right() );
+		var bottomEdge = min( this.bottom(), arguments.other.bottom() );
 		return new Rect( leftEdge, topEdge, max( 0, rightEdge - leftEdge ), max( 0, bottomEdge - topEdge ) );
 	}
 
 	/**
-	 * A smaller rectangle. padding is a number for all sides or a struct with top, right, bottom, left
+	 * A smaller Rect, shrunk by padding on each side. If the padding is larger than the Rect, the result is empty.
+	 *
+	 * @padding A number to shrink every side by, or a struct with any of top, right, bottom and left. A side left out is 0.
+	 *
+	 * @return A new Rect, moved in by the left and top padding.
 	 */
 	function inner( required padding ) {
-		var sides = isStruct( padding )
-			? { top: padding.top ?: 0, right: padding.right ?: 0, bottom: padding.bottom ?: 0, left: padding.left ?: 0 }
-			: { top: padding, right: padding, bottom: padding, left: padding };
+		var sides = isStruct( arguments.padding )
+			? {
+				top    : arguments.padding.top ?: 0,
+				right  : arguments.padding.right ?: 0,
+				bottom : arguments.padding.bottom ?: 0,
+				left   : arguments.padding.left ?: 0
+			}
+			: { top : arguments.padding, right : arguments.padding, bottom : arguments.padding, left : arguments.padding };
 		return new Rect(
 			variables.x + sides.left,
 			variables.y + sides.top,
@@ -53,10 +151,25 @@ class {
 		);
 	}
 
+	/**
+	 * Whether another Rect has the same position and size.
+	 *
+	 * @other The Rect to compare with.
+	 *
+	 * @return True when x, y, width and height all match.
+	 */
 	function equals( required other ) {
-		return variables.x == other.x() && variables.y == other.y() && variables.width == other.width() && variables.height == other.height();
+		return variables.x == arguments.other.x()
+			&& variables.y == arguments.other.y()
+			&& variables.width == arguments.other.width()
+			&& variables.height == arguments.other.height();
 	}
 
+	/**
+	 * A short text form for logs and test failures, such as Rect(1,2,3x4).
+	 *
+	 * @return The text.
+	 */
 	function toString() {
 		return "Rect(" & variables.x & "," & variables.y & "," & variables.width & "x" & variables.height & ")";
 	}

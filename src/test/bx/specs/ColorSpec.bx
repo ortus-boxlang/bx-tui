@@ -1,0 +1,111 @@
+import bxModules.bxtui.core.Color;
+
+/**
+ * Specs for Color: an immutable terminal color built by static factories.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/style.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Color", () => {
+
+			describe( "named()", () => {
+				it( "keeps the name of a standard color", () => {
+					var shade = Color::named( "red" );
+					expect( shade.kind() ).toBe( "named" );
+					expect( shade.value() ).toBe( "red" );
+					expect( shade.toString() ).toBe( "Color(red)" );
+				} );
+
+				it( "ignores case and treats an underscore as a hyphen", () => {
+					expect( Color::named( "Bright_Blue" ).toString() ).toBe( "Color(bright-blue)" );
+				} );
+
+				it( "accepts all 16 names", () => {
+					expect( Color::names() ).toHaveLength( 16 );
+					for ( var name in Color::names() ) {
+						expect( Color::named( name ).value() ).toBe( name );
+					}
+				} );
+
+				it( "throws InvalidColor for an unknown name", () => {
+					expect( () => Color::named( "plaid" ) ).toThrow( "InvalidColor" );
+				} );
+			} );
+
+			describe( "index()", () => {
+				it( "holds a palette number", () => {
+					expect( Color::index( 208 ).toString() ).toBe( "Color(index 208)" );
+					expect( Color::index( 0 ).value() ).toBe( 0 );
+					expect( Color::index( 255 ).value() ).toBe( 255 );
+				} );
+
+				it( "throws InvalidColor outside 0 to 255 or for a fraction", () => {
+					expect( () => Color::index( 256 ) ).toThrow( "InvalidColor" );
+					expect( () => Color::index( -1 ) ).toThrow( "InvalidColor" );
+					expect( () => Color::index( 1.5 ) ).toThrow( "InvalidColor" );
+				} );
+			} );
+
+			describe( "rgb()", () => {
+				it( "holds the three parts", () => {
+					var shade = Color::rgb( 122, 162, 247 );
+					expect( shade.kind() ).toBe( "rgb" );
+					expect( shade.value().red ).toBe( 122 );
+					expect( shade.value().green ).toBe( 162 );
+					expect( shade.value().blue ).toBe( 247 );
+					expect( shade.toString() ).toBe( "Color(rgb 122,162,247)" );
+				} );
+
+				it( "throws InvalidColor when a part is out of range", () => {
+					expect( () => Color::rgb( 0, 0, 300 ) ).toThrow( "InvalidColor" );
+					expect( () => Color::rgb( -1, 0, 0 ) ).toThrow( "InvalidColor" );
+				} );
+			} );
+
+			describe( "hex()", () => {
+				it( "reads six digits with a hash", () => {
+					expect( Color::hex( "##7aa2f7" ).toString() ).toBe( "Color(rgb 122,162,247)" );
+				} );
+
+				it( "reads three digits without a hash", () => {
+					expect( Color::hex( "fff" ).toString() ).toBe( "Color(rgb 255,255,255)" );
+				} );
+
+				it( "throws InvalidColor for something that is not hex", () => {
+					expect( () => Color::hex( "zzz" ) ).toThrow( "InvalidColor" );
+					expect( () => Color::hex( "12345" ) ).toThrow( "InvalidColor" );
+				} );
+			} );
+
+			describe( "none()", () => {
+				it( "is the no color value", () => {
+					expect( Color::none().isNone() ).toBeTrue();
+					expect( Color::none().toString() ).toBe( "Color(none)" );
+					expect( Color::named( "red" ).isNone() ).toBeFalse();
+				} );
+			} );
+
+			describe( "equals()", () => {
+				it( "equals the same color", () => {
+					expect( Color::named( "red" ).equals( Color::named( "red" ) ) ).toBeTrue();
+					expect( Color::rgb( 1, 2, 3 ).equals( Color::rgb( 1, 2, 3 ) ) ).toBeTrue();
+				} );
+
+				it( "does not equal a different color", () => {
+					expect( Color::named( "red" ).equals( Color::named( "blue" ) ) ).toBeFalse();
+				} );
+
+				it( "does not equal the same look made another way", () => {
+					expect( Color::named( "red" ).equals( Color::rgb( 255, 0, 0 ) ) ).toBeFalse();
+				} );
+			} );
+
+		} );
+	}
+
+}

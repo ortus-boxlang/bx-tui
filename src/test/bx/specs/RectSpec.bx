@@ -1,0 +1,125 @@
+import bxModules.bxtui.core.Rect;
+
+/**
+ * Specs for Rect: an immutable rectangle of terminal cells.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/frame.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Rect", () => {
+
+			beforeEach( () => {
+				// 10 columns by 4 rows, starting at column 2, row 3
+				variables.frame = new Rect( 2, 3, 10, 4 );
+			} );
+
+			describe( "its edges and size", () => {
+				it( "reports where it is", () => {
+					expect( frame.x() ).toBe( 2 );
+					expect( frame.y() ).toBe( 3 );
+					expect( frame.width() ).toBe( 10 );
+					expect( frame.height() ).toBe( 4 );
+				} );
+
+				it( "reports the column and row just past its edges", () => {
+					expect( frame.right() ).toBe( 12 );
+					expect( frame.bottom() ).toBe( 7 );
+				} );
+
+				it( "reports its area", () => {
+					expect( frame.area() ).toBe( 40 );
+				} );
+
+				it( "stores a negative width or height as zero", () => {
+					expect( new Rect( 0, 0, -5, 3 ).width() ).toBe( 0 );
+					expect( new Rect( 0, 0, 3, -5 ).height() ).toBe( 0 );
+				} );
+
+				it( "is empty when the width or the height is zero", () => {
+					expect( new Rect( 0, 0, 0, 5 ).isEmpty() ).toBeTrue();
+					expect( new Rect( 0, 0, 5, 0 ).isEmpty() ).toBeTrue();
+					expect( frame.isEmpty() ).toBeFalse();
+				} );
+			} );
+
+			describe( "contains()", () => {
+				it( "includes the top left cell", () => {
+					expect( frame.contains( 2, 3 ) ).toBeTrue();
+				} );
+
+				it( "includes the last cell inside the edges", () => {
+					expect( frame.contains( 11, 6 ) ).toBeTrue();
+				} );
+
+				it( "leaves out the right and bottom edges", () => {
+					expect( frame.contains( 12, 3 ) ).toBeFalse();
+					expect( frame.contains( 2, 7 ) ).toBeFalse();
+				} );
+
+				it( "leaves out cells before the left and top edges", () => {
+					expect( frame.contains( 1, 3 ) ).toBeFalse();
+					expect( frame.contains( 2, 2 ) ).toBeFalse();
+				} );
+			} );
+
+			describe( "inner()", () => {
+				it( "shrinks every side by a number", () => {
+					expect( frame.inner( 1 ).toString() ).toBe( "Rect(3,4,8x2)" );
+				} );
+
+				it( "shrinks only the sides in a struct", () => {
+					expect( frame.inner( { left : 2 } ).toString() ).toBe( "Rect(4,3,8x4)" );
+					expect( frame.inner( { top : 1, bottom : 1 } ).toString() ).toBe( "Rect(2,4,10x2)" );
+				} );
+
+				it( "becomes empty when the padding is larger than the rect", () => {
+					expect( frame.inner( 10 ).isEmpty() ).toBeTrue();
+				} );
+
+				it( "leaves the original alone", () => {
+					frame.inner( 1 );
+					expect( frame.toString() ).toBe( "Rect(2,3,10x4)" );
+				} );
+			} );
+
+			describe( "intersect()", () => {
+				it( "returns the overlap of two rects", () => {
+					expect( frame.intersect( new Rect( 10, 5, 10, 10 ) ).toString() ).toBe( "Rect(10,5,2x2)" );
+				} );
+
+				it( "returns an empty rect when they do not overlap", () => {
+					expect( frame.intersect( new Rect( 50, 50, 1, 1 ) ).isEmpty() ).toBeTrue();
+				} );
+
+				it( "returns the smaller rect when one contains the other", () => {
+					var small = new Rect( 3, 4, 2, 2 );
+					expect( frame.intersect( small ).equals( small ) ).toBeTrue();
+				} );
+			} );
+
+			describe( "equals() and toString()", () => {
+				it( "equals a rect with the same position and size", () => {
+					expect( frame.equals( new Rect( 2, 3, 10, 4 ) ) ).toBeTrue();
+				} );
+
+				it( "does not equal a rect that differs in any part", () => {
+					expect( frame.equals( new Rect( 3, 3, 10, 4 ) ) ).toBeFalse();
+					expect( frame.equals( new Rect( 2, 4, 10, 4 ) ) ).toBeFalse();
+					expect( frame.equals( new Rect( 2, 3, 11, 4 ) ) ).toBeFalse();
+					expect( frame.equals( new Rect( 2, 3, 10, 5 ) ) ).toBeFalse();
+				} );
+
+				it( "prints a short text form", () => {
+					expect( frame.toString() ).toBe( "Rect(2,3,10x4)" );
+				} );
+			} );
+
+		} );
+	}
+
+}

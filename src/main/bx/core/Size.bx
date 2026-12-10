@@ -1,0 +1,85 @@
+/**
+ * An immutable width and height in terminal cells, such as the size of a screen or of a Buffer.
+ *
+ * A Size never has a negative dimension: a negative width or height is stored as 0.
+ * A Size has no position. Use a Rect when you also need to say where something is.
+ *
+ * Example:
+ *
+ *   screen = new Size( 80, 24 );
+ *   screen.area();   // 1920
+ *
+ * @see Rect
+ * @see Buffer
+ */
+class {
+
+	/** The number of columns. Never negative. */
+	property name="width" type="numeric";
+
+	/** The number of rows. Never negative. */
+	property name="height" type="numeric";
+
+	/**
+	 * Create a Size.
+	 *
+	 * @width  The number of columns. A negative number is stored as 0.
+	 * @height The number of rows. A negative number is stored as 0.
+	 *
+	 * @return The new Size.
+	 */
+	function init( required numeric width, required numeric height ) {
+		variables.width  = max( 0, arguments.width );
+		variables.height = max( 0, arguments.height );
+		return this;
+	}
+
+	/**
+	 * The number of columns.
+	 *
+	 * @return The width, 0 or more.
+	 */
+	function width() { return variables.width; }
+
+	/**
+	 * The number of rows.
+	 *
+	 * @return The height, 0 or more.
+	 */
+	function height() { return variables.height; }
+
+	/**
+	 * The number of cells.
+	 *
+	 * @return width times height.
+	 */
+	function area() { return variables.width * variables.height; }
+
+	/**
+	 * Whether the Size holds no cells, because its width or its height is 0.
+	 *
+	 * @return True when the area is 0.
+	 */
+	function isEmpty() { return variables.width == 0 || variables.height == 0; }
+
+	/**
+	 * Whether another Size has the same width and height.
+	 *
+	 * @other The Size to compare with.
+	 *
+	 * @return True when both dimensions match.
+	 */
+	function equals( required other ) {
+		return variables.width == arguments.other.width() && variables.height == arguments.other.height();
+	}
+
+	/**
+	 * A short text form for logs and test failures, such as Size(80x24).
+	 *
+	 * @return The text.
+	 */
+	function toString() {
+		return "Size(#variables.width#x#variables.height#)";
+	}
+
+}
