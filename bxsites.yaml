@@ -18,5 +18,6 @@ docbox:
         core: src/main/bx/core
         engines: src/main/bx/engines
         bifs: src/main/bx/bifs
+        components: src/main/bx/components
     pagePathPrefix: api/docbox
     tags: [ api, docbox ]

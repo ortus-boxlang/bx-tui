@@ -1,0 +1,30 @@
+/**
+ * The <bx:row> tag: places its children side by side. The gap attribute sets the cells between them. Each child can carry width, fill, min or max.
+ *
+ *   <bx:row gap="1"><bx:panel title="A" width="10" /><bx:panel title="B" /></bx:row>
+ *
+ * It adds its element to the closest container tag around it.
+ *
+ * @see Elements
+ */
+@AllowsBody(true)
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes.
+	 * @body           The tag body.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		bxModules.bxtui.core.Elements::open( executionState );
+		processBody( context, body, newBuffer() );
+		bxModules.bxtui.core.Elements::attach(
+			context,
+			bxModules.bxtui.core.Elements::make( "row", attributes, bxModules.bxtui.core.Elements::children( executionState ) )
+		);
+	}
+
+}

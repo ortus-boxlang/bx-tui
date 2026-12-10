@@ -5,6 +5,7 @@
 #   src/test/run.sh            TestBox specs on BoxLang, then the parity scripts on MatchBox when it is installed
 #   src/test/run.sh specs      only the TestBox specs
 #   src/test/run.sh parity     only the parity scripts, on BoxLang and on MatchBox
+#   src/test/run.sh templates  only the .bxm templates, compared with their golden screens
 #
 # Needs:
 #   - the module assembled in build/module (./gradlew build -x test, or copy src/main/bx there)
@@ -59,6 +60,23 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "parity" ]; then
 		if [ -n "$MATCHBOX" ]; then
 			echo "== parity $( basename "$script" ) on MatchBox"
 			"$MATCHBOX" --module "$ROOT/build/module" "$script" || STATUS=1
+		fi
+	done
+fi
+
+if [ "$MODE" = "all" ] || [ "$MODE" = "templates" ]; then
+	# Each template prints a screen. The same golden file must match on every runtime.
+	for template in "$ROOT"/src/test/bx/templates/*.bxm; do
+		name="$( basename "$template" .bxm )"
+		golden="$ROOT/src/test/resources/golden/$name.txt"
+		echo "== template $name.bxm on BoxLang"
+		BOXLANG_HOME="$HOME_DIR" boxlang "$template" 2>/dev/null | sed '1{/^$/d}' > "$HOME_DIR/$name.boxlang"
+		if [ "${UPDATE_GOLDEN:-}" = "1" ]; then cp "$HOME_DIR/$name.boxlang" "$golden"; fi
+		diff "$golden" "$HOME_DIR/$name.boxlang" || STATUS=1
+		if [ -n "$MATCHBOX" ]; then
+			echo "== template $name.bxm on MatchBox"
+			"$MATCHBOX" --module "$ROOT/build/module" "$template" 2>/dev/null | sed '1{/^$/d}' > "$HOME_DIR/$name.matchbox"
+			diff "$golden" "$HOME_DIR/$name.matchbox" || STATUS=1
 		fi
 	done
 fi

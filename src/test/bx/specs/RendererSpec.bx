@@ -1,0 +1,52 @@
+/**
+ * Specs for Elements and Renderer: how a tree of elements becomes cells in a Buffer.
+ *
+ * Run with src/test/run.sh. The tag form of the same tree is checked on both runtimes by the dashboard template.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Renderer", () => {
+
+			it( "draws a panel with a title and text", () => {
+				var node = bxModules.bxtui.core.Elements::make( "panel", { title : "Hi", text : "yo" } );
+				var frame = new bxModules.bxtui.core.Buffer( 10, 4 );
+				bxModules.bxtui.core.Renderer::render( node, frame.area(), frame );
+				expect( frame.toText( true ) ).toBe( "+- Hi ---+" & char( 10 ) & "|yo      |" & char( 10 ) & "|        |" & char( 10 ) & "+--------+" );
+			} );
+
+			it( "splits a row by width and fill", () => {
+				var left = bxModules.bxtui.core.Elements::make( "panel", { width : 4, text : "a" } );
+				var right = bxModules.bxtui.core.Elements::make( "panel", { text : "b" } );
+				var node = bxModules.bxtui.core.Elements::make( "row", {}, [ left, right ] );
+				var frame = new bxModules.bxtui.core.Buffer( 10, 3 );
+				bxModules.bxtui.core.Renderer::render( node, frame.area(), frame );
+				expect( frame.rowText( 0 ) ).toBe( "+--++----+" );
+			} );
+
+			it( "draws table headings, a rule and rows", () => {
+				var columns = [
+					bxModules.bxtui.core.Elements::make( "column", { key : "n", heading : "N", width : 3 } ),
+					bxModules.bxtui.core.Elements::make( "column", { key : "v", heading : "V" } )
+				];
+				var node = bxModules.bxtui.core.Elements::make( "table", { rows : [ { n : "a", v : "1" } ] }, columns );
+				var frame = new bxModules.bxtui.core.Buffer( 8, 3 );
+				bxModules.bxtui.core.Renderer::render( node, frame.area(), frame );
+				expect( frame.rowText( 0 ) ).toBe( "N   V   " );
+				expect( frame.rowText( 1 ) ).toBe( "--------" );
+				expect( frame.rowText( 2 ) ).toBe( "a   1   " );
+			} );
+
+			it( "ignores an empty area", () => {
+				var frame = new bxModules.bxtui.core.Buffer( 3, 3 );
+				bxModules.bxtui.core.Renderer::render( bxModules.bxtui.core.Elements::make( "panel" ), new bxModules.bxtui.core.Rect( 0, 0, 0, 0 ), frame );
+				expect( replace( frame.toText( true ), char( 10 ), "", "all" ) ).toBe( "" );
+			} );
+
+		} );
+	}
+
+}

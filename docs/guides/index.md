@@ -14,5 +14,6 @@ summary: How each part of the core works.
 - [Engines](engines.md): `Engine` and `MemoryEngine`
 - [Running an app](running-an-app.md): `tui()` and the run loop
 - [Layout](layout.md): `Constraint` and `Layout::split`
+- [Components](components.md): tags that build a view
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
