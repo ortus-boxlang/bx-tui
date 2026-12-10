@@ -1,0 +1,96 @@
+/**
+ * Specs for Actions and the way App fills it: labels, groups, when conditions and handler methods.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/actions.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Builds the demo app on the memory engine.
+	 */
+	private function demo() {
+		return new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 20, height : 3 } );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Actions", () => {
+
+			it( "registers and runs an action with the context", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				var seen    = [];
+				actions.register( "x.go", { run : ( context ) => seen.append( context ) } );
+				expect( actions.run( "X.GO", "ctx" ) ).toBeTrue();
+				expect( seen ).toBe( [ "ctx" ] );
+			} );
+
+			it( "defaults the label to the name and the group to empty", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "x.go", { run : () => 1 } );
+				expect( actions.get( "x.go" ).label ).toBe( "x.go" );
+				expect( actions.get( "x.go" ).group ).toBe( "" );
+			} );
+
+			it( "does not run when its when condition is false", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				var ran     = [];
+				actions.register( "x.no", { when : ( context ) => false, run : () => ran.append( 1 ) } );
+				expect( actions.enabled( "x.no", "ctx" ) ).toBeFalse();
+				expect( actions.run( "x.no", "ctx" ) ).toBeFalse();
+				expect( ran ).toBeEmpty();
+			} );
+
+			it( "counts a when that throws as disabled", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "x.bad", { when : ( context ) => { throw( "boom" ); }, run : () => 1 } );
+				expect( actions.enabled( "x.bad", "ctx" ) ).toBeFalse();
+			} );
+
+			it( "lists actions by group then label", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "b.two", { label : "Two", group : "B", run : () => 1 } );
+				actions.register( "a.one", { label : "One", group : "A", run : () => 1 } );
+				actions.register( "a.alpha", { label : "Alpha", group : "A", run : () => 1 } );
+				var names = actions.list().map( ( a ) => a.name );
+				expect( names ).toBe( [ "a.alpha", "a.one", "b.two" ] );
+			} );
+
+			it( "rejects an action without run and an unknown name", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				expect( () => actions.register( "x", {} ) ).toThrow( "InvalidAction" );
+				expect( () => actions.run( "nope", "ctx" ) ).toThrow( "UnknownAction" );
+				expect( () => actions.get( "nope" ) ).toThrow( "UnknownAction" );
+			} );
+
+		} );
+
+		describe( "App actions", () => {
+
+			it( "registers handler methods and the built in actions", () => {
+				var names = demo().actions().list().map( ( a ) => a.name );
+				expect( names ).toInclude( "counter.increment" );
+				expect( names ).toInclude( "app.quit" );
+				expect( names ).toInclude( "app.redraw" );
+				expect( names ).notToInclude( "counter.init" );
+			} );
+
+			it( "groups a handler method by its handler", () => {
+				expect( demo().actions().get( "counter.reset" ).group ).toBe( "counter" );
+			} );
+
+			it( "runs an action added with action() and respects when", () => {
+				var app  = demo();
+				var seen = [];
+				app.action( "demo.hello", { label : "Hello", group : "Demo", run : ( context ) => seen.append( context.getSetting( "title" ) ) } );
+				app.action( "demo.off", { when : ( context ) => false, run : ( context ) => seen.append( "no" ) } );
+				expect( app.runAction( "demo.hello" ) ).toBeTrue();
+				expect( app.runAction( "demo.off" ) ).toBeFalse();
+				expect( seen ).toBe( [ "Demo" ] );
+			} );
+
+		} );
+	}
+
+}

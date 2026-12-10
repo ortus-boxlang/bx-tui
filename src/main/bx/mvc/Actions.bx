@@ -1,0 +1,122 @@
+/**
+ * The registry of named actions. An action has a label, a group, an optional when condition and a run function.
+ * Shortcuts, the command palette and the key help all read this registry.
+ *
+ * <pre>
+ * actions.register( "counter.reset", { label : "Reset", group : "Counter", when : ( context ) => true, run : ( context ) => ... } );
+ * actions.run( "counter.reset", context );
+ * </pre>
+ */
+class {
+
+	property name="items" type="struct";
+
+	/**
+	 * Starts with no actions.
+	 */
+	function init() {
+		variables.items = {};
+		return this;
+	}
+
+	/**
+	 * Adds an action, or replaces one with the same name.
+	 *
+	 * @name       The action name, such as counter.reset. Names are not case sensitive.
+	 * @definition A struct with run (required), and label, group, when.
+	 *
+	 * @throws InvalidAction When run is missing.
+	 */
+	function register( required string name, required struct definition ) {
+		if ( !arguments.definition.keyExists( "run" ) ) {
+			throw( type = "InvalidAction", message = "Action [#arguments.name#] needs a run function." );
+		}
+		var key = lCase( arguments.name );
+		variables.items[ key ] = {
+			name  : key,
+			label : arguments.definition.label ?: arguments.name,
+			group : arguments.definition.group ?: "",
+			when  : arguments.definition.when ?: javacast( "null", 0 ),
+			run   : arguments.definition.run
+		};
+		return this;
+	}
+
+	/**
+	 * Whether an action is registered.
+	 *
+	 * @name The action name.
+	 */
+	function has( required string name ) { return variables.items.keyExists( lCase( arguments.name ) ); }
+
+	/**
+	 * One action as a struct with name, label and group.
+	 *
+	 * @name The action name.
+	 *
+	 * @throws UnknownAction When there is no such action.
+	 */
+	function get( required string name ) {
+		var key = lCase( arguments.name );
+		if ( !variables.items.keyExists( key ) ) {
+			throw( type = "UnknownAction", message = "No action named [#arguments.name#]." );
+		}
+		var item = variables.items[ key ];
+		return { name : item.name, label : item.label, group : item.group };
+	}
+
+	/**
+	 * All actions sorted by group then label, as name, label and group structs.
+	 */
+	function list() {
+		var rows = [];
+		for ( var key in structKeyArray( variables.items ) ) {
+			rows.append( get( key ) );
+		}
+		return rows.sort( ( a, b ) => compareNoCase( a.group & "|" & a.label, b.group & "|" & b.label ) );
+	}
+
+	/**
+	 * Whether an action may run now. A when that throws counts as disabled.
+	 *
+	 * @name    The action name.
+	 * @context The context given to when.
+	 */
+	function enabled( required string name, required context ) {
+		var item = variables.items[ lCase( arguments.name ) ] ?: javacast( "null", 0 );
+		if ( isNull( item ) ) {
+			return false;
+		}
+		if ( isNull( item.when ) ) {
+			return true;
+		}
+		try {
+			return item.when( arguments.context ) ? true : false;
+		} catch ( any e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Runs an action when it is enabled.
+	 *
+	 * @name    The action name.
+	 * @context The context given to run.
+	 *
+	 * @return True when it ran, false when its when condition said no.
+	 *
+	 * @throws UnknownAction When there is no such action.
+	 */
+	function run( required string name, required context ) {
+		var key = lCase( arguments.name );
+		if ( !variables.items.keyExists( key ) ) {
+			throw( type = "UnknownAction", message = "No action named [#arguments.name#]. Actions: #structKeyArray( variables.items ).sort( 'text' ).toList( ', ' )#." );
+		}
+		if ( !enabled( key, arguments.context ) ) {
+			return false;
+		}
+		variables.items[ key ].run( arguments.context );
+		return true;
+	}
+
+}

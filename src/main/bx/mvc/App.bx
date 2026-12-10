@@ -33,6 +33,8 @@ class {
 
 	property name="contextInstance";
 
+	property name="registry";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -65,6 +67,9 @@ class {
 			);
 		}
 		variables.contextInstance = new bxModules.bxtui.mvc.Context( this );
+		variables.registry        = new bxModules.bxtui.mvc.Actions();
+		registerBuiltInActions();
+		registerHandlerActions();
 		variables.storeInstance.clean();
 		return this;
 	}
@@ -175,36 +180,71 @@ class {
 	function log() { return duplicate( variables.entries ); }
 
 	/**
-	 * Runs an action: "handler.method", app.quit or app.redraw.
+	 * The action registry. Handler methods, the built in actions and anything added with action() are in it.
+	 */
+	function actions() { return variables.registry; }
+
+	/**
+	 * Adds or replaces an action.
+	 *
+	 * @name       The action name.
+	 * @definition A struct with run, and label, group, when.
+	 */
+	function action( required string name, required struct definition ) {
+		variables.registry.register( arguments.name, arguments.definition );
+		return this;
+	}
+
+	/**
+	 * Runs an action: handler.method, app.quit, app.redraw or one added with action().
 	 *
 	 * @name The action name.
 	 *
-	 * @throws UnknownAction When there is no such handler or method.
+	 * @return True when it ran, false when its when condition said no.
+	 *
+	 * @throws UnknownAction When there is no such action. The message lists the actions.
 	 */
 	function runAction( required string name ) {
-		var action = lCase( arguments.name );
-		if ( action == "app.quit" ) {
-			requestQuit( 0 );
-			return;
+		return variables.registry.run( arguments.name, variables.contextInstance );
+	}
+
+	/**
+	 * Registers app.quit and app.redraw.
+	 */
+	private function registerBuiltInActions() {
+		var self = this;
+		variables.registry.register( "app.quit", { label : "Quit", group : "App", run : ( context ) => self.requestQuit( 0 ) } );
+		variables.registry.register( "app.redraw", { label : "Redraw", group : "App", run : ( context ) => self.store().markDirty() } );
+	}
+
+	/**
+	 * Registers every public method of every handler as handler.method.
+	 */
+	private function registerHandlerActions() {
+		for ( var handlerName in structKeyArray( variables.loaded.handlers ) ) {
+			var handler = variables.loaded.handlers[ handlerName ];
+			for ( var fn in handler.$bx.meta.functions ) {
+				if ( fn.access == "public" && lCase( fn.name ) != "init" ) {
+					variables.registry.register( handlerName & "." & fn.name, {
+						label : fn.name,
+						group : handlerName,
+						run   : handlerCall( handler, fn.name )
+					} );
+				}
+			}
 		}
-		if ( action == "app.redraw" ) {
-			variables.storeInstance.markDirty();
-			return;
-		}
-		if ( listLen( action, "." ) != 2 ) {
-			throw( type = "UnknownAction", message = "Action [#arguments.name#] must look like handler.method." );
-		}
-		var handlerName = listFirst( action, "." );
-		var method      = listLast( arguments.name, "." );
-		if ( !variables.loaded.handlers.keyExists( handlerName ) ) {
-			throw( type = "UnknownAction", message = "No handler named [#handlerName#] for action [#arguments.name#]. Handlers: #structKeyArray( variables.loaded.handlers ).sort( 'text' ).toList( ', ' )#." );
-		}
-		var handler = variables.loaded.handlers[ handlerName ];
-		var known   = handler.$bx.meta.functions.map( ( f ) => lCase( f.name ) );
-		if ( !known.contains( lCase( method ) ) ) {
-			throw( type = "UnknownAction", message = "Handler [#handlerName#] has no method [#method#]. Methods: #known.sort( 'text' ).toList( ', ' )#." );
-		}
-		bxModules.bxtui.mvc.AppLoader::callByName( handler, method, [ variables.contextInstance ] );
+	}
+
+	/**
+	 * Makes the function that calls one handler method. A separate function so each closure keeps its own handler and name.
+	 *
+	 * @handler The handler instance.
+	 * @method  The method name.
+	 */
+	private function handlerCall( required handler, required string method ) {
+		var target = arguments.handler;
+		var name   = arguments.method;
+		return ( context ) => bxModules.bxtui.mvc.AppLoader::callByName( target, name, [ context ] );
 	}
 
 	/**
