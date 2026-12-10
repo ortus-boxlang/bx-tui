@@ -4,8 +4,9 @@ Runs a real bx-tui app inside a pseudo-terminal and checks what a terminal would
 the frame is drawn, a key press ends the app, and the terminal is given back. This is the one test that opens a real
 terminal, so it covers what the sink-based specs cannot.
 
-Usage: smoke.py <boxlang home> <fullscreen|inline>
-Needs: boxlang on the PATH, Linux or macOS.
+Usage: smoke.py <boxlang home> <fullscreen|inline> [boxlang|matchbox]
+Needs: boxlang on the PATH (or MATCHBOX set to a MatchBox built with the tui feature), Linux or macOS.
+On MatchBox only fullscreen exists, because matchbox-tui has no inline mode.
 """
 import fcntl
 import os
@@ -18,12 +19,16 @@ import termios
 import time
 
 home, mode = sys.argv[1], sys.argv[2]
+runtime = sys.argv[3] if len(sys.argv) > 3 else "boxlang"
 script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.bxs")
-env = dict(os.environ, BOXLANG_HOME=home, BXTUI_MODE=mode, TERM="xterm-256color", COLORTERM="truecolor", LANG="en_US.UTF-8")
+env = dict(os.environ, BOXLANG_HOME=home, BXTUI_MODE=mode, BXTUI_ENGINE="ratatui" if runtime == "matchbox" else "tamboui", TERM="xterm-256color", COLORTERM="truecolor", LANG="en_US.UTF-8")
 env.pop("NO_COLOR", None)
 
 pid, fd = pty.fork()
 if pid == 0:
+    if runtime == "matchbox":
+        module = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "build", "module")
+        os.execvpe(os.environ["MATCHBOX"], [os.environ["MATCHBOX"], "--module", module, script], env)
     os.execvpe("boxlang", ["boxlang", script], env)
 fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 12, 50, 0, 0))
 
@@ -58,7 +63,8 @@ def check(name, ok):
         failures.append(name)
 
 
-drawn = wait_for(b"hello pty", 60)
+# ratatui writes the two words with a cursor move between them, so look for the second word there
+drawn = wait_for(b"pty" if runtime == "matchbox" else b"hello pty", 60)
 check("the frame is drawn", drawn)
 if drawn:
     os.write(fd, b"\x1b[<0;5;3M\x1b[<0;5;3m")  # a mouse click and release

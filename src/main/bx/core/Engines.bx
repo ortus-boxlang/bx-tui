@@ -10,7 +10,7 @@
 class {
 
 	/**
-	 * The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and is added in M3.
+	 * The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and needs a MatchBox built with the tui feature.
 	 *
 	 * @return An array of engine names.
 	 */
@@ -19,6 +19,13 @@ class {
 		// the server scope of BoxLang on the JVM has a java key, MatchBox has none
 		if ( structKeyExists( server, "java" ) ) {
 			found.append( "tamboui" );
+		} else {
+			try {
+				createObject( "rust", "tui.TUI" );
+				found.append( "ratatui" );
+			} catch ( any e ) {
+				// this MatchBox was built without the tui feature
+			}
 		}
 		return found;
 	}
@@ -46,7 +53,7 @@ class {
 		if ( name != "memory" && !arrayFindNoCase( arguments.available, name ) ) {
 			throw(
 				type    = "EngineUnavailableException",
-				message = "The [#name#] engine is not available on this runtime. " & ( name == "tamboui" ? "It needs the JVM." : "It needs MatchBox and is planned for a later version." ) & " Use engine = ""memory""."
+				message = "The [#name#] engine is not available on this runtime. " & ( name == "tamboui" ? "It needs the JVM." : "It needs MatchBox built with the tui feature." ) & " Use engine = ""memory""."
 			);
 		}
 		return name;

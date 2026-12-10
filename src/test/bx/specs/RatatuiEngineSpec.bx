@@ -1,0 +1,78 @@
+import bxModules.bxtui.engines.RatatuiEngine;
+
+/**
+ * RatatuiEngine against a fake tui.TUI object, so it runs on every runtime.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	function run() {
+		describe( "RatatuiEngine", () => {
+
+			function make( struct extra = {} ) {
+				var fake   = new src.test.bx.support.FakeTui();
+				var engine = new bxModules.bxtui.engines.RatatuiEngine( { tui : fake, interactive : true, environment : { COLORTERM : "truecolor", LANG : "en_US.UTF-8", TERM : "xterm" }, width : 40, height : 10 }.append( extra ) );
+				return { engine : engine, fake : fake };
+			}
+
+			it( "names itself and has every Engine method", () => {
+				var m = make();
+				expect( m.engine.name() ).toBe( "ratatui" );
+				for ( var method in [ "name", "capabilities", "size", "enter", "leave", "present", "poll", "setTitle" ] ) {
+					expect( structKeyExists( m.engine, method ) ).toBeTrue( method );
+				}
+			} );
+
+			it( "refuses inline mode", () => {
+				expect( () => make().engine.enter( "inline" ) ).toThrow( "EngineUnavailableException" );
+			} );
+
+			it( "starts and stops the terminal once", () => {
+				var m = make();
+				m.engine.enter( "fullscreen" );
+				m.engine.leave();
+				m.engine.leave();
+				var names = m.fake.calls().map( ( c ) => c.name );
+				expect( names ).toBe( [ "init", "init", "shutdown" ] );
+			} );
+
+			it( "draws one text call per run of equal style", () => {
+				var m = make();
+				m.engine.enter( "fullscreen" );
+				var buffer = new bxModules.bxtui.core.Buffer( 10, 2 );
+				buffer.write( 0, 0, "ab", new bxModules.bxtui.core.Style().foreground( bxModules.bxtui.core.Color::named( "red" ) ) );
+				buffer.write( 5, 0, "c", new bxModules.bxtui.core.Style() );
+				m.engine.present( buffer, [] );
+				var texts = m.fake.calls().filter( ( c ) => c.name == "text" );
+				expect( texts.len() ).toBe( 2 );
+				expect( texts[ 1 ].args[ 3 ] ).toBe( "ab" );
+				expect( texts[ 1 ].args[ 4 ].fg ).toBe( "red" );
+				expect( texts[ 2 ].args[ 1 ] ).toBe( 5 );
+			} );
+
+			it( "maps events", () => {
+								expect( RatatuiEngine::toEvent( { type : "key", key : "Ctrl+c", ctrl : true, alt : false, shift : false } ).has( "ctrl" ) ).toBeTrue();
+				expect( RatatuiEngine::toEvent( { type : "key", key : "Ctrl+c", ctrl : true, alt : false, shift : false } ).keyName() ).toBe( "c" );
+				expect( RatatuiEngine::toEvent( { type : "key", key : "BackTab", ctrl : false, alt : false, shift : true } ).keyName() ).toBe( "tab" );
+				expect( RatatuiEngine::toEvent( { type : "key", key : " ", ctrl : false, alt : false, shift : false } ).keyName() ).toBe( "space" );
+				expect( RatatuiEngine::toEvent( { type : "key", key : "Enter", ctrl : false, alt : false, shift : false } ).keyName() ).toBe( "enter" );
+				expect( RatatuiEngine::toEvent( { type : "scroll", direction : "down", x : 3, y : 4 } ).type() ).toBe( "mouse" );
+				expect( RatatuiEngine::toEvent( { type : "resize", width : 90, height : 30 } ).type() ).toBe( "resize" );
+			} );
+
+			it( "reads events through poll", () => {
+				var m = make();
+				m.engine.enter( "fullscreen" );
+				expect( isNull( m.engine.poll( 0 ) ) ).toBeTrue();
+				m.fake.queue( { type : "key", key : "q", ctrl : false, alt : false, shift : false } );
+				expect( m.engine.poll( 0 ).keyName() ).toBe( "q" );
+			} );
+
+			it( "turns colors into names or hex", () => {
+								expect( RatatuiEngine::colorText( bxModules.bxtui.core.Color::named( "white" ), "truecolor" ) ).toBe( "gray" );
+				expect( RatatuiEngine::colorText( bxModules.bxtui.core.Color::named( "bright-white" ), "truecolor" ) ).toBe( "white" );
+				expect( RatatuiEngine::colorText( bxModules.bxtui.core.Color::rgb( 255, 0, 16 ), "truecolor" ) ).toBe( "##ff0010" );
+			} );
+		} );
+	}
+
+}

@@ -1,0 +1,22 @@
+// The conformance scenes drawn through the real ratatui engine (tui.TUI headless). MatchBox built with the tui feature only.
+import src.test.bx.support.Conformance;
+import bxModules.bxtui.engines.RatatuiEngine;
+
+if ( structKeyExists( server, "java" ) ) {
+    println( "ratatui skipped: JVM" );
+} else {
+    available = true;
+    try { createObject( "rust", "tui.TUI" ); } catch ( any e ) { available = false; }
+    if ( !available ) {
+        throw( "failed: this MatchBox was built without the tui feature (cargo build --features bif-tui)" );
+    }
+    for ( name in Conformance::sceneNames() ) {
+        if ( right( name, 5 ) == ".ansi" ) { continue; }
+        size = Conformance::sceneSize( name );
+        shown = Conformance::render( name, new RatatuiEngine( { headless : true, width : size.width, height : size.height, color : "truecolor", unicode : true } ) );
+        if ( shown != Conformance::golden( name ) ) {
+            throw( "failed: scene [" & name & "] differs on ratatui. Got:" & char( 10 ) & shown & char( 10 ) & "Expected:" & char( 10 ) & Conformance::golden( name ) );
+        }
+    }
+    println( "ratatui ok" );
+}

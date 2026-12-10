@@ -40,7 +40,7 @@ class extends="testbox.system.BaseSpec" {
 				expect( app.options().color ).toBe( "16" );
 			} );
 
-			it( "throws EngineUnavailableException for the ratatui engine, which is not built yet", () => {
+			it( "throws EngineUnavailableException for the ratatui engine on the JVM", () => {
 				expect( () => tui( engine = "ratatui" ) ).toThrow( "EngineUnavailableException" );
 			} );
 
