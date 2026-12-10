@@ -1,0 +1,47 @@
+import src.test.bx.support.Conformance;
+import bxModules.bxtui.engines.MemoryEngine;
+
+/**
+ * The conformance suite, run on every engine that exists on this runtime. Today that is the memory engine.
+ * When TamboUI or ratatui land they are added to the engines list and must show the same goldens.
+ *
+ * Run with src/test/run.sh. The same suite runs on MatchBox through src/test/bx/parity/conformance.bxs.
+ * UPDATE_GOLDEN=1 rewrites the golden files in src/test/resources/golden.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		var engines = {
+			memory : ( width, height ) => new MemoryEngine( width, height )
+		};
+
+		for ( var engineName in engines ) {
+			var name = engineName;
+			var make = engines[ engineName ];
+
+			describe( "Engine conformance: #name#", () => {
+
+				for ( var sceneName in Conformance::sceneNames() ) {
+					var scene = sceneName;
+					it( "shows the scene [#scene#] like its golden file", () => {
+						var size  = Conformance::sceneSize( scene );
+						var shown = Conformance::render( scene, make( size.width, size.height ) );
+						if ( Conformance::updating() ) {
+							Conformance::updateGolden( scene, shown );
+						}
+						expect( shown ).toBe( Conformance::golden( scene ) );
+					} );
+				}
+
+				it( "follows the Engine contract", () => {
+					expect( Conformance::contract( () => make( 10, 3 ) ) ).toBe( [] );
+				} );
+
+			} );
+		}
+	}
+
+}
