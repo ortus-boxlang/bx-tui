@@ -1,0 +1,53 @@
+// MemoryEngine behaves the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+import bxModules.bxtui.engines.MemoryEngine;
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Event;
+
+nl = char( 10 );
+engine = new MemoryEngine( 8, 2 );
+expect( engine.name(), "memory", "name" );
+expect( engine.capabilities().color, "truecolor", "color" );
+expect( engine.capabilities().width, 8, "caps width" );
+expectError( () => engine.present( new Buffer( 8, 2 ) ), "InvalidState", "present before enter" );
+expectError( () => engine.enter( "windowed" ), "InvalidArgument", "bad mode" );
+engine.enter( "fullscreen" );
+expectError( () => engine.enter( "inline" ), "InvalidState", "enter twice" );
+
+first = new Buffer( 8, 2 );
+first.write( 0, 0, "hello" );
+engine.present( first );
+expect( engine.toText(), "hello   " & nl & "        ", "first frame" );
+second = first.copy();
+second.write( 0, 0, "hellX" );
+engine.present( second, first.diff( second ) );
+expect( engine.toText( true ), "hellX" & nl, "patched frame" );
+expect( engine.frames(), 2, "frames" );
+
+engine.send( "ctrl+k" ).send( "g g" );
+expect( engine.pending(), 3, "pending" );
+expect( engine.poll( 0 ).toString(), "key(ctrl+k)", "poll 1" );
+expect( engine.poll( 0 ).toString(), "key(g)", "poll 2" );
+expect( engine.poll( 0 ).toString(), "key(g)", "poll 3" );
+expect( isNull( engine.poll( 0 ) ), true, "poll empty" );
+
+engine.send( [ Event::mouse( "press", 1, 2, "left" ), "q" ] );
+expect( engine.poll( 0 ).type(), "mouse", "mouse event" );
+expect( engine.poll( 0 ).keyName(), "q", "key after mouse" );
+
+engine.resize( 12, 4 );
+expect( engine.size().toString(), "Size(12x4)", "resized" );
+expect( engine.poll( 0 ).toString(), "resize(12x4)", "resize event" );
+
+engine.setTitle( "bx-tui" );
+expect( engine.title(), "bx-tui", "title" );
+engine.leave();
+expect( engine.isEntered(), false, "left" );
+println( "engine ok" );
