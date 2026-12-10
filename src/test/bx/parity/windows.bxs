@@ -1,0 +1,80 @@
+// The window manager behaves the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+mouse = bxModules.bxtui.core.Event::mouse;
+key = bxModules.bxtui.core.Event::key;
+
+windows = new bxModules.bxtui.mvc.Windows( new bxModules.bxtui.core.Size( 40, 12 ) );
+a = windows.open( { id : "a", title : "A", width : 10, height : 4 } );
+b = windows.open( { id : "b", title : "B", width : 10, height : 4, x : 2, y : 2 } );
+expect( windows.list().toList(), "a,b", "z order" );
+expect( windows.get( "a" ).x, 15, "centered x" );
+expect( windows.get( "a" ).y, 4, "centered y" );
+windows.focus( "a" );
+expect( windows.list().toList(), "b,a", "focus raises" );
+expect( windows.top(), "a", "top" );
+expect( windows.scopes().toList(), "window:a,global", "scopes" );
+
+windows.move( "b", -5, 100 );
+expect( windows.get( "b" ).x, 0, "move clamps left" );
+expect( windows.get( "b" ).y, 8, "move clamps bottom" );
+windows.resize( "b", 1, 1 );
+expect( windows.get( "b" ).width, 8, "min width" );
+expect( windows.get( "b" ).height, 3, "min height" );
+
+// the mouse: a press on the title then a drag moves, a press on the corner then a drag resizes
+windows.move( "a", 10, 2 );
+expect( windows.hitTest( 12, 2 ).part, "title", "title hit" );
+expect( windows.hitTest( 18, 2 ).part, "close", "close hit" );
+expect( windows.hitTest( 19, 5 ).part, "resize", "resize hit" );
+expect( windows.hitTest( 11, 3 ).part, "body", "body hit" );
+expect( windows.hitTest( 39, 0 ).id, "", "nothing there" );
+windows.handleMouse( mouse( "press", 12, 2, "left" ) );
+windows.handleMouse( mouse( "drag", 22, 5, "left" ) );
+windows.handleMouse( mouse( "release", 22, 5, "left" ) );
+expect( windows.get( "a" ).x, 20, "dragged x" );
+expect( windows.get( "a" ).y, 5, "dragged y" );
+windows.handleMouse( mouse( "press", 29, 8, "left" ) );
+windows.handleMouse( mouse( "drag", 33, 9, "left" ) );
+windows.handleMouse( mouse( "release", 33, 9, "left" ) );
+expect( windows.get( "a" ).width, 14, "resized width" );
+expect( windows.get( "a" ).height, 5, "resized height" );
+
+// the keyboard
+windows.handleKey( key( "ctrl+left" ) );
+expect( windows.get( "a" ).x, 19, "key move" );
+windows.handleKey( key( "ctrl+shift+down" ) );
+expect( windows.get( "a" ).height, 6, "key resize" );
+expect( windows.handleKey( key( "left" ) ), false, "plain key ignored" );
+
+// the close mark and close
+c = windows.get( "a" );
+windows.handleMouse( mouse( "press", c.x + c.width - 2, c.y, "left" ) );
+expect( windows.has( "a" ), false, "close mark closes" );
+
+// a modal traps input and stays on top
+windows.open( { id : "m", kind : "modal", title : "Sure?", width : 20, height : 5 } );
+expect( windows.trapped(), true, "trapped" );
+windows.focus( "b" );
+expect( windows.list().toList(), "b,m", "modal stays above" );
+before = windows.get( "b" ).x;
+expect( windows.handleMouse( mouse( "press", 1, 9, "left" ) ), true, "outside the modal is taken" );
+expect( windows.get( "b" ).x, before, "background window untouched" );
+windows.closeTop();
+expect( windows.trapped(), false, "released" );
+
+// a toast closes by itself
+windows.open( { id : "t", kind : "toast", width : 12, height : 3, duration : 500 } );
+windows.advance( 499 );
+expect( windows.has( "t" ), true, "toast still there" );
+windows.advance( 1 );
+expect( windows.has( "t" ), false, "toast gone" );
+expectError( () => windows.open( { kind : "weird" } ), "InvalidArgument", "bad kind" );
+expectError( () => windows.get( "nope" ), "UnknownWindow", "unknown window" );
+println( "windows ok" );
