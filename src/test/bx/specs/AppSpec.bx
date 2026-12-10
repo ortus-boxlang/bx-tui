@@ -1,0 +1,231 @@
+/**
+ * Specs for AppLoader, App, Context and Component over the demo app in src/test/resources/demoapp.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/reactive.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Builds the demo app on the memory engine.
+	 *
+	 * @options Extra options for the App.
+	 */
+	private function demo( struct options = {} ) {
+		var all = { width : 20, height : 3 };
+		structAppend( all, arguments.options, true );
+		return new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", all );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "AppLoader", () => {
+
+			it( "loads settings, theme, keymap, models, handlers and folders", () => {
+				var app = bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.demoapp" );
+				expect( app.settings.step ).toBe( 1 );
+				expect( app.theme ).toBe( "default" );
+				expect( app.keymap ).toHaveKey( "i" );
+				expect( app.models ).toHaveKey( "counter" );
+				expect( app.handlers ).toHaveKey( "counter" );
+				expect( app.folders ).toHaveKey( "views" );
+			} );
+
+			it( "writes shortcuts in their canonical form", () => {
+				var app = bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.demoapp" );
+				expect( app.keymap ).toHaveKey( "ctrl+r" );
+			} );
+
+			it( "applies the environment that was asked for", () => {
+				var app = bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.demoapp", "", "development" );
+				expect( app.environment ).toBe( "development" );
+				expect( app.settings.step ).toBe( 5 );
+			} );
+
+			it( "matches an environment pattern against a value", () => {
+				var picked = bxModules.bxtui.mvc.AppLoader::pickEnvironment( { development : ".*dev.*" }, "" );
+				expect( picked ).toBeString();
+				expect( bxModules.bxtui.mvc.AppLoader::pickEnvironment( { x : "y" }, "given" ) ).toBe( "given" );
+			} );
+
+			it( "throws AppNotFound for a missing folder", () => {
+				expect( () => bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.nothing" ) ).toThrow( "AppNotFound" );
+			} );
+
+			it( "gives an empty list for a missing folder of classes", () => {
+				expect( bxModules.bxtui.mvc.AppLoader::classNames( "/no/such/folder" ) ).toBeEmpty();
+			} );
+
+		} );
+
+		describe( "App", () => {
+
+			it( "registers the models and starts clean", () => {
+				var app = demo();
+				expect( app.store().names() ).toBe( [ "counter" ] );
+				expect( app.store().dirty() ).toBeFalse();
+			} );
+
+			it( "runs a handler action that changes a model", () => {
+				var app = demo();
+				app.runAction( "counter.increment" );
+				expect( app.store().model( "counter" ).count() ).toBe( 1 );
+				expect( app.store().dirty() ).toBeTrue();
+			} );
+
+			it( "uses the environment override in the handler", () => {
+				var app = demo( { environment : "development" } );
+				app.runAction( "counter.increment" );
+				expect( app.store().model( "counter" ).count() ).toBe( 5 );
+			} );
+
+			it( "rejects an unknown handler, method or shape", () => {
+				var app = demo();
+				expect( () => app.runAction( "nobody.home" ) ).toThrow( "UnknownAction" );
+				expect( () => app.runAction( "counter.fly" ) ).toThrow( "UnknownAction" );
+				expect( () => app.runAction( "just" ) ).toThrow( "UnknownAction" );
+			} );
+
+			it( "treats app.quit as a built in action", () => {
+				var app = demo();
+				app.runAction( "app.quit" );
+				expect( app.quitRequested() ).toBeTrue();
+				expect( app.exitCode() ).toBe( 0 );
+			} );
+
+			it( "routes a mapped key to its action and ignores others", () => {
+				var app = demo();
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "i" ) ) ).toBeTrue();
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "z" ) ) ).toBeFalse();
+				expect( app.store().model( "counter" ).count() ).toBe( 1 );
+			} );
+
+			it( "routes a modifier shortcut", () => {
+				var app = demo();
+				app.runAction( "counter.increment" );
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "ctrl+r" ) ) ).toBeTrue();
+				expect( app.store().model( "counter" ).count() ).toBe( 0 );
+			} );
+
+			it( "runs until a quit key and shows the changing value", () => {
+				var app = demo();
+				app.terminal().engine().send( "i" );
+				app.terminal().engine().send( "i" );
+				app.terminal().engine().send( "q" );
+				var shown  = [];
+				var result = app.run( ( frame, context ) => shown.append( context.model( "counter" ).count() ) );
+				expect( result.reason ).toBe( "quit" );
+				expect( shown ).toBe( [ 0, 1, 2 ] );
+				expect( app.store().dirty() ).toBeFalse();
+			} );
+
+			it( "keeps debug messages out unless debug is on", () => {
+				var app = demo();
+				app.context().log( "kept" );
+				app.context().debug( "dropped" );
+				expect( arrayLen( app.log() ) ).toBe( 1 );
+			} );
+
+		} );
+
+		describe( "Context", () => {
+
+			it( "reads settings and falls back to a default", () => {
+				var context = demo().context();
+				expect( context.getSetting( "step" ) ).toBe( 1 );
+				expect( context.getSetting( "nope", 7 ) ).toBe( 7 );
+				expect( () => context.getSetting( "nope" ) ).toThrow( "UnknownSetting" );
+			} );
+
+			it( "quits and exits with a code", () => {
+				var app = demo();
+				app.context().exit( 3 );
+				expect( app.quitRequested() ).toBeTrue();
+				expect( app.exitCode() ).toBe( 3 );
+			} );
+
+			it( "marks the store dirty on redraw", () => {
+				var app = demo();
+				app.context().redraw();
+				expect( app.store().dirty() ).toBeTrue();
+			} );
+
+			it( "announces to handlers registered with on()", () => {
+				var app  = demo();
+				var seen = [];
+				app.context().on( "hello", ( data ) => seen.append( data.who ) );
+				app.context().announce( "hello", { who : "bx" } );
+				expect( seen ).toBe( [ "bx" ] );
+			} );
+
+			it( "changes the theme and announces it", () => {
+				var app  = demo();
+				var seen = [];
+				app.context().on( "theme.changed", ( data ) => seen.append( data.to ) );
+				app.context().setTheme( "default" );
+				expect( seen ).toBe( [ "default" ] );
+				expect( () => app.context().setTheme( "nope" ) ).toThrow();
+			} );
+
+			it( "schedules after and every through the app timers", () => {
+				var app  = demo();
+				var hits = [];
+				app.context().after( 50, () => hits.append( "once" ) );
+				var every = app.context().every( 20, () => hits.append( "tick" ) );
+				app.timers().advance( 60 );
+				app.context().cancel( every );
+				app.timers().advance( 100 );
+				expect( hits ).toBe( [ "tick", "tick", "once", "tick" ] );
+			} );
+
+			it( "reports the size and capabilities of the engine", () => {
+				var context = demo().context();
+				expect( context.size().width() ).toBe( 20 );
+				expect( context.capabilities() ).toHaveKey( "color" );
+				expect( context.engine().name() ).toBe( "memory" );
+			} );
+
+		} );
+
+		describe( "Component", () => {
+
+			it( "keeps properties from the parent and local state of its own", () => {
+				var component = new bxModules.bxtui.mvc.Component( { title : "hi" } );
+				expect( component.properties().title ).toBe( "hi" );
+				component.state().open = true;
+				expect( component.state().open ).toBeTrue();
+			} );
+
+			it( "marks the store dirty when its local state changes", () => {
+				var app       = demo();
+				var component = new bxModules.bxtui.mvc.Component( {}, javacast( "null", 0 ), app );
+				app.store().clean();
+				component.state().open = true;
+				expect( app.store().dirty() ).toBeTrue();
+			} );
+
+			it( "emits to its parent only", () => {
+				var parent = new bxModules.bxtui.mvc.Component();
+				var child  = new bxModules.bxtui.mvc.Component( {}, parent );
+				var seen   = [];
+				parent.on( "picked", ( data ) => seen.append( data.id ) );
+				child.emit( "picked", { id : 4 } );
+				expect( seen ).toBe( [ 4 ] );
+			} );
+
+			it( "mounts once", () => {
+				var component = new bxModules.bxtui.mvc.Component();
+				component.mount();
+				component.mount();
+				expect( component.mountedYet() ).toBeTrue();
+			} );
+
+			it( "needs an app for context()", () => {
+				expect( () => new bxModules.bxtui.mvc.Component().context() ).toThrow( "InvalidState" );
+			} );
+
+		} );
+	}
+
+}

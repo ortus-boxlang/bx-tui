@@ -1,0 +1,129 @@
+/**
+ * Reads an app folder into a struct. The folder follows the conventions in docs/guides/conventions.md:
+ * config/Tui.bx, models/, handlers/ and the folders for views, components, layouts, themes and extensions.
+ *
+ * The loader only reads and builds objects. It does not start a terminal.
+ */
+class {
+
+	/**
+	 * Loads the app at a dotted path.
+	 *
+	 * @root        The dotted path the runtime resolves, such as src.test.resources.demoapp.
+	 * @directory   The folder on disk. Defaults to the folder the root maps to.
+	 * @environment The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name.
+	 * @factory     A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen
+	 *              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md).
+	 *
+	 * @return A struct with root, directory, settings, theme, keymap, environment, models, handlers and folders.
+	 *
+	 * @throws AppNotFound When the folder does not exist.
+	 */
+	static function load( required string root, string directory = "", string environment = "", any factory ) {
+		var make = !isNull( arguments.factory ) ? arguments.factory : ( className ) => new "#className#"();
+		var base = len( arguments.directory ) ? arguments.directory : expandPath( "/" & replace( arguments.root, ".", "/", "all" ) );
+		if ( !directoryExists( base ) ) {
+			throw( type = "AppNotFound", message = "No app folder at [#base#] for root [#arguments.root#]." );
+		}
+		var app = {
+			root        : arguments.root,
+			directory   : base,
+			settings    : {},
+			theme       : "default",
+			keymap      : {},
+			environment : "",
+			models      : {},
+			handlers    : {},
+			folders     : {}
+		};
+
+		if ( fileExists( base & "/config/Tui.bx" ) ) {
+			var config = make( "#arguments.root#.config.Tui" );
+			var read   = config.configure() ?: {};
+			app.settings = read.settings ?: {};
+			app.theme    = read.theme ?: "default";
+			for ( var shortcut in structKeyArray( read.keymap ?: {} ) ) {
+				app.keymap[ AppLoader::canonical( shortcut ) ] = read.keymap[ shortcut ];
+			}
+			app.environment = AppLoader::pickEnvironment( read.environments ?: {}, arguments.environment );
+			if ( len( app.environment ) ) {
+				var override = AppLoader::callByName( config, app.environment, [ app ] );
+				if ( !isNull( override ) && isStruct( override ) ) {
+					structAppend( app.settings, override, true );
+				}
+			}
+		}
+
+		for ( var name in AppLoader::classNames( base & "/models" ) ) {
+			app.models[ lCase( name ) ] = make( "#arguments.root#.models.#name#" );
+		}
+		for ( var name in AppLoader::classNames( base & "/handlers" ) ) {
+			app.handlers[ lCase( name ) ] = make( "#arguments.root#.handlers.#name#" );
+		}
+		for ( var folder in [ "views", "components", "layouts", "themes", "extensions" ] ) {
+			app.folders[ folder ] = AppLoader::classNames( base & "/" & folder );
+		}
+		return app;
+	}
+
+	/**
+	 * The canonical form of a keymap shortcut, so ctrl+s and Ctrl+S meet the same event.
+	 *
+	 * @shortcut A shortcut such as ctrl+s.
+	 */
+	static function canonical( required string shortcut ) {
+		return bxModules.bxtui.core.Key::format( bxModules.bxtui.core.Key::parse( arguments.shortcut ) );
+	}
+
+	/**
+	 * Picks the first environment whose pattern matches. A name given in options wins.
+	 *
+	 * @environments A struct of environment name to regular expression.
+	 * @given        A name from the options, or empty.
+	 */
+	static function pickEnvironment( required struct environments, string given = "" ) {
+		if ( len( arguments.given ) ) {
+			return arguments.given;
+		}
+		var candidates = [ getSystemSetting( "ENVIRONMENT", "" ), getSystemSetting( "HOSTNAME", "" ) ];
+		for ( var candidate in candidates ) {
+			if ( !len( candidate ) ) {
+				continue;
+			}
+			for ( var name in structKeyArray( arguments.environments ) ) {
+				if ( reFindNoCase( arguments.environments[ name ], candidate ) ) {
+					return name;
+				}
+			}
+		}
+		return "";
+	}
+
+	/**
+	 * Calls a method by name. BoxLang and MatchBox both have invoke() for an instance.
+	 *
+	 * @target The object.
+	 * @name   The method name.
+	 * @args   The arguments.
+	 */
+	static function callByName( required target, required string name, array args = [] ) {
+		return invoke( arguments.target, arguments.name, arguments.args );
+	}
+
+	/**
+	 * The class names in a folder: the .bx file names without the extension, sorted. A missing folder gives an empty array.
+	 *
+	 * @folder The folder on disk.
+	 */
+	static function classNames( required string folder ) {
+		if ( !directoryExists( arguments.folder ) ) {
+			return [];
+		}
+		var names = [];
+		for ( var file in directoryList( arguments.folder, false, "name", "*.bx" ) ) {
+			names.append( reReplace( file, "\.bx$", "" ) );
+		}
+		return names.sort( "text" );
+	}
+
+}

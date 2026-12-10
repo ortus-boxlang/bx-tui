@@ -1,0 +1,26 @@
+// What $bx.registerChangeListener sees on a class variables scope, a struct and an array. Facts the M5 Model relies on.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+thing = new src.test.resources.spike.Thing();
+thing.bump();
+expect( thing.hits().toList(), "count", "scope write" );
+thing.add( "x" );
+println( "after array append in scope: " & thing.hits().toList() );
+thing.put( "k", 1 );
+println( "after nested struct write: " & thing.hits().toList() );
+
+s = { a : 1 };
+seen = [];
+s.$bx.registerChangeListener( ( key, newValue, oldValue ) => { seen.append( key & "=" & newValue ); return newValue; } );
+s.a = 2;
+s.b = 3;
+expect( seen.toList(), "a=2,b=3", "struct writes" );
+
+list = [ 1 ];
+seenList = [];
+list.$bx.registerChangeListener( ( key, newValue, oldValue ) => { seenList.append( key & "=" & newValue ); return newValue; } );
+list.append( 2 );
+list[ 1 ] = 9;
+println( "array: " & seenList.toList( "," ) );
+println( "reactive spike ok" );

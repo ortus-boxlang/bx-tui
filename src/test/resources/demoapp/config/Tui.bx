@@ -1,0 +1,25 @@
+/**
+ * The demo app configuration.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap and environments for the demo app.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "Demo", step : 1 },
+			theme        : "default",
+			keymap       : { "i" : "counter.increment", "d" : "counter.decrement", "ctrl+r" : "counter.reset", "q" : "app.quit" },
+			environments : { development : ".*dev.*", production : ".*prod.*" }
+		};
+	}
+
+	/**
+	 * Overrides that apply in the development environment.
+	 */
+	function development( app ) {
+		return { step : 5, title : "Demo (dev)" };
+	}
+
+}

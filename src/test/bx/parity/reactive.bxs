@@ -1,0 +1,74 @@
+// A key press runs a handler action, the model changes, the store is dirty and the next frame shows the new value.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+
+// MatchBox only creates classes it has seen at compile time, so the app names its classes in a factory
+function factory( className ) {
+    switch ( className ) {
+        case "src.test.resources.demoapp.config.Tui":     return new src.test.resources.demoapp.config.Tui();
+        case "src.test.resources.demoapp.models.Counter":  return new src.test.resources.demoapp.models.Counter();
+        case "src.test.resources.demoapp.handlers.Counter": return new src.test.resources.demoapp.handlers.Counter();
+    }
+    throw( type = "UnknownClass", message = className );
+}
+app = new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { environment : "development", width : 20, height : 3, factory : factory } );
+expect( app.environment(), "development", "environment" );
+expect( app.settings().step, 5, "environment override" );
+expect( app.settings().title, "Demo (dev)", "override title" );
+expect( app.store().names().toList(), "counter", "model registered" );
+expect( app.handlers().keyExists( "counter" ), true, "handler loaded" );
+expect( app.store().dirty(), false, "clean at start" );
+
+counter = app.store().model( "counter" );
+v0 = counter.version();
+app.runAction( "counter.increment" );
+expect( counter.count(), 5, "increment by step" );
+expect( counter.version() > v0, true, "version bumped" );
+expect( app.store().dirty(), true, "store dirty after a model change" );
+app.store().clean();
+expect( app.store().dirty(), false, "clean" );
+counter.history().append( "manual" );
+expect( app.store().dirty(), true, "nested change marks dirty" );
+
+expectError( () => app.runAction( "nobody.home" ), "UnknownAction", "unknown handler" );
+expectError( () => app.runAction( "counter.fly" ), "UnknownAction", "unknown method" );
+
+// keys drive actions through the run loop, and the next frame shows the new value
+app.terminal().engine().send( "i" );
+app.terminal().engine().send( "i" );
+app.terminal().engine().send( "d" );
+app.terminal().engine().send( "q" );
+shown = [];
+result = app.run( ( frame, context ) => {
+    shown.append( context.model( "counter" ).count() );
+} );
+expect( result.reason, "quit", "quit action ends the loop" );
+expect( result.exitCode, 0, "exit code" );
+expect( counter.count(), 10, "5, then +5 +5 -5" );
+expect( shown.toList(), "5,10,15,10", "frames show the changing value" );
+
+// plain state, cached values and timers behave the same on both runtimes
+app.store().clean();
+app.store().state.title = "hello";
+expect( app.store().dirty(), true, "plain state marks dirty" );
+runs = 0;
+double = () => { runs++; return counter.count() * 2; };
+expect( counter.cached( "double", double ), 20, "cached value" );
+expect( counter.cached( "double", double ), 20, "cached again" );
+expect( runs, 1, "producer ran once" );
+counter.add( 1 );
+expect( counter.cached( "double", double ), 22, "cached after change" );
+hits = [];
+every = app.context().every( 20, () => hits.append( "tick" ) );
+app.context().after( 50, () => hits.append( "once" ) );
+app.timers().advance( 60 );
+app.context().cancel( every );
+app.timers().advance( 100 );
+expect( hits.toList(), "tick,tick,once,tick", "timers" );
+println( "reactive ok" );

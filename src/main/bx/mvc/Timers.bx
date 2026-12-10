@@ -1,0 +1,118 @@
+/**
+ * Timers that the run loop drives. after() runs a function once and every() runs it again and again. Time moves only when
+ * advance() is called, so timers are deterministic and tests do not sleep.
+ *
+ * @see Context
+ */
+class {
+
+	/** The timers: structs { id, due, every, handler }. */
+	property name="items" type="array";
+
+	/** The time so far, in milliseconds. */
+	property name="clock" type="numeric";
+
+	/** The next handle number. */
+	property name="next" type="numeric";
+
+	/**
+	 * Create the timers at time 0.
+	 *
+	 * @return The timers.
+	 */
+	function init() {
+		variables.items = [];
+		variables.clock = 0;
+		variables.next  = 1;
+		return this;
+	}
+
+	/**
+	 * Run a function once after a delay.
+	 *
+	 * @milliseconds The delay.
+	 * @handler      A function with no arguments.
+	 *
+	 * @return A handle for cancel().
+	 */
+	function after( required numeric milliseconds, required handler ) {
+		return add( arguments.milliseconds, 0, arguments.handler );
+	}
+
+	/**
+	 * Run a function again and again.
+	 *
+	 * @milliseconds The time between runs.
+	 * @handler      A function with no arguments.
+	 *
+	 * @return A handle for cancel().
+	 */
+	function every( required numeric milliseconds, required handler ) {
+		return add( arguments.milliseconds, arguments.milliseconds, arguments.handler );
+	}
+
+	/**
+	 * Stop a timer.
+	 *
+	 * @handle The value after() or every() returned.
+	 */
+	function cancel( required numeric handle ) {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			if ( variables.items[ n ].id == arguments.handle ) {
+				variables.items.deleteAt( n );
+			}
+		}
+	}
+
+	/**
+	 * Move time forward and run what is due, in the order of their due times.
+	 *
+	 * @milliseconds How far to move.
+	 */
+	function advance( required numeric milliseconds ) {
+		variables.clock += arguments.milliseconds;
+		var ran = true;
+		while ( ran ) {
+			ran = false;
+			var best = 0;
+			for ( var n = 1; n <= arrayLen( variables.items ); n++ ) {
+				if ( variables.items[ n ].due <= variables.clock && ( best == 0 || variables.items[ n ].due < variables.items[ best ].due ) ) {
+					best = n;
+				}
+			}
+			if ( best > 0 ) {
+				var item = variables.items[ best ];
+				if ( item.every > 0 ) {
+					item.due += item.every;
+				} else {
+					variables.items.deleteAt( best );
+				}
+				item.handler();
+				ran = true;
+			}
+		}
+	}
+
+	/**
+	 * How many timers are waiting.
+	 *
+	 * @return A number.
+	 */
+	function count() { return arrayLen( variables.items ); }
+
+	/**
+	 * Add a timer.
+	 *
+	 * @delay   The first delay.
+	 * @every   The repeat time, 0 for once.
+	 * @handler The function.
+	 *
+	 * @return The handle.
+	 */
+	private function add( required numeric delay, required numeric every, required handler ) {
+		var id = variables.next++;
+		variables.items.append( { id : id, due : variables.clock + arguments.delay, every : arguments.every, handler : arguments.handler } );
+		return id;
+	}
+
+}

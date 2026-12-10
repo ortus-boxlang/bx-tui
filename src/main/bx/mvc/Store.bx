@@ -1,0 +1,157 @@
+/**
+ * The application wide state container. It holds the models by name and a reactive struct for plain values, and it
+ * knows whether anything changed since the last frame.
+ *
+ * Example:
+ *
+ *   store = new Store();
+ *   store.register( "counter", counterModel );
+ *   store.state.title = "Monitor";
+ *   store.dirty();     // true
+ *   store.clean();
+ *
+ * @see Model
+ * @see Context
+ */
+class {
+
+	/** The models by lower case name. */
+	property name="models" type="struct";
+
+	/** True when something changed since clean(). */
+	property name="isDirty" type="boolean";
+
+	/** Functions called on any change in any model or in the state. */
+	property name="listeners" type="array";
+
+	/** The tracker of the state struct. */
+	property name="tracker";
+
+	/**
+	 * Create an empty store.
+	 *
+	 * @return The store.
+	 */
+	/**
+	 * Starts with no models and a reactive state struct. state is a public key on this (store.state), not a property.
+	 */
+	function init() {
+		variables.models    = {};
+		variables.isDirty   = false;
+		variables.listeners = [];
+		this.state          = {};
+		variables.tracker   = new bxModules.bxtui.mvc.Reactive();
+		variables.tracker.watch( this.state );
+		var self = this;
+		variables.tracker.onChange( ( key, newValue, oldValue ) => self.changed( "state", key, newValue, oldValue ) );
+		return this;
+	}
+
+	/**
+	 * Add a model and watch it.
+	 *
+	 * @name  The name views and actions use.
+	 * @model An object with version(), touch(), onChange() and cached(): a Model, or a class that uses a Reactive.
+	 *
+	 * @return This store, to chain.
+	 *
+	 * @throws InvalidModel When the object does not have onChange().
+	 */
+	function register( required string name, required model ) {
+		try {
+			var self = this;
+			var label = lCase( arguments.name );
+			arguments.model.onChange( ( key, newValue, oldValue ) => self.changed( label, key, newValue, oldValue ) );
+		} catch ( any e ) {
+			throw( type = "InvalidModel", message = "Model [#arguments.name#] needs onChange( listener ). Extend bxModules.bxtui.mvc.Model. #e.message#" );
+		}
+		variables.models[ lCase( arguments.name ) ] = arguments.model;
+		variables.isDirty = true;
+		return this;
+	}
+
+	/**
+	 * A model by name.
+	 *
+	 * @name The model name.
+	 *
+	 * @return The model.
+	 *
+	 * @throws UnknownModel When no model has that name.
+	 */
+	function model( required string name ) {
+		if ( !variables.models.keyExists( lCase( arguments.name ) ) ) {
+			throw( type = "UnknownModel", message = "No model named [#arguments.name#]. Registered: #names().toList( ', ' )#." );
+		}
+		return variables.models[ lCase( arguments.name ) ];
+	}
+
+	/**
+	 * Whether a model is registered.
+	 *
+	 * @name The model name.
+	 *
+	 * @return True or false.
+	 */
+	function has( required string name ) { return variables.models.keyExists( lCase( arguments.name ) ); }
+
+	/**
+	 * The model names, sorted.
+	 *
+	 * @return An array of names.
+	 */
+	function names() { return structKeyArray( variables.models ).sort( "text" ); }
+
+	/**
+	 * Record a change from a model or from the state, and tell the listeners. Models call this through their listener.
+	 *
+	 * @source   The model name, or "state".
+	 * @key      The key that changed.
+	 * @newValue The new value.
+	 * @oldValue The old value.
+	 */
+	function changed( required string source, required key, newValue, oldValue ) {
+		variables.isDirty = true;
+		for ( var listener in variables.listeners ) {
+			listener( arguments.source, arguments.key, arguments.newValue ?: "", arguments.oldValue ?: "" );
+		}
+	}
+
+	/**
+	 * Call a function on every change anywhere in the store.
+	 *
+	 * @listener A function that takes ( source, key, newValue, oldValue ).
+	 */
+	function onChange( required listener ) { variables.listeners.append( arguments.listener ); }
+
+	/**
+	 * The sum of the versions of the state and every model, which grows with every change.
+	 *
+	 * @return A number.
+	 */
+	function version() {
+		var total = variables.tracker.version();
+		for ( var name in variables.models ) {
+			total += variables.models[ name ].version();
+		}
+		return total;
+	}
+
+	/**
+	 * Whether anything changed since clean().
+	 *
+	 * @return True or false.
+	 */
+	function dirty() { return variables.isDirty; }
+
+	/**
+	 * Say the frame was drawn.
+	 */
+	function clean() { variables.isDirty = false; }
+
+	/**
+	 * Mark the store dirty without a change, so the next frame redraws.
+	 */
+	function markDirty() { variables.isDirty = true; }
+
+}

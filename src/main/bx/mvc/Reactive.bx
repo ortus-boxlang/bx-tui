@@ -1,0 +1,134 @@
+/**
+ * The change tracker behind Model. It listens to a struct, an array or a class `variables` scope through
+ * `$bx.registerChangeListener`, counts every change in a version number, follows structs and arrays that are assigned
+ * later, and keeps cached values that are recomputed only when the version moved.
+ *
+ * Reads are not observable, so a cached value depends on the whole version, not on the keys it read. Models call
+ * touch() after arrayClear(), arrayPop() and arrayDelete(), which the runtimes do not report.
+ *
+ * Example:
+ *
+ *   tracker = new Reactive();
+ *   tracker.watch( someStruct );
+ *   tracker.onChange( ( key, newValue, oldValue ) => println( key & " changed" ) );
+ *
+ * @see Model
+ * @see Store
+ */
+class {
+
+	/** The number of changes seen so far. */
+	property name="counter" type="numeric";
+
+	/** The functions to call on a change. */
+	property name="listeners" type="array";
+
+	/** Cached values by name: { version, value }. */
+	property name="cache" type="struct";
+
+	/**
+	 * Create a tracker with nothing watched.
+	 *
+	 * @return The tracker.
+	 */
+	function init() {
+		variables.counter   = 0;
+		variables.listeners = [];
+		variables.cache     = {};
+		return this;
+	}
+
+	/**
+	 * Start tracking a struct, an array or a class variables scope. Structs and arrays inside it are tracked too.
+	 *
+	 * @target The value to watch.
+	 * @depth  Internal. How deep the walk is, to stop on a value that holds itself.
+	 */
+	function watch( required target, numeric depth = 0 ) {
+		if ( arguments.depth > 8 ) {
+			return;
+		}
+		var self = this;
+		arguments.target.$bx.registerChangeListener( ( key, newValue, oldValue ) => {
+			self.changed( key, newValue, oldValue );
+			return newValue;
+		} );
+		if ( isArray( arguments.target ) ) {
+			for ( var item in arguments.target ) {
+				if ( !isNull( item ) && ( isStruct( item ) || isArray( item ) ) ) {
+					watch( item, arguments.depth + 1 );
+				}
+			}
+		} else if ( isStruct( arguments.target ) ) {
+			// a class variables scope is not scanned: it holds nothing nested yet when a model watches it, and later values arrive through the listener
+			// structKeyArray works on a class variables scope on both runtimes, a for loop over it does not on MatchBox
+			for ( var key in structKeyArray( arguments.target ) ) {
+				if ( key == "this" || key == "super" || left( key, 1 ) == "$" ) {
+					continue;
+				}
+				var item = arguments.target[ key ];
+				if ( !isNull( item ) && !isObject( item ) && ( isStruct( item ) || isArray( item ) ) ) {
+					watch( item, arguments.depth + 1 );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Record a change. The listeners of the runtime call this. A struct or array that was assigned is watched too.
+	 *
+	 * @key      The key or index that changed.
+	 * @newValue The new value.
+	 * @oldValue The old value.
+	 */
+	function changed( required key, newValue, oldValue ) {
+		variables.counter++;
+		if ( !isNull( arguments.newValue ) && !isObject( arguments.newValue ) && ( isStruct( arguments.newValue ) || isArray( arguments.newValue ) ) ) {
+			watch( arguments.newValue, 1 );
+		}
+		for ( var listener in variables.listeners ) {
+			listener( arguments.key, arguments.newValue ?: "", arguments.oldValue ?: "" );
+		}
+	}
+
+	/**
+	 * The number of changes so far.
+	 *
+	 * @return A number that only grows.
+	 */
+	function version() { return variables.counter; }
+
+	/**
+	 * Count a change by hand, for what the runtimes cannot see.
+	 */
+	function touch() {
+		changed( "touch", "", "" );
+	}
+
+	/**
+	 * Call a function on every change.
+	 *
+	 * @listener A function that takes ( key, newValue, oldValue ).
+	 */
+	function onChange( required listener ) {
+		variables.listeners.append( arguments.listener );
+	}
+
+	/**
+	 * A value that is computed again only after a change.
+	 *
+	 * @name     The cache name.
+	 * @producer A function with no arguments that makes the value.
+	 *
+	 * @return The cached or new value.
+	 */
+	function cached( required string name, required producer ) {
+		var entry = variables.cache[ arguments.name ] ?: { version : -1 };
+		if ( entry.version != variables.counter ) {
+			entry = { version : variables.counter, value : arguments.producer() };
+			variables.cache[ arguments.name ] = entry;
+		}
+		return entry.value;
+	}
+
+}
