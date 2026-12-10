@@ -9,6 +9,8 @@ tags: [api, docbox]
 - [`Buffer`](Buffer.md)
 - [`Cell`](Cell.md)
 - [`Color`](Color.md)
+- [`Constraint`](Constraint.md)
+- [`Layout`](Layout.md)
 - [`Rect`](Rect.md)
 - [`Size`](Size.md)
 - [`Style`](Style.md)

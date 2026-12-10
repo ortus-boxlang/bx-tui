@@ -7,6 +7,7 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/text-and-cells/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/buffer/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/layout/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/testing/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/documenting/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/contributing/index.html</loc></url>
@@ -18,7 +19,9 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Cell/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Color/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Constraint/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Layout/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Size/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Style/index.html</loc></url>

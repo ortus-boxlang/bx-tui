@@ -9,7 +9,7 @@ tags: [api, docbox]
 
 | Package | Classes |
 |---|---|
-| [`core`](core/index.md) | 8 |
+| [`core`](core/index.md) | 10 |
 
 ## Classes
 
@@ -17,6 +17,8 @@ tags: [api, docbox]
 - [`Buffer`](core/Buffer.md)
 - [`Cell`](core/Cell.md)
 - [`Color`](core/Color.md)
+- [`Constraint`](core/Constraint.md)
+- [`Layout`](core/Layout.md)
 - [`Rect`](core/Rect.md)
 - [`Size`](core/Size.md)
 - [`Style`](core/Style.md)
