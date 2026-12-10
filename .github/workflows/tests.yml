@@ -170,5 +170,5 @@ jobs:
           for template in src/test/bx/templates/*.bxm; do
             name=$(basename "$template" .bxm)
             echo "== $template"
-            matchbox/target/release/matchbox --module build/module "$template" | sed '1{/^$/d}' | diff "src/test/resources/golden/$name.txt" -
+            matchbox/target/release/matchbox --module build/module "$template" | awk 'NR==1 && $0=="" {next} {print}' | diff "src/test/resources/golden/$name.txt" -
           done

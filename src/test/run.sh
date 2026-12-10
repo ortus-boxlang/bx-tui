@@ -70,12 +70,12 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "templates" ]; then
 		name="$( basename "$template" .bxm )"
 		golden="$ROOT/src/test/resources/golden/$name.txt"
 		echo "== template $name.bxm on BoxLang"
-		BOXLANG_HOME="$HOME_DIR" boxlang "$template" 2>/dev/null | sed '1{/^$/d}' > "$HOME_DIR/$name.boxlang"
+		BOXLANG_HOME="$HOME_DIR" boxlang "$template" 2>/dev/null | awk 'NR==1 && $0=="" {next} {print}' > "$HOME_DIR/$name.boxlang"
 		if [ "${UPDATE_GOLDEN:-}" = "1" ]; then cp "$HOME_DIR/$name.boxlang" "$golden"; fi
 		diff "$golden" "$HOME_DIR/$name.boxlang" || STATUS=1
 		if [ -n "$MATCHBOX" ]; then
 			echo "== template $name.bxm on MatchBox"
-			"$MATCHBOX" --module "$ROOT/build/module" "$template" 2>/dev/null | sed '1{/^$/d}' > "$HOME_DIR/$name.matchbox"
+			"$MATCHBOX" --module "$ROOT/build/module" "$template" 2>/dev/null | awk 'NR==1 && $0=="" {next} {print}' > "$HOME_DIR/$name.matchbox"
 			diff "$golden" "$HOME_DIR/$name.matchbox" || STATUS=1
 		fi
 	done
