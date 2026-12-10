@@ -1,0 +1,230 @@
+/**
+ * The shared conformance suite. Every engine must show the same screen for the same frame and follow the same
+ * contract, so the suite takes an engine factory and is run once per engine on each runtime.
+ *
+ * Two kinds of checks:
+ *
+ *   - scenes: a named frame is drawn, presented to the engine and compared with a golden file in
+ *     src/test/resources/golden. A scene name ending in ".ansi" compares toAnsi(), the others compare toText().
+ *   - contract: enter, present, send, poll, resize and leave behave as the Engine interface says.
+ *
+ * Set the environment variable UPDATE_GOLDEN=1 to write the golden files instead of comparing with them.
+ * Used by specs/ConformanceSpec.bx on BoxLang and by parity/conformance.bxs on BoxLang and MatchBox.
+ */
+class {
+
+	/**
+	 * The names of all scenes.
+	 *
+	 * @return An array of scene names. A name ending in ".ansi" is compared as text with escape sequences.
+	 */
+	static function sceneNames() {
+		return [ "hello", "wide", "layout", "clip", "styles.ansi" ];
+	}
+
+	/**
+	 * Draw a scene and show it on an engine.
+	 *
+	 * @name   The scene name.
+	 * @engine The engine to show it on. It must be a fresh engine of the size the scene asks for.
+	 *
+	 * @return The screen text (or escape text for a ".ansi" scene) as the engine shows it.
+	 */
+	static function render( required string name, required engine ) {
+		var size  = Conformance::sceneSize( arguments.name );
+		var frame = new bxModules.bxtui.core.Buffer( size.width, size.height );
+		Conformance::draw( arguments.name, frame );
+		arguments.engine.enter( "fullscreen" );
+		arguments.engine.present( frame );
+		var shown = right( arguments.name, 5 ) == ".ansi" ? arguments.engine.toAnsi() : arguments.engine.toText();
+		arguments.engine.leave();
+		return shown;
+	}
+
+	/**
+	 * The screen size a scene needs.
+	 *
+	 * @name The scene name.
+	 *
+	 * @return A struct { width, height }.
+	 */
+	static function sceneSize( required string name ) {
+		switch ( arguments.name ) {
+			case "layout":
+				return { width : 30, height : 5 };
+			case "styles.ansi":
+				return { width : 16, height : 2 };
+			default:
+				return { width : 12, height : 3 };
+		}
+	}
+
+	/**
+	 * The golden text of a scene.
+	 *
+	 * @name The scene name.
+	 *
+	 * @return The text stored in src/test/resources/golden.
+	 */
+	static function golden( required string name ) {
+		return fileRead( Conformance::goldenPath( arguments.name ) );
+	}
+
+	/**
+	 * Write the golden file of a scene. Only used when UPDATE_GOLDEN is set.
+	 *
+	 * @name The scene name.
+	 * @text The text to store.
+	 */
+	static function updateGolden( required string name, required string text ) {
+		fileWrite( Conformance::goldenPath( arguments.name ), arguments.text );
+	}
+
+	/**
+	 * Whether the golden files should be rewritten instead of compared.
+	 *
+	 * @return True when the environment variable UPDATE_GOLDEN is set to 1.
+	 */
+	static function updating() {
+		return getSystemSetting( "UPDATE_GOLDEN", "" ) == "1";
+	}
+
+	/**
+	 * Check an engine against the contract.
+	 *
+	 * @factory A function that returns a fresh engine of 10 columns and 3 rows.
+	 *
+	 * @return An array of failure messages. Empty when the engine conforms.
+	 */
+	static function contract( required factory ) {
+		var failures = [];
+		var engine = arguments.factory();
+
+		var caps = engine.capabilities();
+		for ( var key in [ "color", "unicode", "mouse", "images", "width", "height", "interactive" ] ) {
+			if ( !caps.keyExists( key ) ) {
+				failures.append( "capabilities lacks [#key#]" );
+			}
+		}
+		if ( engine.size().width() != caps.width || engine.size().height() != caps.height ) {
+			failures.append( "size() and capabilities() disagree" );
+		}
+
+		var frame = new bxModules.bxtui.core.Buffer( 10, 3 );
+		frame.write( 0, 0, "ok" );
+		var presentedBeforeEnter = false;
+		try { engine.present( frame ); presentedBeforeEnter = true; } catch ( any e ) {}
+		if ( presentedBeforeEnter ) {
+			failures.append( "present() must fail before enter()" );
+		}
+
+		engine.enter( "fullscreen" );
+		engine.present( frame );
+		if ( left( engine.toText(), 2 ) != "ok" ) {
+			failures.append( "a presented frame is not shown" );
+		}
+		var next = frame.copy();
+		next.write( 0, 0, "OK" );
+		engine.present( next, frame.diff( next ) );
+		if ( left( engine.toText(), 2 ) != "OK" ) {
+			failures.append( "patches are not applied" );
+		}
+
+		engine.send( "ctrl+k" ).send( bxModules.bxtui.core.Event::paste( "x" ) );
+		var first = engine.poll( 0 );
+		if ( isNull( first ) || first.toString() != "key(ctrl+k)" ) {
+			failures.append( "poll() does not return events in order" );
+		}
+		engine.poll( 0 );
+		if ( !isNull( engine.poll( 0 ) ) ) {
+			failures.append( "poll() must return null when no input is waiting" );
+		}
+
+		engine.resize( 12, 4 );
+		var resized = engine.poll( 0 );
+		if ( engine.size().toString() != "Size(12x4)" || isNull( resized ) || resized.toString() != "resize(12x4)" ) {
+			failures.append( "resize() does not change the size and queue a resize event" );
+		}
+
+		engine.leave();
+		engine.leave();
+		return failures;
+	}
+
+	/**
+	 * Draw a scene into a frame.
+	 *
+	 * @name  The scene name.
+	 * @frame The Buffer to draw into.
+	 */
+	private static function draw( required string name, required frame ) {
+		switch ( arguments.name ) {
+			case "hello":
+				arguments.frame.write( 0, 0, "hello" );
+				arguments.frame.write( 0, 1, "world" );
+				arguments.frame.write( 6, 2, "end" );
+				break;
+			case "wide":
+				arguments.frame.write( 0, 0, "a世b" );
+				arguments.frame.write( 0, 1, "世界" );
+				arguments.frame.write( 11, 2, "世" );
+				break;
+			case "layout":
+				var rects = bxModules.bxtui.core.Layout::split(
+					new bxModules.bxtui.core.Rect( 0, 0, 30, 5 ),
+					"row",
+					[ bxModules.bxtui.core.Constraint::fixed( 10 ), bxModules.bxtui.core.Constraint::fill(), bxModules.bxtui.core.Constraint::fixed( 8 ) ],
+					{ gap : 1 }
+				);
+				var labels = [ "nav", "main", "info" ];
+				for ( var n = 1; n <= 3; n++ ) {
+					Conformance::box( arguments.frame, rects[ n ], labels[ n ] );
+				}
+				break;
+			case "clip":
+				arguments.frame.write( 8, 0, "overflow" );
+				arguments.frame.write( -2, 1, "negative" );
+				arguments.frame.write( 0, 5, "below" );
+				break;
+			case "styles.ansi":
+				arguments.frame.write( 0, 0, "bold", new bxModules.bxtui.core.Style().bold() );
+				arguments.frame.write( 5, 0, "red", new bxModules.bxtui.core.Style().foreground( bxModules.bxtui.core.Color::named( "red" ) ) );
+				arguments.frame.write( 0, 1, "on blue", new bxModules.bxtui.core.Style().background( bxModules.bxtui.core.Color::rgb( 0, 0, 255 ) ) );
+				break;
+		}
+	}
+
+	/**
+	 * Draw a box with a label, using plain ASCII.
+	 *
+	 * @frame The Buffer to draw into.
+	 * @area  The Rect the box fills.
+	 * @label The text for the top left of the box.
+	 */
+	private static function box( required frame, required area, required string label ) {
+		if ( arguments.area.width() < 2 || arguments.area.height() < 2 ) {
+			return;
+		}
+		var horizontal = "+" & repeatString( "-", arguments.area.width() - 2 ) & "+";
+		arguments.frame.write( arguments.area.x(), arguments.area.y(), horizontal );
+		arguments.frame.write( arguments.area.x(), arguments.area.bottom() - 1, horizontal );
+		for ( var row = arguments.area.y() + 1; row < arguments.area.bottom() - 1; row++ ) {
+			arguments.frame.write( arguments.area.x(), row, "|" );
+			arguments.frame.write( arguments.area.right() - 1, row, "|" );
+		}
+		arguments.frame.write( arguments.area.x() + 1, arguments.area.y() + 1, left( arguments.label, max( 0, arguments.area.width() - 2 ) ) );
+	}
+
+	/**
+	 * The file path of a scene's golden file.
+	 *
+	 * @name The scene name.
+	 *
+	 * @return The path.
+	 */
+	private static function goldenPath( required string name ) {
+		var extension = right( arguments.name, 5 ) == ".ansi" ? "" : ".txt";
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/" & arguments.name & extension );
+	}
+
+}
