@@ -13,5 +13,6 @@ summary: How each part of the core works.
 - [Events and keys](events.md): `Event` and `Key`
 - [Engines](engines.md): `Engine` and `MemoryEngine`
 - [Running an app](running-an-app.md): `tui()` and the run loop
+- [Layout](layout.md): `Constraint` and `Layout::split`
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
