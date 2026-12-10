@@ -1,0 +1,84 @@
+import bxModules.bxtui.core.Layout;
+import bxModules.bxtui.core.Constraint;
+import bxModules.bxtui.core.Rect;
+
+/**
+ * Specs for Layout.split. The cases live in src/test/resources/layout-cases.json, so MatchBox runs the
+ * same table in src/test/bx/parity/layout.bxs. Each expected item is "start:size" along the split direction.
+ *
+ * Run with src/test/run.sh.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Layout.split", () => {
+
+			var cases = jsonDeserialize( fileRead( getCanonicalPath( expandPath( "/src/test/resources/layout-cases.json" ) ) ) );
+
+			for ( var scenario in cases ) {
+				var current = scenario;
+				it( current.name, () => {
+					var isRow = current.direction == "row";
+					var area  = isRow ? new Rect( 0, 0, current.length, 5 ) : new Rect( 0, 0, 5, current.length );
+					var constraints = current.constraints.map( ( text ) => buildConstraint( text ) );
+					var rects = Layout::split( area, current.direction, constraints, current.options );
+					var actual = rects.map( ( box ) => isRow ? "#box.x()#:#box.width()#" : "#box.y()#:#box.height()#" );
+					expect( actual ).toBe( current.expected );
+				} );
+			}
+
+			it( "gives every item the full cross size", () => {
+				var rects = Layout::split( new Rect( 2, 3, 20, 7 ), "row", [ Constraint::fixed( 5 ), Constraint::fill() ] );
+				expect( rects[ 1 ].y() ).toBe( 3 );
+				expect( rects[ 1 ].height() ).toBe( 7 );
+				expect( rects[ 2 ].x() ).toBe( 7 );
+				expect( rects[ 2 ].width() ).toBe( 15 );
+			} );
+
+			it( "returns an empty array for no constraints", () => {
+				expect( Layout::split( new Rect( 0, 0, 10, 10 ), "row", [] ) ).toBe( [] );
+			} );
+
+			it( "keeps every rect inside the area and never overlaps them", () => {
+				var area  = new Rect( 0, 0, 37, 4 );
+				var rects = Layout::split( area, "row", [ Constraint::fill( 2 ), Constraint::max( 6 ), Constraint::percent( 33 ), Constraint::min( 4 ) ], { gap : 1 } );
+				var previousEnd = 0;
+				for ( var box in rects ) {
+					expect( box.x() >= previousEnd ).toBeTrue();
+					previousEnd = box.right();
+				}
+				expect( previousEnd <= area.right() ).toBeTrue();
+			} );
+
+			it( "rejects an unknown direction or align", () => {
+				expect( () => Layout::split( new Rect( 0, 0, 10, 10 ), "diagonal", [ Constraint::fill() ] ) ).toThrow( "InvalidArgument" );
+				expect( () => Layout::split( new Rect( 0, 0, 10, 10 ), "row", [ Constraint::fill() ], { align : "middle" } ) ).toThrow( "InvalidArgument" );
+			} );
+
+		} );
+	}
+
+	/**
+	 * Turn a case such as "fixed:20", "fill" or "ratio:1/3" into a Constraint.
+	 *
+	 * @text The case text from layout-cases.json.
+	 *
+	 * @return The Constraint.
+	 */
+	private function buildConstraint( required string text ) {
+		var kind = listFirst( arguments.text, ":" );
+		var rest = listLen( arguments.text, ":" ) > 1 ? listLast( arguments.text, ":" ) : "";
+		switch ( kind ) {
+			case "fixed":   return Constraint::fixed( rest );
+			case "percent": return Constraint::percent( rest );
+			case "ratio":   return Constraint::ratio( listFirst( rest, "/" ), listLast( rest, "/" ) );
+			case "min":     return Constraint::min( rest );
+			case "max":     return Constraint::max( rest );
+			default:        return rest == "" ? Constraint::fill() : Constraint::fill( rest );
+		}
+	}
+
+}

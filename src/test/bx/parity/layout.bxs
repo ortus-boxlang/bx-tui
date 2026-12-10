@@ -1,0 +1,27 @@
+// Constraint and Layout.split give the same rects on BoxLang and MatchBox. The cases are shared with LayoutSpec.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function build( text ) {
+    var kind = listFirst( text, ":" );
+    var rest = listLen( text, ":" ) > 1 ? listLast( text, ":" ) : "";
+    if ( kind == "fixed" )   { return bxModules.bxtui.core.Constraint::fixed( rest ); }
+    if ( kind == "percent" ) { return bxModules.bxtui.core.Constraint::percent( rest ); }
+    if ( kind == "ratio" )   { return bxModules.bxtui.core.Constraint::ratio( listFirst( rest, "/" ), listLast( rest, "/" ) ); }
+    if ( kind == "min" )     { return bxModules.bxtui.core.Constraint::min( rest ); }
+    if ( kind == "max" )     { return bxModules.bxtui.core.Constraint::max( rest ); }
+    return rest == "" ? bxModules.bxtui.core.Constraint::fill() : bxModules.bxtui.core.Constraint::fill( rest );
+}
+casesPath = getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/layout-cases.json";
+cases = jsonDeserialize( fileRead( casesPath ) );
+for ( scenario in cases ) {
+    isRow = scenario.direction == "row";
+    area = isRow ? new bxModules.bxtui.core.Rect( 0, 0, scenario.length, 5 ) : new bxModules.bxtui.core.Rect( 0, 0, 5, scenario.length );
+    constraints = [];
+    for ( text in scenario.constraints ) { constraints.append( build( text ) ); }
+    rects = bxModules.bxtui.core.Layout::split( area, scenario.direction, constraints, scenario.options );
+    actual = [];
+    for ( rect in rects ) { actual.append( isRow ? rect.x() & ":" & rect.width() : rect.y() & ":" & rect.height() ); }
+    expect( arrayToList( actual ), arrayToList( scenario.expected ), scenario.name );
+}
+println( "layout ok" );

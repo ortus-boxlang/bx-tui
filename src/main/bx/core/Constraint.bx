@@ -1,0 +1,183 @@
+/**
+ * How much of a line of cells one item asks for. Constraints are the input of Layout.split().
+ *
+ * A Constraint is immutable and is made with one of the static builders:
+ *
+ *   Constraint::fixed( 20 )     exactly 20 cells
+ *   Constraint::percent( 25 )   25 percent of the space left after the gaps
+ *   Constraint::ratio( 1, 3 )   one third of the space left after the gaps
+ *   Constraint::min( 10 )       at least 10 cells, and takes a share of the leftover space
+ *   Constraint::max( 30 )       at most 30 cells, and takes a share of the leftover space
+ *   Constraint::fill( 2 )       takes a share of the leftover space, weighted by 2
+ *
+ * fixed, percent and ratio are sized first. min, max and fill are flexible: they share what is left.
+ *
+ * Example:
+ *
+ *   Layout::split( screen, "row", [ Constraint::fixed( 10 ), Constraint::fill() ] );
+ *
+ * @see Layout
+ */
+class {
+
+	/** What kind of constraint this is: "fixed", "percent", "ratio", "min", "max" or "fill". */
+	property name="kind" type="string";
+
+	/** The size for fixed, min and max, the percentage for percent, the numerator for ratio, the weight for fill. */
+	property name="value" type="numeric";
+
+	/** The denominator for ratio. 1 for every other kind. */
+	property name="divisor" type="numeric";
+
+	/**
+	 * Create a Constraint. Use the static builders (fixed, percent, ratio, min, max, fill) instead of calling this.
+	 *
+	 * @kind    One of "fixed", "percent", "ratio", "min", "max" or "fill".
+	 * @value   The number that goes with the kind.
+	 * @divisor The denominator, only used by ratio.
+	 *
+	 * @return The new Constraint.
+	 *
+	 * @throws InvalidArgument When the kind is unknown, a size is negative or the divisor is not above 0.
+	 */
+	function init( required string kind, required numeric value, numeric divisor = 1 ) {
+		if ( !listFindNoCase( "fixed,percent,ratio,min,max,fill", arguments.kind ) ) {
+			throw( type = "InvalidArgument", message = "Unknown constraint kind [#arguments.kind#]." );
+		}
+		if ( arguments.value < 0 ) {
+			throw( type = "InvalidArgument", message = "A constraint cannot be negative, got [#arguments.value#]." );
+		}
+		if ( arguments.divisor <= 0 ) {
+			throw( type = "InvalidArgument", message = "A ratio needs a divisor above 0, got [#arguments.divisor#]." );
+		}
+		variables.kind    = lCase( arguments.kind );
+		variables.value   = arguments.value;
+		variables.divisor = arguments.divisor;
+		return this;
+	}
+
+	/**
+	 * Exactly this many cells.
+	 *
+	 * @size The number of cells, 0 or more.
+	 *
+	 * @return A fixed Constraint.
+	 */
+	static function fixed( required numeric size ) {
+		return new Constraint( "fixed", arguments.size );
+	}
+
+	/**
+	 * A percentage of the space left after the gaps are taken out.
+	 *
+	 * @percent The percentage, 0 or more. Rounded down to whole cells.
+	 *
+	 * @return A percent Constraint.
+	 */
+	static function percent( required numeric percent ) {
+		return new Constraint( "percent", arguments.percent );
+	}
+
+	/**
+	 * A fraction of the space left after the gaps are taken out.
+	 *
+	 * @numerator   The top of the fraction, 0 or more.
+	 * @denominator The bottom of the fraction, above 0.
+	 *
+	 * @return A ratio Constraint.
+	 */
+	static function ratio( required numeric numerator, required numeric denominator ) {
+		return new Constraint( "ratio", arguments.numerator, arguments.denominator );
+	}
+
+	/**
+	 * At least this many cells. It also takes a share of the leftover space, with a weight of 1.
+	 *
+	 * @size The smallest number of cells, 0 or more.
+	 *
+	 * @return A min Constraint.
+	 */
+	static function min( required numeric size ) {
+		return new Constraint( "min", arguments.size );
+	}
+
+	/**
+	 * At most this many cells. It takes a share of the leftover space, with a weight of 1, up to this size.
+	 *
+	 * @size The largest number of cells, 0 or more.
+	 *
+	 * @return A max Constraint.
+	 */
+	static function max( required numeric size ) {
+		return new Constraint( "max", arguments.size );
+	}
+
+	/**
+	 * A share of the leftover space, weighted. Two fills of weight 1 and 2 split it one third and two thirds.
+	 *
+	 * @weight How big a share, above 0. Defaults to 1.
+	 *
+	 * @return A fill Constraint.
+	 */
+	static function fill( numeric weight = 1 ) {
+		if ( arguments.weight <= 0 ) {
+			throw( type = "InvalidArgument", message = "A fill weight must be above 0, got [#arguments.weight#]." );
+		}
+		return new Constraint( "fill", arguments.weight );
+	}
+
+	/**
+	 * The kind of constraint.
+	 *
+	 * @return "fixed", "percent", "ratio", "min", "max" or "fill".
+	 */
+	function kind() { return variables.kind; }
+
+	/**
+	 * The number that goes with the kind.
+	 *
+	 * @return The size, percentage, numerator or weight.
+	 */
+	function value() { return variables.value; }
+
+	/**
+	 * The denominator of a ratio.
+	 *
+	 * @return The divisor, 1 for every kind except ratio.
+	 */
+	function divisor() { return variables.divisor; }
+
+	/**
+	 * Whether this constraint is sized before the leftover space is shared.
+	 *
+	 * @return True for fixed, percent and ratio. False for min, max and fill.
+	 */
+	function isRigid() {
+		return listFindNoCase( "fixed,percent,ratio", variables.kind ) > 0;
+	}
+
+	/**
+	 * Whether another Constraint is the same kind with the same numbers.
+	 *
+	 * @other The Constraint to compare with.
+	 *
+	 * @return True when kind, value and divisor all match.
+	 */
+	function equals( required other ) {
+		return variables.kind == arguments.other.kind()
+			&& variables.value == arguments.other.value()
+			&& variables.divisor == arguments.other.divisor();
+	}
+
+	/**
+	 * A short readable form such as fixed(20) or ratio(1/3).
+	 *
+	 * @return The text.
+	 */
+	function toString() {
+		return variables.kind == "ratio"
+			? "ratio(#variables.value#/#variables.divisor#)"
+			: "#variables.kind#(#variables.value#)";
+	}
+
+}
