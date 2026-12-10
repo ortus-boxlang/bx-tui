@@ -1,0 +1,33 @@
+// Theme and Themes behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+
+theme = new bxModules.bxtui.core.Theme( { text : { dim : true }, button : { bold : true }, primary : "##7aa2f7", x : { fg : "red", bg : "blue", underline : true } } );
+expect( theme.style( "primary" ).hasForeground(), true, "color string" );
+expect( theme.style( "x" ).hasBackground(), true, "bg" );
+expect( theme.style( "x" ).flag( "underline" ), true, "flag" );
+expect( theme.style( "button.focus" ).flag( "bold" ), true, "dotted fallback to parent" );
+expect( theme.style( "other" ).flag( "dim" ), true, "fallback to text" );
+expect( theme.has( "button.focus" ), false, "has is exact" );
+expect( new bxModules.bxtui.core.Theme().style( "any" ).isEmpty(), true, "empty theme" );
+expectError( () => new bxModules.bxtui.core.Theme( { x : "##12" } ), "InvalidColor", "bad color" );
+
+next = theme.extend( { b : "blue" } );
+expect( next.has( "b" ), true, "extend adds" );
+expect( theme.has( "b" ), false, "extend keeps the original" );
+
+themes = new bxModules.bxtui.core.Themes();
+expect( themes.names().toList(), "default", "default theme" );
+expect( themes.get( "default" ).style( "button.focus" ).flag( "reverse" ), true, "default focus style" );
+themes.register( "Midnight", { primary : "##7aa2f7" } );
+themes.extend( "tokyo", "midnight", { accent : "##bb9af7" } );
+expect( themes.get( "TOKYO" ).has( "primary" ), true, "extended keeps parent" );
+expect( themes.names().toList(), "default,midnight,tokyo", "names" );
+expectError( () => themes.get( "nope" ), "UnknownTheme", "unknown theme" );
+println( "theme ok" );

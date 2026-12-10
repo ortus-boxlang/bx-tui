@@ -1,0 +1,110 @@
+/**
+ * The registry of themes. A new registry holds the shipped "default" theme. The app picks one by name and controls ask
+ * the chosen Theme for styles.
+ *
+ * Example:
+ *
+ *   themes = new Themes();
+ *   themes.register( "midnight", { primary : "#7aa2f7", danger : "#f7768e" } );
+ *   themes.extend( "tokyo", "midnight", { accent : "#bb9af7" } );
+ *   themes.get( "tokyo" ).style( "accent" );
+ *
+ * @see Theme
+ */
+class {
+
+	/** The themes by lowercase name. */
+	property name="registry" type="struct";
+
+	/**
+	 * Create the registry with the default theme.
+	 *
+	 * @return The registry.
+	 */
+	function init() {
+		variables.registry = {};
+		register( "default", Themes::defaults() );
+		return this;
+	}
+
+	/**
+	 * Add or replace a theme.
+	 *
+	 * @name   The theme name.
+	 * @tokens A struct of tokens, or a Theme.
+	 *
+	 * @return This registry, to chain.
+	 */
+	function register( required string name, required tokens ) {
+		variables.registry[ lCase( arguments.name ) ] = isStruct( arguments.tokens ) ? new bxModules.bxtui.core.Theme( arguments.tokens ) : arguments.tokens;
+		return this;
+	}
+
+	/**
+	 * Add a theme that builds on another.
+	 *
+	 * @name    The new theme name.
+	 * @parent  The name of the theme to start from.
+	 * @changes The tokens to change or add.
+	 *
+	 * @return This registry, to chain.
+	 *
+	 * @throws UnknownTheme When the parent is not registered.
+	 */
+	function extend( required string name, required string parent, required struct changes ) {
+		variables.registry[ lCase( arguments.name ) ] = get( arguments.parent ).extend( arguments.changes );
+		return this;
+	}
+
+	/**
+	 * A registered theme.
+	 *
+	 * @name The theme name.
+	 *
+	 * @return The Theme.
+	 *
+	 * @throws UnknownTheme When no theme has that name.
+	 */
+	function get( required string name ) {
+		if ( !variables.registry.keyExists( lCase( arguments.name ) ) ) {
+			throw( type = "UnknownTheme", message = "No theme named [#arguments.name#]. Registered: #names().toList( ', ' )#." );
+		}
+		return variables.registry[ lCase( arguments.name ) ];
+	}
+
+	/**
+	 * The registered theme names, sorted.
+	 *
+	 * @return An array of names.
+	 */
+	function names() {
+		return structKeyArray( variables.registry ).sort( "text" );
+	}
+
+	/**
+	 * The tokens of the shipped default theme. Plain colors, so it reads on a dark or a light terminal.
+	 *
+	 * @return A struct of tokens.
+	 */
+	static function defaults() {
+		return {
+			"text"           : {},
+			"muted"          : { dim : true },
+			"primary"        : { fg : "cyan" },
+			"success"        : { fg : "green" },
+			"warning"        : { fg : "yellow" },
+			"danger"         : { fg : "red" },
+			"border"         : {},
+			"border.focus"   : { fg : "cyan" },
+			"title"          : { bold : true },
+			"button"         : {},
+			"button.focus"   : { reverse : true },
+			"button.disabled": { dim : true },
+			"input"          : {},
+			"input.focus"    : { underline : true },
+			"selected"       : { reverse : true },
+			"header"         : { bold : true }
+		};
+	}
+
+}
