@@ -1,0 +1,29 @@
+# bx-tui
+
+> The terminal UI module for BoxLang on the JVM and MatchBox (Rust). One design, one API.
+
+## Pages
+
+- [Geometry](https://ortus-boxlang.github.io/bx-tui/guides/geometry.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/geometry/index.html))
+- [Home](https://ortus-boxlang.github.io/bx-tui/index.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/index.html))
+- [Getting Started](https://ortus-boxlang.github.io/bx-tui/getting-started.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/getting-started/index.html))
+- [Styling](https://ortus-boxlang.github.io/bx-tui/guides/styling.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/styling/index.html))
+- [Guides](https://ortus-boxlang.github.io/bx-tui/guides/index.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/index.html))
+- [Text and Cells](https://ortus-boxlang.github.io/bx-tui/guides/text-and-cells.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/text-and-cells/index.html))
+- [Buffer](https://ortus-boxlang.github.io/bx-tui/guides/buffer.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/buffer/index.html))
+- [Testing](https://ortus-boxlang.github.io/bx-tui/guides/testing.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/testing/index.html))
+- [Documenting Code](https://ortus-boxlang.github.io/bx-tui/guides/documenting.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/documenting/index.html))
+- [Contributing](https://ortus-boxlang.github.io/bx-tui/contributing.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/contributing/index.html))
+- [Design](https://ortus-boxlang.github.io/bx-tui/design.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/design/index.html))
+- [Extensions](https://ortus-boxlang.github.io/bx-tui/extensions.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/extensions/index.html))
+- [Milestone M1](https://ortus-boxlang.github.io/bx-tui/m1.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/m1/index.html))
+- [Ansi](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html))
+- [Buffer](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer/index.html))
+- [bx-tui API](https://ortus-boxlang.github.io/bx-tui/api/docbox/index.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/index.html))
+- [Cell](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Cell.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Cell/index.html))
+- [Color](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Color.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Color/index.html))
+- [core](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/index.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/index.html))
+- [Rect](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect/index.html))
+- [Size](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Size.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Size/index.html))
+- [Style](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Style.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Style/index.html))
+- [Text](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Text.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Text/index.html))

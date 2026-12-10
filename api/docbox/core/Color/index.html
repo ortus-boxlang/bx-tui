@@ -1,0 +1,591 @@
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Color - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Color">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;ortus-boxlang.github.io&#x2f;bx-tui&#x2f;api&#x2f;docbox&#x2f;core&#x2f;Color&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="An immutable terminal color.">
+		<meta property="og:description" content="An immutable terminal color.">
+	
+
+	
+	
+
+	
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/theme/style.d8f8956e.css">
+
+	
+	
+
+	
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/bx-tui/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/bx-tui/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/bx-tui/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/bx-tui/assets/vendor/alpine/cdn.min.js" defer></script>
+</head>
+
+
+<body
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	<nav class="navbar navbar-expand-lg brand-navbar">
+		<div class="container-fluid navbar-row">
+			
+			<button
+				class="navbar-toggler"
+				type="button"
+				@click="navOpen = !navOpen"
+				:aria-expanded="navOpen.toString()"
+				aria-controls="bxsites-sidebar"
+				aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			
+			<a class="navbar-brand brand-mark" href="/bx-tui/">⚡ bx-tui</a>
+
+			
+			<div class="navbar-controls">
+				
+				
+					
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+
+				
+
+				
+				
+
+				
+				
+					<a
+						class="repo-link"
+						href="https://github.com/ortus-boxlang/bx-tui"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Repository"
+						title="Repository">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg>
+					</a>
+				
+
+				
+				<button
+					type="button"
+					class="theme-toggle"
+					@click="dark = !dark"
+					aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+			</div>
+			
+		</div>
+		
+	</nav>
+
+	
+	<div class="container-fluid">
+		
+		<div class="row" :class="{ 'bxsites-nav-collapsed' : !navOpen }">
+			
+			<aside class="col-lg-3 col-xl-2 sidebar" id="bxsites-sidebar" x-show="navOpen" x-cloak>
+				
+				
+				<ul class="nav flex-column"><li class="nav-item"><a class="nav-link" href="/bx-tui/index.html">Home</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/getting-started/index.html">Getting Started</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/guides/index.html">Guides</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle Guides section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/geometry/index.html">Geometry</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/styling/index.html">Styling</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/text-and-cells/index.html">Text and Cells</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/testing/index.html">Testing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/documenting/index.html">Documenting Code</a></li></ul></li><li class="nav-item"><a class="nav-link" href="/bx-tui/contributing/index.html">Contributing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/design/index.html">Design</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/extensions/index.html">Extensions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m1/index.html">Milestone M1</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><span class="nav-link disabled">api</span><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle api section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/index.html">bx-tui API</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bx-tui API section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/core/index.html">core</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle core section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ansi/index.html">Ansi</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Cell/index.html">Cell</a></li><li class="nav-item"><a class="nav-link active" href="/bx-tui/api/docbox/core/Color/index.html">Color</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Rect/index.html">Rect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Size/index.html">Size</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Style/index.html">Style</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Text/index.html">Text</a></li></ul></li></ul></li></ul></li></ul>
+				<a class="bxsites-powered-by" href="https://bxsites.io" target="_blank" rel="noopener noreferrer">
+					<img class="bxsites-powered-by__logo" src="/bx-tui/assets/bxsites-logo.svg" alt="" aria-hidden="true"> <span>Powered by BxSites</span>
+				</a>
+			</aside>
+
+			
+			<main class="col-lg-9 col-xl-10 content">
+					
+
+	
+	<article class="page-content">
+		
+		
+		
+		
+		
+		
+			<nav class="breadcrumb-nav mb-3" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/bx-tui/api/docbox/index.html">bx-tui API</a></li><li class="breadcrumb-item"><a href="/bx-tui/api/docbox/core/index.html">core</a></li><li class="breadcrumb-item active" aria-current="page">Color</li></ol></nav>
+		
+		
+		<h1 class="page-title" id="page-title">
+			<a href="#page-title" id="page-title" class="anchor"></a>
+			
+			Color
+		</h1>
+		
+		
+			<p class="page-summary">An immutable terminal color.</p>
+		
+		
+		
+			<div class="page-tags mb-3"><a class="page-tag" href="/bx-tui/tags/index.html#tag-api">api</a><a class="page-tag" href="/bx-tui/tags/index.html#tag-docbox">docbox</a></div>
+		
+		
+		
+		
+		
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init-required-string-kind-required-any-value-">Any init&#x28; required string kind, required Any value &#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-kind">Any kind&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-value">Any value&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-isnone">Any isNone&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-equals-required-any-other-">Any equals&#x28; required Any other &#x29;</a></li><li class="toc-level-3"><a href="#any-tostring">Any toString&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-names">Any names&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-none">Any none&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-named-required-string-name-">Any named&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-index-required-numeric-number-">Any index&#x28; required numeric number &#x29;</a></li><li class="toc-level-3"><a href="#any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue-">Any rgb&#x28; required numeric red, required numeric green, required numeric blue &#x29;</a></li><li class="toc-level-3"><a href="#any-hex-required-string-value-">Any hex&#x28; required string value &#x29;</a></li><li class="toc-level-3"><a href="#any-named-required-string-name--1">Any named&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-none-1">Any none&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue--1">Any rgb&#x28; required numeric red, required numeric green, required numeric blue &#x29;</a></li><li class="toc-level-3"><a href="#any-hex-required-string-value--1">Any hex&#x28; required string value &#x29;</a></li><li class="toc-level-3"><a href="#any-index-required-numeric-number--1">Any index&#x28; required numeric number &#x29;</a></li><li class="toc-level-3"><a href="#any-names-1">Any names&#x28;&#x29;</a></li></ul></nav>
+		
+		
+		
+
+		
+		<h1 id="color"><a href="#color" id="color" name="color" class="anchor"></a>Color</h1>
+<p><code>core.Color</code> · Class</p>
+<p>An immutable terminal color. Build one with a static factory, never with new.</p>
+<p>Color::named( &quot;red&quot; )               one of the 16 standard colors
+Color::index( 208 )                 one of the 256 palette colors
+Color::rgb( 122, 162, 247 )         a true color
+Color::hex( &quot;#7aa2f7&quot; )             a true color from a hex string
+Color::none()                       no color, so the terminal default shows through</p>
+<p>A named color keeps its name instead of turning into numbers. That lets each engine map it to the
+palette the user chose for their terminal. Every factory that can fail throws an InvalidColor error.</p>
+<h2 id="properties"><a href="#properties" id="properties" name="properties" class="anchor"></a>Properties</h2>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Property</th><th>Type</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>string</code></td><td>—</td><td>What kind of color this is: none, named, index or rgb.</td></tr>
+<tr><td><code>value</code></td><td><code>any</code></td><td>—</td><td>The color name, the palette index, or a struct with red, green and blue. An empty string for none.</td></tr>
+</tbody>
+</table></div>
+<style>
+.bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
+.bx-filter-search { flex: 1 1 12rem; min-width: 8rem; padding: 0.4rem 0.75rem; border: 1px solid var(--bxsites-border); border-radius: 999px; background: var(--bxsites-bg); color: var(--bxsites-text); font-size: 0.9rem; }
+.bx-filter-chip { padding: 0.35rem 0.9rem; border: 1px solid var(--bxsites-border); border-radius: 999px; background: transparent; color: var(--bxsites-muted); font-size: 0.85rem; cursor: pointer; transition: all 0.15s ease; }
+.bx-filter-chip:hover { border-color: var(--bxsites-accent); color: var(--bxsites-text); }
+.bx-filter-chip.bx-filter-chip-on { background: var(--bxsites-accent); border-color: var(--bxsites-accent); color: var(--bxsites-bg); }
+</style>
+<div class="bx-filter" x-data="{ q: '', k: 'all' }">
+<div class="bx-filter-toolbar">
+<input type="search" class="bx-filter-search" x-model="q" placeholder="Search...">
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='all' }" @click="k='all'">All</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='constructor' }" @click="k='constructor'">Constructor</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='public' }" @click="k='public'">Public</button>
+</div>
+<div x-show="(k==='all'||k==='constructor')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+<h2 id="constructor"><a href="#constructor" id="constructor" name="constructor" class="anchor"></a>Constructor</h2>
+<div class="bx-filter-item" data-n="Any init( required string kind, required Any value )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-init-required-string-kind-required-any-value-"><a href="#any-init-required-string-kind-required-any-value-" id="any-init-required-string-kind-required-any-value-" name="any-init-required-string-kind-required-any-value-" class="anchor"></a><code>Any init( required string kind, required Any value )</code></h3>
+<p>Internal. Use a static factory instead, which checks its input.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>kind</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>none, named, index or rgb.</td></tr>
+<tr><td><code>value</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The color name, the palette index, a struct with red, green and blue, or an empty string for none.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The new Color.</li>
+</ul>
+</div>
+</div>
+<div x-show="(k==='all'||k==='public')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+<h2 id="public-methods"><a href="#public-methods" id="public-methods" name="public-methods" class="anchor"></a>Public methods</h2>
+<div class="bx-filter-item" data-n="Any kind()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-kind"><a href="#any-kind" id="any-kind" name="any-kind" class="anchor"></a><code>Any kind()</code></h3>
+<p>What kind of color this is.</p>
+<ul>
+<li><strong>Returns</strong> none, named, index or rgb.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any value()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-value"><a href="#any-value" id="any-value" name="any-value" class="anchor"></a><code>Any value()</code></h3>
+<p>The color's data. Its type depends on kind(): a name for named, a number for index,
+a struct { red, green, blue } for rgb, and an empty string for none.</p>
+<ul>
+<li><strong>Returns</strong> The value.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any isNone()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-isnone"><a href="#any-isnone" id="any-isnone" name="any-isnone" class="anchor"></a><code>Any isNone()</code></h3>
+<p>Whether this is the no color value.</p>
+<ul>
+<li><strong>Returns</strong> True when kind() is none.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any equals( required Any other )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-equals-required-any-other-"><a href="#any-equals-required-any-other-" id="any-equals-required-any-other-" name="any-equals-required-any-other-" class="anchor"></a><code>Any equals( required Any other )</code></h3>
+<p>Whether another Color is the same color. Colors are equal when their text forms match,
+so rgb( 255, 0, 0 ) and named( &quot;red&quot; ) are different.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>other</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The Color to compare with.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> True when both are the same color.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any toString()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-tostring"><a href="#any-tostring" id="any-tostring" name="any-tostring" class="anchor"></a><code>Any toString()</code></h3>
+<p>A short text form for logs and test failures, such as Color(red), Color(index 208) or Color(rgb 1,2,3).</p>
+<ul>
+<li><strong>Returns</strong> The text.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any names()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-names"><a href="#any-names" id="any-names" name="any-names" class="anchor"></a><code>Any names()</code></h3>
+<p>The 16 standard color names, in palette order: black, red, green, yellow, blue, magenta, cyan and white,
+then the same eight with a bright- prefix.</p>
+<ul>
+<li><strong>Returns</strong> An array of 16 names.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any none()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-none"><a href="#any-none" id="any-none" name="any-none" class="anchor"></a><code>Any none()</code></h3>
+<p>No color. A Style with this color leaves the terminal default in place.</p>
+<ul>
+<li><strong>Returns</strong> A Color of kind none.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any named( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-named-required-string-name-"><a href="#any-named-required-string-name-" id="any-named-required-string-name-" name="any-named-required-string-name-" class="anchor"></a><code>Any named( required string name )</code></h3>
+<p>One of the 16 standard colors, by name. The name ignores case and spaces around it, and an underscore
+counts as a hyphen, so Bright_Blue is the same as bright-blue.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>One of the names returned by names().</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind named, holding the normalized name.</li>
+<li><strong>@throws</strong> InvalidColor When the name is not one of the 16.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any index( required numeric number )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-index-required-numeric-number-"><a href="#any-index-required-numeric-number-" id="any-index-required-numeric-number-" name="any-index-required-numeric-number-" class="anchor"></a><code>Any index( required numeric number )</code></h3>
+<p>One of the 256 palette colors, by number.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>number</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind index.</li>
+<li><strong>@throws</strong> InvalidColor When the number is not a whole number from 0 to 255.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any rgb( required numeric red, required numeric green, required numeric blue )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue-"><a href="#any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue-" id="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue-" name="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue-" class="anchor"></a><code>Any rgb( required numeric red, required numeric green, required numeric blue )</code></h3>
+<p>A true color from its red, green and blue parts.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>red</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+<tr><td><code>green</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+<tr><td><code>blue</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind rgb.</li>
+<li><strong>@throws</strong> InvalidColor When a part is not a whole number from 0 to 255.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any hex( required string value )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-hex-required-string-value-"><a href="#any-hex-required-string-value-" id="any-hex-required-string-value-" name="any-hex-required-string-value-" class="anchor"></a><code>Any hex( required string value )</code></h3>
+<p>A true color from a hex string. A leading hash is optional, and three digits such as fff mean ffffff.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>value</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>Three or six hex digits, with or without a leading hash.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind rgb.</li>
+<li><strong>@throws</strong> InvalidColor When the value is not three or six hex digits.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any named( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-named-required-string-name--1"><a href="#any-named-required-string-name--1" id="any-named-required-string-name--1" name="any-named-required-string-name--1" class="anchor"></a><code>Any named( required string name )</code></h3>
+<p>One of the 16 standard colors, by name. The name ignores case and spaces around it, and an underscore
+counts as a hyphen, so Bright_Blue is the same as bright-blue.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>One of the names returned by names().</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind named, holding the normalized name.</li>
+<li><strong>@throws</strong> InvalidColor When the name is not one of the 16.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any none()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-none-1"><a href="#any-none-1" id="any-none-1" name="any-none-1" class="anchor"></a><code>Any none()</code></h3>
+<p>No color. A Style with this color leaves the terminal default in place.</p>
+<ul>
+<li><strong>Returns</strong> A Color of kind none.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any rgb( required numeric red, required numeric green, required numeric blue )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue--1"><a href="#any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue--1" id="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue--1" name="any-rgb-required-numeric-red-required-numeric-green-required-numeric-blue--1" class="anchor"></a><code>Any rgb( required numeric red, required numeric green, required numeric blue )</code></h3>
+<p>A true color from its red, green and blue parts.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>red</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+<tr><td><code>green</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+<tr><td><code>blue</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind rgb.</li>
+<li><strong>@throws</strong> InvalidColor When a part is not a whole number from 0 to 255.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any hex( required string value )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-hex-required-string-value--1"><a href="#any-hex-required-string-value--1" id="any-hex-required-string-value--1" name="any-hex-required-string-value--1" class="anchor"></a><code>Any hex( required string value )</code></h3>
+<p>A true color from a hex string. A leading hash is optional, and three digits such as fff mean ffffff.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>value</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>Three or six hex digits, with or without a leading hash.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind rgb.</li>
+<li><strong>@throws</strong> InvalidColor When the value is not three or six hex digits.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any index( required numeric number )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-index-required-numeric-number--1"><a href="#any-index-required-numeric-number--1" id="any-index-required-numeric-number--1" name="any-index-required-numeric-number--1" class="anchor"></a><code>Any index( required numeric number )</code></h3>
+<p>One of the 256 palette colors, by number.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>number</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>A whole number from 0 to 255.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Color of kind index.</li>
+<li><strong>@throws</strong> InvalidColor When the number is not a whole number from 0 to 255.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any names()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-names-1"><a href="#any-names-1" id="any-names-1" name="any-names-1" class="anchor"></a><code>Any names()</code></h3>
+<p>The 16 standard color names, in palette order: black, red, green, yellow, blue, magenta, cyan and white,
+then the same eight with a bright- prefix.</p>
+<ul>
+<li><strong>Returns</strong> An array of 16 names.</li>
+</ul>
+</div>
+</div>
+</div>
+
+	
+
+	
+	
+		<div class="page-meta"><a href="https://github.com/ortus-boxlang/bx-tui/edit/development/docs/api/docbox/core/Color.md" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Edit this page</a><a href="/bx-tui/api/docbox/core/Color.md" download><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 15v-3l1.5 2 1.5-2v3"/><path d="M14.5 12v4M13 15.5l1.5 1.5 1.5-1.5"/></svg> Download Markdown</a><a href="https://github.com/ortus-boxlang/bx-tui/issues/new?title=Issue%20with%3A%20Color&amp;body=Found%20on%3A%20https%3A%2F%2Fortus-boxlang.github.io%2Fbx-tui%2Fapi%2Fdocbox%2Fcore%2FColor%2Findex.html" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report an issue</a></div>
+	
+</article>
+
+
+
+
+
+
+	<nav class="page-nav d-flex justify-content-between" aria-label="Page navigation">
+		
+		
+			<a class="page-nav__card page-nav__card--prev" href="/bx-tui/api/docbox/core/Cell/index.html">
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+				<span class="page-nav__text">
+					<span class="page-nav__label">Previous</span>
+					<span class="page-nav__title">Cell</span>
+				</span>
+			</a>
+		
+		
+		
+		
+		
+			<a class="page-nav__card page-nav__card--next" href="/bx-tui/api/docbox/core/Rect/index.html">
+				<span class="page-nav__text">
+					<span class="page-nav__label">Next</span>
+					<span class="page-nav__title">Rect</span>
+				</span>
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+			</a>
+		
+	</nav>
+
+
+
+
+
+
+			</main>
+
+			
+			
+		</div>
+		
+	</div>
+	
+
+	
+	
+
+	
+	<script src="/bx-tui/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/bx-tui/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/bx-tui/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/bx-tui/assets/code-lines.66ad0c90.js"></script>
+	<script src="/bx-tui/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/bx-tui/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/bx-tui/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/bx-tui/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/bx-tui/assets/tabs.24dffad6.js" defer></script>
+	<script src="/bx-tui/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/bx-tui/assets/course-progress.3813411a.js" defer></script>
+	<script src="/bx-tui/assets/prompt-init.774781de.js" defer></script>
+	<script src="/bx-tui/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+</body>
+</html>
+

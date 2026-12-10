@@ -1,0 +1,442 @@
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Extensions - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Extensions">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;ortus-boxlang.github.io&#x2f;bx-tui&#x2f;extensions&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="Events, interceptors and plugins.">
+		<meta property="og:description" content="Events, interceptors and plugins.">
+	
+
+	
+	
+
+	
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/theme/style.d8f8956e.css">
+
+	
+	
+
+	
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/bx-tui/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/bx-tui/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/bx-tui/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/bx-tui/assets/vendor/alpine/cdn.min.js" defer></script>
+</head>
+
+
+<body
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	<nav class="navbar navbar-expand-lg brand-navbar">
+		<div class="container-fluid navbar-row">
+			
+			<button
+				class="navbar-toggler"
+				type="button"
+				@click="navOpen = !navOpen"
+				:aria-expanded="navOpen.toString()"
+				aria-controls="bxsites-sidebar"
+				aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			
+			<a class="navbar-brand brand-mark" href="/bx-tui/">⚡ bx-tui</a>
+
+			
+			<div class="navbar-controls">
+				
+				
+					
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+
+				
+
+				
+				
+
+				
+				
+					<a
+						class="repo-link"
+						href="https://github.com/ortus-boxlang/bx-tui"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Repository"
+						title="Repository">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg>
+					</a>
+				
+
+				
+				<button
+					type="button"
+					class="theme-toggle"
+					@click="dark = !dark"
+					aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+			</div>
+			
+		</div>
+		
+	</nav>
+
+	
+	<div class="container-fluid">
+		
+		<div class="row" :class="{ 'bxsites-nav-collapsed' : !navOpen }">
+			
+			<aside class="col-lg-3 col-xl-2 sidebar" id="bxsites-sidebar" x-show="navOpen" x-cloak>
+				
+				
+				<ul class="nav flex-column"><li class="nav-item"><a class="nav-link" href="/bx-tui/index.html">Home</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/getting-started/index.html">Getting Started</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/guides/index.html">Guides</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle Guides section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/geometry/index.html">Geometry</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/styling/index.html">Styling</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/text-and-cells/index.html">Text and Cells</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/testing/index.html">Testing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/documenting/index.html">Documenting Code</a></li></ul></li><li class="nav-item"><a class="nav-link" href="/bx-tui/contributing/index.html">Contributing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/design/index.html">Design</a></li><li class="nav-item"><a class="nav-link active" href="/bx-tui/extensions/index.html">Extensions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m1/index.html">Milestone M1</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><span class="nav-link disabled">api</span><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle api section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/index.html">bx-tui API</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bx-tui API section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/core/index.html">core</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle core section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ansi/index.html">Ansi</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Cell/index.html">Cell</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Color/index.html">Color</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Rect/index.html">Rect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Size/index.html">Size</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Style/index.html">Style</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Text/index.html">Text</a></li></ul></li></ul></li></ul></li></ul>
+				<a class="bxsites-powered-by" href="https://bxsites.io" target="_blank" rel="noopener noreferrer">
+					<img class="bxsites-powered-by__logo" src="/bx-tui/assets/bxsites-logo.svg" alt="" aria-hidden="true"> <span>Powered by BxSites</span>
+				</a>
+			</aside>
+
+			
+			<main class="col-lg-9 col-xl-10 content">
+					
+
+	
+	<article class="page-content">
+		
+		
+		
+		
+		
+		
+		
+		<h1 class="page-title" id="page-title">
+			<a href="#page-title" id="page-title" class="anchor"></a>
+			
+			Extensions
+		</h1>
+		
+		
+			<p class="page-summary">Events, interceptors and plugins.</p>
+		
+		
+		
+		
+		
+		
+		
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#1-two-styles-one-registry">1. Two styles, one registry</a></li><li class="toc-level-2"><a href="#2-event-points">2. Event points</a></li><li class="toc-level-2"><a href="#3-interceptor-extensions">3. Interceptor extensions</a></li><li class="toc-level-2"><a href="#4-plugin-extensions">4. Plugin extensions</a></li><li class="toc-level-2"><a href="#5-registration-and-lifecycle">5. Registration and lifecycle</a></li><li class="toc-level-2"><a href="#6-safety-and-visibility">6. Safety and visibility</a></li><li class="toc-level-2"><a href="#7-testing-extensions">7. Testing extensions</a></li><li class="toc-level-2"><a href="#8-open-items-decided-during-m5">8. Open items &#x28;decided during M5&#x29;</a></li></ul></nav>
+		
+		
+		
+
+		
+		<h1 id="bx-tui-extensions"><a href="#bx-tui-extensions" id="bx-tui-extensions" name="bx-tui-extensions" class="anchor"></a>bx-tui extensions</h1>
+<p>Status: design, not built. Part of <a href="/bx-tui/design/index.html">design.md</a>. Items marked <strong>spike</strong> must be proven first.</p>
+<h2 id="1-two-styles-one-registry"><a href="#1-two-styles-one-registry" id="1-two-styles-one-registry" name="1-two-styles-one-registry" class="anchor"></a>1. Two styles, one registry</h2>
+<p>Both styles ship. They share one registry and one set of events.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Style</th><th>Use it to</th><th>Shape</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Interceptor class</strong></td><td>React to events, observe or change event data</td><td>A class whose methods are named after event points</td></tr>
+<tr><td><strong>Plugin object</strong></td><td>Contribute controls, themes, actions, key bindings and models</td><td>A class with <code>register( app )</code></td></tr>
+</tbody>
+</table></div>
+<p>A single class can be both: it has <code>register( app )</code> and event methods.</p>
+<h2 id="2-event-points"><a href="#2-event-points" id="2-event-points" name="2-event-points" class="anchor"></a>2. Event points</h2>
+<p>Points use BoxLang's interceptor service on both runtimes (<strong>spike</strong>: MatchBox documents interceptor registration and announcement support, and M5 starts by proving the same interceptor class on both). Names are camelCase and prefixed with <code>tui</code> so they never clash with other modules.</p>
+<p>The dotted name is the display and docs name. The interception point is its camelCase form.</p>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>Event</th><th>Interception point</th><th>Data</th><th>Can change data</th><th>Can cancel</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>app.started</code></td><td><code>tuiAppStarted</code></td><td><code>app</code>, <code>engine</code>, <code>capabilities</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>app.stopping</code></td><td><code>tuiAppStopping</code></td><td><code>app</code>, <code>exitCode</code></td><td><code>exitCode</code></td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>frame.before</code></td><td><code>tuiFrameBefore</code></td><td><code>frame</code>, <code>reason</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>frame.after</code></td><td><code>tuiFrameAfter</code></td><td><code>frame</code>, <code>milliseconds</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>input.key</code></td><td><code>tuiInputKey</code></td><td><code>key</code>, <code>modifiers</code>, <code>target</code></td><td>no</td><td>yes (consumes the key)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>input.mouse</code></td><td><code>tuiInputMouse</code></td><td><code>type</code>, <code>x</code>, <code>y</code>, <code>button</code>, <code>target</code></td><td>no</td><td>yes</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>state.changed</code></td><td><code>tuiStateChanged</code></td><td><code>model</code>, <code>key</code>, <code>newValue</code>, <code>oldValue</code></td><td><code>newValue</code></td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>action.before</code></td><td><code>tuiActionBefore</code></td><td><code>action</code>, <code>context</code></td><td>no</td><td>yes (skips the action)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>action.after</code></td><td><code>tuiActionAfter</code></td><td><code>action</code>, <code>context</code>, <code>result</code>, <code>error</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>focus.changed</code></td><td><code>tuiFocusChanged</code></td><td><code>from</code>, <code>to</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>window.opened</code></td><td><code>tuiWindowOpened</code></td><td><code>window</code>, <code>properties</code></td><td><code>properties</code></td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>window.closed</code></td><td><code>tuiWindowClosed</code></td><td><code>window</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>theme.registered</code></td><td><code>tuiThemeRegistered</code></td><td><code>name</code>, <code>theme</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>theme.changed</code></td><td><code>tuiThemeChanged</code></td><td><code>from</code>, <code>to</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>keymap.changed</code></td><td><code>tuiKeymapChanged</code></td><td><code>action</code>, <code>shortcut</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>keymap.conflict</code></td><td><code>tuiKeymapConflict</code></td><td><code>shortcut</code>, <code>actions</code></td><td><code>resolution</code></td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>extension.registered</code></td><td><code>tuiExtensionRegistered</code></td><td><code>extension</code>, <code>name</code></td><td>no</td><td>no</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>error.raised</code></td><td><code>tuiErrorRaised</code></td><td><code>error</code>, <code>source</code></td><td>no</td><td>no</td></tr>
+</tbody>
+</table></div>
+<p>Rules, following BoxLang interceptors:</p>
+<ul>
+<li>The handler receives a mutable data struct. It changes only the fields marked above.</li>
+<li>Returning <code>true</code> stops later handlers for that event. Where the table says &quot;can cancel&quot;, it also cancels the default behavior.</li>
+<li>Handlers run in registration order. A plugin can set <code>priority</code>.</li>
+<li>Events fire on the interface thread. Slow work goes through <code>context.background()</code>.</li>
+<li>Names stay stable after release. New points are additions, removals follow the deprecation policy.</li>
+</ul>
+<h2 id="3-interceptor-extensions"><a href="#3-interceptor-extensions" id="3-interceptor-extensions" name="3-interceptor-extensions" class="anchor"></a>3. Interceptor extensions</h2>
+<pre><code class="language-boxlang">// extensions/AuditLog.bx
+class {
+    function tuiActionAfter( data ) {
+        log.info( &quot;action #data.action.name# took #data.context.elapsed()#ms&quot; )
+    }
+
+    function tuiInputKey( data ) {
+        if ( data.key == &quot;ctrl+q&quot; &amp;&amp; data.target.isDirty() ) {
+            data.context.confirm( &quot;Discard changes?&quot; )
+            return true   // consume the key
+        }
+    }
+}
+</code></pre>
+<p>An interceptor class declares nothing else. Methods named after a point are called for it.</p>
+<h2 id="4-plugin-extensions"><a href="#4-plugin-extensions" id="4-plugin-extensions" name="4-plugin-extensions" class="anchor"></a>4. Plugin extensions</h2>
+<pre><code class="language-boxlang">// extensions/GitStatus.bx
+class {
+    this.name     = &quot;gitStatus&quot;
+    this.requires = { tui: &quot;&gt;=1.0&quot; }
+
+    function register( app ) {
+        app.control( &quot;gitBranch&quot;, &quot;extensions.gitstatus.GitBranch&quot; )      // a component class, usable as &lt;bx:gitBranch /&gt;
+        app.theme( &quot;git-dark&quot;, { added: &quot;#9ece6a&quot;, removed: &quot;#f7768e&quot; } )
+        app.action( &quot;git.refresh&quot;, { label: &quot;Refresh git&quot;, group: &quot;Git&quot;, run: ( context ) =&gt; ... } )
+        app.bind( &quot;ctrl+g&quot;, &quot;git.refresh&quot; )
+        app.model( &quot;git&quot;, new models.Git() )
+    }
+
+    function unregister( app ) {}
+}
+</code></pre>
+<p>A plugin can contribute:</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Contribution</th><th>Call</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td>Control</td><td><code>app.control( name, className )</code></td><td>Becomes a tag on both runtimes. Must not reuse a built-in name unless <code>override = true</code></td></tr>
+<tr><td>Theme</td><td><code>app.theme( name, struct )</code></td><td>Same as <code>tui().themes.register()</code></td></tr>
+<tr><td>Action and binding</td><td><code>app.action()</code>, <code>app.bind()</code></td><td>Shows up in the palette and key help</td></tr>
+<tr><td>Model</td><td><code>app.model( name, instance )</code></td><td>Registered in the store</td></tr>
+<tr><td>Event handler</td><td><code>app.on( event, handler )</code></td><td>A closure instead of an interceptor method</td></tr>
+<tr><td>Setting defaults</td><td><code>app.setting( name, default )</code></td><td>Read with <code>context.getSetting()</code></td></tr>
+</tbody>
+</table></div>
+<h2 id="5-registration-and-lifecycle"><a href="#5-registration-and-lifecycle" id="5-registration-and-lifecycle" name="5-registration-and-lifecycle" class="anchor"></a>5. Registration and lifecycle</h2>
+<p>Where extensions come from, in order:</p>
+<ol>
+<li>Built in (bx-tui's own: command palette, key help, debug overlay).</li>
+<li><code>extensions/</code> folder in the app, discovered by convention.</li>
+<li><code>config/Tui.bx</code>: <code>extensions = [ &quot;extensions.AuditLog&quot;, &quot;mymodule.SomePlugin&quot; ]</code>.</li>
+<li>A BoxLang module's <code>ModuleConfig.bx</code> can call <code>tui().extend( className )</code>, so installing a module adds the extension.</li>
+</ol>
+<p>Lifecycle: <strong>discover</strong>, <strong>construct</strong>, <strong>register</strong> (plugins), <strong>announce</strong> <code>extension.registered</code>, <strong>run</strong>, <strong>unregister</strong> on exit. Each extension gets <code>app</code>, the <code>context</code>, a logger and its own settings struct.</p>
+<h2 id="6-safety-and-visibility"><a href="#6-safety-and-visibility" id="6-safety-and-visibility" name="6-safety-and-visibility" class="anchor"></a>6. Safety and visibility</h2>
+<ul>
+<li>An error in an extension is logged and announced as <code>error.raised</code>. By default it does not stop the app. Set <code>settings.extensionErrors = &quot;fatal&quot;</code> to fail fast in development.</li>
+<li>Extensions run in-process with full BoxLang access. There is no sandbox, so installing one is as trusted as installing a module.</li>
+<li>In debug mode <code>tui.log</code> records each extension registration and every handler that changed event data, with its name.</li>
+<li><code>tui().extensions.list()</code> returns name, version, contributions and status for tooling and the debug overlay.</li>
+</ul>
+<h2 id="7-testing-extensions"><a href="#7-testing-extensions" id="7-testing-extensions" name="7-testing-extensions" class="anchor"></a>7. Testing extensions</h2>
+<p>The memory engine runs extensions headless: register the extension, <code>send()</code> keys, assert on <code>toText()</code> and on recorded events. The conformance suite runs the same extension on both runtimes.</p>
+<h2 id="8-open-items-decided-during-m5"><a href="#8-open-items-decided-during-m5" id="8-open-items-decided-during-m5" name="8-open-items-decided-during-m5" class="anchor"></a>8. Open items (decided during M5)</h2>
+<ul>
+<li>Whether <code>priority</code> is a number or named tiers.</li>
+<li>Whether a plugin can replace a built-in control (<code>override = true</code>) in v1.</li>
+<li>Exact thread rules for <code>context.background()</code> callbacks that announce events.</li>
+</ul>
+
+	
+
+	
+	
+		<div class="page-meta"><a href="https://github.com/ortus-boxlang/bx-tui/edit/development/docs/extensions.md" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Edit this page</a><a href="/bx-tui/extensions.md" download><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 15v-3l1.5 2 1.5-2v3"/><path d="M14.5 12v4M13 15.5l1.5 1.5 1.5-1.5"/></svg> Download Markdown</a><a href="https://github.com/ortus-boxlang/bx-tui/issues/new?title=Issue%20with%3A%20Extensions&amp;body=Found%20on%3A%20https%3A%2F%2Fortus-boxlang.github.io%2Fbx-tui%2Fextensions%2Findex.html" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report an issue</a></div>
+	
+</article>
+
+
+
+
+
+
+	<nav class="page-nav d-flex justify-content-between" aria-label="Page navigation">
+		
+		
+			<a class="page-nav__card page-nav__card--prev" href="/bx-tui/design/index.html">
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+				<span class="page-nav__text">
+					<span class="page-nav__label">Previous</span>
+					<span class="page-nav__title">Design</span>
+				</span>
+			</a>
+		
+		
+		
+		
+		
+			<a class="page-nav__card page-nav__card--next" href="/bx-tui/m1/index.html">
+				<span class="page-nav__text">
+					<span class="page-nav__label">Next</span>
+					<span class="page-nav__title">Milestone M1</span>
+				</span>
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+			</a>
+		
+	</nav>
+
+
+
+
+
+
+			</main>
+
+			
+			
+		</div>
+		
+	</div>
+	
+
+	
+	
+
+	
+	<script src="/bx-tui/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/bx-tui/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/bx-tui/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/bx-tui/assets/code-lines.66ad0c90.js"></script>
+	<script src="/bx-tui/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/bx-tui/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/bx-tui/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/bx-tui/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/bx-tui/assets/tabs.24dffad6.js" defer></script>
+	<script src="/bx-tui/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/bx-tui/assets/course-progress.3813411a.js" defer></script>
+	<script src="/bx-tui/assets/prompt-init.774781de.js" defer></script>
+	<script src="/bx-tui/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+</body>
+</html>
+
