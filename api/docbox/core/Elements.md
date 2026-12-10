@@ -12,7 +12,7 @@ The element tree that component tags build. A tag such as <bx:panel> makes an el
 container tag around it (window, row, panel or table) collects it in its dataCollection. The root, the window, hands
 the finished tree to Renderer.
 
-An element is a plain struct { type, attributes, children }. Types are "window", "row", "panel", "table" and "column".
+An element is a plain struct { type, attributes, children }, plus an id once Interaction or Elements::assignIds has seen it. The type is the name of a control, see Controls.
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -45,11 +45,30 @@ Make an element.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `type` | `string` | yes | &mdash; | "window", "row", "panel", "table" or "column". |
+| `type` | `string` | yes | &mdash; | The control name, such as "panel" or "button". |
 | `attributes` | `struct` | no | `{}` | The tag attributes as written. |
 | `children` | `array` | no | `[]` | The child elements, in order. |
 
 - **Returns** The element struct.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any assignIds( required Any element, string path = &quot;e0&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any assignIds( required Any element, string path = "e0" )`
+
+Give every element an id: its id attribute when it has one, otherwise its position such as "e0_2_1". Ids are what
+Interaction keeps state and focus by.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `element` | `Any` | yes | &mdash; | The root element. It is changed in place. |
+| `path` | `string` | no | `e0` | The id of the root. Defaults to "e0". Ids start with a letter on purpose: 0.0 and 0 compare equal as numbers. |
+
+- **Returns** The same element.
 
 
 </div>
@@ -149,11 +168,30 @@ Make an element.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `type` | `string` | yes | &mdash; | "window", "row", "panel", "table" or "column". |
+| `type` | `string` | yes | &mdash; | The control name, such as "panel" or "button". |
 | `attributes` | `struct` | no | `{}` | The tag attributes as written. |
 | `children` | `array` | no | `[]` | The child elements, in order. |
 
 - **Returns** The element struct.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any assignIds( required Any element, string path = &quot;e0&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any assignIds( required Any element, string path = "e0" )`
+
+Give every element an id: its id attribute when it has one, otherwise its position such as "e0_2_1". Ids are what
+Interaction keeps state and focus by.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `element` | `Any` | yes | &mdash; | The root element. It is changed in place. |
+| `path` | `string` | no | `e0` | The id of the root. Defaults to "e0". Ids start with a letter on purpose: 0.0 and 0 compare equal as numbers. |
+
+- **Returns** The same element.
 
 
 </div>
