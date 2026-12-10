@@ -1,0 +1,77 @@
+import bxModules.bxtui.engines.Capabilities;
+
+/**
+ * Specs for Capabilities: what a terminal can do, from its environment.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/capabilities.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Capabilities.detect", () => {
+
+			it( "reports no color and no mouse without a terminal", () => {
+				var caps = Capabilities::detect( { COLORTERM : "truecolor" }, false );
+				expect( caps.color ).toBe( "none" );
+				expect( caps.mouse ).toBeFalse();
+				expect( caps.images ).toBe( "none" );
+				expect( caps.interactive ).toBeFalse();
+			} );
+
+			it( "reads truecolor, 256 and 16 colors", () => {
+				expect( Capabilities::detect( { COLORTERM : "truecolor" }, true ).color ).toBe( "truecolor" );
+				expect( Capabilities::detect( { COLORTERM : "24bit" }, true ).color ).toBe( "truecolor" );
+				expect( Capabilities::detect( { TERM : "xterm-256color" }, true ).color ).toBe( "256" );
+				expect( Capabilities::detect( { TERM : "xterm" }, true ).color ).toBe( "16" );
+				expect( Capabilities::detect( {}, true ).color ).toBe( "16" );
+				expect( Capabilities::detect( { WT_SESSION : "abc" }, true ).color ).toBe( "truecolor" );
+			} );
+
+			it( "lets NO_COLOR and a dumb terminal win", () => {
+				expect( Capabilities::detect( { NO_COLOR : "1", COLORTERM : "truecolor" }, true ).color ).toBe( "none" );
+				expect( Capabilities::detect( { TERM : "dumb", COLORTERM : "truecolor" }, true ).color ).toBe( "none" );
+				expect( Capabilities::detect( { TERM : "dumb" }, true ).mouse ).toBeFalse();
+			} );
+
+			it( "reads unicode from the locale", () => {
+				expect( Capabilities::detect( { LANG : "en_US.UTF-8" }, true ).unicode ).toBeTrue();
+				expect( Capabilities::detect( { LC_ALL : "C.utf8" }, true ).unicode ).toBeTrue();
+				expect( Capabilities::detect( { LC_ALL : "C", LANG : "en_US.UTF-8" }, true ).unicode ).toBeFalse();
+				expect( Capabilities::detect( { LANG : "en_US.UTF-8", TERM : "linux" }, true ).unicode ).toBeFalse();
+				expect( Capabilities::detect( {}, true ).unicode ).toBeFalse();
+				expect( Capabilities::detect( { WT_SESSION : "x" }, true ).unicode ).toBeTrue();
+			} );
+
+			it( "picks an image protocol", () => {
+				expect( Capabilities::detect( { COLORTERM : "truecolor" }, true ).images ).toBe( "halfblocks" );
+				expect( Capabilities::detect( { COLORTERM : "truecolor", KITTY_WINDOW_ID : "1" }, true ).images ).toBe( "kitty" );
+				expect( Capabilities::detect( { COLORTERM : "truecolor", KITTY_WINDOW_ID : "1", TMUX : "x" }, true ).images ).toBe( "halfblocks" );
+				expect( Capabilities::detect( { NO_COLOR : "1" }, true ).images ).toBe( "none" );
+			} );
+
+			it( "passes the size through", () => {
+				var caps = Capabilities::detect( {}, true, 100, 30 );
+				expect( caps.width ).toBe( 100 );
+				expect( caps.height ).toBe( 30 );
+			} );
+		} );
+
+		describe( "Capabilities.choose", () => {
+
+			it( "keeps what was detected on auto and applies explicit choices", () => {
+				var detected = Capabilities::detect( { COLORTERM : "truecolor", LANG : "en_US.UTF-8" }, true );
+				var same = Capabilities::choose( detected );
+				expect( same.color ).toBe( "truecolor" );
+				expect( same.unicode ).toBeTrue();
+				var chosen = Capabilities::choose( detected, "16", false );
+				expect( chosen.color ).toBe( "16" );
+				expect( chosen.unicode ).toBeFalse();
+				expect( detected.color ).toBe( "truecolor" );
+			} );
+		} );
+	}
+
+}

@@ -87,7 +87,9 @@ class {
 		try {
 			while ( reason == "" ) {
 				var size  = engine.size();
-				var frame = new bxModules.bxtui.core.Buffer( size.width(), size.height() );
+				// an inline app uses only as many rows as its height option, so it does not push the whole scrollback away
+				var rows  = variables.settings.mode == "inline" ? min( size.height(), variables.settings.height ?: size.height() ) : size.height();
+				var frame = new bxModules.bxtui.core.Buffer( size.width(), rows );
 				arguments.view( frame );
 				engine.present( frame, previous.diff( frame ) );
 				previous = frame;

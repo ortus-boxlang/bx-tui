@@ -1,0 +1,80 @@
+import bxModules.bxtui.core.Painter;
+import bxModules.bxtui.core.Ansi;
+
+/**
+ * Specs for Painter and the color reduction in Ansi: the text a terminal engine writes for a Buffer.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/painter.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Painter", () => {
+
+			it( "moves to every row of a fullscreen frame", () => {
+				var frame = new bxModules.bxtui.core.Buffer( 3, 2 );
+				frame.write( 0, 0, "ab" );
+				frame.write( 0, 1, "c" );
+				var esc = char( 27 );
+				expect( Painter::full( frame ) ).toBe( esc & "[1;1Hab " & esc & "[2;1Hc  " );
+			} );
+
+			it( "repaints an inline frame and returns to its top", () => {
+				var frame = new bxModules.bxtui.core.Buffer( 2, 3 );
+				frame.write( 0, 0, "ab" );
+				var esc = char( 27 );
+				var cr = char( 13 );
+				var lf = char( 10 );
+				expect( Painter::full( frame, "inline" ) ).toBe( "ab" & cr & lf & "  " & cr & lf & "  " & cr & esc & "[2A" );
+			} );
+
+			it( "writes neighbouring changed cells with one move", () => {
+				var before = new bxModules.bxtui.core.Buffer( 6, 2 );
+				var after = before.copy();
+				after.write( 1, 0, "ab" );
+				after.write( 4, 1, "z" );
+				var esc = char( 27 );
+				expect( Painter::patches( before.diff( after ) ) ).toBe( esc & "[1;2Hab" & esc & "[2;5Hz" );
+			} );
+
+			it( "switches style only when it changes and resets at the end", () => {
+				var frame = new bxModules.bxtui.core.Buffer( 4, 1 );
+				frame.write( 0, 0, "a", new bxModules.bxtui.core.Style().bold() );
+				frame.write( 1, 0, "b", new bxModules.bxtui.core.Style().bold() );
+				var esc = char( 27 );
+				expect( Painter::full( frame ) ).toBe( esc & "[1;1H" & esc & "[0;1mab" & esc & "[0m  " );
+			} );
+
+			it( "leaves colors out but keeps flags when there are no colors", () => {
+				var style = new bxModules.bxtui.core.Style().bold().foreground( bxModules.bxtui.core.Color::rgb( 255, 0, 0 ) );
+				expect( Ansi::codes( style, "none" ) ).toBe( "1" );
+				expect( Ansi::codes( style ) ).toBe( "1;38;2;255;0;0" );
+			} );
+		} );
+
+		describe( "Ansi.reduce", () => {
+
+			it( "turns rgb into the nearest index of the 256 palette", () => {
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::rgb( 255, 0, 0 ), "256" ).value() ).toBe( 196 );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::rgb( 0, 0, 0 ), "256" ).value() ).toBe( 16 );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::rgb( 128, 128, 128 ), "256" ).kind() ).toBe( "index" );
+			} );
+
+			it( "turns rgb and index colors into one of the 16 names", () => {
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::rgb( 250, 5, 5 ), "16" ).value() ).toBe( "bright-red" );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::index( 21 ), "16" ).kind() ).toBe( "named" );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::index( 196 ), "16" ).value() ).toBe( "bright-red" );
+			} );
+
+			it( "keeps named colors and everything at truecolor", () => {
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::named( "red" ), "16" ).value() ).toBe( "red" );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::rgb( 1, 2, 3 ), "truecolor" ).kind() ).toBe( "rgb" );
+				expect( Ansi::reduce( bxModules.bxtui.core.Color::none(), "16" ).isNone() ).toBeTrue();
+			} );
+		} );
+	}
+
+}

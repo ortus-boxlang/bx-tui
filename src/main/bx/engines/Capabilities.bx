@@ -1,0 +1,80 @@
+/**
+ * What a terminal can do, worked out from the environment. Nothing is assumed: with no terminal, no color and no
+ * mouse are reported, and NO_COLOR always wins.
+ *
+ * The environment is passed in as a struct, so the rules can be tested without touching the real one.
+ *
+ * @see TamboEngine
+ */
+class {
+
+	/**
+	 * Detect the capabilities.
+	 *
+	 * @environment  A struct of environment variables. Used keys: NO_COLOR, COLORTERM, TERM, TERM_PROGRAM, LC_ALL, LC_CTYPE,
+	 *               LANG, WT_SESSION, KITTY_WINDOW_ID, GHOSTTY_RESOURCES_DIR, TMUX, STY.
+	 * @interactive  True when a real terminal is on both ends.
+	 * @width        The columns.
+	 * @height       The rows.
+	 *
+	 * @return A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256", "16" or
+	 *         "none". images is "kitty", "halfblocks" or "none".
+	 */
+	static function detect( struct environment = {}, boolean interactive = false, numeric width = 80, numeric height = 24 ) {
+		var env  = arguments.environment;
+		var term = lCase( env.TERM ?: "" );
+		var dumb = term == "dumb";
+
+		var color = "16";
+		if ( len( env.NO_COLOR ?: "" ) || !arguments.interactive || dumb ) {
+			color = "none";
+		} else if ( listFindNoCase( "truecolor,24bit", env.COLORTERM ?: "" ) || len( env.WT_SESSION ?: "" ) ) {
+			color = "truecolor";
+		} else if ( find( "256color", term ) ) {
+			color = "256";
+		}
+
+		var locale = lCase( ( env.LC_ALL ?: "" ) != "" ? env.LC_ALL : ( ( env.LC_CTYPE ?: "" ) != "" ? env.LC_CTYPE : ( env.LANG ?: "" ) ) );
+		var unicode = ( find( "utf-8", locale ) || find( "utf8", locale ) || len( env.WT_SESSION ?: "" ) ) && term != "linux" && !dumb;
+
+		var images = "none";
+		if ( arguments.interactive && color != "none" ) {
+			images = "halfblocks";
+			if ( !len( env.TMUX ?: "" ) && !len( env.STY ?: "" ) && ( len( env.KITTY_WINDOW_ID ?: "" ) || len( env.GHOSTTY_RESOURCES_DIR ?: "" ) || term == "xterm-kitty" || term == "xterm-ghostty" ) ) {
+				images = "kitty";
+			}
+		}
+
+		return {
+			color       : color,
+			unicode     : unicode,
+			mouse       : arguments.interactive && !dumb,
+			images      : images,
+			width       : arguments.width,
+			height      : arguments.height,
+			interactive : arguments.interactive
+		};
+	}
+
+	/**
+	 * Apply what the user asked for on top of what was detected. Asking for more than the terminal can do is allowed:
+	 * the user may know better, for example inside a multiplexer.
+	 *
+	 * @detected The struct from detect().
+	 * @color    "auto", "truecolor", "256", "16" or "none". Auto keeps what was detected.
+	 * @unicode  "auto", true or false. Auto keeps what was detected.
+	 *
+	 * @return A new struct with the choices applied.
+	 */
+	static function choose( required struct detected, string color = "auto", any unicode = "auto" ) {
+		var result = duplicate( arguments.detected );
+		if ( lCase( arguments.color ) != "auto" ) {
+			result.color = lCase( arguments.color );
+		}
+		if ( arguments.unicode != "auto" ) {
+			result.unicode = arguments.unicode;
+		}
+		return result;
+	}
+
+}

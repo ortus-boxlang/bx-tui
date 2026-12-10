@@ -15,6 +15,7 @@ summary: How each part of the core works.
 - [Running an app](running-an-app.md): `tui()` and the run loop
 - [Layout](layout.md): `Constraint` and `Layout::split`
 - [Components](components.md): tags that build a view
+- [TamboUI engine](tamboui.md): the real terminal engine of the JVM
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
 - [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check

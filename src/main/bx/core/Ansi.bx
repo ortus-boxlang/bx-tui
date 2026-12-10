@@ -28,10 +28,12 @@ class {
 	 * then the foreground and then the background.
 	 *
 	 * @style The Style to translate.
+	 * @level How many colors the terminal shows: "truecolor" (default), "256", "16" or "none". Colors are
+	 *        reduced to the nearest one that fits, and "none" leaves colors out but keeps bold, italic and the other flags.
 	 *
 	 * @return The parameters joined with semicolons, such as "1;31". An empty string when the style draws nothing special.
 	 */
-	static function codes( required style ) {
+	static function codes( required style, string level = "truecolor" ) {
 		var parts = [];
 		if ( arguments.style.flag( "bold" ) ) { parts.append( "1" ); }
 		if ( arguments.style.flag( "dim" ) ) { parts.append( "2" ); }
@@ -39,12 +41,12 @@ class {
 		if ( arguments.style.flag( "underline" ) ) { parts.append( "4" ); }
 		if ( arguments.style.flag( "reverse" ) ) { parts.append( "7" ); }
 		if ( arguments.style.flag( "strike" ) ) { parts.append( "9" ); }
-		if ( arguments.style.hasForeground() ) {
-			var fg = Ansi::color( arguments.style.getForeground(), false );
+		if ( arguments.level != "none" && arguments.style.hasForeground() ) {
+			var fg = Ansi::color( Ansi::reduce( arguments.style.getForeground(), arguments.level ), false );
 			if ( len( fg ) ) { parts.append( fg ); }
 		}
-		if ( arguments.style.hasBackground() ) {
-			var bg = Ansi::color( arguments.style.getBackground(), true );
+		if ( arguments.level != "none" && arguments.style.hasBackground() ) {
+			var bg = Ansi::color( Ansi::reduce( arguments.style.getBackground(), arguments.level ), true );
 			if ( len( bg ) ) { parts.append( bg ); }
 		}
 		return parts.toList( ";" );
@@ -71,6 +73,113 @@ class {
 				return ( 38 + offset ) & ";2;" & value.red & ";" & value.green & ";" & value.blue;
 		}
 		return "";
+	}
+
+	/**
+	 * The nearest color a terminal with a smaller palette can show.
+	 *
+	 * @color The Color to reduce.
+	 * @level "truecolor" (nothing changes), "256" or "16".
+	 *
+	 * @return A Color. "256" turns an rgb color into an index color, and "16" turns rgb and index colors into one of the 16 names.
+	 */
+	static function reduce( required color, required string level ) {
+		if ( arguments.level == "truecolor" || arguments.color.isNone() || arguments.color.kind() == "named" ) {
+			return arguments.color;
+		}
+		var red   = 0;
+		var green = 0;
+		var blue  = 0;
+		if ( arguments.color.kind() == "rgb" ) {
+			var value = arguments.color.value();
+			red = value.red; green = value.green; blue = value.blue;
+		} else {
+			if ( arguments.level == "256" ) {
+				return arguments.color;
+			}
+			var triple = Ansi::indexToRgb( arguments.color.value() );
+			red = triple[ 1 ]; green = triple[ 2 ]; blue = triple[ 3 ];
+		}
+		if ( arguments.level == "256" ) {
+			return bxModules.bxtui.core.Color::index( Ansi::nearestIndex( red, green, blue ) );
+		}
+		var best     = 1;
+		var bestDist = 999999999;
+		var palette  = Ansi::palette();
+		for ( var n = 1; n <= 16; n++ ) {
+			var dist = ( palette[ n ][ 1 ] - red ) ^ 2 + ( palette[ n ][ 2 ] - green ) ^ 2 + ( palette[ n ][ 3 ] - blue ) ^ 2;
+			if ( dist < bestDist ) {
+				bestDist = dist;
+				best     = n;
+			}
+		}
+		return bxModules.bxtui.core.Color::named( bxModules.bxtui.core.Color::names()[ best ] );
+	}
+
+	/**
+	 * The red, green and blue of the 16 standard colors, in palette order.
+	 *
+	 * @return An array of 16 arrays of three numbers.
+	 */
+	private static function palette() {
+		return [
+			[ 0, 0, 0 ], [ 205, 0, 0 ], [ 0, 205, 0 ], [ 205, 205, 0 ], [ 0, 0, 238 ], [ 205, 0, 205 ], [ 0, 205, 205 ], [ 229, 229, 229 ],
+			[ 127, 127, 127 ], [ 255, 0, 0 ], [ 0, 255, 0 ], [ 255, 255, 0 ], [ 92, 92, 255 ], [ 255, 0, 255 ], [ 0, 255, 255 ], [ 255, 255, 255 ]
+		];
+	}
+
+	/**
+	 * The red, green and blue of a color of the 256 color palette.
+	 *
+	 * @number The palette index, 0 to 255.
+	 *
+	 * @return An array of three numbers.
+	 */
+	private static function indexToRgb( required numeric number ) {
+		if ( arguments.number < 16 ) {
+			return Ansi::palette()[ arguments.number + 1 ];
+		}
+		if ( arguments.number >= 232 ) {
+			var gray = 8 + ( arguments.number - 232 ) * 10;
+			return [ gray, gray, gray ];
+		}
+		var levels = [ 0, 95, 135, 175, 215, 255 ];
+		var offset = arguments.number - 16;
+		return [ levels[ int( offset / 36 ) + 1 ], levels[ int( ( offset % 36 ) / 6 ) + 1 ], levels[ ( offset % 6 ) + 1 ] ];
+	}
+
+	/**
+	 * The index of the 256 color palette nearest to a color, looking at the 6x6x6 cube and the gray ramp.
+	 *
+	 * @red   0 to 255.
+	 * @green 0 to 255.
+	 * @blue  0 to 255.
+	 *
+	 * @return A number from 16 to 255.
+	 */
+	private static function nearestIndex( required numeric red, required numeric green, required numeric blue ) {
+		var levels = [ 0, 95, 135, 175, 215, 255 ];
+		var pick = ( component ) => {
+			var best = 1;
+			for ( var n = 2; n <= 6; n++ ) {
+				if ( abs( levels[ n ] - component ) < abs( levels[ best ] - component ) ) {
+					best = n;
+				}
+			}
+			return best;
+		};
+		var r = pick( arguments.red );
+		var g = pick( arguments.green );
+		var b = pick( arguments.blue );
+		var cubeDist = ( levels[ r ] - arguments.red ) ^ 2 + ( levels[ g ] - arguments.green ) ^ 2 + ( levels[ b ] - arguments.blue ) ^ 2;
+		var average = int( ( arguments.red + arguments.green + arguments.blue ) / 3 );
+		var step = max( 0, min( 23, round( ( average - 8 ) / 10 ) ) );
+		var grayLevel = 8 + step * 10;
+		var grayDist = ( grayLevel - arguments.red ) ^ 2 + ( grayLevel - arguments.green ) ^ 2 + ( grayLevel - arguments.blue ) ^ 2;
+		if ( grayDist < cubeDist ) {
+			return 232 + step;
+		}
+		return 16 + 36 * ( r - 1 ) + 6 * ( g - 1 ) + ( b - 1 );
 	}
 
 }

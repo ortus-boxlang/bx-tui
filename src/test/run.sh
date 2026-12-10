@@ -6,6 +6,7 @@
 #   src/test/run.sh specs      only the TestBox specs
 #   src/test/run.sh parity     only the parity scripts, on BoxLang and on MatchBox
 #   src/test/run.sh templates  only the .bxm templates, compared with their golden screens
+#   src/test/run.sh pty        only the pseudo-terminal smoke test of the TamboUI engine (Linux and macOS, needs python3)
 #
 # Needs:
 #   - the module assembled in build/module (./gradlew build -x test, or copy src/main/bx there)
@@ -79,6 +80,18 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "templates" ]; then
 			diff "$golden" "$HOME_DIR/$name.matchbox" || STATUS=1
 		fi
 	done
+fi
+
+if [ "$MODE" = "all" ] || [ "$MODE" = "pty" ]; then
+	# The one test that opens a real terminal: a real app runs inside a pseudo-terminal
+	if command -v python3 >/dev/null 2>&1 && [ "$( uname -s )" != "Windows_NT" ] && ! uname -s | grep -qiE 'mingw|msys|cygwin'; then
+		for screen in fullscreen inline; do
+			echo "== pty smoke $screen"
+			python3 -I "$ROOT/src/test/pty/smoke.py" "$HOME_DIR" "$screen" || STATUS=1
+		done
+	else
+		echo "== pty smoke skipped (needs python3 on Linux or macOS)"
+	fi
 fi
 
 exit $STATUS

@@ -1,0 +1,8 @@
+// The app that smoke.py runs in a pseudo-terminal. BXTUI_MODE picks fullscreen or inline.
+mode = getSystemSetting( "BXTUI_MODE", "fullscreen" );
+app = tui( engine = "tamboui", mode = mode, height = 3 );
+result = app.run(
+    ( frame ) => frame.write( 1, 0, "hello pty" ),
+    ( event ) => event.type() == "key" && event.keyName() == "q" ? "quit" : ""
+);
+println( "RESULT " & result.reason & " " & result.frames );

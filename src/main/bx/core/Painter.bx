@@ -1,0 +1,116 @@
+/**
+ * Turns a Buffer, or the cells that changed in it, into the text a terminal needs to show it. This is what a real
+ * terminal engine writes. It is pure BoxLang, so the output can be checked against golden files without a terminal.
+ *
+ * Fullscreen output uses absolute cursor positions, so a patch can touch any cell. Inline output repaints the whole
+ * area from its top left corner and then moves the cursor back there, because an inline screen has no fixed origin.
+ *
+ * @see Buffer
+ * @see Ansi
+ */
+class {
+
+	/**
+	 * Everything in a buffer, drawn from the top left corner.
+	 *
+	 * @buffer The Buffer to draw.
+	 * @mode   "fullscreen" or "inline".
+	 * @level  The color level: "truecolor", "256", "16" or "none".
+	 *
+	 * @return The text to write.
+	 */
+	static function full( required buffer, string mode = "fullscreen", string level = "truecolor" ) {
+		var esc  = bxModules.bxtui.core.Ansi::esc();
+		var out  = "";
+		var rows = arguments.buffer.height();
+		for ( var y = 0; y < rows; y++ ) {
+			out &= arguments.mode == "inline" ? "" : Painter::move( 0, y );
+			out &= Painter::row( arguments.buffer, y, arguments.level );
+			if ( arguments.mode == "inline" && y < rows - 1 ) {
+				out &= char( 13 ) & char( 10 );
+			}
+		}
+		if ( arguments.mode == "inline" ) {
+			out &= char( 13 ) & ( rows > 1 ? esc & "[" & ( rows - 1 ) & "A" : "" );
+		}
+		return out;
+	}
+
+	/**
+	 * Only the cells that changed. Cells next to each other in a row with the same style are written together.
+	 *
+	 * @patches The array returned by Buffer.diff: structs { x, y, cell }.
+	 * @level   The color level.
+	 *
+	 * @return The text to write. Only for fullscreen: an inline screen repaints with full().
+	 */
+	static function patches( required array patches, string level = "truecolor" ) {
+		var esc     = bxModules.bxtui.core.Ansi::esc();
+		var out     = "";
+		var nextX   = -1;
+		var nextY   = -1;
+		var current = "";
+		for ( var patch in arguments.patches ) {
+			var cell  = patch.cell;
+			var codes = bxModules.bxtui.core.Ansi::codes( cell.style(), arguments.level );
+			if ( patch.y != nextY || patch.x != nextX ) {
+				out &= Painter::move( patch.x, patch.y );
+			}
+			if ( codes != current ) {
+				out &= esc & "[0" & ( len( codes ) ? ";" & codes : "" ) & "m";
+				current = codes;
+			}
+			out &= cell.symbol();
+			nextX = patch.x + max( 1, cell.width() );
+			nextY = patch.y;
+		}
+		if ( len( current ) ) {
+			out &= esc & "[0m";
+		}
+		return out;
+	}
+
+	/**
+	 * The text that moves the cursor to a cell.
+	 *
+	 * @x The column, counted from 0.
+	 * @y The row, counted from 0.
+	 *
+	 * @return An escape sequence.
+	 */
+	static function move( required numeric x, required numeric y ) {
+		return bxModules.bxtui.core.Ansi::esc() & "[" & ( arguments.y + 1 ) & ";" & ( arguments.x + 1 ) & "H";
+	}
+
+	/**
+	 * One row of a buffer with its styles. A style is switched on only when it changes, and a styled row ends with a reset.
+	 *
+	 * @buffer The Buffer.
+	 * @y      The row, counted from 0.
+	 * @level  The color level.
+	 *
+	 * @return The row text.
+	 */
+	private static function row( required buffer, required numeric y, required string level ) {
+		var esc     = bxModules.bxtui.core.Ansi::esc();
+		var line    = "";
+		var current = "";
+		for ( var x = 0; x < arguments.buffer.width(); x++ ) {
+			var cell = arguments.buffer.get( x, arguments.y );
+			if ( cell.isContinuation() ) {
+				continue;
+			}
+			var codes = bxModules.bxtui.core.Ansi::codes( cell.style(), arguments.level );
+			if ( codes != current ) {
+				line   &= esc & "[0" & ( len( codes ) ? ";" & codes : "" ) & "m";
+				current = codes;
+			}
+			line &= cell.symbol();
+		}
+		if ( len( current ) ) {
+			line &= esc & "[0m";
+		}
+		return line;
+	}
+
+}
