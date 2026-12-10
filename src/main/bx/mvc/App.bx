@@ -266,6 +266,52 @@ class {
 	}
 
 	/**
+	 * The app name: the title setting is for people, so this is the last part of the root, in lower case.
+	 */
+	function name() { return lCase( listLast( variables.loaded.root, "." ) ); }
+
+	/**
+	 * Saves the key bindings and the theme name to tui.json in a folder.
+	 *
+	 * @folder The folder. Defaults to the app's config folder.
+	 *
+	 * @return The path of the file.
+	 */
+	function save( string folder = "" ) {
+		var target = len( arguments.folder ) ? arguments.folder : bxModules.bxtui.mvc.AppLoader::configFolder( name() );
+		if ( !directoryExists( target ) ) {
+			directoryCreate( target, true );
+		}
+		var file = target & "/tui.json";
+		fileWrite( file, jsonSerialize( { theme : variables.activeTheme, bindings : variables.keyRegistry.list() } ) );
+		return file;
+	}
+
+	/**
+	 * Loads saved key bindings and the theme name when tui.json exists. The defaults from config/Tui.bx stay when it does not.
+	 *
+	 * @folder The folder. Defaults to the app's config folder.
+	 *
+	 * @return True when a file was read.
+	 */
+	function load( string folder = "" ) {
+		var target = len( arguments.folder ) ? arguments.folder : bxModules.bxtui.mvc.AppLoader::configFolder( name() );
+		var file   = target & "/tui.json";
+		if ( !fileExists( file ) ) {
+			return false;
+		}
+		var saved = jsonDeserialize( fileRead( file ) );
+		if ( saved.keyExists( "bindings" ) ) {
+			variables.keyRegistry.replaceAll( saved.bindings );
+		}
+		if ( saved.keyExists( "theme" ) && variables.themesInstance.names().contains( lCase( saved.theme ) ) ) {
+			variables.activeTheme = saved.theme;
+		}
+		variables.storeInstance.markDirty();
+		return true;
+	}
+
+	/**
 	 * Gives one event to the key bindings. A key whose bindings lead to an action runs it.
 	 *
 	 * @event  An Event.

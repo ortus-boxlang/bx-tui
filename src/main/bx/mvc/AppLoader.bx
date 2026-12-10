@@ -100,6 +100,20 @@ class {
 	}
 
 	/**
+	 * The folder where an app keeps its saved keys and theme: ~/.config/name on Linux and macOS, AppData on Windows.
+	 *
+	 * @name The app name.
+	 */
+	static function configFolder( required string name ) {
+		var windows = len( getSystemSetting( "APPDATA", "" ) ) > 0;
+		if ( windows ) {
+			return getSystemSetting( "APPDATA" ) & "/" & arguments.name;
+		}
+		var base = len( getSystemSetting( "XDG_CONFIG_HOME", "" ) ) ? getSystemSetting( "XDG_CONFIG_HOME" ) : getSystemSetting( "HOME", "." ) & "/.config";
+		return base & "/" & arguments.name;
+	}
+
+	/**
 	 * Calls a method by name. BoxLang and MatchBox both have invoke() for an instance.
 	 *
 	 * @target The object.

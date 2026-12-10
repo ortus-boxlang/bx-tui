@@ -26,4 +26,25 @@ expect( keys.conflicts().len(), 1, "conflict" );
 keys.rebind( "one.x", "ctrl+b" );
 expect( press( keys, "ctrl+b" ).action, "one.x", "rebind" );
 expect( keys.forAction( "one.x" ).len(), 1, "forAction" );
+
+// saved keys come back the same
+function factory( className ) {
+    switch ( className ) {
+        case "src.test.resources.demoapp.config.Tui":     return new src.test.resources.demoapp.config.Tui();
+        case "src.test.resources.demoapp.models.Counter":  return new src.test.resources.demoapp.models.Counter();
+        case "src.test.resources.demoapp.handlers.Counter": return new src.test.resources.demoapp.handlers.Counter();
+    }
+    throw( type = "UnknownClass", message = className );
+}
+folder = getTempDirectory() & "bxtui-parity-" & createUUID();
+app = new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 20, height : 3, factory : factory } );
+app.keys().rebind( "counter.increment", "ctrl+i" );
+file = app.save( folder );
+expect( fileExists( file ), true, "saved" );
+other = new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 20, height : 3, factory : factory } );
+expect( other.load( folder ), true, "loaded" );
+expect( other.dispatch( bxModules.bxtui.core.Event::key( "ctrl+i" ) ), true, "rebound key works" );
+expect( other.dispatch( bxModules.bxtui.core.Event::key( "i" ) ), false, "old key gone" );
+expect( other.load( folder & "-none" ), false, "nothing saved" );
+directoryDelete( folder, true );
 println( "keymap ok" );

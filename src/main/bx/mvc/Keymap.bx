@@ -125,6 +125,20 @@ class {
 	}
 
 	/**
+	 * Replaces every binding with a list from export(). Used when saved keys are loaded.
+	 *
+	 * @bindings An array of { keys, action, scope }.
+	 */
+	function replaceAll( required array bindings ) {
+		variables.bindings = [];
+		reset();
+		for ( var item in arguments.bindings ) {
+			bind( item.keys, item.action, item.scope ?: "global" );
+		}
+		return this;
+	}
+
+	/**
 	 * Moves time forward. A chord that waited longer than the limit starts over.
 	 *
 	 * @milliseconds How much time passed.
