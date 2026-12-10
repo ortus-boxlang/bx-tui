@@ -1,0 +1,63 @@
+---
+title: Conventions
+order: 16
+summary: The folder layout of an app and how the loader reads it.
+---
+
+# Conventions
+
+An app is a folder. `AppLoader::load( "myapp" )` reads it and `new App( "myapp" )` runs it.
+
+```text
+myapp/
+  config/Tui.bx     settings, theme, keymap, environments
+  models/           one class per model, registered under its lower case name
+  handlers/         one class per handler, its methods are the actions
+  views/ components/ layouts/ themes/ extensions/   listed and kept for M6 to M8
+```
+
+## config/Tui.bx
+
+```boxlang
+class {
+
+	function configure() {
+		return {
+			settings     : { title : "Demo", step : 1 },
+			theme        : "default",
+			keymap       : { "i" : "counter.increment", "ctrl+r" : "counter.reset", "q" : "app.quit" },
+			environments : { development : ".*dev.*", production : ".*prod.*" }
+		};
+	}
+
+	// Called when the environment matches. The struct it returns is merged into settings.
+	function development( app ) {
+		return { step : 5 };
+	}
+
+}
+```
+
+- Shortcuts are written in their canonical form by `Key::format( Key::parse( shortcut ) )`. Note that `Ctrl+R` with a capital R means `ctrl+shift+r`.
+- An environment is picked from the option `environment`, then the `ENVIRONMENT` variable, then the host name. The patterns are regular expressions and the first match wins.
+
+## Handlers and actions
+
+An action is `handler.method`. `counter.increment` calls `increment( context )` on the `Counter` handler. `app.quit` and `app.redraw` are built in. A missing handler or method throws `UnknownAction` and the message lists what exists.
+
+## MatchBox
+
+MatchBox compiles the classes it can see, so `new "#name#"()` cannot reach a class that only exists on disk. Pass a `factory` that names the classes:
+
+```boxlang
+function factory( className ) {
+	switch ( className ) {
+		case "myapp.models.Counter": return new myapp.models.Counter();
+		case "myapp.handlers.Counter": return new myapp.handlers.Counter();
+		case "myapp.config.Tui": return new myapp.config.Tui();
+	}
+}
+new App( "myapp", { factory : factory } );
+```
+
+The factory is optional on the JVM. Calling handler methods by name uses `invoke( instance, name, args )`, which MatchBox gets from its `develop` branch.

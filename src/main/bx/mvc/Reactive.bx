@@ -59,8 +59,10 @@ class {
 					watch( item, arguments.depth + 1 );
 				}
 			}
-		} else {
-			for ( var key in arguments.target ) {
+		} else if ( isStruct( arguments.target ) ) {
+			// a class variables scope is not scanned: it holds nothing nested yet when a model watches it, and later values arrive through the listener
+			// structKeyArray works on a class variables scope on both runtimes, a for loop over it does not on MatchBox
+			for ( var key in structKeyArray( arguments.target ) ) {
 				if ( key == "this" || key == "super" || left( key, 1 ) == "$" ) {
 					continue;
 				}

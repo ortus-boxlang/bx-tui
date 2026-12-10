@@ -1,0 +1,174 @@
+/**
+ * Specs for Reactive, Model, Store, Events and Timers: versions, dirty tracking, caching, event order and fake time.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/reactive.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Model", () => {
+
+			it( "bumps its version on a change to its own variables", () => {
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var before  = counter.version();
+				counter.add( 2 );
+				expect( counter.count() ).toBe( 2 );
+				expect( counter.version() ).toBeGT( before );
+			} );
+
+			it( "sees a change inside a nested array", () => {
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var before  = counter.version();
+				counter.history().append( "x" );
+				expect( counter.version() ).toBeGT( before );
+			} );
+
+			it( "tells its listeners the key, the new value and the old value", () => {
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var seen    = [];
+				counter.onChange( ( key, newValue, oldValue ) => seen.append( key ) );
+				counter.add( 1 );
+				expect( seen ).toInclude( "count" );
+			} );
+
+			it( "touch() bumps the version by hand", () => {
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var before  = counter.version();
+				counter.touch();
+				expect( counter.version() ).toBe( before + 1 );
+			} );
+
+			it( "cached() computes again only after a change", () => {
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var runs    = 0;
+				var double  = () => { runs++; return counter.count() * 2; };
+				expect( counter.cached( "double", double ) ).toBe( 0 );
+				expect( counter.cached( "double", double ) ).toBe( 0 );
+				expect( runs ).toBe( 1 );
+				counter.add( 4 );
+				expect( counter.cached( "double", double ) ).toBe( 8 );
+				expect( runs ).toBe( 2 );
+			} );
+
+		} );
+
+		describe( "Store", () => {
+
+			it( "starts clean and is dirty after a model change until cleaned", () => {
+				var store   = new bxModules.bxtui.mvc.Store();
+				var counter = new src.test.resources.demoapp.models.Counter();
+				store.register( "Counter", counter );
+				store.clean();
+				expect( store.dirty() ).toBeFalse();
+				counter.add( 1 );
+				expect( store.dirty() ).toBeTrue();
+				store.clean();
+				expect( store.dirty() ).toBeFalse();
+			} );
+
+			it( "finds a model by any case and lists the names", () => {
+				var store = new bxModules.bxtui.mvc.Store();
+				store.register( "Counter", new src.test.resources.demoapp.models.Counter() );
+				expect( store.has( "COUNTER" ) ).toBeTrue();
+				expect( store.model( "counter" ).count() ).toBe( 0 );
+				expect( store.names() ).toBe( [ "counter" ] );
+			} );
+
+			it( "names the registered models when one is unknown", () => {
+				var store = new bxModules.bxtui.mvc.Store();
+				expect( () => store.model( "nope" ) ).toThrow( "UnknownModel" );
+			} );
+
+			it( "rejects an object that is not a model", () => {
+				var store = new bxModules.bxtui.mvc.Store();
+				expect( () => store.register( "plain", {} ) ).toThrow( "InvalidModel" );
+			} );
+
+			it( "marks itself dirty when plain state changes", () => {
+				var store = new bxModules.bxtui.mvc.Store();
+				store.clean();
+				store.state.title = "hello";
+				expect( store.dirty() ).toBeTrue();
+			} );
+
+			it( "tells its listeners which model changed", () => {
+				var store   = new bxModules.bxtui.mvc.Store();
+				var counter = new src.test.resources.demoapp.models.Counter();
+				var sources = [];
+				store.register( "counter", counter );
+				store.onChange( ( source, key, newValue, oldValue ) => sources.append( source ) );
+				counter.add( 1 );
+				expect( sources ).toInclude( "counter" );
+			} );
+
+		} );
+
+		describe( "Events", () => {
+
+			it( "calls handlers in the order they were added", () => {
+				var events = new bxModules.bxtui.mvc.Events();
+				var order  = [];
+				events.on( "ping", ( data ) => order.append( "a" ) );
+				events.on( "ping", ( data ) => order.append( "b" ) );
+				events.fire( "ping", {} );
+				expect( order ).toBe( [ "a", "b" ] );
+			} );
+
+			it( "stops when a handler returns true", () => {
+				var events = new bxModules.bxtui.mvc.Events();
+				var order  = [];
+				events.on( "ping", ( data ) => { order.append( "a" ); return true; } );
+				events.on( "ping", ( data ) => order.append( "b" ) );
+				events.fire( "ping", {} );
+				expect( order ).toBe( [ "a" ] );
+			} );
+
+			it( "stops calling a handler after off()", () => {
+				var events = new bxModules.bxtui.mvc.Events();
+				var hits   = [];
+				var handle = events.on( "ping", ( data ) => hits.append( 1 ) );
+				events.off( handle );
+				events.fire( "ping", {} );
+				expect( hits ).toBeEmpty();
+			} );
+
+		} );
+
+		describe( "Timers", () => {
+
+			it( "runs after() once when time has passed", () => {
+				var timers = new bxModules.bxtui.mvc.Timers();
+				var hits   = [];
+				timers.after( 100, () => hits.append( 1 ) );
+				timers.advance( 99 );
+				expect( hits ).toBeEmpty();
+				timers.advance( 1 );
+				timers.advance( 500 );
+				expect( hits ).toBe( [ 1 ] );
+				expect( timers.count() ).toBe( 0 );
+			} );
+
+			it( "runs every() again and again, even when time jumps", () => {
+				var timers = new bxModules.bxtui.mvc.Timers();
+				var hits   = [];
+				timers.every( 100, () => hits.append( 1 ) );
+				timers.advance( 350 );
+				expect( arrayLen( hits ) ).toBe( 3 );
+			} );
+
+			it( "stops a timer on cancel()", () => {
+				var timers = new bxModules.bxtui.mvc.Timers();
+				var hits   = [];
+				var handle = timers.every( 10, () => hits.append( 1 ) );
+				timers.cancel( handle );
+				timers.advance( 100 );
+				expect( hits ).toBeEmpty();
+			} );
+
+		} );
+	}
+
+}

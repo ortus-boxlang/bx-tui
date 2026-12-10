@@ -1,0 +1,34 @@
+/**
+ * The demo handler: actions for the counter model.
+ */
+class {
+
+	/**
+	 * Adds the configured step to the count.
+	 *
+	 * @context The call context.
+	 */
+	function increment( context ) {
+		context.model( "counter" ).add( context.getSetting( "step" ) );
+	}
+
+	/**
+	 * Takes the configured step off the count.
+	 *
+	 * @context The call context.
+	 */
+	function decrement( context ) {
+		context.model( "counter" ).add( -context.getSetting( "step" ) );
+	}
+
+	/**
+	 * Sets the count back to zero by adding the opposite of it.
+	 *
+	 * @context The call context.
+	 */
+	function reset( context ) {
+		var counter = context.model( "counter" );
+		counter.add( -counter.count() );
+	}
+
+}

@@ -15,9 +15,6 @@
  */
 class {
 
-	/** The plain values. Writes count as changes. */
-	property name="state" type="struct";
-
 	/** The models by lower case name. */
 	property name="models" type="struct";
 
@@ -34,6 +31,9 @@ class {
 	 * Create an empty store.
 	 *
 	 * @return The store.
+	 */
+	/**
+	 * Starts with no models and a reactive state struct. state is a public key on this (store.state), not a property.
 	 */
 	function init() {
 		variables.models    = {};

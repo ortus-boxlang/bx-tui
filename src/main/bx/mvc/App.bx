@@ -1,0 +1,257 @@
+/**
+ * A running app: the loaded conventions, the store, the handlers, the context and the terminal session.
+ *
+ * <pre>
+ * app = new bxModules.bxtui.mvc.App( "myapp", { engine : "memory" } );
+ * app.run( ( frame, context ) => { ... } );
+ * </pre>
+ *
+ * Keys in the keymap run actions. An action is "handler.method", such as counter.increment, or one of the built in
+ * actions app.quit and app.redraw. The method is called with the context.
+ */
+class {
+
+	property name="loaded" type="struct";
+
+	property name="storeInstance";
+
+	property name="eventsInstance";
+
+	property name="timersInstance";
+
+	property name="themesInstance";
+
+	property name="session";
+
+	property name="activeTheme" type="string";
+
+	property name="quitCode" type="numeric";
+
+	property name="quitting" type="boolean";
+
+	property name="entries" type="array";
+
+	property name="contextInstance";
+
+	/**
+	 * Loads the app and builds everything it needs. Nothing is drawn yet.
+	 *
+	 * @root    The dotted path of the app folder.
+	 * @options directory (folder on disk), environment (name), factory (see AppLoader), engine, width, height and mode for the tui() session, tui (a ready session to use instead).
+	 */
+	function init( required string root, struct options = {} ) {
+		variables.loaded = bxModules.bxtui.mvc.AppLoader::load( arguments.root, arguments.options.directory ?: "", arguments.options.environment ?: "", arguments.options.factory ?: javacast( "null", 0 ) );
+		variables.storeInstance  = new bxModules.bxtui.mvc.Store();
+		variables.eventsInstance = new bxModules.bxtui.mvc.Events();
+		variables.timersInstance = new bxModules.bxtui.mvc.Timers();
+		variables.themesInstance = new bxModules.bxtui.core.Themes();
+		variables.activeTheme    = variables.loaded.theme;
+		variables.quitCode       = 0;
+		variables.quitting       = false;
+		variables.entries        = [];
+
+		for ( var name in structKeyArray( variables.loaded.models ) ) {
+			variables.storeInstance.register( name, variables.loaded.models[ name ] );
+		}
+		if ( !isNull( arguments.options.tui ) ) {
+			variables.session = arguments.options.tui;
+		} else {
+			variables.session = tui(
+				engine = arguments.options.engine ?: "memory",
+				mode   = arguments.options.mode ?: "fullscreen",
+				theme  = variables.activeTheme,
+				width  = arguments.options.width ?: 80,
+				height = arguments.options.height ?: 24
+			);
+		}
+		variables.contextInstance = new bxModules.bxtui.mvc.Context( this );
+		variables.storeInstance.clean();
+		return this;
+	}
+
+	/**
+	 * The store of models and plain state.
+	 */
+	function store() { return variables.storeInstance; }
+
+	/**
+	 * The name of the environment that matched, or an empty string.
+	 */
+	function environment() { return variables.loaded.environment; }
+
+	/**
+	 * The settings from config/Tui.bx with the environment overrides applied.
+	 */
+	function settings() { return variables.loaded.settings; }
+
+	/**
+	 * The keymap, canonical shortcut to action name.
+	 */
+	function keymap() { return variables.loaded.keymap; }
+
+	/**
+	 * The loaded handlers by lower case name.
+	 */
+	function handlers() { return variables.loaded.handlers; }
+
+	/**
+	 * The folders the loader listed for later milestones.
+	 */
+	function folders() { return variables.loaded.folders; }
+
+	/**
+	 * The app wide event registry.
+	 */
+	function events() { return variables.eventsInstance; }
+
+	/**
+	 * The timers the run loop drives.
+	 */
+	function timers() { return variables.timersInstance; }
+
+	/**
+	 * The terminal session.
+	 */
+	function terminal() { return variables.session; }
+
+	/**
+	 * The theme registry.
+	 */
+	function themes() { return variables.themesInstance; }
+
+	/**
+	 * The active theme name.
+	 */
+	function themeName() { return variables.activeTheme; }
+
+	/**
+	 * Switches the active theme name. Context.setTheme() checks the name first.
+	 *
+	 * @name A registered theme name.
+	 */
+	function setThemeName( required string name ) { variables.activeTheme = arguments.name; }
+
+	/**
+	 * The shared context, for code outside a view.
+	 */
+	function context() { return variables.contextInstance; }
+
+	/**
+	 * Asks the run loop to stop after the current event.
+	 *
+	 * @code The exit code. Zero means a normal quit.
+	 */
+	function requestQuit( numeric code = 0 ) {
+		variables.quitCode = arguments.code;
+		variables.quitting = true;
+	}
+
+	/**
+	 * Whether a quit was requested.
+	 */
+	function quitRequested() { return variables.quitting; }
+
+	/**
+	 * The exit code that was asked for.
+	 */
+	function exitCode() { return variables.quitCode; }
+
+	/**
+	 * Notes a message from context.log() or context.debug(). Debug messages are only kept when the session has debug on.
+	 *
+	 * @level   info or debug.
+	 * @message The message.
+	 */
+	function record( required string level, required string message ) {
+		if ( arguments.level == "debug" && !( variables.session.options().debug ?: false ) ) {
+			return;
+		}
+		variables.entries.append( { level : arguments.level, message : arguments.message } );
+	}
+
+	/**
+	 * The messages recorded so far.
+	 */
+	function log() { return duplicate( variables.entries ); }
+
+	/**
+	 * Runs an action: "handler.method", app.quit or app.redraw.
+	 *
+	 * @name The action name.
+	 *
+	 * @throws UnknownAction When there is no such handler or method.
+	 */
+	function runAction( required string name ) {
+		var action = lCase( arguments.name );
+		if ( action == "app.quit" ) {
+			requestQuit( 0 );
+			return;
+		}
+		if ( action == "app.redraw" ) {
+			variables.storeInstance.markDirty();
+			return;
+		}
+		if ( listLen( action, "." ) != 2 ) {
+			throw( type = "UnknownAction", message = "Action [#arguments.name#] must look like handler.method." );
+		}
+		var handlerName = listFirst( action, "." );
+		var method      = listLast( arguments.name, "." );
+		if ( !variables.loaded.handlers.keyExists( handlerName ) ) {
+			throw( type = "UnknownAction", message = "No handler named [#handlerName#] for action [#arguments.name#]. Handlers: #structKeyArray( variables.loaded.handlers ).sort( 'text' ).toList( ', ' )#." );
+		}
+		var handler = variables.loaded.handlers[ handlerName ];
+		var known   = handler.$bx.meta.functions.map( ( f ) => lCase( f.name ) );
+		if ( !known.contains( lCase( method ) ) ) {
+			throw( type = "UnknownAction", message = "Handler [#handlerName#] has no method [#method#]. Methods: #known.sort( 'text' ).toList( ', ' )#." );
+		}
+		bxModules.bxtui.mvc.AppLoader::callByName( handler, method, [ variables.contextInstance ] );
+	}
+
+	/**
+	 * Gives one event to the keymap. A key event whose shortcut is mapped runs its action.
+	 *
+	 * @event An Event.
+	 *
+	 * @return True when an action ran.
+	 */
+	function dispatch( required event ) {
+		if ( arguments.event.type() != "key" ) {
+			return false;
+		}
+		var shortcut = bxModules.bxtui.core.Key::format( arguments.event );
+		if ( !variables.loaded.keymap.keyExists( shortcut ) ) {
+			return false;
+		}
+		runAction( variables.loaded.keymap[ shortcut ] );
+		return true;
+	}
+
+	/**
+	 * Runs the app until a quit is requested, Ctrl+C is pressed or the engine has no more input.
+	 *
+	 * @view A function( frame, context ) that draws the frame.
+	 *
+	 * @return A struct with frames, reason and exitCode.
+	 */
+	function run( required view ) {
+		var self  = this;
+		var last  = getTickCount();
+		var draw  = arguments.view;
+		var result = variables.session.run(
+			( frame ) => {
+				var now = getTickCount();
+				self.timers().advance( now - last );
+				last = now;
+				draw( frame, self.context() );
+				self.store().clean();
+			},
+			( event ) => {
+				self.dispatch( event );
+				return self.quitRequested() ? "quit" : "";
+			}
+		);
+		result.exitCode = variables.quitCode;
+		return result;
+	}
+
+}

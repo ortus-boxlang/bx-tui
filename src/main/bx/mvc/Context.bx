@@ -126,21 +126,21 @@ class {
 	 *
 	 * @return A Size.
 	 */
-	function size() { return variables.owner.tui().engine().size(); }
+	function size() { return variables.owner.terminal().engine().size(); }
 
 	/**
 	 * What the terminal can do.
 	 *
 	 * @return The capabilities struct of the engine.
 	 */
-	function capabilities() { return variables.owner.tui().engine().capabilities(); }
+	function capabilities() { return variables.owner.terminal().engine().capabilities(); }
 
 	/**
 	 * The engine.
 	 *
 	 * @return The Engine.
 	 */
-	function engine() { return variables.owner.tui().engine(); }
+	function engine() { return variables.owner.terminal().engine(); }
 
 	/**
 	 * The current Theme.
