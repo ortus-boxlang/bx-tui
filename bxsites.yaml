@@ -16,5 +16,7 @@ docbox:
     projectTitle: "bx-tui API"
     mappings:
         core: src/main/bx/core
+        engines: src/main/bx/engines
+        bifs: src/main/bx/bifs
     pagePathPrefix: api/docbox
     tags: [ api, docbox ]

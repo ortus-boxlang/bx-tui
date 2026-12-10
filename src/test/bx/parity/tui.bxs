@@ -1,0 +1,35 @@
+// tui() and Tui.run behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+
+app = tui( engine = "memory", width = 10, height = 2 );
+expect( app.engine().name(), "memory", "engine name" );
+expect( app.mode(), "fullscreen", "mode" );
+expect( tui().engine().name(), "memory", "auto engine" );
+expectError( () => tui( engine = "tamboui" ), "EngineUnavailableException", "tamboui" );
+expectError( () => tui( engine = "gpu" ), "InvalidArgument", "unknown engine" );
+expectError( () => tui( mode = "windowed" ), "InvalidArgument", "bad mode" );
+
+app.engine().send( "q" );
+result = app.run( ( frame ) => frame.write( 0, 0, "hi" ), ( event ) => event.keyName() == "q" ? "quit" : "" );
+expect( result.frames, 1, "quit frames" );
+expect( result.reason, "quit", "quit reason" );
+expect( app.engine().toText( true ), "hi" & char( 10 ), "screen" );
+expect( app.engine().isEntered(), false, "left" );
+
+drain = tui( engine = "memory" );
+drain.engine().send( "a b" );
+result = drain.run( ( frame ) => frame.write( 0, 0, "x" ) );
+expect( result.frames, 3, "drained frames" );
+expect( result.reason, "drained", "drained reason" );
+
+ctrlc = tui( engine = "memory" );
+ctrlc.engine().send( "ctrl+c" );
+expect( ctrlc.run( ( frame ) => frame.write( 0, 0, "x" ) ).reason, "quit", "ctrl+c" );
+println( "tui ok" );

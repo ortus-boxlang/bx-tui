@@ -1,0 +1,113 @@
+/**
+ * Specs for the tui() function and the Tui session it returns, including the run loop.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/tui.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "tui()", () => {
+
+			it( "starts a memory session with defaults", () => {
+				var app = tui( engine = "memory" );
+				expect( app.engine().name() ).toBe( "memory" );
+				expect( app.mode() ).toBe( "fullscreen" );
+				expect( app.engine().size().toString() ).toBe( "Size(80x24)" );
+				expect( app.options().theme ).toBe( "default" );
+				expect( app.options().debug ).toBeFalse();
+			} );
+
+			it( "treats auto as the memory engine", () => {
+				expect( tui().engine().name() ).toBe( "memory" );
+			} );
+
+			it( "takes the size, mode, theme and color", () => {
+				var app = tui( engine = "memory", width = 30, height = 5, mode = "inline", theme = "tokyo", color = "16" );
+				expect( app.engine().size().toString() ).toBe( "Size(30x5)" );
+				expect( app.mode() ).toBe( "inline" );
+				expect( app.options().theme ).toBe( "tokyo" );
+				expect( app.engine().capabilities().color ).toBe( "16" );
+			} );
+
+			it( "throws EngineUnavailableException for an engine that does not exist yet", () => {
+				expect( () => tui( engine = "tamboui" ) ).toThrow( "EngineUnavailableException" );
+				expect( () => tui( engine = "ratatui" ) ).toThrow( "EngineUnavailableException" );
+			} );
+
+			it( "rejects an unknown engine, mode or color", () => {
+				expect( () => tui( engine = "gpu" ) ).toThrow( "InvalidArgument" );
+				expect( () => tui( mode = "windowed" ) ).toThrow( "InvalidArgument" );
+				expect( () => tui( color = "rainbow" ) ).toThrow( "InvalidArgument" );
+			} );
+
+		} );
+
+		describe( "Tui.run", () => {
+
+			it( "draws the view and stops when the handler says quit", () => {
+				var app = tui( engine = "memory", width = 10, height = 2 );
+				app.engine().send( "q" );
+				var result = app.run(
+					( frame ) => frame.write( 0, 0, "hi" ),
+					( event ) => event.keyName() == "q" ? "quit" : ""
+				);
+				expect( result ).toBe( { frames : 1, reason : "quit" } );
+				expect( app.engine().toText( true ) ).toBe( "hi" & char( 10 ) );
+				expect( app.engine().isEntered() ).toBeFalse();
+			} );
+
+			it( "always stops on ctrl+c", () => {
+				var app = tui( engine = "memory" );
+				app.engine().send( "ctrl+c" );
+				expect( app.run( ( frame ) => frame.write( 0, 0, "x" ) ).reason ).toBe( "quit" );
+			} );
+
+			it( "stops when a non interactive engine runs out of input", () => {
+				var app = tui( engine = "memory" );
+				app.engine().send( "a b" );
+				var result = app.run( ( frame ) => frame.write( 0, 0, "x" ) );
+				expect( result ).toBe( { frames : 3, reason : "drained" } );
+			} );
+
+			it( "passes every event to the handler, in order", () => {
+				var app = tui( engine = "memory" );
+				app.engine().send( "a b c" );
+				var seen = [];
+				app.run( ( frame ) => frame.write( 0, 0, "x" ), ( event ) => { seen.append( event.keyName() ); } );
+				expect( seen ).toBe( [ "a", "b", "c" ] );
+			} );
+
+			it( "draws at the new size after a resize", () => {
+				var app = tui( engine = "memory", width = 20, height = 3 );
+				app.engine().send( "r" );
+				var widths = [];
+				app.run(
+					( frame ) => { widths.append( frame.width() ); },
+					( event ) => { if ( event.keyName() == "r" ) { app.engine().resize( 10, 2 ); } }
+				);
+				expect( widths[ 1 ] ).toBe( 20 );
+				expect( widths[ 2 ] ).toBe( 10 );
+			} );
+
+			it( "redraws only what changed", () => {
+				var app = tui( engine = "memory", width = 10, height = 1 );
+				app.engine().send( "a" );
+				var pass = 0;
+				app.run( ( frame ) => { pass++; frame.write( 0, 0, pass == 1 ? "abc" : "abX" ); } );
+				expect( app.engine().toText( true ) ).toBe( "abX" );
+				expect( app.engine().frames() ).toBe( 2 );
+			} );
+
+			it( "leaves the engine even when the view throws", () => {
+				var app = tui( engine = "memory" );
+				expect( () => app.run( ( frame ) => { throw( type = "Boom", message = "view failed" ); } ) ).toThrow( "Boom" );
+				expect( app.engine().isEntered() ).toBeFalse();
+			} );
+
+		} );
+	}
+
+}

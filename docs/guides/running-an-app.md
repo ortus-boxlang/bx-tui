@@ -1,0 +1,66 @@
+---
+title: Running an app
+order: 8
+summary: The tui() function, engine selection and the run loop.
+---
+
+# Running an app
+
+`tui()` is the only global function. Every argument is optional. It returns a `Tui` session.
+
+```boxlang
+app = tui( engine = "memory", width = 20, height = 3 );
+app.engine().send( "q" );
+
+result = app.run(
+	( frame ) => frame.write( 0, 0, "hello" ),
+	( event ) => event.keyName() == "q" ? "quit" : ""
+);
+// { frames : 1, reason : "quit" }
+```
+
+## Arguments
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `debug` | `false` | Reserved for `tui.log` and hot reload. Stored in the options, no effect yet |
+| `engine` | `"auto"` | `auto`, `memory`, `tamboui` or `ratatui` |
+| `mode` | `"fullscreen"` | `fullscreen` (alternate screen) or `inline` (scrollback) |
+| `theme` | `"default"` | Starting theme. Stored in the options |
+| `color` | `"auto"` | `auto`, `truecolor`, `256`, `16`, `none`. `auto` gives `none` when `NO_COLOR` is set |
+| `unicode` | `"auto"` | `auto`, `true`, `false`. `auto` means true |
+| `keymap` | none | A struct of shortcut to action name. Stored in the options |
+| `width`, `height` | `80`, `24` | The screen size of the memory engine |
+
+`width` and `height` are an addition to the design table, because the memory engine has no real terminal to measure.
+
+## Engine selection
+
+`auto` and `memory` give the `MemoryEngine`. It is the only engine so far. Asking for `tamboui` or `ratatui` throws `EngineUnavailableException` until those engines exist. Any other name throws `InvalidArgument`.
+
+## The run loop
+
+`run( view, onEvent )` enters the engine and repeats:
+
+1. Make a fresh `Buffer` the size of the screen and call `view( frame )` to draw into it.
+2. Diff it against the last frame and give the engine only the changed cells.
+3. Wait for one `Event`. A resize event makes the next pass draw at the new size.
+
+It stops when:
+
+- the user presses `ctrl+c` (always), or
+- `onEvent` returns `"quit"`, or
+- the engine is not interactive, as the memory engine is, and its input has run out. A simulated terminal gets no new input by itself, so this lets a headless run finish.
+
+The engine is always left again, even when the view throws. `run` returns `{ frames, reason }` where `reason` is `quit` or `drained`.
+
+## Testing an app
+
+Use the memory engine, queue input with `send`, run, and read the screen:
+
+```boxlang
+app = tui( engine = "memory", width = 20, height = 3 );
+app.engine().send( "ctrl+k" );
+app.run( myView, myHandler );
+app.engine().toText( true );   // compare with a golden file
+```

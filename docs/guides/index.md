@@ -12,5 +12,6 @@ summary: How each part of the core works.
 - [Buffer](buffer.md): drawing, clipping, wide characters and output
 - [Events and keys](events.md): `Event` and `Key`
 - [Engines](engines.md): `Engine` and `MemoryEngine`
+- [Running an app](running-an-app.md): `tui()` and the run loop
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
