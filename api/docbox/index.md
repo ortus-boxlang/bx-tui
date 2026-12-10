@@ -11,8 +11,8 @@ tags: [api, docbox]
 |---|---|
 | [`bifs`](bifs/index.md) | 1 |
 | [`components`](components/index.md) | 5 |
-| [`core`](core/index.md) | 16 |
-| [`engines`](engines/index.md) | 1 |
+| [`core`](core/index.md) | 18 |
+| [`engines`](engines/index.md) | 3 |
 
 ## Classes
 
@@ -29,13 +29,17 @@ tags: [api, docbox]
 - [`Constraint`](core/Constraint.md)
 - [`Elements`](core/Elements.md)
 - [`Engine`](core/Engine.md)
+- [`Engines`](core/Engines.md)
 - [`Event`](core/Event.md)
 - [`Key`](core/Key.md)
 - [`Layout`](core/Layout.md)
+- [`Painter`](core/Painter.md)
 - [`Rect`](core/Rect.md)
 - [`Renderer`](core/Renderer.md)
 - [`Size`](core/Size.md)
 - [`Style`](core/Style.md)
 - [`Text`](core/Text.md)
 - [`Tui`](core/Tui.md)
+- [`Capabilities`](engines/Capabilities.md)
 - [`MemoryEngine`](engines/MemoryEngine.md)
+- [`TamboEngine`](engines/TamboEngine.md)

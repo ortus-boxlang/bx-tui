@@ -15,8 +15,10 @@ Every argument is optional.
   tui( engine = "memory" )                              for tests
   tui( debug = true, theme = "tokyo" ).run( view )      a quick script
 
-Engines: "auto" and "memory" give the MemoryEngine, which is the only engine so far. "tamboui" and "ratatui" are
-planned and throw EngineUnavailableException until they exist. Any other name throws InvalidArgument.
+Engines: "auto" picks the real terminal engine of the runtime when the process is attached to a terminal, and the
+MemoryEngine otherwise. "memory" always gives the MemoryEngine. "tamboui" (JVM) gives the TamboEngine. "ratatui"
+(MatchBox) is planned. Forcing an engine this runtime does not have throws EngineUnavailableException, and any other
+name throws InvalidArgument. See Engines.
 
 ## Annotations
 
@@ -60,8 +62,8 @@ Start an app session.
 | `color` | `string` | no | `auto` | "auto", "truecolor", "256", "16" or "none". "auto" gives "none" when the NO_COLOR variable is set. |
 | `unicode` | `any` | no | `auto` | "auto", true or false. "auto" means true. |
 | `keymap` | `any` | no | `{}` | A struct of shortcut to action name. Stored in the options. |
-| `width` | `numeric` | no | `80` | The screen columns of the memory engine. Defaults to 80. |
-| `height` | `numeric` | no | `24` | The screen rows of the memory engine. Defaults to 24. |
+| `width` | `numeric` | no | `80` | The screen columns of the memory engine. A real terminal reports its own size. Defaults to 80. |
+| `height` | `numeric` | no | `24` | The screen rows of the memory engine. A real terminal reports its own size. Defaults to 24. |
 
 - **Returns** A Tui app session.
 - **@throws** InvalidArgument            When engine, mode or color is not one of the allowed words.
