@@ -11,5 +11,6 @@ summary: How each part of the core works.
 - [Text and cells](text-and-cells.md): `Text` and `Cell`
 - [Buffer](buffer.md): drawing, clipping, wide characters and output
 - [Events and keys](events.md): `Event` and `Key`
+- [Engines](engines.md): `Engine` and `MemoryEngine`
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
