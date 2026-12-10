@@ -1,3 +1,9 @@
+---
+title: Design
+order: 10
+summary: The approved design for bx-tui.
+---
+
 # bx-tui design
 
 Status: approved plan v5, not built yet. Nothing here is code. Items marked **spike** must be proven before we rely on them. The event and extension design is in [extensions.md](extensions.md).
