@@ -1,0 +1,411 @@
+/**
+ * The real terminal engine of MatchBox. It draws through the built-in tui.TUI object (the matchbox-tui crate, built on
+ * ratatui and crossterm). Like every engine it shows what the core drew into a Buffer: each frame is begin_frame, one
+ * text() call for every run of cells that share a style, and end_frame. ratatui writes only the cells that changed, so
+ * patches are not needed.
+ *
+ * With the headless option nothing touches a terminal. The frame is drawn in memory and read back with toText(), which is
+ * how the engine is tested and how the conformance scenes are checked.
+ *
+ * Example:
+ *
+ *   engine = new RatatuiEngine( { headless : true, width : 20, height : 3 } );
+ *   engine.enter( "fullscreen" );
+ *   engine.present( frame );
+ *   engine.toText();
+ *
+ * What matchbox-tui cannot do yet shows here: there is no inline mode (enter throws EngineUnavailableException), no mouse
+ * release or drag events, and no reverse or strike styles. See docs/m3.md.
+ *
+ * Like the other engines, this class follows the Engine interface method for method without writing implements, and
+ * RatatuiEngineSpec checks that every method of the interface exists here.
+ *
+ * @see Engine
+ * @see Capabilities
+ */
+class {
+
+	/** The tui.TUI object, or a stand-in with the same methods. */
+	property name="tuiObject";
+
+	/** The capabilities after detection and the user's choices. */
+	property name="caps" type="struct";
+
+	/** "fullscreen" while entered, "" otherwise. */
+	property name="mode" type="string";
+
+	/** The options given to the constructor. */
+	property name="options" type="struct";
+
+	/** The window title that was last set. */
+	property name="windowTitle" type="string";
+
+	/**
+	 * Create the engine. Nothing touches the terminal until enter().
+	 *
+	 * @options A struct, all keys optional:
+	 *          headless    True to draw in memory only. Defaults to false.
+	 *          width       The columns when headless. Defaults to 80.
+	 *          height      The rows when headless. Defaults to 24.
+	 *          environment A struct of environment variables to detect from. Defaults to the real environment.
+	 *          interactive Whether a terminal is present. Defaults to false when headless and to cliIsTerminal() otherwise.
+	 *          mouse       Whether to ask for mouse events. Defaults to true.
+	 *          color       "auto", "truecolor", "256", "16" or "none". Defaults to "auto".
+	 *          unicode     "auto", true or false. Defaults to "auto".
+	 *          tui         An object with the methods of tui.TUI, to use instead of the built-in one.
+	 *
+	 * @return The engine.
+	 *
+	 * @throws EngineUnavailableException When this MatchBox was built without the tui feature.
+	 */
+	function init( struct options = {} ) {
+		variables.options     = arguments.options;
+		variables.mode        = "";
+		variables.windowTitle = "";
+		if ( structKeyExists( variables.options, "tui" ) ) {
+			variables.tuiObject = variables.options.tui;
+		} else {
+			try {
+				variables.tuiObject = createObject( "rust", "tui.TUI" );
+			} catch ( any e ) {
+				throw( type = "EngineUnavailableException", message = "The ratatui engine needs MatchBox built with the tui feature. Use engine = ""memory""." );
+			}
+		}
+		var headless    = variables.options.headless ?: false;
+		var interactive = variables.options.interactive ?: ( headless ? false : cliIsTerminal() );
+		variables.caps  = bxModules.bxtui.engines.Capabilities::choose(
+			bxModules.bxtui.engines.Capabilities::detect(
+				variables.options.environment ?: RatatuiEngine::realEnvironment(),
+				interactive,
+				variables.options.width ?: 80,
+				variables.options.height ?: 24
+			),
+			variables.options.color ?: "auto",
+			variables.options.unicode ?: "auto"
+		);
+		return this;
+	}
+
+	/**
+	 * The engine's name.
+	 *
+	 * @return "ratatui".
+	 */
+	function name() { return "ratatui"; }
+
+	/**
+	 * What the terminal can do.
+	 *
+	 * @return A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+	 */
+	function capabilities() { return duplicate( variables.caps ); }
+
+	/**
+	 * The size of the screen now.
+	 *
+	 * @return A Size.
+	 */
+	function size() {
+		if ( variables.mode != "" && !( variables.options.headless ?: false ) ) {
+			var real = variables.tuiObject.size();
+			return new bxModules.bxtui.core.Size( real.width, real.height );
+		}
+		return new bxModules.bxtui.core.Size( variables.caps.width, variables.caps.height );
+	}
+
+	/**
+	 * Take over the terminal.
+	 *
+	 * @mode "fullscreen". "inline" is not supported yet.
+	 *
+	 * @throws InvalidArgument            When the mode is not fullscreen or inline.
+	 * @throws InvalidState               When the engine is already entered.
+	 * @throws EngineUnavailableException For inline mode.
+	 */
+	function enter( required string mode ) {
+		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
+			throw( type = "InvalidArgument", message = "Mode must be fullscreen or inline, got [#arguments.mode#]." );
+		}
+		if ( variables.mode != "" ) {
+			throw( type = "InvalidState", message = "The engine is already entered in [#variables.mode#] mode." );
+		}
+		if ( lCase( arguments.mode ) == "inline" ) {
+			throw( type = "EngineUnavailableException", message = "The ratatui engine has no inline mode yet, because matchbox-tui only has fullscreen. Use mode = ""fullscreen""." );
+		}
+		if ( !( variables.options.headless ?: false ) ) {
+			variables.tuiObject.init();
+			if ( !( variables.options.mouse ?: true ) ) {
+				variables.tuiObject.set_mouse( false );
+			}
+			var real = variables.tuiObject.size();
+			variables.caps.width  = real.width;
+			variables.caps.height = real.height;
+		}
+		variables.mode = "fullscreen";
+	}
+
+	/**
+	 * Give the terminal back. Calling it when not entered does nothing, so cleanup code can always call it.
+	 */
+	function leave() {
+		if ( variables.mode == "" ) {
+			return;
+		}
+		variables.mode = "";
+		if ( !( variables.options.headless ?: false ) ) {
+			variables.tuiObject.shutdown();
+		}
+	}
+
+	/**
+	 * Draw a frame.
+	 *
+	 * @buffer  The new frame, as a Buffer.
+	 * @patches Ignored: ratatui finds the changed cells itself.
+	 *
+	 * @throws InvalidState When enter() was not called.
+	 */
+	function present( required buffer, array patches ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before present()." );
+		}
+		var level = variables.caps.color;
+		variables.tuiObject.begin_frame();
+		for ( var y = 0; y < arguments.buffer.height(); y++ ) {
+			var run     = "";
+			var runX    = 0;
+			var nextX   = -1;
+			var runKey  = "";
+			var runStyle = javacast( "null", 0 );
+			for ( var x = 0; x < arguments.buffer.width(); x++ ) {
+				var cell = arguments.buffer.get( x, y );
+				if ( cell.isContinuation() ) {
+					continue;
+				}
+				var key   = bxModules.bxtui.core.Ansi::codes( cell.style(), level );
+				var blank = cell.symbol() == " " && key == "";
+				// a run ends at a blank, at a style change, or after a gap
+				if ( len( run ) && ( blank || key != runKey || x != nextX ) ) {
+					variables.tuiObject.text( runX, y, run, RatatuiEngine::styleOf( runStyle, level ) );
+					run = "";
+				}
+				if ( blank ) {
+					continue;
+				}
+				if ( !len( run ) ) {
+					runX     = x;
+					runKey   = key;
+					runStyle = cell.style();
+				}
+				run  &= cell.symbol();
+				nextX = x + max( 1, cell.width() );
+			}
+			if ( len( run ) ) {
+				variables.tuiObject.text( runX, y, run, RatatuiEngine::styleOf( runStyle, level ) );
+			}
+		}
+		if ( !( variables.options.headless ?: false ) ) {
+			variables.tuiObject.end_frame();
+		}
+	}
+
+	/**
+	 * Wait for the next event.
+	 *
+	 * @timeoutMilliseconds How long to wait at most. 0 returns at once.
+	 *
+	 * @return An Event, or null when nothing arrived in time.
+	 */
+	function poll( required numeric timeoutMilliseconds ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before poll()." );
+		}
+		var raw = variables.tuiObject.poll_event( arguments.timeoutMilliseconds );
+		if ( isNull( raw ) ) {
+			return javacast( "null", 0 );
+		}
+		return RatatuiEngine::toEvent( raw );
+	}
+
+	/**
+	 * Set the title of the terminal window, with an escape sequence.
+	 *
+	 * @title The text to show.
+	 *
+	 * @throws InvalidState When enter() was not called.
+	 */
+	function setTitle( required string title ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before setTitle()." );
+		}
+		variables.windowTitle = arguments.title;
+		if ( !( variables.options.headless ?: false ) ) {
+			print( bxModules.bxtui.core.Ansi::esc() & "]0;" & arguments.title & char( 7 ) );
+		}
+	}
+
+	/**
+	 * What the screen shows, as text. For a headless engine, after present().
+	 *
+	 * @trim True removes the trailing spaces from each row.
+	 *
+	 * @return The text, one line per row, each padded to the screen width unless trim is true.
+	 */
+	function toText( boolean trim = false ) {
+		var width = variables.caps.width;
+		var lines = [];
+		for ( var line in listToArray( variables.tuiObject.render_to_string( width, variables.caps.height ), char( 10 ), true ) ) {
+			// the object pads by characters, so a wide character leaves the row too long: pad by columns instead
+			var bare = reReplace( line, " +$", "" );
+			lines.append( arguments.trim ? bare : bare & repeatString( " ", max( 0, width - bxModules.bxtui.core.Text::width( bare ) ) ) );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/**
+	 * The style struct that tui.TUI understands.
+	 *
+	 * @style The Style.
+	 * @level The color level: "truecolor", "256", "16" or "none".
+	 *
+	 * @return A struct with fg, bg, bold, dim, italic and underline, only for what is set.
+	 */
+	static function styleOf( required style, required string level ) {
+		var result = {};
+		var foreground = arguments.style.hasForeground() ? arguments.style.getForeground() : javacast( "null", 0 );
+		var background = arguments.style.hasBackground() ? arguments.style.getBackground() : javacast( "null", 0 );
+		// no reverse in tui.TUI: swap the colors when both are known
+		if ( arguments.style.flag( "reverse" ) && !isNull( foreground ) && !isNull( background ) ) {
+			var swap   = foreground;
+			foreground = background;
+			background = swap;
+		}
+		if ( arguments.level != "none" ) {
+			if ( !isNull( foreground ) ) {
+				result.fg = RatatuiEngine::colorText( foreground, arguments.level );
+			}
+			if ( !isNull( background ) ) {
+				result.bg = RatatuiEngine::colorText( background, arguments.level );
+			}
+		}
+		for ( var flag in [ "bold", "dim", "italic", "underline" ] ) {
+			if ( arguments.style.flag( flag ) ) {
+				result[ flag ] = true;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * A color as text for tui.TUI: a name it knows, or "#rrggbb".
+	 *
+	 * @color The Color.
+	 * @level The color level.
+	 *
+	 * @return The text.
+	 */
+	static function colorText( required color, required string level ) {
+		var reduced = bxModules.bxtui.core.Ansi::reduce( arguments.color, arguments.level );
+		if ( reduced.isNone() ) {
+			return "default";
+		}
+		if ( reduced.kind() == "named" ) {
+			var names = {
+				"black" : "black", "red" : "red", "green" : "green", "yellow" : "yellow", "blue" : "blue", "magenta" : "magenta",
+				"cyan" : "cyan", "white" : "gray", "bright-black" : "darkgray", "bright-red" : "lightred", "bright-green" : "lightgreen",
+				"bright-yellow" : "lightyellow", "bright-blue" : "lightblue", "bright-magenta" : "lightmagenta", "bright-cyan" : "lightcyan",
+				"bright-white" : "white"
+			};
+			return names[ reduced.value() ];
+		}
+		var triple = bxModules.bxtui.core.Ansi::rgbOf( reduced );
+		var hex    = "";
+		for ( var part in triple ) {
+			hex &= right( "0" & formatBaseN( part, 16 ), 2 );
+		}
+		return "##" & lCase( hex );
+	}
+
+	/**
+	 * Turn the struct that poll_event returns into an Event. An event or key bx-tui does not know is dropped.
+	 *
+	 * @raw The event struct.
+	 *
+	 * @return An Event, or null.
+	 */
+	static function toEvent( required raw ) {
+		try {
+			switch ( arguments.raw.type ) {
+				case "key":
+					return bxModules.bxtui.core.Event::key( RatatuiEngine::shortcutOf( arguments.raw ) );
+				case "click":
+					return bxModules.bxtui.core.Event::mouse( "press", arguments.raw.x, arguments.raw.y, "left" );
+				case "scroll":
+					return bxModules.bxtui.core.Event::mouse( arguments.raw.direction == "up" ? "scrollup" : "scrolldown", arguments.raw.x, arguments.raw.y );
+				case "move":
+					return bxModules.bxtui.core.Event::mouse( "move", arguments.raw.x, arguments.raw.y );
+				case "resize":
+					return bxModules.bxtui.core.Event::resize( arguments.raw.width, arguments.raw.height );
+			}
+		} catch ( InvalidArgument e ) {
+			return javacast( "null", 0 );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * The shortcut text of a key event, such as "ctrl+k" or "shift+tab".
+	 *
+	 * @raw The key event struct: key, ctrl, alt, shift.
+	 *
+	 * @return The shortcut.
+	 */
+	private static function shortcutOf( required raw ) {
+		var name = arguments.raw.key;
+		// the key text carries the modifiers in front ("Ctrl+c"), the flags say the same
+		var changed = true;
+		while ( changed && len( name ) > 1 ) {
+			changed = false;
+			for ( var prefix in [ "Ctrl+", "Alt+", "Shift+" ] ) {
+				if ( len( name ) > len( prefix ) && left( name, len( prefix ) ) == prefix ) {
+					name    = mid( name, len( prefix ) + 1, len( name ) );
+					changed = true;
+				}
+			}
+		}
+		var shift = arguments.raw.shift ?: false;
+		if ( name == "BackTab" ) {
+			name  = "tab";
+			shift = true;
+		} else if ( name == " " ) {
+			name = "space";
+		} else if ( len( name ) == 1 ) {
+			if ( reFind( "^[A-Z]$", name ) ) {
+				shift = true;
+			}
+			name = lCase( name );
+		} else {
+			name = lCase( name );
+		}
+		var parts = [];
+		if ( arguments.raw.ctrl ?: false ) { parts.append( "ctrl" ); }
+		if ( arguments.raw.alt ?: false ) { parts.append( "alt" ); }
+		if ( shift ) { parts.append( "shift" ); }
+		parts.append( name );
+		return parts.toList( "+" );
+	}
+
+	/**
+	 * The environment variables detection uses, as a struct.
+	 *
+	 * @return A struct of strings.
+	 */
+	private static function realEnvironment() {
+		var result = {};
+		for ( var name in [ "NO_COLOR", "COLORTERM", "TERM", "TERM_PROGRAM", "LC_ALL", "LC_CTYPE", "LANG", "WT_SESSION", "KITTY_WINDOW_ID", "GHOSTTY_RESOURCES_DIR", "TMUX", "STY" ] ) {
+			result[ name ] = getSystemSetting( name, "" );
+		}
+		return result;
+	}
+
+}

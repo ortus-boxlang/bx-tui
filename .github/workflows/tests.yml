@@ -150,7 +150,7 @@ jobs:
           key: matchbox-${{ runner.os }}-${{ hashFiles('matchbox/Cargo.lock') }}
 
       - name: Build MatchBox
-        run: cargo build --release --manifest-path matchbox/Cargo.toml
+        run: cargo build --release --features bif-tui --manifest-path matchbox/Cargo.toml
 
       - name: Assemble Module
         run: |
@@ -172,3 +172,7 @@ jobs:
             echo "== $template"
             matchbox/target/release/matchbox --module build/module "$template" | awk 'NR==1 && $0=="" {next} {print}' | diff "src/test/resources/golden/$name.txt" -
           done
+
+      - name: Run The Ratatui Engine In A Pseudo Terminal
+        run: |
+          MATCHBOX="$PWD/matchbox/target/release/matchbox" python3 -I src/test/pty/smoke.py "$(mktemp -d)" fullscreen matchbox

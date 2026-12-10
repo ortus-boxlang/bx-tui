@@ -48,6 +48,8 @@ class {
 		var interactive = false;
 		if ( structKeyExists( server, "java" ) ) {
 			interactive = createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" ).isInteractive();
+		} else {
+			interactive = cliIsTerminal();
 		}
 		var engineName = bxModules.bxtui.core.Engines::choose( arguments.engine, bxModules.bxtui.core.Engines::available(), interactive );
 		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
@@ -66,6 +68,20 @@ class {
 				theme   : arguments.theme,
 				color   : real.capabilities().color,
 				unicode : real.capabilities().unicode,
+				keymap  : arguments.keymap,
+				height  : arguments.height
+			} );
+		}
+
+		if ( engineName == "ratatui" ) {
+			var native = new bxModules.bxtui.engines.RatatuiEngine( { color : arguments.color, unicode : arguments.unicode } );
+			return new bxModules.bxtui.core.Tui( native, {
+				debug   : arguments.debug,
+				engine  : "ratatui",
+				mode    : lCase( arguments.mode ),
+				theme   : arguments.theme,
+				color   : native.capabilities().color,
+				unicode : native.capabilities().unicode,
 				keymap  : arguments.keymap,
 				height  : arguments.height
 			} );

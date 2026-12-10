@@ -1,0 +1,48 @@
+/**
+ * A stand-in for the tui.TUI object of MatchBox. It has the same methods, records every call, and returns what a test
+ * queued, so RatatuiEngine can be tested on any runtime.
+ */
+class {
+
+	/**
+	 * Create the fake. Calling init() again, as the engine does on the real object, records the call and keeps the state.
+	 */
+	function init() {
+		if ( isNull( variables.recorded ) ) {
+			variables.recorded = [];
+			variables.pending = [];
+		}
+		variables.recorded.append( { name : "init", args : [] } );
+		return this;
+	}
+
+	/** Every call so far. */
+	function calls() { return variables.recorded; }
+
+	/** Queue an event for poll_event. */
+	function queue( required struct event ) { variables.pending.append( arguments.event ); return this; }
+
+	function shutdown() { variables.recorded.append( { name : "shutdown", args : [] } ); }
+
+	function size() { return { width : 40, height : 10 }; }
+
+	function begin_frame() { variables.recorded.append( { name : "begin_frame", args : [] } ); }
+
+	function end_frame() { variables.recorded.append( { name : "end_frame", args : [] } ); }
+
+	function text( x, y, text, style ) { variables.recorded.append( { name : "text", args : [ x, y, text, style ] } ); }
+
+	function set_mouse( on ) { variables.recorded.append( { name : "set_mouse", args : [ on ] } ); }
+
+	function render_to_string( w, h ) { return "ab" & char( 10 ) & "c"; }
+
+	function poll_event( ms ) {
+		if ( arrayLen( variables.pending ) ) {
+			var next = variables.pending[ 1 ];
+			variables.pending.deleteAt( 1 );
+			return next;
+		}
+		return javacast( "null", 0 );
+	}
+
+}

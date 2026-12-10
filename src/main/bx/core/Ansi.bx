@@ -117,6 +117,26 @@ class {
 	}
 
 	/**
+	 * The red, green and blue of any color.
+	 *
+	 * @color The Color.
+	 *
+	 * @return An array of three numbers, or an empty array for Color::none().
+	 */
+	static function rgbOf( required color ) {
+		switch ( arguments.color.kind() ) {
+			case "named":
+				return Ansi::palette()[ arrayFind( bxModules.bxtui.core.Color::names(), arguments.color.value() ) ];
+			case "index":
+				return Ansi::indexToRgb( arguments.color.value() );
+			case "rgb":
+				var value = arguments.color.value();
+				return [ value.red, value.green, value.blue ];
+		}
+		return [];
+	}
+
+	/**
 	 * The red, green and blue of the 16 standard colors, in palette order.
 	 *
 	 * @return An array of 16 arrays of three numbers.

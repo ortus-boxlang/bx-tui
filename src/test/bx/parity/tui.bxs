@@ -12,14 +12,23 @@ app = tui( engine = "memory", width = 10, height = 2 );
 expect( app.engine().name(), "memory", "engine name" );
 expect( app.mode(), "fullscreen", "mode" );
 // auto gives a real engine only with a terminal attached, which is never the case in CI
-expect( listFindNoCase( "memory,tamboui", tui().engine().name() ) > 0, true, "auto engine" );
+expect( listFindNoCase( "memory,tamboui,ratatui", tui().engine().name() ) > 0, true, "auto engine" );
 // tamboui exists on the JVM only
 if ( structKeyExists( server, "java" ) ) {
     expect( tui( engine = "tamboui" ).engine().name(), "tamboui", "tamboui on the JVM" );
 } else {
     expectError( () => tui( engine = "tamboui" ), "EngineUnavailableException", "tamboui on MatchBox" );
 }
-expectError( () => tui( engine = "ratatui" ), "EngineUnavailableException", "ratatui" );
+// ratatui exists on a MatchBox built with the tui feature only
+hasRatatui = false;
+if ( !structKeyExists( server, "java" ) ) {
+    try { createObject( "rust", "tui.TUI" ); hasRatatui = true; } catch ( any e ) {}
+}
+if ( hasRatatui ) {
+    expect( tui( engine = "ratatui" ).engine().name(), "ratatui", "ratatui on MatchBox with tui" );
+} else {
+    expectError( () => tui( engine = "ratatui" ), "EngineUnavailableException", "ratatui" );
+}
 expectError( () => tui( engine = "gpu" ), "InvalidArgument", "unknown engine" );
 expectError( () => tui( mode = "windowed" ), "InvalidArgument", "bad mode" );
 
