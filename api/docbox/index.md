@@ -12,7 +12,7 @@ tags: [api, docbox]
 | [`bifs`](bifs/index.md) | 1 |
 | [`components`](components/index.md) | 5 |
 | [`core`](core/index.md) | 18 |
-| [`engines`](engines/index.md) | 3 |
+| [`engines`](engines/index.md) | 4 |
 
 ## Classes
 
@@ -42,4 +42,5 @@ tags: [api, docbox]
 - [`Tui`](core/Tui.md)
 - [`Capabilities`](engines/Capabilities.md)
 - [`MemoryEngine`](engines/MemoryEngine.md)
+- [`RatatuiEngine`](engines/RatatuiEngine.md)
 - [`TamboEngine`](engines/TamboEngine.md)

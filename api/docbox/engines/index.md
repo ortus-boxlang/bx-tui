@@ -7,4 +7,5 @@ tags: [api, docbox]
 
 - [`Capabilities`](Capabilities.md)
 - [`MemoryEngine`](MemoryEngine.md)
+- [`RatatuiEngine`](RatatuiEngine.md)
 - [`TamboEngine`](TamboEngine.md)

@@ -16,6 +16,7 @@ summary: How each part of the core works.
 - [Layout](layout.md): `Constraint` and `Layout::split`
 - [Components](components.md): tags that build a view
 - [TamboUI engine](tamboui.md): the real terminal engine of the JVM
+- [ratatui engine](ratatui.md): the real terminal engine of MatchBox
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
 - [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check

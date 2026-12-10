@@ -41,7 +41,7 @@ otherwise the memory engine. Forcing an engine the runtime does not have is an e
 
 ### `Any available()`
 
-The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and is added in M3.
+The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and needs a MatchBox built with the tui feature.
 
 - **Returns** An array of engine names.
 
@@ -74,7 +74,7 @@ Pick the engine for a session.
 
 ### `Any available()`
 
-The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and is added in M3.
+The real terminal engines this runtime has. tamboui needs the JVM. ratatui is the MatchBox engine and needs a MatchBox built with the tui feature.
 
 - **Returns** An array of engine names.
 

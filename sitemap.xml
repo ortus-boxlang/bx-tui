@@ -13,11 +13,13 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/events/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/contributing/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/engines/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/ratatui/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/running-an-app/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/design/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/extensions/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/m1/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/m2/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/m3/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/tamboui/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.html</loc></url>
@@ -42,6 +44,7 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/engines/MemoryEngine/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Painter/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Panel/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/engines/RatatuiEngine/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Renderer/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Row/index.html</loc></url>

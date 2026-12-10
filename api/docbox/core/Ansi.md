@@ -108,6 +108,23 @@ The nearest color a terminal with a smaller palette can show.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any rgbOf( required Any color )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any rgbOf( required Any color )`
+
+The red, green and blue of any color.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `color` | `Any` | yes | &mdash; | The Color. |
+
+- **Returns** An array of three numbers, or an empty array for Color::none().
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any codes( required Any style, string level = &quot;truecolor&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -140,6 +157,23 @@ The SGR parameters for one color.
 | `background` | `boolean` | yes | &mdash; | True for a background color, false for a foreground color. |
 
 - **Returns** A number such as 31, or text such as "38;5;208" or "48;2;1;2;3". An empty string for Color::none().
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any rgbOf( required Any color )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any rgbOf( required Any color )`
+
+The red, green and blue of any color.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `color` | `Any` | yes | &mdash; | The Color. |
+
+- **Returns** An array of three numbers, or an empty array for Color::none().
 
 
 </div>
