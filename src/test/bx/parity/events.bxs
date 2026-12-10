@@ -1,0 +1,31 @@
+// Event and Key give the same results on BoxLang and MatchBox. The shortcut table is shared with KeySpec.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, "InvalidArgument", label );
+}
+import bxModules.bxtui.core.Event;
+casesPath = getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/key-cases.json";
+cases = jsonDeserialize( fileRead( casesPath ) );
+for ( pair in cases.valid ) {
+    expect( bxModules.bxtui.core.Key::format( bxModules.bxtui.core.Key::parse( pair[ 1 ] ) ), pair[ 2 ], "valid " & pair[ 1 ] );
+}
+for ( bad in cases.invalid ) {
+    expectError( () => bxModules.bxtui.core.Key::parse( bad ), "invalid [" & bad & "]" );
+}
+
+expect( Event::key( "ctrl+k" ).toString(), "key(ctrl+k)", "key text" );
+expect( Event::key( "ctrl+k" ).keyName(), "k", "key name" );
+expect( Event::mouse( "press", 12, 4, "left", [ "shift", "ctrl" ] ).toString(), "mouse(press left 12,4 ctrl+shift)", "mouse text" );
+expect( Event::resize( 80, 24 ).toString(), "resize(80x24)", "resize text" );
+expect( Event::paste( "hi" ).toString(), "paste(hi)", "paste text" );
+expect( Event::focus( true ).toString(), "focus(gained)", "focus text" );
+expect( Event::focus( false ).toString(), "focus(lost)", "focus lost text" );
+expect( Event::tick( 250 ).toString(), "tick(250)", "tick text" );
+expect( Event::key( "esc" ).equals( Event::key( "escape" ) ), true, "alias equals" );
+expectError( () => Event::key( "g g" ), "chord for key" );
+expectError( () => Event::mouse( "hover", 0, 0 ), "bad mouse type" );
+println( "events ok" );

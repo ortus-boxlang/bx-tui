@@ -43,7 +43,7 @@ class {
 	function init( required numeric width, required numeric height ) {
 		variables.width  = max( 0, arguments.width );
 		variables.height = max( 0, arguments.height );
-		variables.blank  = Cell::blank();
+		variables.blank  = bxModules.bxtui.core.Cell::blank();
 		variables.cells  = [];
 		var total = variables.width * variables.height;
 		for ( var i = 1; i <= total; i++ ) {
@@ -71,14 +71,14 @@ class {
 	 *
 	 * @return A Size.
 	 */
-	function size() { return new Size( variables.width, variables.height ); }
+	function size() { return new bxModules.bxtui.core.Size( variables.width, variables.height ); }
 
 	/**
 	 * The whole grid as a Rect at 0,0. Useful to clip another Rect to the Buffer.
 	 *
 	 * @return A Rect.
 	 */
-	function area() { return new Rect( 0, 0, variables.width, variables.height ); }
+	function area() { return new bxModules.bxtui.core.Rect( 0, 0, variables.width, variables.height ); }
 
 	/**
 	 * Whether a position is inside the grid.
@@ -128,13 +128,13 @@ class {
 			throw( type = "BufferBounds", message = "A continuation cell cannot be set on its own" );
 		}
 		if ( cell.isWide() && x + 1 >= variables.width ) {
-			cell = Cell::blank().withStyle( cell.style() );
+			cell = bxModules.bxtui.core.Cell::blank().withStyle( cell.style() );
 		}
 		breakWide( x, y );
 		if ( cell.isWide() ) {
 			breakWide( x + 1, y );
 			variables.cells[ cellIndex( x, y ) ] = cell;
-			variables.cells[ cellIndex( x + 1, y ) ] = Cell::continuation( cell.style() );
+			variables.cells[ cellIndex( x + 1, y ) ] = bxModules.bxtui.core.Cell::continuation( cell.style() );
 		} else {
 			variables.cells[ cellIndex( x, y ) ] = cell;
 		}
@@ -155,13 +155,13 @@ class {
 	 * @return The number of columns written, not counting what was clipped.
 	 */
 	function write( required numeric x, required numeric y, required string text, any style ) {
-		var style = isNull( arguments.style ) ? new Style() : arguments.style;
+		var style = isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style;
 		if ( arguments.y < 0 || arguments.y >= variables.height ) {
 			return 0;
 		}
 		var column  = arguments.x;
 		var written = 0;
-		for ( var grapheme in Text::graphemes( arguments.text ) ) {
+		for ( var grapheme in bxModules.bxtui.core.Text::graphemes( arguments.text ) ) {
 			var cellWidth = grapheme.width;
 			if ( column >= variables.width ) {
 				break;
@@ -169,17 +169,17 @@ class {
 			// left of the screen: advance without drawing. A wide character cut by the edge leaves its visible half blank.
 			if ( column < 0 ) {
 				if ( column + cellWidth > 0 ) {
-					set( 0, arguments.y, Cell::blank().withStyle( style ) );
+					set( 0, arguments.y, bxModules.bxtui.core.Cell::blank().withStyle( style ) );
 				}
 				column += cellWidth;
 				continue;
 			}
 			// a wide character that does not fit leaves its visible half blank and ends the line
 			if ( column + cellWidth > variables.width ) {
-				set( column, arguments.y, Cell::blank().withStyle( style ) );
+				set( column, arguments.y, bxModules.bxtui.core.Cell::blank().withStyle( style ) );
 				break;
 			}
-			set( column, arguments.y, new Cell( grapheme.symbol, style, cellWidth ) );
+			set( column, arguments.y, new bxModules.bxtui.core.Cell( grapheme.symbol, style, cellWidth ) );
 			column  += cellWidth;
 			written += cellWidth;
 		}
@@ -311,7 +311,7 @@ class {
 	 * @return The text, with escape sequences.
 	 */
 	function toAnsi() {
-		var esc   = Ansi::esc();
+		var esc   = bxModules.bxtui.core.Ansi::esc();
 		var lines = [];
 		for ( var y = 0; y < variables.height; y++ ) {
 			var line    = "";
@@ -321,7 +321,7 @@ class {
 				if ( cell.isContinuation() ) {
 					continue;
 				}
-				var codes = Ansi::codes( cell.style() );
+				var codes = bxModules.bxtui.core.Ansi::codes( cell.style() );
 				if ( codes != current ) {
 					line &= esc & "[0" & ( len( codes ) ? ";" & codes : "" ) & "m";
 					current = codes;
