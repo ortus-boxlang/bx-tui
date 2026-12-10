@@ -25,7 +25,7 @@ jobs:
   # Format PR
   format_check:
     name: Checks Source Code Formatting
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
     permissions:
       checks: write
       pull-requests: write
@@ -33,17 +33,25 @@ jobs:
       issues: read
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v6
+
+      - name: Setup BoxLang (snapshot)
+        uses: ortus-boxlang/setup-boxlang@1.6.0
+        with:
+          version: snapshot
+
+      # Report only for now: the BoxLang formatter (snapshot) removes the `static` modifier from
+      # `static function`, which breaks the module, and the sources are not formatted yet.
+      # Remove continue-on-error once the formatter keeps `static` and the code has been formatted once.
+      - name: Check BoxLang Formatting
+        continue-on-error: true
+        run: boxlang format --check --source src
 
       - name: Setup Java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v5
         with:
           distribution: "temurin"
           java-version: 21
 
-      - uses: Ortus-Solutions/commandbox-action@v1.0.3
-        with:
-          cmd: run-script format:check
-
-      - name: Verify Code Formatting
+      - name: Verify Java Formatting
         run: ./gradlew spotlessCheck
