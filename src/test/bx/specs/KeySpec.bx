@@ -1,0 +1,61 @@
+import bxModules.bxtui.core.Key;
+import bxModules.bxtui.core.Event;
+
+/**
+ * Specs for Key.parse and Key.format. The shortcut table lives in src/test/resources/key-cases.json, so MatchBox
+ * runs the same table in src/test/bx/parity/events.bxs.
+ *
+ * Run with src/test/run.sh.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Key", () => {
+
+			var cases = jsonDeserialize( fileRead( getCanonicalPath( expandPath( "/src/test/resources/key-cases.json" ) ) ) );
+
+			for ( var pair in cases.valid ) {
+				var current = pair;
+				it( "reads [#current[ 1 ]#] as [#current[ 2 ]#]", () => {
+					expect( Key::format( Key::parse( current[ 1 ] ) ) ).toBe( current[ 2 ] );
+				} );
+			}
+
+			for ( var bad in cases.invalid ) {
+				var wrong = bad;
+				it( "rejects [#wrong#]", () => {
+					expect( () => Key::parse( wrong ) ).toThrow( "InvalidArgument" );
+				} );
+			}
+
+			it( "gives one event per key press of a chord", () => {
+				var steps = Key::parse( "ctrl+k ctrl+s" );
+				expect( steps ).toHaveLength( 2 );
+				expect( steps[ 1 ].keyName() ).toBe( "k" );
+				expect( steps[ 2 ].has( "ctrl" ) ).toBeTrue();
+			} );
+
+			it( "round trips: parsing the formatted text gives the same events", () => {
+				var once = Key::parse( "Alt+Ctrl+Left g F3" );
+				var twice = Key::parse( Key::format( once ) );
+				expect( twice ).toHaveLength( 3 );
+				for ( var n = 1; n <= 3; n++ ) {
+					expect( twice[ n ].equals( once[ n ] ) ).toBeTrue();
+				}
+			} );
+
+			it( "only formats key events", () => {
+				expect( () => Key::format( Event::resize( 80, 24 ) ) ).toThrow( "InvalidArgument" );
+			} );
+
+			it( "puts modifiers in the canonical order", () => {
+				expect( Key::normalizeModifiers( [ "meta", "shift", "control", "ctrl" ] ) ).toBe( [ "ctrl", "shift", "meta" ] );
+			} );
+
+		} );
+	}
+
+}
