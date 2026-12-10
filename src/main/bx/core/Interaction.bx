@@ -1,0 +1,253 @@
+/**
+ * Brings a tree of elements to life. It draws the tree with the controls, keeps the state of each element, owns the
+ * focus ring, and sends keys and mouse events to the right control.
+ *
+ * Keys: Tab and Shift+Tab move the focus. Every other key goes to the focused control.
+ * Mouse: a press focuses the control under it (if it takes focus) and goes to it. Scroll goes to the innermost control
+ * under the pointer that uses it. A move goes to every control that was drawn, so a tooltip can show and hide.
+ * A control that is disabled takes neither focus nor input.
+ *
+ * Every handler returns an action struct { name, value, target } or null, and keeps it in lastAction().
+ *
+ * Example:
+ *
+ *   ui = new Interaction( root, theme );
+ *   ui.draw( frame );
+ *   action = ui.handle( Event::key( "tab" ) );
+ *   ui.draw( frame );
+ *
+ * @see Control
+ * @see Scene
+ */
+class {
+
+	/** The root element, with ids. */
+	property name="root";
+
+	/** The Theme. */
+	property name="themeObject";
+
+	/** The Controls registry. */
+	property name="controls";
+
+	/** State structs by element id. */
+	property name="states" type="struct";
+
+	/** The hit map of the last draw. */
+	property name="hitList" type="array";
+
+	/** The id of the focused element, or "". */
+	property name="focusId" type="string";
+
+	/** The last action, or null. */
+	property name="last";
+
+	/**
+	 * Create the interaction.
+	 *
+	 * @root     The root element.
+	 * @theme    The Theme. The default theme when left out.
+	 * @controls The Controls registry. The standard controls when left out.
+	 *
+	 * @return The interaction.
+	 */
+	function init( required root, any theme, any controls ) {
+		variables.root        = bxModules.bxtui.core.Elements::assignIds( arguments.root );
+		variables.themeObject = !isNull( arguments.theme ) ? arguments.theme : new bxModules.bxtui.core.Themes().get( "default" );
+		variables.controls    = !isNull( arguments.controls ) ? arguments.controls : bxModules.bxtui.core.Controls::standard();
+		variables.states      = {};
+		variables.hitList     = [];
+		variables.focusId     = "";
+		return this;
+	}
+
+	/**
+	 * Clear a Buffer, draw the tree over all of it and refresh the hit map and the focus.
+	 *
+	 * @frame The Buffer.
+	 *
+	 * @return This interaction.
+	 */
+	function draw( required frame ) {
+		arguments.frame.clear();
+		var scene = new bxModules.bxtui.core.Scene( arguments.frame, variables.themeObject, variables.controls, variables.states, variables.focusId );
+		scene.draw( variables.root, arguments.frame.area() );
+		variables.hitList = scene.hits();
+		var order = focusOrder();
+		if ( arrayLen( order ) && !arrayFind( order, variables.focusId ) ) {
+			variables.focusId = order[ 1 ];
+		}
+		return this;
+	}
+
+	/**
+	 * Handle one event.
+	 *
+	 * @event A key, mouse or tick Event.
+	 *
+	 * @return An action struct, or null.
+	 */
+	function handle( required event ) {
+		variables.last = javacast( "null", 0 );
+		var result = javacast( "null", 0 );
+		switch ( arguments.event.type() ) {
+			case "key":
+				result = handleKey( arguments.event );
+				break;
+			case "mouse":
+				result = handleMouse( arguments.event );
+				break;
+			case "tick":
+				tick();
+				break;
+		}
+		variables.last = result;
+		return isNull( result ) ? javacast( "null", 0 ) : result;
+	}
+
+	/**
+	 * Advance time for every control that was drawn.
+	 */
+	function tick() {
+		for ( var hit in variables.hitList ) {
+			variables.controls.get( hit.element.type ).tick( hit.element, stateOf( hit.element ) );
+		}
+	}
+
+	/**
+	 * The id of the focused element.
+	 *
+	 * @return The id, or "" when nothing can take focus.
+	 */
+	function focus() { return variables.focusId; }
+
+	/**
+	 * Move the focus to an element by id.
+	 *
+	 * @id The element id.
+	 *
+	 * @throws InvalidArgument When no focusable element has that id.
+	 */
+	function setFocus( required string id ) {
+		if ( !arrayFind( focusOrder(), arguments.id ) ) {
+			throw( type = "InvalidArgument", message = "No focusable element with id [#arguments.id#]. Focusable: #focusOrder().toList( ', ' )#." );
+		}
+		variables.focusId = arguments.id;
+	}
+
+	/**
+	 * The ids that Tab visits, in drawing order.
+	 *
+	 * @return An array of ids.
+	 */
+	function focusOrder() {
+		var order = [];
+		for ( var hit in variables.hitList ) {
+			if ( variables.controls.get( hit.element.type ).focusable( hit.element ) && !bxModules.bxtui.core.Ui::flag( hit.element.attributes, "disabled" ) && !arrayFind( order, hit.element.id ) ) {
+				order.append( hit.element.id );
+			}
+		}
+		return order;
+	}
+
+	/**
+	 * The state struct of an element, by id or element.
+	 *
+	 * @which An element, or an element id.
+	 *
+	 * @return The struct.
+	 */
+	function stateOf( required which ) {
+		var id = isStruct( arguments.which ) ? arguments.which.id : arguments.which;
+		if ( !variables.states.keyExists( id ) ) {
+			variables.states[ id ] = {};
+		}
+		return variables.states[ id ];
+	}
+
+	/**
+	 * The last action returned by handle().
+	 *
+	 * @return An action struct, or null.
+	 */
+	function lastAction() { return variables.last; }
+
+	/**
+	 * Where an element was drawn last.
+	 *
+	 * @id The element id.
+	 *
+	 * @return A Rect, or null when it was not drawn.
+	 */
+	function areaOf( required string id ) {
+		for ( var n = arrayLen( variables.hitList ); n >= 1; n-- ) {
+			if ( variables.hitList[ n ].element.id == arguments.id ) {
+				return variables.hitList[ n ].area;
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a key.
+	 *
+	 * @event The key Event.
+	 *
+	 * @return An action or null.
+	 */
+	private function handleKey( required event ) {
+		var order = focusOrder();
+		if ( arguments.event.keyName() == "tab" && !arguments.event.has( "ctrl" ) && !arguments.event.has( "alt" ) ) {
+			if ( arrayLen( order ) ) {
+				var at = arrayFind( order, variables.focusId );
+				var step = arguments.event.has( "shift" ) ? -1 : 1;
+				variables.focusId = order[ ( ( at - 1 + step + arrayLen( order ) ) % arrayLen( order ) ) + 1 ];
+			}
+			return javacast( "null", 0 );
+		}
+		for ( var hit in variables.hitList ) {
+			if ( hit.element.id == variables.focusId ) {
+				return variables.controls.get( hit.element.type ).key( hit.element, arguments.event, stateOf( hit.element ) );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event.
+	 *
+	 * @event The mouse Event.
+	 *
+	 * @return An action or null.
+	 */
+	private function handleMouse( required event ) {
+		var kind = arguments.event.mouseType();
+		var x = arguments.event.x();
+		var y = arguments.event.y();
+		var answer = javacast( "null", 0 );
+		if ( kind == "move" ) {
+			// every control hears a move, so a tooltip also learns when the pointer left it
+			for ( var hit in variables.hitList ) {
+				variables.controls.get( hit.element.type ).mouse( hit.element, arguments.event, hit.area, stateOf( hit.element ) );
+			}
+			return answer;
+		}
+		// innermost first
+		for ( var n = arrayLen( variables.hitList ); n >= 1; n-- ) {
+			var hit = variables.hitList[ n ];
+			if ( !hit.area.contains( x, y ) || bxModules.bxtui.core.Ui::flag( hit.element.attributes, "disabled" ) ) {
+				continue;
+			}
+			var control = variables.controls.get( hit.element.type );
+			if ( kind == "press" && control.focusable( hit.element ) ) {
+				variables.focusId = hit.element.id;
+			}
+			var got = control.mouse( hit.element, arguments.event, hit.area, stateOf( hit.element ) );
+			if ( !isNull( got ) ) {
+				return got;
+			}
+		}
+		return answer;
+	}
+
+}

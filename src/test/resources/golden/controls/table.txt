@@ -1,0 +1,6 @@
+== table 24x5
+focus 
+Name     Age
+------------------------
+ann      30
+bob      25

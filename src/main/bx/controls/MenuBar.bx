@@ -1,0 +1,188 @@
+/**
+ * A menu bar. The menus attribute is an array of { label, items }, where an item is a string or { label, action }.
+ * Closed it is one line: " File  Edit ". Open, the menu drops down on the rows below (give the bar a height of one plus the
+ * longest menu). Keys: left and right switch menu, enter or down opens, up and down move, enter chooses, escape closes.
+ * Mouse: press a label to open or close, press an item to choose it. The action is "select" with the item action, or
+ * "Menu/Item" when it has none.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "menubar".
+	 */
+	function name() { return "menubar"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		if ( !state.keyExists( "open" ) ) {
+			state.open = false;
+		}if ( !state.keyExists( "menu" ) ) {
+			state.menu = 1;
+		}if ( !state.keyExists( "item" ) ) {
+			state.item = 1;
+		}
+		var menus = element.attributes.menus ?: [];
+		var at = 0;
+		var parts = [];
+		for ( var n = 1; n <= arrayLen( menus ); n++ ) {
+			parts.append( ( state.open && n == state.menu ) ? "[" & menus[ n ].label & "]" : " " & menus[ n ].label & " " );
+		}
+		scene.put( area, 0, 0, parts.toList( " " ), scene.style( element, "button" ) );
+		if ( state.open && state.menu <= arrayLen( menus ) ) {
+			var shiftX = 0;
+			for ( var n = 1; n < state.menu; n++ ) {
+				shiftX += len( menus[ n ].label ) + 3;
+			}
+			var items = itemsOf( menus[ state.menu ] );
+			for ( var n = 1; n <= arrayLen( items ) && n < area.height(); n++ ) {
+				scene.put( area, shiftX, n, ( n == state.item ? "> " : "  " ) & items[ n ].label, n == state.item ? scene.theme().style( "selected" ) : scene.theme().style( "text" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !state.keyExists( "open" ) ) {
+			state.open = false;
+		}if ( !state.keyExists( "menu" ) ) {
+			state.menu = 1;
+		}if ( !state.keyExists( "item" ) ) {
+			state.item = 1;
+		}
+		var menus = element.attributes.menus ?: [];
+		if ( !arrayLen( menus ) ) {
+			return javacast( "null", 0 );
+		}
+		var name = event.keyName();
+		if ( !state.open ) {
+			if ( name == "enter" || name == "down" ) {
+				state.open = true;
+				state.item = 1;
+			}
+			return javacast( "null", 0 );
+		}
+		var items = itemsOf( menus[ state.menu ] );
+		if ( name == "escape" ) {
+			state.open = false;
+		} else if ( name == "left" || name == "right" ) {
+			state.menu = max( 1, min( arrayLen( menus ), state.menu + ( name == "left" ? -1 : 1 ) ) );
+			state.item = 1;
+		} else if ( name == "up" || name == "down" ) {
+			state.item = bxModules.bxtui.core.Ui::move( state.item, name, arrayLen( items ) );
+		} else if ( name == "enter" && arrayLen( items ) ) {
+			return choose( element, state, menus, items, state.item );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() != "press" ) {
+			return javacast( "null", 0 );
+		}
+		if ( !state.keyExists( "open" ) ) {
+			state.open = false;
+		}if ( !state.keyExists( "menu" ) ) {
+			state.menu = 1;
+		}if ( !state.keyExists( "item" ) ) {
+			state.item = 1;
+		}
+		var menus = element.attributes.menus ?: [];
+		var row = event.y() - area.y();
+		if ( row == 0 ) {
+			var at = event.x() - area.x();
+			var start = 0;
+			for ( var n = 1; n <= arrayLen( menus ); n++ ) {
+				var size = len( menus[ n ].label ) + 2;
+				if ( at >= start && at < start + size ) {
+					state.open = !( state.open && state.menu == n );
+					state.menu = n;
+					state.item = 1;
+					return javacast( "null", 0 );
+				}
+				start += size + 1;
+			}
+			state.open = false;
+		} else if ( state.open && state.menu <= arrayLen( menus ) ) {
+			var items = itemsOf( menus[ state.menu ] );
+			if ( row >= 1 && row <= arrayLen( items ) ) {
+				return choose( element, state, menus, items, row );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The items of a menu as structs { label, action }.
+	 *
+	 * @menu The menu struct.
+	 *
+	 * @return An array of structs.
+	 */
+	private function itemsOf( required menu ) {
+		return ( arguments.menu.items ?: [] ).map( ( item ) => isStruct( item ) ? { label : item.label, action : item.action ?: ( menu.label & "/" & item.label ) } : { label : item, action : menu.label & "/" & item } );
+	}
+
+	/**
+	 * Choose an item, close the menu and answer.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @menus   The menus.
+	 * @items   The items of the open menu.
+	 * @row     The item, counted from 1.
+	 *
+	 * @return The "select" action.
+	 */
+	private function choose( required element, required struct state, required array menus, required array items, required numeric row ) {
+		arguments.state.open = false;
+		return bxModules.bxtui.core.Ui::action( "select", arguments.items[ arguments.row ].action, arguments.element.id );
+	}
+
+}

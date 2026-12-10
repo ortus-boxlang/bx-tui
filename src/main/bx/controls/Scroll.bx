@@ -1,0 +1,104 @@
+/**
+ * A scroll view: its first child is drawn at a taller size (the content attribute, in rows) and a window of it is
+ * shown, with a scroll bar at the right edge. Keys: up, down, page up, page down, home, end. The mouse wheel scrolls three
+ * rows. The content is shown but is not interactive in M4.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "scroll".
+	 */
+	function name() { return "scroll"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		if ( arrayLen( element.children ) == 0 || area.width() < 2 ) {
+			return;
+		}
+		var state = scene.state( element );
+		var content = max( area.height(), bxModules.bxtui.core.Ui::number( element.attributes, "content", area.height() ) );
+		state.limit = content - area.height();
+		state.offset = max( 0, min( state.limit, state.offset ?: 0 ) );
+		var inner = area.width() - 1;
+		var page = new bxModules.bxtui.core.Buffer( inner, content );
+		var sub = new bxModules.bxtui.core.Scene( page, scene.theme(), scene.controls(), {}, "" );
+		sub.draw( element.children[ 1 ], page.area() );
+		for ( var row = 0; row < area.height(); row++ ) {
+			for ( var column = 0; column < inner; column++ ) {
+				scene.frame().set( area.x() + column, area.y() + row, page.get( column, row + state.offset ) );
+			}
+		}
+		if ( content > area.height() ) {
+			var thumb = max( 1, round( area.height() * area.height() / content ) );
+			var at = round( state.offset * ( area.height() - thumb ) / max( 1, content - area.height() ) );
+			for ( var row = 0; row < area.height(); row++ ) {
+				scene.put( area, area.width() - 1, row, row >= at && row < at + thumb ? "=" : "|", scene.theme().style( "muted" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var map = { up : -1, down : 1, pageup : -5, pagedown : 5, home : -1000000, end : 1000000 };
+		if ( map.keyExists( event.keyName() ) ) {
+			state.offset = max( 0, min( state.limit ?: 0, ( state.offset ?: 0 ) + map[ event.keyName() ] ) );
+			return bxModules.bxtui.core.Ui::action( "scroll", state.offset, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
+			state.offset = max( 0, min( state.limit ?: 0, ( state.offset ?: 0 ) + ( event.mouseType() == "scrollup" ? -3 : 3 ) ) );
+			return bxModules.bxtui.core.Ui::action( "scroll", state.offset, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

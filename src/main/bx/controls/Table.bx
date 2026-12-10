@@ -1,0 +1,250 @@
+/**
+ * A table: the children are column elements (key, heading, width or fill), the rows attribute is an array of structs.
+ * Without selectable or sortable it only shows the rows. Attributes: rows, selectable (a row can be chosen, shown as "> "),
+ * sortable (a column header sorts, shown as ^ or v).
+ * Keys when selectable: up, down, home, end, page up, page down (action "change" with the row), enter (action "activate"),
+ * and "s" sorts by the next column when sortable. Mouse: press a row to select it, press a header to sort, the wheel scrolls.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "table".
+	 */
+	function name() { return "table"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return bxModules.bxtui.core.Ui::flag( element.attributes, "selectable" ) || bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" ); }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var columns = element.children;
+		if ( arrayLen( columns ) == 0 ) {
+			return;
+		}
+		var state = scene.state( element );
+		if ( !state.keyExists( "sort" ) ) {
+			state.sort = { key : "", desc : false };
+		}if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		var pick = bxModules.bxtui.core.Ui::flag( element.attributes, "selectable" );
+		var shift = pick ? 2 : 0;
+		var spots = cells( element, area, shift );
+		var sortable = bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" );
+		for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+			var heading = columns[ n ].attributes.heading ?: ( columns[ n ].attributes.key ?: "" );
+			if ( sortable && ( columns[ n ].attributes.key ?: "" ) == state.sort.key ) {
+				heading &= state.sort.desc ? " v" : " ^";
+			}
+			scene.put( area, spots[ n ].x() - area.x(), 0, bxModules.bxtui.core.Ui::clip( heading, spots[ n ].width() ), scene.theme().style( "header" ) );
+		}
+		if ( area.height() > 1 ) {
+			scene.put( area, 0, 1, repeatString( "-", area.width() ) );
+		}
+		var rows = sortedRows( element, state );
+		var visible = max( 0, area.height() - 2 );
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.index, max( 1, visible ) );
+		for ( var offset = 1; offset <= visible && state.top + offset - 1 <= arrayLen( rows ); offset++ ) {
+			var at = state.top + offset - 1;
+			var here = pick && at == state.index;
+			if ( pick ) {
+				scene.put( area, 0, 1 + offset, here ? "> " : "  " );
+			}
+			for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+				var key = columns[ n ].attributes.key ?: "";
+				scene.put( area, spots[ n ].x() - area.x(), 1 + offset, bxModules.bxtui.core.Ui::clip( rows[ at ].keyExists( key ) ? toString( rows[ at ][ key ] ) : "", spots[ n ].width() ) );
+			}
+			if ( here && scene.isFocused( element ) ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x(), area.y() + 1 + offset, area.width(), 1 ), scene.theme().style( "selected" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !state.keyExists( "sort" ) ) {
+			state.sort = { key : "", desc : false };
+		}if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		var rows = sortedRows( element, state );
+		var name = event.keyName();
+		if ( name == "s" && !event.has( "ctrl" ) && bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" ) && arrayLen( element.children ) ) {
+			var at = 0;
+			for ( var n = 1; n <= arrayLen( element.children ); n++ ) {
+				if ( ( element.children[ n ].attributes.key ?: "" ) == state.sort.key ) {
+					at = n;
+				}
+			}
+				return sortBy( element, state, element.children[ ( at % arrayLen( element.children ) ) + 1 ] );
+		}
+		if ( !bxModules.bxtui.core.Ui::flag( element.attributes, "selectable" ) ) {
+			return javacast( "null", 0 );
+		}
+		if ( name == "enter" ) {
+			return arrayLen( rows ) ? bxModules.bxtui.core.Ui::action( "activate", rows[ state.index ], element.id ) : javacast( "null", 0 );
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.index, name, arrayLen( rows ) );
+		if ( next != state.index ) {
+			state.index = next;
+			return bxModules.bxtui.core.Ui::action( "change", rows[ next ], element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( !state.keyExists( "sort" ) ) {
+			state.sort = { key : "", desc : false };
+		}if ( !state.keyExists( "index" ) ) {
+			state.index = 1;
+		}if ( !state.keyExists( "top" ) ) {
+			state.top = 1;
+		}
+		var rows = sortedRows( element, state );
+		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
+			state.top = max( 1, min( max( 1, arrayLen( rows ) - area.height() + 3 ), state.top + ( event.mouseType() == "scrollup" ? -3 : 3 ) ) );
+			return javacast( "null", 0 );
+		}
+		if ( event.mouseType() != "press" ) {
+			return javacast( "null", 0 );
+		}
+		var row = event.y() - area.y();
+		if ( row == 0 && bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" ) ) {
+			var spots = cells( element, area, bxModules.bxtui.core.Ui::flag( element.attributes, "selectable" ) ? 2 : 0 );
+			for ( var n = 1; n <= arrayLen( spots ); n++ ) {
+				if ( spots[ n ].contains( event.x(), spots[ n ].y() ) ) {
+					return sortBy( element, state, element.children[ n ] );
+				}
+			}
+		}
+		if ( row >= 2 && bxModules.bxtui.core.Ui::flag( element.attributes, "selectable" ) ) {
+			var at = state.top + row - 2;
+			if ( at >= 1 && at <= arrayLen( rows ) ) {
+				state.index = at;
+				return bxModules.bxtui.core.Ui::action( "change", rows[ at ], element.id );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The rows in the order to show: sorted by the state when a sort is set.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return An array of row structs.
+	 */
+	private function sortedRows( required element, required struct state ) {
+		var rows = duplicate( arguments.element.attributes.rows ?: [] );
+		if ( !( arguments.state.sort.key ?: "" ).len() ) {
+			return rows;
+		}
+		var key = arguments.state.sort.key;
+		// insertion sort: stable, and the same on every runtime
+		for ( var i = 2; i <= arrayLen( rows ); i++ ) {
+			var current = rows[ i ];
+			var j = i - 1;
+			while ( j >= 1 && earlier( current[ key ] ?: "", rows[ j ][ key ] ?: "", arguments.state.sort.desc ) ) {
+				rows[ j + 1 ] = rows[ j ];
+				j--;
+			}
+			rows[ j + 1 ] = current;
+		}
+		return rows;
+	}
+
+	/**
+	 * Whether a value sorts before another. Numbers compare as numbers, anything else as text ignoring case.
+	 *
+	 * @a    The first value.
+	 * @b    The second value.
+	 * @desc True for descending order.
+	 *
+	 * @return True or false.
+	 */
+	private function earlier( required a, required b, required boolean desc ) {
+		var before = isNumeric( arguments.a ) && isNumeric( arguments.b ) ? arguments.a < arguments.b : compareNoCase( toString( arguments.a ), toString( arguments.b ) ) < 0;
+		var same = isNumeric( arguments.a ) && isNumeric( arguments.b ) ? arguments.a == arguments.b : compareNoCase( toString( arguments.a ), toString( arguments.b ) ) == 0;
+		return !same && ( arguments.desc ? !before : before );
+	}
+
+	/**
+	 * The Rect of each column on the heading line.
+	 *
+	 * @element The element.
+	 * @area    The Rect of the table.
+	 * @shift   Cells taken from the left by the selection marker.
+	 *
+	 * @return An array of Rects.
+	 */
+	private function cells( required element, required area, required numeric shift ) {
+		var constraints = arguments.element.children.map( ( column ) => bxModules.bxtui.core.Scene::constraintFor( column, "row" ) );
+		var line = new bxModules.bxtui.core.Rect( arguments.area.x() + arguments.shift, arguments.area.y(), max( 0, arguments.area.width() - arguments.shift ), 1 );
+		return bxModules.bxtui.core.Layout::split( line, "row", constraints, { gap : 1 } );
+	}
+
+	/**
+	 * Sort by a column: the same column again flips the order.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @column  The column element.
+	 *
+	 * @return The "sort" action.
+	 */
+	private function sortBy( required element, required struct state, required column ) {
+		var key = arguments.column.attributes.key ?: "";
+		var again = ( arguments.state.sort.key ?: "" ) == key;
+		arguments.state.sort = { key : key, desc : again ? !arguments.state.sort.desc : false };
+		return bxModules.bxtui.core.Ui::action( "sort", arguments.state.sort, arguments.element.id );
+	}
+
+}

@@ -1,0 +1,16 @@
+== button 20x3
+focus e0_0
+[ Save ]
+[ Off ]
+> key enter => {name:click,target:e0_0,value:Save}
+focus e0_0
+[ Save ]
+[ Off ]
+> press 2 0 => {name:click,target:e0_0,value:Save}
+focus e0_0
+[ Save ]
+[ Off ]
+> press 15 2 => none
+focus e0_0
+[ Save ]
+[ Off ]

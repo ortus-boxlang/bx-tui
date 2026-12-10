@@ -1,0 +1,238 @@
+/**
+ * Small helpers the controls share: cutting and aligning text by columns, reading tag attributes that arrive as
+ * strings, and turning an event into a typed character.
+ *
+ * @see Control
+ */
+class {
+
+	/**
+	 * Cut text to a number of columns. Wide characters count two.
+	 *
+	 * @text  The text.
+	 * @width The most columns to keep.
+	 *
+	 * @return The text, cut so it fits.
+	 */
+	static function clip( required string text, required numeric width ) {
+		if ( arguments.width <= 0 ) {
+			return "";
+		}
+		if ( bxModules.bxtui.core.Text::width( arguments.text ) <= arguments.width ) {
+			return arguments.text;
+		}
+		var kept = "";
+		var used = 0;
+		for ( var grapheme in bxModules.bxtui.core.Text::graphemes( arguments.text ) ) {
+			if ( used + grapheme.width > arguments.width ) {
+				break;
+			}
+			kept &= grapheme.symbol;
+			used += grapheme.width;
+		}
+		return kept;
+	}
+
+	/**
+	 * The first characters of a text. Unlike left(), a count of 0 gives an empty string.
+	 *
+	 * @text  The text.
+	 * @count How many characters.
+	 *
+	 * @return The characters.
+	 */
+	static function head( required string text, required numeric count ) {
+		return arguments.count <= 0 ? "" : left( arguments.text, min( arguments.count, len( arguments.text ) ) );
+	}
+
+	/**
+	 * The rest of a text from a position. Past the end it gives an empty string.
+	 *
+	 * @text  The text.
+	 * @start The first character to keep, counted from 1.
+	 *
+	 * @return The characters.
+	 */
+	static function tail( required string text, required numeric start ) {
+		return arguments.start > len( arguments.text ) ? "" : mid( arguments.text, max( 1, arguments.start ), len( arguments.text ) );
+	}
+
+	/**
+	 * Cut and pad text to exactly a number of columns.
+	 *
+	 * @text  The text.
+	 * @width The columns.
+	 * @how   "left", "center" or "right".
+	 *
+	 * @return The text.
+	 */
+	static function fit( required string text, required numeric width, string how = "left" ) {
+		var shown = Ui::clip( arguments.text, arguments.width );
+		var spare = max( 0, arguments.width - bxModules.bxtui.core.Text::width( shown ) );
+		switch ( lCase( arguments.how ) ) {
+			case "right":
+				return repeatString( " ", spare ) & shown;
+			case "center":
+				return repeatString( " ", int( spare / 2 ) ) & shown & repeatString( " ", spare - int( spare / 2 ) );
+		}
+		return shown & repeatString( " ", spare );
+	}
+
+	/**
+	 * Break text into lines of at most a width, at spaces. A word longer than the width is cut. Line breaks in the text stay.
+	 *
+	 * @text  The text.
+	 * @width The columns.
+	 *
+	 * @return An array of lines.
+	 */
+	static function wrap( required string text, required numeric width ) {
+		var lines = [];
+		if ( arguments.width <= 0 ) {
+			return lines;
+		}
+		for ( var paragraph in listToArray( arguments.text, char( 10 ), true ) ) {
+			var line = "";
+			for ( var word in listToArray( paragraph, " " ) ) {
+				while ( bxModules.bxtui.core.Text::width( word ) > arguments.width ) {
+					if ( line != "" ) {
+						lines.append( line );
+						line = "";
+					}
+					var piece = Ui::clip( word, arguments.width );
+					lines.append( piece );
+					word = mid( word, len( piece ) + 1, len( word ) );
+				}
+				if ( line == "" ) {
+					line = word;
+				} else if ( bxModules.bxtui.core.Text::width( line & " " & word ) <= arguments.width ) {
+					line &= " " & word;
+				} else {
+					lines.append( line );
+					line = word;
+				}
+			}
+			lines.append( line );
+		}
+		return lines;
+	}
+
+	/**
+	 * An attribute as true or false. Tag attributes arrive as strings, so "true", "yes" and "1" are true.
+	 *
+	 * @attributes The attribute struct.
+	 * @key        The attribute name.
+	 * @default    The value when it is not set.
+	 *
+	 * @return True or false.
+	 */
+	static function flag( required struct attributes, required string key, boolean default = false ) {
+		if ( !arguments.attributes.keyExists( arguments.key ) ) {
+			return arguments.default;
+		}
+		var value = arguments.attributes[ arguments.key ];
+		return isBoolean( value ) ? value : listFindNoCase( "yes,true,1,on", toString( value ) ) > 0;
+	}
+
+	/**
+	 * An attribute as a number.
+	 *
+	 * @attributes The attribute struct.
+	 * @key        The attribute name.
+	 * @default    The value when it is not set or not a number.
+	 *
+	 * @return A number.
+	 */
+	static function number( required struct attributes, required string key, required numeric default ) {
+		var value = arguments.attributes[ arguments.key ] ?: arguments.default;
+		return isNumeric( value ) ? value : arguments.default;
+	}
+
+	/**
+	 * Options as an array of { value, label }. Each option may be a plain value or a struct with value and label.
+	 *
+	 * @source An array, or a comma separated string.
+	 *
+	 * @return An array of structs.
+	 */
+	static function options( required source ) {
+		var list = isArray( arguments.source ) ? arguments.source : listToArray( arguments.source );
+		return list.map( ( item ) => isStruct( item ) ? { value : item.value ?: item.label, label : item.label ?: item.value } : { value : item, label : toString( item ) } );
+	}
+
+	/**
+	 * The character a key event types, or an empty string for a key that types nothing.
+	 *
+	 * @event A key Event.
+	 *
+	 * @return One character, or "".
+	 */
+	static function typed( required event ) {
+		if ( arguments.event.type() != "key" || arguments.event.has( "ctrl" ) || arguments.event.has( "alt" ) ) {
+			return "";
+		}
+		var name = arguments.event.keyName();
+		if ( name == "space" ) {
+			return " ";
+		}
+		if ( len( name ) == 1 ) {
+			return arguments.event.has( "shift" ) ? uCase( name ) : name;
+		}
+		return "";
+	}
+
+	/**
+	 * Move a selection in a list of a given size, staying inside it.
+	 *
+	 * @index The current position, counted from 1.
+	 * @key   The key name: up, down, home, end, pageup or pagedown.
+	 * @size  The number of items.
+	 * @page  How many items a page key moves.
+	 *
+	 * @return The new position, or the same one when the key moves nothing.
+	 */
+	static function move( required numeric index, required string key, required numeric size, numeric page = 5 ) {
+		switch ( arguments.key ) {
+			case "up": return max( 1, arguments.index - 1 );
+			case "down": return min( arguments.size, arguments.index + 1 );
+			case "home": return 1;
+			case "end": return max( 1, arguments.size );
+			case "pageup": return max( 1, arguments.index - arguments.page );
+			case "pagedown": return min( arguments.size, arguments.index + arguments.page );
+		}
+		return arguments.index;
+	}
+
+	/**
+	 * The first row to show so that the selected row is visible.
+	 *
+	 * @top      The current first row, counted from 1.
+	 * @index    The selected row.
+	 * @visible  How many rows fit.
+	 *
+	 * @return The new first row.
+	 */
+	static function scrollTo( required numeric top, required numeric index, required numeric visible ) {
+		if ( arguments.index < arguments.top ) {
+			return arguments.index;
+		}
+		if ( arguments.index >= arguments.top + arguments.visible ) {
+			return max( 1, arguments.index - arguments.visible + 1 );
+		}
+		return arguments.top;
+	}
+
+	/**
+	 * An action struct.
+	 *
+	 * @name   The action name, such as "click" or "change".
+	 * @value  The value that goes with it.
+	 * @target The element id.
+	 *
+	 * @return A struct { name, value, target }.
+	 */
+	static function action( required string name, required value, required string target ) {
+		return { name : arguments.name, value : arguments.value, target : arguments.target };
+	}
+
+}

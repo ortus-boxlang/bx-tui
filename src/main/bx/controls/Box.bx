@@ -1,0 +1,112 @@
+/**
+ * A box with a border, a title and optional text, and its children stacked top to bottom. One class draws the
+ * window, panel and card elements.
+ *
+ *   window   the root box
+ *   panel    a box with a title and text
+ *   card     a panel with one cell of padding at the sides
+ *
+ * Attributes: title, text, border ("ascii", "rounded" or "heavy", default ascii), gap (between children).
+ * Theme tokens: border, border.focus, title.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "panel".
+	 */
+	function name() { return "panel"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var chars = { ascii : "+-|+", rounded : "╭─│╮", heavy : "┏━┃┓" };
+		var low = { ascii : "+-|+", rounded : "╰─│╯", heavy : "┗━┃┛" };
+		var kind = lCase( element.attributes.border ?: "ascii" );
+		if ( !chars.keyExists( kind ) ) {
+			kind = "ascii";
+		}
+		var top = chars[ kind ];
+		var bottom = low[ kind ];
+		var edge = scene.theme().style( "border" );
+		var width = area.width();
+		var height = area.height();
+		if ( width >= 2 && height >= 2 ) {
+			var middle = repeatString( mid( top, 2, 1 ), width - 2 );
+			scene.put( area, 0, 0, left( top, 1 ) & middle & mid( top, 4, 1 ), edge );
+			scene.put( area, 0, height - 1, left( bottom, 1 ) & middle & mid( bottom, 4, 1 ), edge );
+			for ( var row = 1; row < height - 1; row++ ) {
+				scene.put( area, 0, row, mid( top, 3, 1 ), edge );
+				scene.put( area, width - 1, row, mid( top, 3, 1 ), edge );
+			}
+		}
+		var title = element.attributes.title ?: "";
+		if ( title != "" && width > 6 ) {
+			scene.put( area, 2, 0, " " & bxModules.bxtui.core.Ui::clip( title, width - 6 ) & " ", scene.theme().style( "title" ) );
+		}
+		var inside = area.inner( 1 );
+		if ( element.type == "card" ) {
+			inside = inside.inner( { left : 1, right : 1 } );
+		}
+		var text = element.attributes.text ?: "";
+		if ( text != "" && !inside.isEmpty() ) {
+			scene.put( inside, 0, 0, text );
+			inside = new bxModules.bxtui.core.Rect( inside.x(), inside.y() + 1, inside.width(), max( 0, inside.height() - 1 ) );
+		}
+		scene.place( element.children, inside, "column", bxModules.bxtui.core.Ui::number( element.attributes, "gap", 0 ) );
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

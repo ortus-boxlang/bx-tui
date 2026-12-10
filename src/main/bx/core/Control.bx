@@ -23,33 +23,23 @@ interface {
 	function name();
 
 	/**
-	 * Whether Tab can move focus to this control.
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element, because some controls depend on their attributes (a table is focusable when it is selectable).
 	 *
 	 * @return True for input controls such as a button, false for plain output such as a label.
 	 */
-	function focusable();
+	function focusable( required element );
 
 	/**
-	 * The size this control asks for, from its attributes.
+	 * Draw the element. A control that holds children draws them with scene.draw( child, rect ) or scene.place(), and
+	 * reads or writes what it keeps between frames through scene.state( element ).
 	 *
-	 * @element   The element.
-	 * @direction "row" when it sits in a row (width), "column" in a column (height).
-	 *
-	 * @return A Constraint, or null to take the layout default (fill, weight 1).
-	 */
-	function hint( required element, required string direction );
-
-	/**
-	 * Draw the element.
-	 *
-	 * @element The element: { type, attributes, children }.
+	 * @element The element: { type, id, attributes, children }.
 	 * @area    The Rect it may draw in.
-	 * @frame   The Buffer to draw into.
-	 * @theme   The Theme that gives the styles.
-	 * @state   The struct kept for this element.
-	 * @focused True when this element has the focus.
+	 * @scene   The Scene: the Buffer, the Theme, the states and the focus.
 	 */
-	function draw( required element, required area, required frame, required theme, required struct state, required boolean focused );
+	function draw( required element, required area, required scene );
 
 	/**
 	 * Handle a key press while this control has the focus.
@@ -73,5 +63,13 @@ interface {
 	 * @return An action struct, or null when the event was not used.
 	 */
 	function mouse( required element, required event, required area, required struct state );
+
+	/**
+	 * Advance time. Interaction calls it for every control on each tick, so a spinner or a toast can age.
+	 *
+	 * @element The element.
+	 * @state   The struct kept for this element. The control may change it.
+	 */
+	function tick( required element, required struct state );
 
 }

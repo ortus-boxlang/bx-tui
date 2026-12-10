@@ -1,0 +1,25 @@
+== tabs 24x4
+focus e0
+[One]  Two   Three
+------------------------
+first
+> key right => {name:change,target:e0,value:Two}
+focus e0
+ One  [Two]  Three
+------------------------
+second
+> key right => {name:change,target:e0,value:Three}
+focus e0
+ One   Two  [Three]
+------------------------
+third
+> press 1 0 => {name:change,target:e0,value:One}
+focus e0
+[One]  Two   Three
+------------------------
+first
+> press 8 0 => {name:change,target:e0,value:Two}
+focus e0
+ One  [Two]  Three
+------------------------
+second

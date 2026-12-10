@@ -1,0 +1,150 @@
+import bxModules.bxtui.core.Ui;
+
+/**
+ * Specs for Controls, Interaction and the Ui helpers.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Controls", () => {
+
+			it( "has every core control and each follows the Control interface", () => {
+				var controls = bxModules.bxtui.core.Controls::standard();
+				expect( arrayLen( controls.names() ) ).toBeGTE( arrayLen( bxModules.bxtui.core.Controls::catalog() ) );
+				for ( var type in controls.names() ) {
+					var control = controls.get( type );
+					for ( var method in [ "name", "focusable", "draw", "key", "mouse", "tick" ] ) {
+						expect( structKeyExists( control, method ) ).toBeTrue( type & "." & method );
+					}
+				}
+				for ( var alias in [ "window", "panel", "card", "list", "input" ] ) {
+					expect( controls.has( alias ) ).toBeTrue( alias );
+				}
+			} );
+
+			it( "throws UnknownControl for a missing name", () => {
+				expect( () => new bxModules.bxtui.core.Controls().get( "nope" ) ).toThrow( "UnknownControl" );
+			} );
+
+			it( "lets a plugin register a control", () => {
+				var controls = bxModules.bxtui.core.Controls::standard();
+				controls.register( controls.get( "label" ), [ "caption" ] );
+				expect( controls.has( "caption" ) ).toBeTrue();
+			} );
+		} );
+
+		describe( "Interaction", () => {
+
+			function build() {
+				var n = bxModules.bxtui.core.Elements::make;
+				return new bxModules.bxtui.core.Interaction( n( "column", {}, [
+					n( "button", { id : "a", label : "A", height : 1 } ),
+					n( "label", { text : "plain", height : 1 } ),
+					n( "button", { id : "b", label : "B", height : 1 } )
+				] ) );
+			}
+
+			it( "focuses the first focusable element after the first draw", () => {
+				var screen = build().draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				expect( screen.focus() ).toBe( "a" );
+				expect( screen.focusOrder() ).toBe( [ "a", "b" ] );
+			} );
+
+			it( "moves focus with tab and shift+tab and wraps", () => {
+				var screen = build().draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				screen.handle( bxModules.bxtui.core.Event::key( "tab" ) );
+				expect( screen.focus() ).toBe( "b" );
+				screen.handle( bxModules.bxtui.core.Event::key( "tab" ) );
+				expect( screen.focus() ).toBe( "a" );
+				screen.handle( bxModules.bxtui.core.Event::key( "shift+tab" ) );
+				expect( screen.focus() ).toBe( "b" );
+			} );
+
+			it( "focuses an element when it is pressed with the mouse", () => {
+				var screen = build().draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				var action = screen.handle( bxModules.bxtui.core.Event::mouse( "press", 1, 2, "left" ) );
+				expect( screen.focus() ).toBe( "b" );
+				expect( action.name ).toBe( "click" );
+				expect( screen.lastAction().target ).toBe( "b" );
+			} );
+
+			it( "rejects setFocus for an element that cannot take focus", () => {
+				var screen = build().draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				expect( () => screen.setFocus( "nope" ) ).toThrow( "InvalidArgument" );
+				screen.setFocus( "b" );
+				expect( screen.focus() ).toBe( "b" );
+			} );
+
+			it( "keeps state between draws and reports where an element was drawn", () => {
+				var screen = build().draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				screen.stateOf( "a" ).seen = true;
+				screen.draw( new bxModules.bxtui.core.Buffer( 10, 3 ) );
+				expect( screen.stateOf( "a" ).seen ).toBeTrue();
+				expect( screen.areaOf( "b" ).y() ).toBe( 2 );
+			} );
+
+			it( "clears the buffer before it draws", () => {
+				var frame = new bxModules.bxtui.core.Buffer( 10, 3 );
+				frame.write( 0, 0, "stale text" );
+				build().draw( frame );
+				expect( frame.toText( true ) ).toBe( "[ A ]" & char( 10 ) & "plain" & char( 10 ) & "[ B ]" );
+			} );
+
+			it( "gives ids that never compare equal as numbers", () => {
+				var root = bxModules.bxtui.core.Elements::assignIds( bxModules.bxtui.core.Elements::make( "row", {}, [ bxModules.bxtui.core.Elements::make( "label" ) ] ) );
+				expect( root.id ).toBe( "e0" );
+				expect( root.children[ 1 ].id ).toBe( "e0_0" );
+			} );
+		} );
+
+		describe( "Ui", () => {
+
+			it( "clips and fits by columns, wide characters count two", () => {
+				expect( Ui::clip( "abcdef", 3 ) ).toBe( "abc" );
+				expect( Ui::clip( "a世b", 2 ) ).toBe( "a" );
+				expect( Ui::fit( "ab", 6, "center" ) ).toBe( "  ab  " );
+				expect( Ui::fit( "ab", 5, "right" ) ).toBe( "   ab" );
+			} );
+
+			it( "wraps at spaces and cuts a long word", () => {
+				expect( Ui::wrap( "aa bb cc", 5 ) ).toBe( [ "aa bb", "cc" ] );
+				expect( Ui::wrap( "abcdefgh", 3 ) ).toBe( [ "abc", "def", "gh" ] );
+			} );
+
+			it( "reads flags and options", () => {
+				expect( Ui::flag( { x : "yes" }, "x" ) ).toBeTrue();
+				expect( Ui::flag( { x : "no" }, "x" ) ).toBeFalse();
+				expect( Ui::flag( {}, "x", true ) ).toBeTrue();
+				expect( Ui::options( "a,b" ) ).toBe( [ { value : "a", label : "a" }, { value : "b", label : "b" } ] );
+				expect( Ui::options( [ { value : 1, label : "One" } ] )[ 1 ].label ).toBe( "One" );
+			} );
+
+			it( "types characters from key events", () => {
+				expect( Ui::typed( bxModules.bxtui.core.Event::key( "a" ) ) ).toBe( "a" );
+				expect( Ui::typed( bxModules.bxtui.core.Event::key( "shift+a" ) ) ).toBe( "A" );
+				expect( Ui::typed( bxModules.bxtui.core.Event::key( "space" ) ) ).toBe( " " );
+				expect( Ui::typed( bxModules.bxtui.core.Event::key( "ctrl+a" ) ) ).toBe( "" );
+				expect( Ui::typed( bxModules.bxtui.core.Event::key( "enter" ) ) ).toBe( "" );
+			} );
+
+			it( "moves a selection and keeps it visible", () => {
+				expect( Ui::move( 1, "up", 4 ) ).toBe( 1 );
+				expect( Ui::move( 3, "down", 4 ) ).toBe( 4 );
+				expect( Ui::move( 2, "end", 4 ) ).toBe( 4 );
+				expect( Ui::scrollTo( 1, 5, 3 ) ).toBe( 3 );
+				expect( Ui::scrollTo( 4, 2, 3 ) ).toBe( 2 );
+			} );
+
+			it( "takes the head and tail of a text without throwing on zero", () => {
+				expect( Ui::head( "abc", 0 ) ).toBe( "" );
+				expect( Ui::head( "abc", 2 ) ).toBe( "ab" );
+				expect( Ui::tail( "abc", 4 ) ).toBe( "" );
+				expect( Ui::tail( "abc", 2 ) ).toBe( "bc" );
+			} );
+		} );
+	}
+
+}

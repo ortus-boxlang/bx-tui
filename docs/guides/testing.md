@@ -64,3 +64,7 @@ UPDATE_GOLDEN=1 src/test/run.sh all
 ```
 
 When TamboUI or ratatui land they are added to the engine list in `ConformanceSpec` and must pass the same goldens.
+
+## The control matrix
+
+`src/test/bx/support/ControlMatrix.bx` lists a case for each core control: a tree, a size and input steps (keys, presses, wheel, moves, ticks). A run draws the tree, applies each step and records the screen and the action after every one. The record is compared with `src/test/resources/golden/controls/<case>.txt`. It runs as a spec on BoxLang and as `parity/controls.bxs` on MatchBox. `UPDATE_GOLDEN=1` rewrites the files, and the diff in review is the check that a change is wanted.

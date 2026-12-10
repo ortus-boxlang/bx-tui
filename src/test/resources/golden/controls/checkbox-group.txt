@@ -1,0 +1,36 @@
+== checkbox-group 20x4
+focus e0
+  [x] apple
+  [ ] banana
+  [ ] cherry
+  [ ] date
+> key down => none
+focus e0
+  [x] apple
+> [ ] banana
+  [ ] cherry
+  [ ] date
+> key space => {name:change,target:e0,value:[apple,banana]}
+focus e0
+  [x] apple
+> [x] banana
+  [ ] cherry
+  [ ] date
+> press 3 2 => {name:change,target:e0,value:[apple,banana,cherry]}
+focus e0
+  [x] apple
+  [x] banana
+> [x] cherry
+  [ ] date
+> key up => none
+focus e0
+  [x] apple
+> [x] banana
+  [x] cherry
+  [ ] date
+> key enter => {name:change,target:e0,value:[apple,cherry]}
+focus e0
+  [x] apple
+> [ ] banana
+  [x] cherry
+  [ ] date

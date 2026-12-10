@@ -1,0 +1,59 @@
+== select 20x5
+focus e0
+[ apple v ]
+
+
+
+> key enter => none
+focus e0
+[ apple ^ ]
+> apple
+  banana
+  cherry
+  date
+> key down => none
+focus e0
+[ apple ^ ]
+  apple
+> banana
+  cherry
+  date
+> key down => none
+focus e0
+[ apple ^ ]
+  apple
+  banana
+> cherry
+  date
+> key enter => {name:change,target:e0,value:cherry}
+focus e0
+[ cherry v ]
+
+
+
+> press 3 0 => none
+focus e0
+[ cherry ^ ]
+  apple
+  banana
+> cherry
+  date
+> press 3 1 => {name:change,target:e0,value:apple}
+focus e0
+[ apple v ]
+
+
+
+> press 3 0 => none
+focus e0
+[ apple ^ ]
+> apple
+  banana
+  cherry
+  date
+> key escape => none
+focus e0
+[ apple v ]
+
+
+

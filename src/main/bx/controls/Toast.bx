@@ -1,0 +1,100 @@
+/**
+ * A short message in a box at the bottom right of its area. Attributes: message, kind (a theme token, default
+ * "primary"), ttl (ticks before it hides, 0 for ever), visible (true by default). Mouse: press it to dismiss (action
+ * "dismiss"). It is hidden once dismissed or when its ticks run out.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "toast".
+	 */
+	function name() { return "toast"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		if ( !bxModules.bxtui.core.Ui::flag( element.attributes, "visible", true ) || ( state.gone ?: false ) ) {
+			return;
+		}
+		var ttl = bxModules.bxtui.core.Ui::number( element.attributes, "ttl", 0 );
+		if ( ttl > 0 && ( state.age ?: 0 ) >= ttl ) {
+			return;
+		}
+		var message = element.attributes.message ?: "";
+		var width = min( area.width(), len( message ) + 4 );
+		var box = new bxModules.bxtui.core.Rect( area.right() - width, area.bottom() - 3, width, 3 ).intersect( area );
+		if ( box.height() < 3 ) {
+			return;
+		}
+		var style = scene.theme().style( element.attributes.kind ?: "primary" );
+		scene.put( box, 0, 0, "+" & repeatString( "-", width - 2 ) & "+", style );
+		scene.put( box, 0, 1, "| " & bxModules.bxtui.core.Ui::clip( message, width - 4 ) & " |", style );
+		scene.put( box, 0, 2, "+" & repeatString( "-", width - 2 ) & "+", style );
+		state.box = { x : box.x(), y : box.y(), width : box.width(), height : box.height() };
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" && structKeyExists( state, "box" ) && !( state.gone ?: false ) ) {
+			var box = new bxModules.bxtui.core.Rect( state.box.x, state.box.y, state.box.width, state.box.height );
+			if ( box.contains( event.x(), event.y() ) ) {
+				state.gone = true;
+				return bxModules.bxtui.core.Ui::action( "dismiss", true, element.id );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {
+		state.age = ( state.age ?: 0 ) + 1;
+	}
+
+}

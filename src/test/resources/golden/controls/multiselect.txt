@@ -1,0 +1,30 @@
+== multiselect 20x3
+focus e0
+> [ ] apple
+  [ ] banana
+  [ ] cherry
+> key space => {name:change,target:e0,value:[apple]}
+focus e0
+> [x] apple
+  [ ] banana
+  [ ] cherry
+> key down => none
+focus e0
+  [x] apple
+> [ ] banana
+  [ ] cherry
+> key space => {name:change,target:e0,value:[apple,banana]}
+focus e0
+  [x] apple
+> [x] banana
+  [ ] cherry
+> press 4 2 => {name:change,target:e0,value:[apple,banana,cherry]}
+focus e0
+  [x] apple
+  [x] banana
+> [x] cherry
+> key enter => {name:activate,target:e0,value:cherry}
+focus e0
+  [x] apple
+  [x] banana
+> [x] cherry

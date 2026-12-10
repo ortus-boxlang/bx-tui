@@ -1,0 +1,32 @@
+== split 21x2
+focus e0
+left      |right
+          |
+> key right => {name:resize,target:e0,value:55}
+focus e0
+left       |right
+           |
+> key left => {name:resize,target:e0,value:50}
+focus e0
+left      |right
+          |
+> press 10 0 => none
+focus e0
+left      |right
+          |
+> press 4 0 => {name:resize,target:e0,value:20}
+focus e0
+left|right
+    |
+> press 4 1 => none
+focus e0
+left|right
+    |
+> press 10 0 => {name:resize,target:e0,value:50}
+focus e0
+left      |right
+          |
+> press 4 1 => none
+focus e0
+left      |right
+          |

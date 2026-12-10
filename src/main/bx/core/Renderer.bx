@@ -1,6 +1,7 @@
 /**
- * Draws an element tree into a Buffer. This is the core of how a view becomes cells: it uses Layout to size each
- * child, draws boxes and text with plain ASCII, and clips to the area it was given.
+ * Draws an element tree into a Buffer, once, with no input. It gives every element an id, builds a Scene with the
+ * standard controls and the default theme, and lets the control of each element draw itself. For a tree you also want
+ * to click and type into, use Interaction, which does the same and keeps the state.
  *
  * Layout hints on any element inside a row, window or panel (attributes):
  *
@@ -8,16 +9,11 @@
  *   fill             a share of the leftover space, weighted. This is the default, with weight 1
  *   min / max        at least or at most this many cells
  *
- * What each element draws:
+ * What each element draws is up to its control, listed by Controls::catalog() and described in the element reference.
  *
- *   window   a box with a title that fills the buffer. Its children are stacked top to bottom.
- *   panel    a box with a title and optional text. Its children are stacked top to bottom.
- *   row      no border. Its children are placed side by side. The gap attribute sets the space between them.
- *   table    a heading line, a rule and one line per row. The rows attribute is an array of structs, and the
- *            column children name the key of each cell and size the columns.
- *
- * @see Elements
- * @see Layout
+ * @see Interaction
+ * @see Controls
+ * @see Scene
  */
 class {
 
@@ -27,127 +23,15 @@ class {
 	 * @element The element to draw.
 	 * @area    The Rect it may draw in.
 	 * @frame   The Buffer to draw into.
+	 * @theme   The Theme. The default theme when left out.
 	 */
-	static function render( required element, required area, required frame ) {
+	static function render( required element, required area, required frame, any theme ) {
 		if ( arguments.area.isEmpty() ) {
 			return;
 		}
-		switch ( arguments.element.type ) {
-			case "window":
-			case "panel":
-				Renderer::box( arguments.element, arguments.area, arguments.frame );
-				break;
-			case "row":
-				Renderer::place( arguments.element.children, arguments.area, arguments.frame, "row", arguments.element.attributes.gap ?: 0 );
-				break;
-			case "table":
-				Renderer::table( arguments.element, arguments.area, arguments.frame );
-				break;
-		}
-	}
-
-	/**
-	 * Draw a window or a panel: the border, the title, the text and then the children stacked.
-	 *
-	 * @element The window or panel.
-	 * @area    Where to draw it.
-	 * @frame   The Buffer.
-	 */
-	private static function box( required element, required area, required frame ) {
-		var width = arguments.area.width();
-		var border = "+" & repeatString( "-", max( 0, width - 2 ) ) & "+";
-		arguments.frame.write( arguments.area.x(), arguments.area.y(), border );
-		arguments.frame.write( arguments.area.x(), arguments.area.bottom() - 1, border );
-		for ( var row = arguments.area.y() + 1; row < arguments.area.bottom() - 1; row++ ) {
-			arguments.frame.write( arguments.area.x(), row, "|" );
-			arguments.frame.write( arguments.area.right() - 1, row, "|" );
-		}
-		var title = arguments.element.attributes.title ?: "";
-		if ( title != "" && width > 6 ) {
-			arguments.frame.write( arguments.area.x() + 2, arguments.area.y(), " " & left( title, width - 6 ) & " " );
-		}
-		var inside = arguments.area.inner( 1 );
-		var text = arguments.element.attributes.text ?: "";
-		if ( text != "" && !inside.isEmpty() ) {
-			arguments.frame.write( inside.x(), inside.y(), left( text, inside.width() ) );
-			inside = new bxModules.bxtui.core.Rect( inside.x(), inside.y() + 1, inside.width(), max( 0, inside.height() - 1 ) );
-		}
-		Renderer::place( arguments.element.children, inside, arguments.frame, "column", 0 );
-	}
-
-	/**
-	 * Split an area among children and draw each one in its part.
-	 *
-	 * @children   The child elements.
-	 * @area       The Rect to split.
-	 * @frame      The Buffer.
-	 * @direction  "row" or "column".
-	 * @gap        The cells between children.
-	 */
-	private static function place( required array children, required area, required frame, required string direction, required numeric gap ) {
-		if ( arrayLen( arguments.children ) == 0 || arguments.area.isEmpty() ) {
-			return;
-		}
-		var constraints = arguments.children.map( ( child ) => Renderer::constraintFor( child, direction ) );
-		var rects = bxModules.bxtui.core.Layout::split( arguments.area, arguments.direction, constraints, { gap : arguments.gap } );
-		for ( var n = 1; n <= arrayLen( arguments.children ); n++ ) {
-			Renderer::render( arguments.children[ n ], rects[ n ], arguments.frame );
-		}
-	}
-
-	/**
-	 * The Constraint a child asks for from its attributes.
-	 *
-	 * @child     The child element.
-	 * @direction "row" for width, "column" for height.
-	 *
-	 * @return A Constraint. fill with weight 1 when no hint is given.
-	 */
-	private static function constraintFor( required child, required string direction ) {
-		var attributes = arguments.child.attributes;
-		var sizeKey = arguments.direction == "row" ? "width" : "height";
-		if ( attributes.keyExists( sizeKey ) ) {
-			return bxModules.bxtui.core.Constraint::fixed( attributes[ sizeKey ] );
-		}
-		if ( attributes.keyExists( "min" ) ) {
-			return bxModules.bxtui.core.Constraint::min( attributes.min );
-		}
-		if ( attributes.keyExists( "max" ) ) {
-			return bxModules.bxtui.core.Constraint::max( attributes.max );
-		}
-		return bxModules.bxtui.core.Constraint::fill( attributes.fill ?: 1 );
-	}
-
-	/**
-	 * Draw a table: headings, a rule and the rows, with columns sized by their hints.
-	 *
-	 * @element The table element. Its attributes.rows is an array of structs.
-	 * @area    Where to draw it.
-	 * @frame   The Buffer.
-	 */
-	private static function table( required element, required area, required frame ) {
-		var columns = arguments.element.children;
-		if ( arrayLen( columns ) == 0 ) {
-			return;
-		}
-		var constraints = columns.map( ( column ) => Renderer::constraintFor( column, "row" ) );
-		var line = new bxModules.bxtui.core.Rect( arguments.area.x(), arguments.area.y(), arguments.area.width(), 1 );
-		var cells = bxModules.bxtui.core.Layout::split( line, "row", constraints, { gap : 1 } );
-		for ( var n = 1; n <= arrayLen( columns ); n++ ) {
-			var heading = columns[ n ].attributes.heading ?: ( columns[ n ].attributes.key ?: "" );
-			arguments.frame.write( cells[ n ].x(), arguments.area.y(), left( heading, cells[ n ].width() ) );
-		}
-		if ( arguments.area.height() > 1 ) {
-			arguments.frame.write( arguments.area.x(), arguments.area.y() + 1, repeatString( "-", arguments.area.width() ) );
-		}
-		var rows = arguments.element.attributes.rows ?: [];
-		for ( var index = 1; index <= arrayLen( rows ) && index + 1 < arguments.area.height(); index++ ) {
-			for ( var n = 1; n <= arrayLen( columns ); n++ ) {
-				var key = columns[ n ].attributes.key ?: "";
-				var value = rows[ index ].keyExists( key ) ? toString( rows[ index ][ key ] ) : "";
-				arguments.frame.write( cells[ n ].x(), arguments.area.y() + 1 + index, left( value, cells[ n ].width() ) );
-			}
-		}
+		var chosen = !isNull( arguments.theme ) ? arguments.theme : new bxModules.bxtui.core.Themes().get( "default" );
+		bxModules.bxtui.core.Elements::assignIds( arguments.element );
+		new bxModules.bxtui.core.Scene( arguments.frame, chosen, bxModules.bxtui.core.Controls::standard(), {}, "" ).draw( arguments.element, arguments.area );
 	}
 
 }

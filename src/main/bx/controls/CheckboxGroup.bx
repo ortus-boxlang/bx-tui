@@ -1,0 +1,136 @@
+/**
+ * Several check boxes in a column. Attributes: options (strings or { value, label }), value (the checked values
+ * at the start). Keys: up and down move the cursor, space or enter toggle. Mouse: press a row. The action is "change" with
+ * the array of checked values.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "checkboxgroup".
+	 */
+	function name() { return "checkboxgroup"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var options = optionsOf( element );
+		if ( !state.keyExists( "checked" ) ) {
+			state.checked = duplicate( element.attributes.value ?: [] );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = 1;
+		}
+		for ( var n = 1; n <= arrayLen( options ) && n <= area.height(); n++ ) {
+			var mark = arrayFind( state.checked, options[ n ].value ) ? "[x] " : "[ ] ";
+			var here = scene.isFocused( element ) && n == state.cursor;
+			scene.put( area, 0, n - 1, ( here ? "> " : "  " ) & mark & options[ n ].label, here ? scene.theme().style( "selected" ) : scene.style( element, "input" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var options = optionsOf( element );
+		if ( !state.keyExists( "checked" ) ) {
+			state.checked = duplicate( element.attributes.value ?: [] );
+		}if ( !state.keyExists( "cursor" ) ) {
+			state.cursor = 1;
+		}
+		if ( event.keyName() == "space" || event.keyName() == "enter" ) {
+			return toggle( element, state, options, state.cursor );
+		}
+		state.cursor = bxModules.bxtui.core.Ui::move( state.cursor, event.keyName(), arrayLen( options ) );
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" ) {
+			var options = optionsOf( element );
+			var row = event.y() - area.y() + 1;
+			if ( row >= 1 && row <= arrayLen( options ) ) {
+				if ( !state.keyExists( "checked" ) ) {
+					state.checked = duplicate( element.attributes.value ?: [] );
+				}
+				state.cursor = row;
+				return toggle( element, state, options, row );
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The options of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of structs { value, label }.
+	 */
+	private function optionsOf( required element ) {
+		return bxModules.bxtui.core.Ui::options( arguments.element.attributes.options ?: [] );
+	}
+
+	/**
+	 * Toggle one option and answer.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @options The options.
+	 * @row     The option, counted from 1.
+	 *
+	 * @return The "change" action.
+	 */
+	private function toggle( required element, required struct state, required array options, required numeric row ) {
+		var at = arrayFind( arguments.state.checked, arguments.options[ arguments.row ].value );
+		if ( at ) {
+			arguments.state.checked.deleteAt( at );
+		} else {
+			arguments.state.checked.append( arguments.options[ arguments.row ].value );
+		}
+		return bxModules.bxtui.core.Ui::action( "change", arguments.state.checked, arguments.element.id );
+	}
+
+}

@@ -1,0 +1,50 @@
+== listbox 20x3
+focus e0
+> apple
+  banana
+  cherry
+> key down => {name:change,target:e0,value:banana}
+focus e0
+  apple
+> banana
+  cherry
+> key down => {name:change,target:e0,value:cherry}
+focus e0
+  apple
+  banana
+> cherry
+> key down => {name:change,target:e0,value:date}
+focus e0
+  banana
+  cherry
+> date
+> key end => none
+focus e0
+  banana
+  cherry
+> date
+> key enter => {name:activate,target:e0,value:date}
+focus e0
+  banana
+  cherry
+> date
+> key home => {name:change,target:e0,value:apple}
+focus e0
+> apple
+  banana
+  cherry
+> press 4 1 => {name:change,target:e0,value:banana}
+focus e0
+  apple
+> banana
+  cherry
+> scrolldown 3 1 => none
+focus e0
+> banana
+  cherry
+  date
+> scrollup 3 1 => none
+focus e0
+  apple
+> banana
+  cherry

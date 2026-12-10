@@ -1,0 +1,35 @@
+== table-sort 24x5
+focus e0
+Name     Age
+------------------------
+cy       41
+ann      30
+bob      25
+> press 12 0 => {name:sort,target:e0,value:{desc:false,key:age}}
+focus e0
+Name     Age ^
+------------------------
+bob      25
+ann      30
+cy       41
+> press 12 0 => {name:sort,target:e0,value:{desc:true,key:age}}
+focus e0
+Name     Age v
+------------------------
+cy       41
+ann      30
+bob      25
+> press 3 0 => {name:sort,target:e0,value:{desc:false,key:name}}
+focus e0
+Name ^   Age
+------------------------
+ann      30
+bob      25
+cy       41
+> key s => {name:sort,target:e0,value:{desc:false,key:age}}
+focus e0
+Name     Age ^
+------------------------
+bob      25
+ann      30
+cy       41

@@ -1,0 +1,25 @@
+== disabled-skips-focus 20x3
+focus a
+[ One ]
+[ Two ]
+[ Three ]
+> key tab => none
+focus c
+[ One ]
+[ Two ]
+[ Three ]
+> press 2 1 => none
+focus c
+[ One ]
+[ Two ]
+[ Three ]
+> key tab => none
+focus a
+[ One ]
+[ Two ]
+[ Three ]
+> key shift+tab => none
+focus c
+[ One ]
+[ Two ]
+[ Three ]

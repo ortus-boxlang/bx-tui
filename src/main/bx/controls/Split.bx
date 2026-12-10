@@ -1,0 +1,157 @@
+/**
+ * A split pane: two children with a divider you can move. Attributes: direction ("row" side by side, the default, or
+ * "column" stacked), ratio (percent for the first child, default 50).
+ * Keys when focused: the arrow keys along the split move the divider by 5 percent. Mouse: press the divider, then press
+ * or drag where it should go. The action is "resize" with the new ratio.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "split".
+	 */
+	function name() { return "split"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		if ( arrayLen( element.children ) < 2 ) {
+			return;
+		}
+		var state = scene.state( element );
+		if ( !state.keyExists( "ratio" ) ) {
+			state.ratio = element.attributes.ratio ?: 50;
+		}
+		var side = lCase( element.attributes.direction ?: "row" ) == "row";
+		var total = ( side ? area.width() : area.height() ) - 1;
+		var first = firstSize( total, state.ratio );
+		var line = scene.theme().style( "border" );
+		if ( side ) {
+			scene.draw( element.children[ 1 ], new bxModules.bxtui.core.Rect( area.x(), area.y(), first, area.height() ) );
+			for ( var row = 0; row < area.height(); row++ ) {
+				scene.put( area, first, row, "|", line );
+			}
+			scene.draw( element.children[ 2 ], new bxModules.bxtui.core.Rect( area.x() + first + 1, area.y(), max( 0, total - first ), area.height() ) );
+		} else {
+			scene.draw( element.children[ 1 ], new bxModules.bxtui.core.Rect( area.x(), area.y(), area.width(), first ) );
+			scene.put( area, 0, first, repeatString( "-", area.width() ), line );
+			scene.draw( element.children[ 2 ], new bxModules.bxtui.core.Rect( area.x(), area.y() + first + 1, area.width(), max( 0, total - first ) ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !state.keyExists( "ratio" ) ) {
+			state.ratio = element.attributes.ratio ?: 50;
+		}
+		var side = lCase( element.attributes.direction ?: "row" ) == "row";
+		var backKey = side ? "left" : "up";
+		var forwardKey = side ? "right" : "down";
+		if ( event.keyName() == backKey || event.keyName() == forwardKey ) {
+			state.ratio = max( 5, min( 95, state.ratio + ( event.keyName() == backKey ? -5 : 5 ) ) );
+			return bxModules.bxtui.core.Ui::action( "resize", state.ratio, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( !state.keyExists( "ratio" ) ) {
+			state.ratio = element.attributes.ratio ?: 50;
+		}
+		var side = lCase( element.attributes.direction ?: "row" ) == "row";
+		var total = ( side ? area.width() : area.height() ) - 1;
+		var divider = ( side ? area.x() : area.y() ) + firstSize( total, state.ratio );
+		var cell = side ? event.x() : event.y();
+		var kind = event.mouseType();
+		if ( kind == "release" ) {
+			state.grab = false;
+			return javacast( "null", 0 );
+		}
+		if ( kind == "press" && cell == divider ) {
+			state.grab = true;
+			return javacast( "null", 0 );
+		}
+		if ( ( kind == "press" || kind == "drag" ) && ( state.grab ?: false ) ) {
+			if ( kind == "press" ) {
+				state.grab = false;
+			}
+			return dragTo( element, state, area, cell );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The size of the first part.
+	 *
+	 * @total The cells along the split direction, without the divider.
+	 * @ratio The percent given to the first part.
+	 *
+	 * @return A number of cells, between 1 and total - 1.
+	 */
+	private function firstSize( required numeric total, required numeric ratio ) {
+		return max( 1, min( arguments.total - 1, round( arguments.total * arguments.ratio / 100 ) ) );
+	}
+
+	/**
+	 * Make the ratio so that the divider lands on a cell.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @area    The Rect.
+	 * @cell    The column (side by side) or row (stacked) of the pointer.
+	 *
+	 * @return The action.
+	 */
+	private function dragTo( required element, required struct state, required area, required numeric cell ) {
+		var side = lCase( arguments.element.attributes.direction ?: "row" ) == "row";
+		var total = ( side ? arguments.area.width() : arguments.area.height() ) - 1;
+		var offset = side ? arguments.cell - arguments.area.x() : arguments.cell - arguments.area.y();
+		arguments.state.ratio = max( 5, min( 95, round( 100 * max( 1, min( total - 1, offset ) ) / max( 1, total ) ) ) );
+		return bxModules.bxtui.core.Ui::action( "resize", arguments.state.ratio, arguments.element.id );
+	}
+
+}

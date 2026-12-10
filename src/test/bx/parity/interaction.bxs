@@ -1,0 +1,22 @@
+// Interaction, focus and Ui helpers behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+n = bxModules.bxtui.core.Elements::make;
+ui = new bxModules.bxtui.core.Interaction( n( "column", {}, [ n( "button", { id : "a", label : "A", height : 1 } ), n( "label", { text : "plain", height : 1 } ), n( "button", { id : "b", label : "B", height : 1 } ) ] ) );
+frame = new bxModules.bxtui.core.Buffer( 10, 3 );
+ui.draw( frame );
+expect( ui.focus(), "a", "first focus" );
+expect( ui.focusOrder().toList(), "a,b", "focus order" );
+ui.handle( bxModules.bxtui.core.Event::key( "tab" ) );
+expect( ui.focus(), "b", "tab" );
+ui.handle( bxModules.bxtui.core.Event::key( "tab" ) );
+expect( ui.focus(), "a", "wrap" );
+action = ui.handle( bxModules.bxtui.core.Event::mouse( "press", 1, 2, "left" ) );
+expect( ui.focus(), "b", "press focuses" );
+expect( action.name, "click", "press action" );
+expect( bxModules.bxtui.core.Ui::wrap( "aa bb cc", 5 ).toList( "|" ), "aa bb|cc", "wrap" );
+expect( bxModules.bxtui.core.Ui::head( "abc", 0 ), "", "head zero" );
+expect( bxModules.bxtui.core.Ui::typed( bxModules.bxtui.core.Event::key( "shift+a" ) ), "A", "typed" );
+expect( bxModules.bxtui.core.Controls::standard().has( "list" ), true, "alias" );
+println( "interaction ok" );

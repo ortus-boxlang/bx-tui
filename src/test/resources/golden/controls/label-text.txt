@@ -1,0 +1,6 @@
+== label-text 20x4
+focus 
+        mid
+                 end
+ok bad
+<new>

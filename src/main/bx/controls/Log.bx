@@ -1,0 +1,105 @@
+/**
+ * A log viewer. Attributes: lines (an array of strings), filter (show only lines that contain this text, ignoring
+ * case), tail (true by default: show the end of the log). Keys: up and down scroll by a line, page up and page down by a
+ * page, end jumps back to the tail. The mouse wheel scrolls three lines. The action is "scroll" with how far back from the
+ * end the view is.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "log".
+	 */
+	function name() { return "log"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var shown = visible( element );
+		state.limit = max( 0, arrayLen( shown ) - area.height() );
+		var back = max( 0, min( state.limit, state.back ?: 0 ) );
+		state.back = back;
+		var last = arrayLen( shown ) - back;
+		var first = max( 1, last - area.height() + 1 );
+		for ( var n = first; n <= last; n++ ) {
+			scene.put( area, 0, n - first, shown[ n ] );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var map = { up : 1, down : -1, pageup : 5, pagedown : -5, home : 1000000, end : -1000000 };
+		if ( map.keyExists( event.keyName() ) ) {
+			state.back = max( 0, min( state.limit ?: 0, ( state.back ?: 0 ) + map[ event.keyName() ] ) );
+			return bxModules.bxtui.core.Ui::action( "scroll", state.back, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
+			state.back = max( 0, min( state.limit ?: 0, ( state.back ?: 0 ) + ( event.mouseType() == "scrollup" ? 3 : -3 ) ) );
+			return bxModules.bxtui.core.Ui::action( "scroll", state.back, element.id );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The lines that pass the filter.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of strings.
+	 */
+	private function visible( required element ) {
+		var wanted = arguments.element.attributes.filter ?: "";
+		var lines = arguments.element.attributes.lines ?: [];
+		return wanted == "" ? lines : lines.filter( ( line ) => findNoCase( wanted, line ) > 0 );
+	}
+
+}

@@ -1,0 +1,26 @@
+import src.test.bx.support.ControlMatrix;
+
+/**
+ * The control matrix on BoxLang: one spec per case. The same cases run on MatchBox in parity/controls.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec for each case.
+	 */
+	function run( testResults, testBox ) {
+		describe( "control matrix", () => {
+			for ( var name in ControlMatrix::names() ) {
+				var caseName = name;
+				it( caseName & " matches its golden record", () => {
+					var shown = ControlMatrix::record( caseName );
+					if ( ControlMatrix::updating() ) {
+						ControlMatrix::update( caseName, shown );
+					}
+					expect( shown ).toBe( ControlMatrix::golden( caseName ) );
+				} );
+			}
+		} );
+	}
+
+}

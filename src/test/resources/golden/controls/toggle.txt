@@ -1,0 +1,9 @@
+== toggle 20x1
+focus e0
+[OFF] Wifi
+> key space => {name:change,target:e0,value:true}
+focus e0
+[ ON] Wifi
+> press 1 0 => {name:change,target:e0,value:false}
+focus e0
+[OFF] Wifi

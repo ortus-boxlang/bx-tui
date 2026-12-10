@@ -1,0 +1,15 @@
+== spinner 12x1
+focus 
+| wait
+> tick => none
+focus 
+/ wait
+> tick => none
+focus 
+- wait
+> tick => none
+focus 
+\ wait
+> tick => none
+focus 
+| wait

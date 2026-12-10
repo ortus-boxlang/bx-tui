@@ -1,0 +1,80 @@
+/**
+ * A small chart of a series on one line. Attributes: values (numbers), max (default: the largest value), unicode
+ * (true for block characters, otherwise the ASCII levels " ._-=+*@"). Shows the last values that fit.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "sparkline".
+	 */
+	function name() { return "sparkline"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var values = element.attributes.values ?: [];
+		var levels = bxModules.bxtui.core.Ui::flag( element.attributes, "unicode" ) ? [ " ", "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" ] : [ " ", ".", "_", "-", "=", "+", "*", "@", "@" ];
+		var peak = bxModules.bxtui.core.Ui::number( element.attributes, "max", arrayLen( values ) ? arrayMax( values ) : 1 );
+		var from = max( 1, arrayLen( values ) - area.width() + 1 );
+		var line = "";
+		for ( var n = from; n <= arrayLen( values ); n++ ) {
+			line &= levels[ round( max( 0, min( 1, values[ n ] / max( 1, peak ) ) ) * 8 ) + 1 ];
+		}
+		scene.put( area, 0, 0, line, scene.theme().style( "primary" ) );
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+}

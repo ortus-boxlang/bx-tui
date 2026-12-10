@@ -1,0 +1,35 @@
+== scroll 14x3
+focus e0
+one          =
+two          |
+three        |
+> key down => {name:scroll,target:e0,value:1}
+focus e0
+two          =
+three        |
+four         |
+> key pagedown => {name:scroll,target:e0,value:5}
+focus e0
+six          |
+seven        |
+eight        =
+> scrolldown 2 1 => {name:scroll,target:e0,value:5}
+focus e0
+six          |
+seven        |
+eight        =
+> scrollup 2 1 => {name:scroll,target:e0,value:2}
+focus e0
+three        |
+four         =
+five         |
+> key end => {name:scroll,target:e0,value:5}
+focus e0
+six          |
+seven        |
+eight        =
+> key home => {name:scroll,target:e0,value:0}
+focus e0
+one          =
+two          |
+three        |
