@@ -1,0 +1,148 @@
+// Text, Cell and Buffer behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+
+import bxModules.bxtui.core.Text;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Rect;
+
+// ---- Text: widths
+expect( Text::width( "abc" ), 3, "ascii width" );
+expect( Text::width( "" ), 0, "empty width" );
+expect( Text::width( "世界" ), 4, "cjk is two columns each" );
+expect( Text::width( "┌─┐" ), 3, "box drawing is one column" );
+expect( Text::width( "é" ), 1, "precomposed accent" );
+expect( Text::width( "e" & char( 769 ) ), 1, "combining accent adds no width" );
+expect( Text::width( "a" & char( 10 ) & "b" ), 2, "control characters are dropped" );
+expect( Text::width( "👍" ), 2, "emoji is two columns" );
+expect( Text::width( "a👍b" ), 4, "emoji between ascii" );
+
+// ---- Text: graphemes
+g = Text::graphemes( "a世" );
+expect( g.len(), 2, "two graphemes" );
+expect( g[ 1 ].symbol, "a", "first symbol" );
+expect( g[ 2 ].width, 2, "second is wide" );
+g = Text::graphemes( "e" & char( 769 ) & "x" );
+expect( g.len(), 2, "combining joins the base" );
+expect( g[ 1 ].symbol, "e" & char( 769 ), "base with mark" );
+g = Text::graphemes( "👍x" );
+expect( g.len(), 2, "emoji is one grapheme" );
+expect( g[ 1 ].symbol, "👍", "emoji symbol" );
+
+// ---- Cell
+blank = Cell::blank();
+expect( blank.symbol(), " ", "blank symbol" );
+expect( blank.width(), 1, "blank width" );
+expect( new Cell( "世" ).width(), 2, "wide cell" );
+expect( new Cell( "世" ).isWide(), true, "isWide" );
+expect( Cell::continuation().isContinuation(), true, "continuation" );
+expect( Cell::continuation().width(), 0, "continuation width" );
+red = new Style().foreground( Color::named( "red" ) );
+expect( new Cell( "x", red ).style().equals( red ), true, "cell keeps style" );
+expect( new Cell( "x" ).equals( new Cell( "x" ) ), true, "cell equals" );
+expect( new Cell( "x" ).equals( new Cell( "y" ) ), false, "cell not equals" );
+expect( new Cell( "x" ).withStyle( red ).style().equals( red ), true, "withStyle" );
+
+// ---- Buffer: basics
+b = new Buffer( 5, 2 );
+expect( b.width(), 5, "width" );
+expect( b.height(), 2, "height" );
+expect( b.size().area(), 10, "size" );
+expect( b.get( 0, 0 ).symbol(), " ", "starts blank" );
+expect( b.inBounds( 4, 1 ), true, "in bounds" );
+expect( b.inBounds( 5, 0 ), false, "x out of bounds" );
+expect( b.inBounds( 0, -1 ), false, "y out of bounds" );
+expectError( () => b.get( 5, 0 ), "BufferBounds", "get out of bounds" );
+expectError( () => b.set( 0, 2, new Cell( "x" ) ), "BufferBounds", "set out of bounds" );
+
+// ---- Buffer: write and clip
+expect( b.write( 0, 0, "hello" ), 5, "write returns columns" );
+expect( b.rowText( 0 ), "hello", "row text" );
+expect( b.write( 3, 1, "abcdef" ), 2, "clipped at the right edge" );
+expect( b.rowText( 1 ), "   ab", "right clip content" );
+expect( b.write( -2, 1, "xyz" ), 1, "clipped at the left edge" );
+expect( b.rowText( 1 ), "z  ab", "left clip content" );
+expect( b.write( 0, 5, "off" ), 0, "row outside writes nothing" );
+expect( b.write( 0, -1, "off" ), 0, "negative row writes nothing" );
+b.write( 0, 0, "ab", red );
+expect( b.get( 1, 0 ).style().equals( red ), true, "write applies style" );
+expect( b.get( 2, 0 ).style().isEmpty(), true, "other cells keep their style" );
+
+// ---- Buffer: wide characters
+w = new Buffer( 6, 1 );
+expect( w.write( 0, 0, "a世b" ), 4, "wide write columns" );
+expect( w.get( 1, 0 ).symbol(), "世", "wide symbol in left cell" );
+expect( w.get( 2, 0 ).isContinuation(), true, "right cell is a continuation" );
+expect( w.get( 3, 0 ).symbol(), "b", "next char follows both columns" );
+expect( w.rowText( 0 ), "a世b  ", "row text counts a wide symbol once" );
+
+edge = new Buffer( 3, 1 );
+edge.write( 0, 0, "zzz" );
+expect( edge.write( 0, 0, "ab世" ), 2, "wide that does not fit is not drawn" );
+expect( edge.rowText( 0 ), "ab ", "its visible half is blanked" );
+edge = new Buffer( 3, 1 );
+edge.write( 0, 0, "abc" );
+expect( edge.write( -1, 0, "世x" ), 1, "wide straddling the left edge only blanks its visible half" );
+expect( edge.rowText( 0 ), " xc", "left edge row" );
+
+over = new Buffer( 4, 1 );
+over.write( 0, 0, "世世" );
+over.set( 1, 0, new Cell( "x" ) );
+expect( over.rowText( 0 ), " x世", "overwriting the right half blanks the left half" );
+over2 = new Buffer( 4, 1 );
+over2.write( 0, 0, "世世" );
+over2.set( 2, 0, new Cell( "y" ) );
+expect( over2.rowText( 0 ), "世y ", "overwriting the left half of the next blanks its right half" );
+
+wideLast = new Buffer( 3, 1 );
+wideLast.set( 2, 0, new Cell( "世" ) );
+expect( wideLast.get( 2, 0 ).symbol(), " ", "a wide cell in the last column becomes a blank" );
+
+// ---- Buffer: fill and clear
+f = new Buffer( 4, 3 );
+f.fill( new Rect( 1, 1, 2, 2 ), new Cell( "*" ) );
+expect( f.rowText( 0 ), "    ", "row above the fill" );
+expect( f.rowText( 1 ), " ** ", "fill row 1" );
+expect( f.rowText( 2 ), " ** ", "fill row 2" );
+f.fill( new Rect( 3, 2, 10, 10 ), new Cell( "!" ) );
+expect( f.rowText( 2 ), " **!", "fill is clipped to the buffer" );
+f.fill( new Rect( -5, -5, 2, 2 ), new Cell( "?" ) );
+expect( f.rowText( 0 ), "    ", "a rect fully outside changes nothing" );
+f.clear();
+expect( f.rowText( 1 ), "    ", "clear" );
+
+// ---- Buffer: resize
+r = new Buffer( 3, 2 );
+r.write( 0, 0, "abc" );
+r.write( 0, 1, "def" );
+r.resize( 5, 3 );
+expect( r.width(), 5, "grown width" );
+expect( r.rowText( 0 ), "abc  ", "grow keeps content" );
+expect( r.rowText( 2 ), "     ", "new row is blank" );
+r.resize( 2, 1 );
+expect( r.rowText( 0 ), "ab", "shrink drops content" );
+cut = new Buffer( 4, 1 );
+cut.write( 0, 0, "ab世" );
+cut.resize( 3, 1 );
+expect( cut.rowText( 0 ), "ab ", "a wide symbol cut by shrinking is blanked" );
+expect( cut.get( 2, 0 ).isWide(), false, "no half wide symbol is left behind" );
+
+// ---- Buffer: copy is independent
+original = new Buffer( 3, 1 );
+original.write( 0, 0, "abc" );
+duplicate = original.copy();
+duplicate.write( 0, 0, "xyz" );
+expect( original.rowText( 0 ), "abc", "copy does not change the original" );
+expect( duplicate.rowText( 0 ), "xyz", "copy has its own cells" );
+expect( duplicate.width(), 3, "copy keeps the size" );
+
+println( "buffer ok" );

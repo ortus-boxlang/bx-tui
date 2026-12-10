@@ -1,0 +1,139 @@
+/**
+ * One terminal cell: a symbol and a style. Immutable, so a Buffer and its copies can share cells.
+ *
+ * A symbol is one grapheme: a base character plus any combining marks. A wide symbol takes two columns. It is stored
+ * in the left cell, and the cell to its right is a continuation cell that draws nothing of its own.
+ *
+ * The width tells the three kinds apart: 1 for a normal cell, 2 for a wide cell, and 0 for a continuation.
+ *
+ * Example:
+ *
+ *   new Cell( "x", new Style().bold() );
+ *   new Cell( "世" ).isWide();            // true
+ *   Cell::blank().symbol();               // " "
+ *
+ * @see Buffer
+ * @see Style
+ * @see Text
+ */
+class {
+
+	/** The grapheme the cell shows. A space for a blank cell and an empty string for a continuation. */
+	property name="symbol" type="string";
+
+	/** The Style the cell is drawn with. */
+	property name="style";
+
+	/** The columns the cell takes: 1, 2, or 0 for a continuation cell. */
+	property name="width" type="numeric";
+
+	/**
+	 * An empty cell: a space with no style. A Buffer starts out filled with these.
+	 *
+	 * @return A new Cell.
+	 */
+	static function blank() {
+		return new Cell( " ", new Style() );
+	}
+
+	/**
+	 * The right half of a wide symbol. It draws nothing of its own and has a width of 0.
+	 *
+	 * @style The Style of the wide cell it belongs to. Defaults to no style.
+	 *
+	 * @return A new Cell.
+	 */
+	static function continuation( any style ) {
+		return new Cell( "", isNull( arguments.style ) ? new Style() : arguments.style, 0 );
+	}
+
+	/**
+	 * Create a Cell.
+	 *
+	 * @symbol One grapheme. Defaults to a space. An empty symbol is shown as a one column blank.
+	 * @style  The Style of the cell. Defaults to no style.
+	 * @width  Leave it out to measure the symbol. Continuation cells pass 0.
+	 *
+	 * @return The new Cell.
+	 */
+	function init( string symbol = " ", any style, numeric width ) {
+		variables.symbol = arguments.symbol;
+		variables.style  = isNull( arguments.style ) ? new Style() : arguments.style;
+		if ( isNull( arguments.width ) ) {
+			// an empty or zero-width symbol is shown as a one column blank
+			variables.width = len( arguments.symbol ) == 0 ? 1 : max( 1, Text::width( arguments.symbol ) );
+		} else {
+			variables.width = arguments.width;
+		}
+		return this;
+	}
+
+	/**
+	 * The grapheme the cell shows.
+	 *
+	 * @return The symbol. An empty string for a continuation cell.
+	 */
+	function symbol() { return variables.symbol; }
+
+	/**
+	 * The Style the cell is drawn with.
+	 *
+	 * @return A Style.
+	 */
+	function style() { return variables.style; }
+
+	/**
+	 * The number of columns the cell takes.
+	 *
+	 * @return 1 or 2 columns. A continuation cell is 0.
+	 */
+	function width() { return variables.width; }
+
+	/**
+	 * Whether this is the right half of a wide symbol.
+	 *
+	 * @return True when the width is 0.
+	 */
+	function isContinuation() { return variables.width == 0; }
+
+	/**
+	 * Whether this cell holds a wide symbol, which also claims the cell to its right.
+	 *
+	 * @return True when the width is 2.
+	 */
+	function isWide() { return variables.width == 2; }
+
+	/**
+	 * The same symbol with another style.
+	 *
+	 * @style The new Style.
+	 *
+	 * @return A new Cell.
+	 */
+	function withStyle( required style ) {
+		return new Cell( variables.symbol, arguments.style, variables.width );
+	}
+
+	/**
+	 * Whether another cell shows the same symbol, with the same width and style.
+	 *
+	 * @other The Cell to compare with.
+	 *
+	 * @return True when symbol, width and style all match.
+	 */
+	function equals( required other ) {
+		return variables.symbol == arguments.other.symbol()
+			&& variables.width == arguments.other.width()
+			&& variables.style.equals( arguments.other.style() );
+	}
+
+	/**
+	 * A short text form for logs and test failures, such as Cell(x) or Cell(continuation).
+	 *
+	 * @return The text.
+	 */
+	function toString() {
+		return "Cell(" & ( variables.width == 0 ? "continuation" : variables.symbol ) & ")";
+	}
+
+}

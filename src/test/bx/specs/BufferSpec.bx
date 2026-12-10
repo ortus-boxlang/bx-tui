@@ -1,0 +1,204 @@
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Rect;
+
+/**
+ * Specs for Buffer: the grid of cells a view draws into.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/buffer.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Buffer", () => {
+
+			beforeEach( () => {
+				variables.grid = new Buffer( 5, 2 );
+				variables.shade = new Style().foreground( Color::named( "red" ) );
+			} );
+
+			describe( "basics", () => {
+				it( "reports its size", () => {
+					expect( grid.width() ).toBe( 5 );
+					expect( grid.height() ).toBe( 2 );
+					expect( grid.size().area() ).toBe( 10 );
+				} );
+
+				it( "starts with blank cells", () => {
+					expect( grid.get( 0, 0 ).symbol() ).toBe( " " );
+				} );
+
+				it( "knows which positions are inside", () => {
+					expect( grid.inBounds( 4, 1 ) ).toBeTrue();
+					expect( grid.inBounds( 5, 0 ) ).toBeFalse();
+					expect( grid.inBounds( 0, -1 ) ).toBeFalse();
+				} );
+
+				it( "throws BufferBounds when reading outside", () => {
+					expect( () => grid.get( 5, 0 ) ).toThrow( "BufferBounds" );
+				} );
+
+				it( "throws BufferBounds when setting outside", () => {
+					expect( () => grid.set( 0, 2, new Cell( "x" ) ) ).toThrow( "BufferBounds" );
+				} );
+
+				it( "throws BufferBounds when reading a row outside", () => {
+					expect( () => grid.rowText( 2 ) ).toThrow( "BufferBounds" );
+				} );
+			} );
+
+			describe( "write", () => {
+				it( "returns the columns written", () => {
+					expect( grid.write( 0, 0, "hello" ) ).toBe( 5 );
+					expect( grid.rowText( 0 ) ).toBe( "hello" );
+				} );
+
+				it( "clips at the right edge", () => {
+					expect( grid.write( 3, 1, "abcdef" ) ).toBe( 2 );
+					expect( grid.rowText( 1 ) ).toBe( "   ab" );
+				} );
+
+				it( "clips at the left edge", () => {
+					grid.write( 3, 1, "ab" );
+					expect( grid.write( -2, 1, "xyz" ) ).toBe( 1 );
+					expect( grid.rowText( 1 ) ).toBe( "z  ab" );
+				} );
+
+				it( "writes nothing on a row outside the grid", () => {
+					expect( grid.write( 0, 5, "off" ) ).toBe( 0 );
+					expect( grid.write( 0, -1, "off" ) ).toBe( 0 );
+				} );
+
+				it( "applies the style to the cells it writes only", () => {
+					grid.write( 0, 0, "ab", shade );
+					expect( grid.get( 1, 0 ).style().equals( shade ) ).toBeTrue();
+					expect( grid.get( 2, 0 ).style().isEmpty() ).toBeTrue();
+				} );
+			} );
+
+			describe( "wide characters", () => {
+				it( "stores the symbol in the left cell and a continuation in the right", () => {
+					var wide = new Buffer( 6, 1 );
+					expect( wide.write( 0, 0, "a世b" ) ).toBe( 4 );
+					expect( wide.get( 1, 0 ).symbol() ).toBe( "世" );
+					expect( wide.get( 2, 0 ).isContinuation() ).toBeTrue();
+					expect( wide.get( 3, 0 ).symbol() ).toBe( "b" );
+					expect( wide.rowText( 0 ) ).toBe( "a世b  " );
+				} );
+
+				it( "does not draw a wide character that does not fit", () => {
+					var edge = new Buffer( 3, 1 );
+					edge.write( 0, 0, "zzz" );
+					expect( edge.write( 0, 0, "ab世" ) ).toBe( 2 );
+					expect( edge.rowText( 0 ) ).toBe( "ab " );
+				} );
+
+				it( "blanks the visible half of a wide character cut by the left edge", () => {
+					var edge = new Buffer( 3, 1 );
+					edge.write( 0, 0, "abc" );
+					expect( edge.write( -1, 0, "世x" ) ).toBe( 1 );
+					expect( edge.rowText( 0 ) ).toBe( " xc" );
+				} );
+
+				it( "blanks the left half when the right half is overwritten", () => {
+					var over = new Buffer( 4, 1 );
+					over.write( 0, 0, "世世" );
+					over.set( 1, 0, new Cell( "x" ) );
+					expect( over.rowText( 0 ) ).toBe( " x世" );
+				} );
+
+				it( "blanks the right half when the left half is overwritten", () => {
+					var over = new Buffer( 4, 1 );
+					over.write( 0, 0, "世世" );
+					over.set( 2, 0, new Cell( "y" ) );
+					expect( over.rowText( 0 ) ).toBe( "世y " );
+				} );
+
+				it( "turns a wide cell in the last column into a blank", () => {
+					var last = new Buffer( 3, 1 );
+					last.set( 2, 0, new Cell( "世" ) );
+					expect( last.get( 2, 0 ).symbol() ).toBe( " " );
+				} );
+
+				it( "refuses a continuation cell on its own", () => {
+					expect( () => grid.set( 0, 0, Cell::continuation() ) ).toThrow( "BufferBounds" );
+				} );
+			} );
+
+			describe( "fill and clear", () => {
+				it( "fills a Rect", () => {
+					var area = new Buffer( 4, 3 );
+					area.fill( new Rect( 1, 1, 2, 2 ), new Cell( "*" ) );
+					expect( area.rowText( 0 ) ).toBe( "    " );
+					expect( area.rowText( 1 ) ).toBe( " ** " );
+					expect( area.rowText( 2 ) ).toBe( " ** " );
+				} );
+
+				it( "clips the Rect to the buffer", () => {
+					var area = new Buffer( 4, 3 );
+					area.fill( new Rect( 3, 2, 10, 10 ), new Cell( "!" ) );
+					expect( area.rowText( 2 ) ).toBe( "   !" );
+				} );
+
+				it( "ignores a Rect that is fully outside", () => {
+					var area = new Buffer( 4, 3 );
+					area.fill( new Rect( -5, -5, 2, 2 ), new Cell( "?" ) );
+					expect( area.rowText( 0 ) ).toBe( "    " );
+				} );
+
+				it( "clears every cell", () => {
+					grid.write( 0, 1, "abc" );
+					grid.clear();
+					expect( grid.rowText( 1 ) ).toBe( "     " );
+				} );
+			} );
+
+			describe( "resize", () => {
+				beforeEach( () => {
+					variables.small = new Buffer( 3, 2 );
+					small.write( 0, 0, "abc" );
+					small.write( 0, 1, "def" );
+				} );
+
+				it( "keeps content and adds blanks when it grows", () => {
+					small.resize( 5, 3 );
+					expect( small.width() ).toBe( 5 );
+					expect( small.rowText( 0 ) ).toBe( "abc  " );
+					expect( small.rowText( 2 ) ).toBe( "     " );
+				} );
+
+				it( "drops content when it shrinks", () => {
+					small.resize( 2, 1 );
+					expect( small.rowText( 0 ) ).toBe( "ab" );
+				} );
+
+				it( "blanks a wide symbol cut by the new edge", () => {
+					var cut = new Buffer( 4, 1 );
+					cut.write( 0, 0, "ab世" );
+					cut.resize( 3, 1 );
+					expect( cut.rowText( 0 ) ).toBe( "ab " );
+					expect( cut.get( 2, 0 ).isWide() ).toBeFalse();
+				} );
+			} );
+
+			describe( "copy", () => {
+				it( "is independent of the original", () => {
+					var original = new Buffer( 3, 1 );
+					original.write( 0, 0, "abc" );
+					var duplicate = original.copy();
+					duplicate.write( 0, 0, "xyz" );
+					expect( original.rowText( 0 ) ).toBe( "abc" );
+					expect( duplicate.rowText( 0 ) ).toBe( "xyz" );
+					expect( duplicate.width() ).toBe( 3 );
+				} );
+			} );
+
+		} );
+	}
+
+}
