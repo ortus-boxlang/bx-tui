@@ -1,0 +1,29 @@
+// Keymap scopes, chords and the chord timeout behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function press( keymap, keys, scopes = [ "global" ] ) {
+    return keymap.resolve( bxModules.bxtui.core.Event::key( keys ), scopes );
+}
+keys = new bxModules.bxtui.mvc.Keymap( 500 ).bind( "Ctrl+Shift+K", "process.kill" ).bind( "g g", "list.top" ).bind( "x", "do.x" );
+expect( keys.list()[ 1 ].keys, "ctrl+shift+k", "canonical" );
+expect( press( keys, "ctrl+shift+k" ).action, "process.kill", "match" );
+expect( press( keys, "z" ).status, "none", "none" );
+expect( press( keys, "g" ).status, "pending", "chord pending" );
+expect( press( keys, "g" ).action, "list.top", "chord match" );
+press( keys, "g" );
+expect( press( keys, "x" ).action, "do.x", "chord restart" );
+press( keys, "g" );
+keys.advance( 500 );
+expect( keys.pending(), false, "timeout" );
+
+keys.bind( "enter", "global.go" ).bind( "enter", "dialog.ok", "window:confirm" );
+expect( press( keys, "enter", [ "window:confirm", "global" ] ).action, "dialog.ok", "specific scope" );
+expect( press( keys, "enter" ).action, "global.go", "global scope" );
+
+keys.bind( "g", "one.x" );
+expect( keys.conflicts().len(), 1, "conflict" );
+keys.rebind( "one.x", "ctrl+b" );
+expect( press( keys, "ctrl+b" ).action, "one.x", "rebind" );
+expect( keys.forAction( "one.x" ).len(), 1, "forAction" );
+println( "keymap ok" );

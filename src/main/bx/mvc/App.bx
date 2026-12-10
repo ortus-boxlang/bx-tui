@@ -35,6 +35,8 @@ class {
 
 	property name="registry";
 
+	property name="keyRegistry";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -68,8 +70,12 @@ class {
 		}
 		variables.contextInstance = new bxModules.bxtui.mvc.Context( this );
 		variables.registry        = new bxModules.bxtui.mvc.Actions();
+		variables.keyRegistry     = new bxModules.bxtui.mvc.Keymap();
 		registerBuiltInActions();
 		registerHandlerActions();
+		for ( var shortcut in structKeyArray( variables.loaded.keymap ) ) {
+			variables.keyRegistry.bind( shortcut, variables.loaded.keymap[ shortcut ] );
+		}
 		variables.storeInstance.clean();
 		return this;
 	}
@@ -90,9 +96,21 @@ class {
 	function settings() { return variables.loaded.settings; }
 
 	/**
-	 * The keymap, canonical shortcut to action name.
+	 * The key binding registry. config/Tui.bx keymap entries are bound in the global scope.
 	 */
-	function keymap() { return variables.loaded.keymap; }
+	function keys() { return variables.keyRegistry; }
+
+	/**
+	 * Binds keys to an action.
+	 *
+	 * @keys   A key such as ctrl+k or a chord such as "g g".
+	 * @action The action name.
+	 * @scope  global, window:name or component:id.
+	 */
+	function bind( required string keys, required string action, string scope = "global" ) {
+		variables.keyRegistry.bind( arguments.keys, arguments.action, arguments.scope );
+		return this;
+	}
 
 	/**
 	 * The loaded handlers by lower case name.
@@ -248,21 +266,19 @@ class {
 	}
 
 	/**
-	 * Gives one event to the keymap. A key event whose shortcut is mapped runs its action.
+	 * Gives one event to the key bindings. A key whose bindings lead to an action runs it.
 	 *
-	 * @event An Event.
+	 * @event  An Event.
+	 * @scopes The active scopes, most specific first.
 	 *
-	 * @return True when an action ran.
+	 * @return True when an action was found for the keys, even when its when condition kept it from running.
 	 */
-	function dispatch( required event ) {
-		if ( arguments.event.type() != "key" ) {
+	function dispatch( required event, array scopes = [ "global" ] ) {
+		var found = variables.keyRegistry.resolve( arguments.event, arguments.scopes );
+		if ( found.status != "match" ) {
 			return false;
 		}
-		var shortcut = bxModules.bxtui.core.Key::format( arguments.event );
-		if ( !variables.loaded.keymap.keyExists( shortcut ) ) {
-			return false;
-		}
-		runAction( variables.loaded.keymap[ shortcut ] );
+		runAction( found.action );
 		return true;
 	}
 
@@ -281,6 +297,7 @@ class {
 			( frame ) => {
 				var now = getTickCount();
 				self.timers().advance( now - last );
+				self.keys().advance( now - last );
 				last = now;
 				draw( frame, self.context() );
 				self.store().clean();

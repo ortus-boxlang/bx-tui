@@ -1,0 +1,113 @@
+/**
+ * Specs for Keymap: scopes, chords, the chord timeout, conflicts and rebinding.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/keymap.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Presses a key and gives the result.
+	 *
+	 * @keys   The shortcut.
+	 * @scopes The active scopes.
+	 */
+	private function press( required keymap, required string keys, array scopes = [ "global" ] ) {
+		return arguments.keymap.resolve( bxModules.bxtui.core.Event::key( arguments.keys ), arguments.scopes );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Keymap", () => {
+
+			it( "resolves a bound key to its action", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "ctrl+k", "process.kill" );
+				var hit  = press( keys, "ctrl+k" );
+				expect( hit.status ).toBe( "match" );
+				expect( hit.action ).toBe( "process.kill" );
+				expect( press( keys, "z" ).status ).toBe( "none" );
+			} );
+
+			it( "writes shortcuts in the canonical form", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "Ctrl+Shift+K", "a.b" );
+				expect( keys.list()[ 1 ].keys ).toBe( "ctrl+shift+k" );
+			} );
+
+			it( "ignores events that are not keys", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "a", "a.b" );
+				expect( keys.resolve( bxModules.bxtui.core.Event::tick( 10 ) ).status ).toBe( "none" );
+			} );
+
+			it( "waits for the second key of a chord", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "g g", "list.top" );
+				expect( press( keys, "g" ).status ).toBe( "pending" );
+				expect( keys.pending() ).toBeTrue();
+				var hit = press( keys, "g" );
+				expect( hit.status ).toBe( "match" );
+				expect( hit.action ).toBe( "list.top" );
+				expect( keys.pending() ).toBeFalse();
+			} );
+
+			it( "starts over when a chord goes wrong", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "g g", "list.top" ).bind( "x", "do.x" );
+				press( keys, "g" );
+				expect( press( keys, "x" ).action ).toBe( "do.x" );
+			} );
+
+			it( "drops a half typed chord after the timeout", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap( 500 ).bind( "g g", "list.top" );
+				press( keys, "g" );
+				keys.advance( 499 );
+				expect( keys.pending() ).toBeTrue();
+				keys.advance( 1 );
+				expect( keys.pending() ).toBeFalse();
+				expect( press( keys, "g" ).status ).toBe( "pending" );
+			} );
+
+			it( "prefers the most specific scope", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap()
+					.bind( "enter", "global.go" )
+					.bind( "enter", "dialog.ok", "window:confirm" );
+				expect( press( keys, "enter", [ "window:confirm", "global" ] ).action ).toBe( "dialog.ok" );
+				expect( press( keys, "enter", [ "global" ] ).action ).toBe( "global.go" );
+			} );
+
+			it( "replaces a binding of the same keys in the same scope", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "a", "one.x" ).bind( "A", "two.x" );
+				expect( arrayLen( keys.list() ) ).toBe( 2 );
+				var keys2 = new bxModules.bxtui.mvc.Keymap().bind( "a", "one.x" ).bind( "a", "two.x" );
+				expect( arrayLen( keys2.list() ) ).toBe( 1 );
+				expect( press( keys2, "a" ).action ).toBe( "two.x" );
+			} );
+
+			it( "lists by scope and by action", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "a", "one.x" ).bind( "b", "one.x" ).bind( "c", "two.y", "window:w" );
+				expect( arrayLen( keys.forAction( "ONE.X" ) ) ).toBe( 2 );
+				expect( arrayLen( keys.forScope( "window:w" ) ) ).toBe( 1 );
+			} );
+
+			it( "reports a key that is also the start of a chord", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "g", "one.x" ).bind( "g g", "two.y" );
+				var found = keys.conflicts();
+				expect( arrayLen( found ) ).toBe( 1 );
+				expect( found[ 1 ].keys ).toBe( "g" );
+				expect( found[ 1 ].other ).toBe( "g g" );
+			} );
+
+			it( "rebinds an action to new keys", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "a", "one.x" );
+				keys.rebind( "one.x", "ctrl+b" );
+				expect( press( keys, "a" ).status ).toBe( "none" );
+				expect( press( keys, "ctrl+b" ).action ).toBe( "one.x" );
+			} );
+
+			it( "unbinds", () => {
+				var keys = new bxModules.bxtui.mvc.Keymap().bind( "a", "one.x" ).unbind( "a" );
+				expect( keys.list() ).toBeEmpty();
+			} );
+
+		} );
+	}
+
+}
