@@ -284,6 +284,87 @@ class {
 	}
 
 	/**
+	 * The symbols of the whole buffer, one line per row, joined with a newline.
+	 * Without styles, so it suits golden files and plain logs.
+	 *
+	 * @trim Drop the trailing spaces of every row.
+	 *
+	 * @return The text.
+	 */
+	function toText( boolean trim = false ) {
+		var lines = [];
+		for ( var y = 0; y < variables.height; y++ ) {
+			var line = rowText( y );
+			lines.append( arguments.trim ? rtrim( line ) : line );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/**
+	 * The buffer with ANSI colors and attributes, one line per row.
+	 *
+	 * A new escape sequence starts only when the style changes. A row that ends in a styled cell ends
+	 * with a reset, so a row never leaks its style into the next one.
+	 *
+	 * @see Ansi
+	 *
+	 * @return The text, with escape sequences.
+	 */
+	function toAnsi() {
+		var esc   = Ansi::esc();
+		var lines = [];
+		for ( var y = 0; y < variables.height; y++ ) {
+			var line    = "";
+			var current = "";
+			for ( var x = 0; x < variables.width; x++ ) {
+				var cell = variables.cells[ cellIndex( x, y ) ];
+				if ( cell.isContinuation() ) {
+					continue;
+				}
+				var codes = Ansi::codes( cell.style() );
+				if ( codes != current ) {
+					line &= esc & "[0" & ( len( codes ) ? ";" & codes : "" ) & "m";
+					current = codes;
+				}
+				line &= cell.symbol();
+			}
+			if ( len( current ) ) {
+				line &= esc & "[0m";
+			}
+			lines.append( line );
+		}
+		return lines.toList( char( 10 ) );
+	}
+
+	/**
+	 * The cells of another buffer that differ from this one. An engine uses it to redraw only what changed.
+	 *
+	 * Continuation cells are left out because their wide cell draws them. If the sizes differ, every cell
+	 * of the other buffer is returned, so the screen is repainted.
+	 *
+	 * @other The Buffer to compare with, usually the newer frame.
+	 *
+	 * @return An array of structs { x, y, cell } in row order, with the cell as it is in the other buffer.
+	 */
+	function diff( required other ) {
+		var changes = [];
+		var sameSize = arguments.other.width() == variables.width && arguments.other.height() == variables.height;
+		for ( var y = 0; y < arguments.other.height(); y++ ) {
+			for ( var x = 0; x < arguments.other.width(); x++ ) {
+				var next = arguments.other.get( x, y );
+				if ( next.isContinuation() ) {
+					continue;
+				}
+				if ( sameSize && variables.cells[ cellIndex( x, y ) ].equals( next ) ) {
+					continue;
+				}
+				changes.append( { x : x, y : y, cell : next } );
+			}
+		}
+		return changes;
+	}
+
+	/**
 	 * Replace all cells at once. Only copy() uses this. It has to be public because it is called on another Buffer.
 	 *
 	 * @cells The new cells, in row order. The array must hold exactly width times height cells.

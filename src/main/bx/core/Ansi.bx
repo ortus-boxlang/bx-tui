@@ -1,0 +1,76 @@
+/**
+ * Turns a Style into ANSI SGR codes. Buffer.toAnsi() and engines that write to a real terminal use it.
+ *
+ * Named colors use the 16 standard codes (30 to 37 and 90 to 97), so the user's own palette decides the exact shade.
+ * Indexed colors use 38;5;n and RGB colors use 38;2;r;g;b. Backgrounds add 10 to the standard codes and use 48 instead of 38.
+ *
+ * Example:
+ *
+ *   Ansi::codes( new Style().bold().foreground( Color::named( "red" ) ) );   // "1;31"
+ *
+ * @see Buffer
+ * @see Style
+ * @see Color
+ */
+class {
+
+	/**
+	 * The escape character, code 27, that starts every ANSI sequence.
+	 *
+	 * @return A one character string.
+	 */
+	static function esc() {
+		return char( 27 );
+	}
+
+	/**
+	 * The SGR parameters for a style. The flags come first, in the order bold, dim, italic, underline, reverse, strike,
+	 * then the foreground and then the background.
+	 *
+	 * @style The Style to translate.
+	 *
+	 * @return The parameters joined with semicolons, such as "1;31". An empty string when the style draws nothing special.
+	 */
+	static function codes( required style ) {
+		var parts = [];
+		if ( arguments.style.flag( "bold" ) ) { parts.append( "1" ); }
+		if ( arguments.style.flag( "dim" ) ) { parts.append( "2" ); }
+		if ( arguments.style.flag( "italic" ) ) { parts.append( "3" ); }
+		if ( arguments.style.flag( "underline" ) ) { parts.append( "4" ); }
+		if ( arguments.style.flag( "reverse" ) ) { parts.append( "7" ); }
+		if ( arguments.style.flag( "strike" ) ) { parts.append( "9" ); }
+		if ( arguments.style.hasForeground() ) {
+			var fg = Ansi::color( arguments.style.getForeground(), false );
+			if ( len( fg ) ) { parts.append( fg ); }
+		}
+		if ( arguments.style.hasBackground() ) {
+			var bg = Ansi::color( arguments.style.getBackground(), true );
+			if ( len( bg ) ) { parts.append( bg ); }
+		}
+		return parts.toList( ";" );
+	}
+
+	/**
+	 * The SGR parameters for one color.
+	 *
+	 * @color      The Color to translate.
+	 * @background True for a background color, false for a foreground color.
+	 *
+	 * @return A number such as 31, or text such as "38;5;208" or "48;2;1;2;3". An empty string for Color::none().
+	 */
+	static function color( required color, required boolean background ) {
+		var offset = arguments.background ? 10 : 0;
+		switch ( arguments.color.kind() ) {
+			case "named":
+				var position = arrayFind( Color::names(), arguments.color.value() ) - 1;
+				return ( position < 8 ? 30 + position : 90 + position - 8 ) + offset;
+			case "index":
+				return ( 38 + offset ) & ";5;" & arguments.color.value();
+			case "rgb":
+				var value = arguments.color.value();
+				return ( 38 + offset ) & ";2;" & value.red & ";" & value.green & ";" & value.blue;
+		}
+		return "";
+	}
+
+}

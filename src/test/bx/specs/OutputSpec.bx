@@ -1,0 +1,156 @@
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Ansi;
+
+/**
+ * Specs for the output side of a Buffer (toText, toAnsi, diff) and for Ansi.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/output.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Output", () => {
+
+			beforeEach( () => {
+				variables.nl = char( 10 );
+				variables.esc = char( 27 );
+				variables.shade = new Style().foreground( Color::named( "red" ) );
+			} );
+
+			describe( "Ansi.codes", () => {
+				it( "is empty for an empty style", () => {
+					expect( Ansi::codes( new Style() ) ).toBe( "" );
+				} );
+
+				it( "lists flags in a fixed order", () => {
+					expect( Ansi::codes( new Style().bold().underline() ) ).toBe( "1;4" );
+				} );
+
+				it( "uses 30 to 37 for named foregrounds and 90 to 97 for bright ones", () => {
+					expect( Ansi::codes( new Style().foreground( Color::named( "red" ) ) ) ).toBe( "31" );
+					expect( Ansi::codes( new Style().foreground( Color::named( "bright-blue" ) ) ) ).toBe( "94" );
+				} );
+
+				it( "adds 10 for backgrounds", () => {
+					expect( Ansi::codes( new Style().background( Color::named( "green" ) ) ) ).toBe( "42" );
+					expect( Ansi::codes( new Style().background( Color::named( "bright-white" ) ) ) ).toBe( "107" );
+				} );
+
+				it( "uses 38;5;n for an indexed color", () => {
+					expect( Ansi::codes( new Style().foreground( Color::index( 208 ) ) ) ).toBe( "38;5;208" );
+				} );
+
+				it( "uses 48;2;r;g;b for an RGB background", () => {
+					expect( Ansi::codes( new Style().background( Color::rgb( 1, 2, 3 ) ) ) ).toBe( "48;2;1;2;3" );
+				} );
+
+				it( "skips Color::none() and flags that were turned off", () => {
+					expect( Ansi::codes( new Style().foreground( Color::none() ) ) ).toBe( "" );
+					expect( Ansi::codes( new Style().bold( false ) ) ).toBe( "" );
+				} );
+
+				it( "combines flags, foreground and background", () => {
+					var look = new Style().bold().foreground( Color::named( "red" ) ).background( Color::named( "black" ) );
+					expect( Ansi::codes( look ) ).toBe( "1;31;40" );
+				} );
+			} );
+
+			describe( "Buffer.toText", () => {
+				beforeEach( () => {
+					variables.grid = new Buffer( 4, 2 );
+					grid.write( 0, 0, "ab" );
+					grid.write( 0, 1, "世c" );
+				} );
+
+				it( "keeps trailing spaces by default", () => {
+					expect( grid.toText() ).toBe( "ab  " & nl & "世c " );
+				} );
+
+				it( "drops trailing spaces when asked to trim", () => {
+					expect( grid.toText( true ) ).toBe( "ab" & nl & "世c" );
+				} );
+
+				it( "is empty for an empty buffer", () => {
+					expect( new Buffer( 0, 0 ).toText() ).toBe( "" );
+				} );
+			} );
+
+			describe( "Buffer.toAnsi", () => {
+				it( "starts a sequence on a style change and resets at the end of a styled row", () => {
+					var grid = new Buffer( 4, 2 );
+					grid.write( 0, 0, "ab" );
+					grid.write( 2, 0, "cd", shade );
+					grid.write( 0, 1, "xy" );
+					expect( grid.toAnsi() ).toBe( "ab" & esc & "[0;31mcd" & esc & "[0m" & nl & "xy  " );
+				} );
+
+				it( "draws a wide cell once and ends the run before the next blank", () => {
+					var grid = new Buffer( 3, 1 );
+					grid.write( 0, 0, "世", new Style().bold() );
+					expect( grid.toAnsi() ).toBe( esc & "[0;1m世" & esc & "[0m " );
+				} );
+			} );
+
+			describe( "Buffer.diff", () => {
+				beforeEach( () => {
+					variables.before = new Buffer( 3, 2 );
+					variables.after = before.copy();
+				} );
+
+				it( "is empty for equal buffers", () => {
+					expect( before.diff( after ) ).toBeEmpty();
+				} );
+
+				it( "reports changed cells in row order", () => {
+					after.write( 1, 0, "x" );
+					after.write( 0, 1, "yz", shade );
+					var changes = before.diff( after );
+					expect( changes ).toHaveLength( 3 );
+					expect( changes[ 1 ].x ).toBe( 1 );
+					expect( changes[ 1 ].y ).toBe( 0 );
+					expect( changes[ 1 ].cell.symbol() ).toBe( "x" );
+					expect( changes[ 2 ].x ).toBe( 0 );
+					expect( changes[ 2 ].y ).toBe( 1 );
+					expect( changes[ 3 ].cell.style().equals( shade ) ).toBeTrue();
+				} );
+
+				it( "counts a style only change", () => {
+					after.set( 2, 1, new Cell( " ", shade ) );
+					expect( before.diff( after ) ).toHaveLength( 1 );
+				} );
+
+				it( "reports a new wide cell once and leaves its continuation out", () => {
+					var empty = new Buffer( 4, 1 );
+					var wide = new Buffer( 4, 1 );
+					wide.write( 0, 0, "世" );
+					var changes = empty.diff( wide );
+					expect( changes ).toHaveLength( 1 );
+					expect( changes[ 1 ].cell.symbol() ).toBe( "世" );
+				} );
+
+				it( "reports both cells when a wide cell is replaced by blanks", () => {
+					var empty = new Buffer( 4, 1 );
+					var wide = new Buffer( 4, 1 );
+					wide.write( 0, 0, "世" );
+					expect( wide.diff( empty ) ).toHaveLength( 2 );
+				} );
+
+				it( "repaints every cell when the size changes", () => {
+					expect( new Buffer( 2, 1 ).diff( new Buffer( 3, 2 ) ) ).toHaveLength( 6 );
+				} );
+
+				it( "is empty when the other buffer is empty", () => {
+					expect( new Buffer( 3, 2 ).diff( new Buffer( 0, 0 ) ) ).toBeEmpty();
+				} );
+			} );
+
+		} );
+	}
+
+}
