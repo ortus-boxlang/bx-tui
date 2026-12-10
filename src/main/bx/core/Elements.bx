@@ -1,0 +1,65 @@
+/**
+ * The element tree that component tags build. A tag such as <bx:panel> makes an element, and the closest
+ * container tag around it (window, row, panel or table) collects it in its dataCollection. The root, the window, hands
+ * the finished tree to Renderer.
+ *
+ * An element is a plain struct { type, attributes, children }. Types are "window", "row", "panel", "table" and "column".
+ *
+ * @see Renderer
+ */
+class {
+
+	/**
+	 * Make an element.
+	 *
+	 * @type       "window", "row", "panel", "table" or "column".
+	 * @attributes The tag attributes as written.
+	 * @children   The child elements, in order.
+	 *
+	 * @return The element struct.
+	 */
+	static function make( required string type, struct attributes = {}, array children = [] ) {
+		return { type : lCase( arguments.type ), attributes : arguments.attributes, children : arguments.children };
+	}
+
+	/**
+	 * Start collecting children for the container tag that is running.
+	 *
+	 * @executionState The execution state of the running component.
+	 */
+	static function open( required executionState ) {
+		arguments.executionState.dataCollection = { children : [] };
+	}
+
+	/**
+	 * The children collected so far by the container tag that is running.
+	 *
+	 * @executionState The execution state of the running component.
+	 *
+	 * @return An array of elements.
+	 */
+	static function children( required executionState ) {
+		return arguments.executionState.dataCollection.children;
+	}
+
+	/**
+	 * Add an element to the closest container tag around the running component.
+	 *
+	 * @context The component context.
+	 * @element The element to add.
+	 *
+	 * @throws InvalidContext When the tag is not inside a window, row, panel or table.
+	 */
+	static function attach( required context, required element ) {
+		// the first name is the running component itself, so start with the second
+		var names = listToArray( getBaseTagList() );
+		for ( var position = 2; position <= arrayLen( names ); position++ ) {
+			if ( listFindNoCase( "window,row,panel,table", names[ position ] ) ) {
+				arguments.context.findClosestComponent( names[ position ] ).dataCollection.children.append( arguments.element );
+				return;
+			}
+		}
+		throw( type = "InvalidContext", message = "The [#arguments.element.type#] tag must be inside a window, row, panel or table." );
+	}
+
+}

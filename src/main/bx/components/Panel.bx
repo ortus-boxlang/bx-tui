@@ -1,0 +1,30 @@
+/**
+ * The <bx:panel> tag: a box with a title and optional text. Its children are stacked top to bottom.
+ *
+ *   <bx:panel title="CPU" text="42%" fill="2" />
+ *
+ * It adds its element to the closest container tag around it.
+ *
+ * @see Elements
+ */
+@AllowsBody(true)
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes.
+	 * @body           The tag body.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		bxModules.bxtui.core.Elements::open( executionState );
+		processBody( context, body, newBuffer() );
+		bxModules.bxtui.core.Elements::attach(
+			context,
+			bxModules.bxtui.core.Elements::make( "panel", attributes, bxModules.bxtui.core.Elements::children( executionState ) )
+		);
+	}
+
+}

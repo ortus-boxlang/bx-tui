@@ -1,0 +1,23 @@
+/**
+ * The <bx:column> tag: one column of a <bx:table>. The key attribute names the field of each row, the heading attribute
+ * is the title shown, and width, fill, min or max size the column.
+ *
+ *   <bx:column key="name" heading="Name" fill="2" />
+ *
+ * @see Elements
+ */
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes.
+	 * @body           The tag body. Not used.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		bxModules.bxtui.core.Elements::attach( context, bxModules.bxtui.core.Elements::make( "column", attributes ) );
+	}
+
+}

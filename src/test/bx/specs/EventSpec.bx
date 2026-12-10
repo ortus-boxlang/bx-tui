@@ -1,0 +1,99 @@
+import bxModules.bxtui.core.Event;
+
+/**
+ * Specs for Event: the immutable record of something that happened.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/events.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Event", () => {
+
+			it( "builds a key occurrence from a shortcut", () => {
+				var occurrence = Event::key( "ctrl+k" );
+				expect( occurrence.type() ).toBe( "key" );
+				expect( occurrence.keyName() ).toBe( "k" );
+				expect( occurrence.modifiers() ).toBe( [ "ctrl" ] );
+				expect( occurrence.has( "ctrl" ) ).toBeTrue();
+				expect( occurrence.has( "alt" ) ).toBeFalse();
+			} );
+
+			it( "rejects a chord for a single key occurrence", () => {
+				expect( () => Event::key( "g g" ) ).toThrow( "InvalidArgument" );
+			} );
+
+			it( "builds a mouse occurrence", () => {
+				var occurrence = Event::mouse( "press", 12, 4, "left", [ "shift", "ctrl" ] );
+				expect( occurrence.type() ).toBe( "mouse" );
+				expect( occurrence.mouseType() ).toBe( "press" );
+				expect( occurrence.x() ).toBe( 12 );
+				expect( occurrence.y() ).toBe( 4 );
+				expect( occurrence.button() ).toBe( "left" );
+				expect( occurrence.modifiers() ).toBe( [ "ctrl", "shift" ] );
+			} );
+
+			it( "defaults a mouse occurrence to no button and no modifiers", () => {
+				var occurrence = Event::mouse( "scrollup", 0, 0 );
+				expect( occurrence.button() ).toBe( "none" );
+				expect( occurrence.modifiers() ).toBe( [] );
+			} );
+
+			it( "rejects an unknown mouse type, button or modifier", () => {
+				expect( () => Event::mouse( "hover", 0, 0 ) ).toThrow( "InvalidArgument" );
+				expect( () => Event::mouse( "press", 0, 0, "thumb" ) ).toThrow( "InvalidArgument" );
+				expect( () => Event::mouse( "press", 0, 0, "left", [ "hyper" ] ) ).toThrow( "InvalidArgument" );
+			} );
+
+			it( "builds resize, paste, focus and tick events", () => {
+				var resized = Event::resize( 120, 40 );
+				expect( resized.width() ).toBe( 120 );
+				expect( resized.height() ).toBe( 40 );
+				expect( Event::paste( "hi" ).text() ).toBe( "hi" );
+				expect( Event::focus( true ).gained() ).toBeTrue();
+				expect( Event::focus( false ).gained() ).toBeFalse();
+				expect( Event::tick( 250 ).milliseconds() ).toBe( 250 );
+			} );
+
+			it( "returns an empty value for a field that does not apply", () => {
+				var occurrence = Event::tick( 10 );
+				expect( occurrence.keyName() ).toBe( "" );
+				expect( occurrence.text() ).toBe( "" );
+				expect( occurrence.x() ).toBe( 0 );
+				expect( occurrence.gained() ).toBeFalse();
+				expect( occurrence.modifiers() ).toBe( [] );
+			} );
+
+			it( "equals an occurrence of the same type with the same values", () => {
+				expect( Event::key( "esc" ).equals( Event::key( "escape" ) ) ).toBeTrue();
+				expect( Event::key( "a" ).equals( Event::key( "b" ) ) ).toBeFalse();
+				expect( Event::tick( 1 ).equals( Event::tick( 2 ) ) ).toBeFalse();
+			} );
+
+			it( "does not let a caller change its modifiers", () => {
+				var occurrence = Event::key( "ctrl+k" );
+				var held = occurrence.modifiers();
+				held.append( "alt" );
+				expect( occurrence.modifiers() ).toBe( [ "ctrl" ] );
+			} );
+
+			it( "prints a short text form for each type", () => {
+				expect( Event::key( "ctrl+k" ).toString() ).toBe( "key(ctrl+k)" );
+				expect( Event::mouse( "press", 12, 4, "left", [ "ctrl" ] ).toString() ).toBe( "mouse(press left 12,4 ctrl)" );
+				expect( Event::resize( 80, 24 ).toString() ).toBe( "resize(80x24)" );
+				expect( Event::paste( "hi" ).toString() ).toBe( "paste(hi)" );
+				expect( Event::focus( true ).toString() ).toBe( "focus(gained)" );
+				expect( Event::tick( 250 ).toString() ).toBe( "tick(250)" );
+			} );
+
+			it( "rejects an unknown type", () => {
+				expect( () => new Event( "shake" ) ).toThrow( "InvalidArgument" );
+			} );
+
+		} );
+	}
+
+}

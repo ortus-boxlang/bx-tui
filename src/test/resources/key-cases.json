@@ -1,0 +1,35 @@
+{
+	"valid": [
+		[ "k", "k" ],
+		[ "ctrl+k", "ctrl+k" ],
+		[ "Ctrl+K", "ctrl+shift+k" ],
+		[ "K", "shift+k" ],
+		[ "shift+k", "shift+k" ],
+		[ "alt+ctrl+up", "ctrl+alt+up" ],
+		[ "control+option+cmd+shift+x", "ctrl+alt+shift+meta+x" ],
+		[ "esc", "escape" ],
+		[ "return", "enter" ],
+		[ "pgup", "pageup" ],
+		[ "PgDn", "pagedown" ],
+		[ "del", "delete" ],
+		[ "f5", "f5" ],
+		[ "shift+F12", "shift+f12" ],
+		[ "space", "space" ],
+		[ "+", "+" ],
+		[ "ctrl++", "ctrl++" ],
+		[ "?", "?" ],
+		[ "g g", "g g" ],
+		[ "ctrl+k   ctrl+s", "ctrl+k ctrl+s" ],
+		[ "  q  ", "q" ]
+	],
+	"invalid": [
+		"",
+		"   ",
+		"ctrl+",
+		"ctrl+ctrl+k",
+		"hyper+k",
+		"nokey",
+		"f25",
+		"ctrl+shift+"
+	]
+}

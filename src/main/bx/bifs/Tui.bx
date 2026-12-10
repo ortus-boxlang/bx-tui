@@ -1,0 +1,85 @@
+/**
+ * The tui() function: the one global function of bx-tui. It starts an app session and returns it.
+ *
+ * Every argument is optional.
+ *
+ *   tui( engine = "memory" )                              for tests
+ *   tui( debug = true, theme = "tokyo" ).run( view )      a quick script
+ *
+ * Engines: "auto" and "memory" give the MemoryEngine, which is the only engine so far. "tamboui" and "ratatui" are
+ * planned and throw EngineUnavailableException until they exist. Any other name throws InvalidArgument.
+ *
+ * @see Tui
+ */
+@BoxBIF( "tui" )
+class {
+
+	/**
+	 * Start an app session.
+	 *
+	 * @debug   Reserved for tui.log and hot reload. It is stored in the options and has no effect yet.
+	 * @engine  "auto", "memory", "tamboui" or "ratatui".
+	 * @mode    "fullscreen" (the alternate screen) or "inline" (the scrollback).
+	 * @theme   The starting theme name. Stored in the options.
+	 * @color   "auto", "truecolor", "256", "16" or "none". "auto" gives "none" when the NO_COLOR variable is set.
+	 * @unicode "auto", true or false. "auto" means true.
+	 * @keymap  A struct of shortcut to action name. Stored in the options.
+	 * @width   The screen columns of the memory engine. Defaults to 80.
+	 * @height  The screen rows of the memory engine. Defaults to 24.
+	 *
+	 * @return A Tui app session.
+	 *
+	 * @throws EngineUnavailableException When a real engine was asked for and this runtime does not have it.
+	 * @throws InvalidArgument            When engine, mode or color is not one of the allowed words.
+	 */
+	function invoke(
+		boolean debug = false,
+		string engine = "auto",
+		string mode = "fullscreen",
+		string theme = "default",
+		string color = "auto",
+		any unicode = "auto",
+		any keymap = {},
+		numeric width = 80,
+		numeric height = 24
+	) {
+		var engineName = lCase( arguments.engine );
+		if ( !listFindNoCase( "auto,memory,tamboui,ratatui", engineName ) ) {
+			throw( type = "InvalidArgument", message = "Engine must be auto, memory, tamboui or ratatui, got [#arguments.engine#]." );
+		}
+		if ( listFindNoCase( "tamboui,ratatui", engineName ) ) {
+			throw(
+				type    = "EngineUnavailableException",
+				message = "The [#engineName#] engine is not available in this version of bx-tui. Use engine = ""memory""."
+			);
+		}
+		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
+			throw( type = "InvalidArgument", message = "Mode must be fullscreen or inline, got [#arguments.mode#]." );
+		}
+		if ( !listFindNoCase( "auto,truecolor,256,16,none", arguments.color ) ) {
+			throw( type = "InvalidArgument", message = "Color must be auto, truecolor, 256, 16 or none, got [#arguments.color#]." );
+		}
+
+		var chosenColor = lCase( arguments.color );
+		if ( chosenColor == "auto" ) {
+			chosenColor = len( getSystemSetting( "NO_COLOR", "" ) ) ? "none" : "truecolor";
+		}
+		var chosenUnicode = arguments.unicode == "auto" ? true : arguments.unicode;
+
+		var memory = new bxModules.bxtui.engines.MemoryEngine(
+			arguments.width,
+			arguments.height,
+			{ color : chosenColor, unicode : chosenUnicode }
+		);
+		return new bxModules.bxtui.core.Tui( memory, {
+			debug   : arguments.debug,
+			engine  : "memory",
+			mode    : lCase( arguments.mode ),
+			theme   : arguments.theme,
+			color   : chosenColor,
+			unicode : chosenUnicode,
+			keymap  : arguments.keymap
+		} );
+	}
+
+}

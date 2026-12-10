@@ -1,0 +1,18 @@
+// The conformance suite on the memory engine. Goldens are in src/test/resources/golden. UPDATE_GOLDEN=1 rewrites them.
+import src.test.bx.support.Conformance;
+import bxModules.bxtui.engines.MemoryEngine;
+
+function make() { return new MemoryEngine( 10, 3 ); }
+
+for ( name in Conformance::sceneNames() ) {
+    size = Conformance::sceneSize( name );
+    shown = Conformance::render( name, new MemoryEngine( size.width, size.height ) );
+    if ( Conformance::updating() ) {
+        Conformance::updateGolden( name, shown );
+    } else if ( shown != Conformance::golden( name ) ) {
+        throw( "failed: scene [" & name & "] differs from its golden file. Got: " & char( 10 ) & shown );
+    }
+}
+failures = Conformance::contract( make );
+if ( failures.len() > 0 ) { throw( "failed: contract: " & failures.toList( "; " ) ); }
+println( "conformance ok" );

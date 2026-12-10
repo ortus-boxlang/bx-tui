@@ -1,0 +1,262 @@
+/**
+ * An engine with no terminal. It keeps the screen as a Buffer in memory and reads input from a queue that the
+ * caller fills with send(). It is the same on every runtime, so it is what tests, golden files, docs and
+ * recordings use, and what the other engines are compared with.
+ *
+ * Example:
+ *
+ *   engine = new MemoryEngine( 20, 3 );
+ *   engine.enter( "fullscreen" );
+ *   engine.present( frame );              // frame is a Buffer
+ *   engine.toText();                      // the screen as text
+ *   engine.send( "ctrl+k" );              // queue a key press
+ *   engine.poll( 0 ).toString();          // "key(ctrl+k)"
+ *
+ * poll never waits: a simulated terminal has no clock, so it returns the next queued Event or null.
+ *
+ * This class follows the Engine interface method for method. It does not write implements="...Engine" because
+ * MatchBox cannot yet resolve an interface named by a module path while it compiles a module class. EngineSpec
+ * checks that every method the interface declares exists here, so the two cannot drift apart.
+ *
+ * @see Engine
+ */
+class {
+
+	/** What the screen currently shows. */
+	property name="screen";
+
+	/** The reported capabilities. */
+	property name="caps" type="struct";
+
+	/** Events waiting to be polled, oldest first. */
+	property name="queue" type="array";
+
+	/** "fullscreen" or "inline" while entered, "" otherwise. */
+	property name="mode" type="string";
+
+	/** The window title. */
+	property name="windowTitle" type="string";
+
+	/** How many frames were presented. */
+	property name="frameCount" type="numeric";
+
+	/**
+	 * Create a memory engine.
+	 *
+	 * @width        The number of columns. Defaults to 80.
+	 * @height       The number of rows. Defaults to 24.
+	 * @capabilities Values to override in the reported capabilities, for example { color : "16", mouse : false }.
+	 *
+	 * @return The new engine.
+	 */
+	function init( numeric width = 80, numeric height = 24, struct capabilities = {} ) {
+		variables.screen = new bxModules.bxtui.core.Buffer( arguments.width, arguments.height );
+		variables.caps = {
+			color       : "truecolor",
+			unicode     : true,
+			mouse       : true,
+			images      : [],
+			interactive : false
+		};
+		for ( var name in arguments.capabilities ) {
+			variables.caps[ lCase( name ) ] = arguments.capabilities[ name ];
+		}
+		variables.queue       = [];
+		variables.mode        = "";
+		variables.windowTitle = "";
+		variables.frameCount  = 0;
+		return this;
+	}
+
+	/**
+	 * The engine's name.
+	 *
+	 * @return "memory".
+	 */
+	function name() { return "memory"; }
+
+	/**
+	 * What this simulated terminal can do. The size is always the current screen size.
+	 *
+	 * @return A struct { color, unicode, mouse, images, width, height, interactive }.
+	 */
+	function capabilities() {
+		var result = duplicate( variables.caps );
+		result.width  = variables.screen.width();
+		result.height = variables.screen.height();
+		return result;
+	}
+
+	/**
+	 * The screen size.
+	 *
+	 * @return A Size.
+	 */
+	function size() { return variables.screen.size(); }
+
+	/**
+	 * Start a session.
+	 *
+	 * @mode "fullscreen" or "inline".
+	 *
+	 * @throws InvalidArgument When the mode is not one of those, or the engine is already entered.
+	 */
+	function enter( required string mode ) {
+		if ( !listFindNoCase( "fullscreen,inline", arguments.mode ) ) {
+			throw( type = "InvalidArgument", message = "Mode must be fullscreen or inline, got [#arguments.mode#]." );
+		}
+		if ( variables.mode != "" ) {
+			throw( type = "InvalidState", message = "The engine is already entered in [#variables.mode#] mode." );
+		}
+		variables.mode = lCase( arguments.mode );
+	}
+
+	/**
+	 * End the session. Calling it when not entered does nothing, so cleanup code can always call it.
+	 */
+	function leave() {
+		variables.mode = "";
+	}
+
+	/**
+	 * Draw a frame onto the screen.
+	 *
+	 * @buffer  The new frame. When its size differs from the screen the screen is resized to match.
+	 * @patches The changed cells from Buffer.diff. Leave it out to copy the whole frame.
+	 *
+	 * @throws InvalidState When the engine has not been entered.
+	 */
+	function present( required buffer, array patches ) {
+		if ( variables.mode == "" ) {
+			throw( type = "InvalidState", message = "Call enter() before present()." );
+		}
+		var sizeChanged = arguments.buffer.width() != variables.screen.width() || arguments.buffer.height() != variables.screen.height();
+		if ( isNull( arguments.patches ) || sizeChanged ) {
+			variables.screen = arguments.buffer.copy();
+		} else {
+			for ( var patch in arguments.patches ) {
+				variables.screen.set( patch.x, patch.y, patch.cell );
+			}
+		}
+		variables.frameCount++;
+	}
+
+	/**
+	 * Take the next queued Event.
+	 *
+	 * @timeoutMilliseconds Ignored: the memory engine never waits.
+	 *
+	 * @return The oldest queued Event, or null when the queue is empty.
+	 */
+	function poll( required numeric timeoutMilliseconds ) {
+		if ( arrayLen( variables.queue ) == 0 ) {
+			return javacast( "null", 0 );
+		}
+		var next = variables.queue[ 1 ];
+		arrayDeleteAt( variables.queue, 1 );
+		return next;
+	}
+
+	/**
+	 * Set the window title.
+	 *
+	 * @title The text to show.
+	 */
+	function setTitle( required string title ) {
+		variables.windowTitle = arguments.title;
+	}
+
+	/**
+	 * Queue input, as if the user did it.
+	 *
+	 * @input A shortcut string such as "ctrl+k" or "g g" (one key Event per press), an Event, or an array of those.
+	 *
+	 * @return This engine, so calls can be chained.
+	 */
+	function send( required input ) {
+		var items = isArray( arguments.input ) ? arguments.input : [ arguments.input ];
+		for ( var item in items ) {
+			if ( isSimpleValue( item ) ) {
+				for ( var press in bxModules.bxtui.core.Key::parse( item ) ) {
+					variables.queue.append( press );
+				}
+			} else {
+				variables.queue.append( item );
+			}
+		}
+		return this;
+	}
+
+	/**
+	 * Simulate the terminal being resized. The screen is resized and a resize Event is queued.
+	 *
+	 * @width  The new number of columns.
+	 * @height The new number of rows.
+	 *
+	 * @return This engine.
+	 */
+	function resize( required numeric width, required numeric height ) {
+		variables.screen.resize( arguments.width, arguments.height );
+		variables.queue.append( bxModules.bxtui.core.Event::resize( arguments.width, arguments.height ) );
+		return this;
+	}
+
+	/**
+	 * What the screen shows, as text.
+	 *
+	 * @trim True removes the trailing spaces from each row.
+	 *
+	 * @return The text, one line per row.
+	 */
+	function toText( boolean trim = false ) { return variables.screen.toText( arguments.trim ); }
+
+	/**
+	 * What the screen shows, with color and style escape sequences.
+	 *
+	 * @return The text with escape sequences.
+	 */
+	function toAnsi() { return variables.screen.toAnsi(); }
+
+	/**
+	 * A copy of the screen.
+	 *
+	 * @return A Buffer. Changing it does not change the screen.
+	 */
+	function screen() { return variables.screen.copy(); }
+
+	/**
+	 * The current mode.
+	 *
+	 * @return "fullscreen" or "inline" while entered, "" otherwise.
+	 */
+	function mode() { return variables.mode; }
+
+	/**
+	 * Whether enter() was called and leave() has not been.
+	 *
+	 * @return True while entered.
+	 */
+	function isEntered() { return variables.mode != ""; }
+
+	/**
+	 * The window title.
+	 *
+	 * @return The last text given to setTitle, or "".
+	 */
+	function title() { return variables.windowTitle; }
+
+	/**
+	 * How many frames were presented.
+	 *
+	 * @return The count.
+	 */
+	function frames() { return variables.frameCount; }
+
+	/**
+	 * How many Events are waiting to be polled.
+	 *
+	 * @return The count.
+	 */
+	function pending() { return arrayLen( variables.queue ); }
+
+}

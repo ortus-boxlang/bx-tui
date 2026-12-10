@@ -1,0 +1,16 @@
+<bx:script>
+rows = [
+	{ name : "alpha", state : "up" },
+	{ name : "beta", state : "down" }
+];
+</bx:script>
+<bx:window title="Monitor" width="40" height="12">
+	<bx:row>
+		<bx:panel title="CPU" text="42%" />
+		<bx:panel title="Mem" text="7 GB" />
+	</bx:row>
+	<bx:table rows="#rows#">
+		<bx:column key="name" heading="Name" />
+		<bx:column key="state" heading="State" width="6" />
+	</bx:table>
+</bx:window>

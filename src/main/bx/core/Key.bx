@@ -1,0 +1,210 @@
+/**
+ * Reads and writes shortcut strings such as "ctrl+k", "shift+tab" and the chord "g g".
+ *
+ * A shortcut is one or more key presses separated by spaces. A key press is zero or more modifiers and then
+ * a key, joined by "+":
+ *
+ *   "k"            the k key
+ *   "ctrl+k"       k with control held
+ *   "ctrl+alt+up"  the up arrow with control and alt held
+ *   "g g"          a chord: g, then g again
+ *   "ctrl+k ctrl+s"
+ *
+ * Modifiers are ctrl, alt, shift and meta. These aliases are accepted: control (ctrl), option and opt (alt),
+ * cmd, command, super and win (meta). A single uppercase letter means shift plus that letter, so "K" is "shift+k".
+ *
+ * Key names are one character ("a", "1", "?", "+"), or one of: enter, tab, escape, backspace, delete, insert,
+ * home, end, pageup, pagedown, up, down, left, right, space, and f1 to f24. These aliases are accepted: esc (escape),
+ * return (enter), del (delete), ins (insert), pgup (pageup), pgdn and pgdown (pagedown).
+ *
+ * Names are not case sensitive. format() always writes the same canonical text, so a keymap can be compared as text.
+ *
+ * Example:
+ *
+ *   Key::parse( "Ctrl+K" )[ 1 ].keyName();   // "k"
+ *   Key::format( Event::key( "esc" ) );      // "escape"
+ *
+ * @see Event
+ */
+class {
+
+	/**
+	 * Read a shortcut string into one key Event per key press.
+	 *
+	 * @shortcut The text, such as "ctrl+k" or "g g".
+	 *
+	 * @return An array of key Events, in order. One element for a single key press.
+	 *
+	 * @throws InvalidArgument When the text is empty, or a modifier or key name is unknown, or a modifier is repeated.
+	 */
+	static function parse( required string shortcut ) {
+		var text = trim( reReplace( arguments.shortcut, "\s+", " ", "all" ) );
+		if ( text == "" ) {
+			throw( type = "InvalidArgument", message = "A shortcut cannot be empty." );
+		}
+		var events = [];
+		for ( var step in listToArray( text, " " ) ) {
+			events.append( Key::parseStep( step ) );
+		}
+		return events;
+	}
+
+	/**
+	 * Write key Events as canonical shortcut text. This is the inverse of parse().
+	 *
+	 * @events One key Event, or an array of them for a chord.
+	 *
+	 * @return The text, such as "ctrl+k" or "g g". Steps are separated by one space.
+	 *
+	 * @throws InvalidArgument When an Event is not a key Event.
+	 */
+	static function format( required events ) {
+		var list = isArray( arguments.events ) ? arguments.events : [ arguments.events ];
+		var steps = [];
+		for ( var event in list ) {
+			if ( event.type() != "key" ) {
+				throw( type = "InvalidArgument", message = "Only key events can be formatted, got [#event.type()#]." );
+			}
+			var parts = event.modifiers();
+			parts.append( event.keyName() );
+			steps.append( arrayToList( parts, "+" ) );
+		}
+		return arrayToList( steps, " " );
+	}
+
+	/**
+	 * Check a list of modifier names and put them in the canonical order ctrl, alt, shift, meta.
+	 * Aliases are turned into their canonical name and repeats are removed.
+	 *
+	 * @modifiers An array of names such as [ "shift", "control" ].
+	 *
+	 * @return The array in canonical order, for example [ "ctrl", "shift" ].
+	 *
+	 * @throws InvalidArgument When a name is not a modifier.
+	 */
+	static function normalizeModifiers( required array modifiers ) {
+		var held = {};
+		for ( var name in arguments.modifiers ) {
+			held[ Key::canonicalModifier( name ) ] = true;
+		}
+		var ordered = [];
+		for ( var name in [ "ctrl", "alt", "shift", "meta" ] ) {
+			if ( held.keyExists( name ) ) {
+				ordered.append( name );
+			}
+		}
+		return ordered;
+	}
+
+	/**
+	 * Read one key press such as "ctrl+k".
+	 *
+	 * @step The text of one press, with no spaces.
+	 *
+	 * @return A key Event.
+	 */
+	private static function parseStep( required string step ) {
+		var step = arguments.step;
+		var keyText = "";
+		var modifierText = "";
+		if ( step == "+" ) {
+			keyText = "+";
+		} else if ( right( step, 2 ) == "++" ) {
+			keyText = "+";
+			modifierText = left( step, len( step ) - 2 );
+		} else {
+			var pieces = listToArray( step, "+", true );
+			keyText = pieces[ arrayLen( pieces ) ];
+			arrayDeleteAt( pieces, arrayLen( pieces ) );
+			modifierText = arrayToList( pieces, "+" );
+		}
+		if ( keyText == "" ) {
+			throw( type = "InvalidArgument", message = "The shortcut [#step#] has no key." );
+		}
+
+		var modifiers = [];
+		var seen = {};
+		if ( modifierText != "" ) {
+			for ( var name in listToArray( modifierText, "+", true ) ) {
+				var canonical = Key::canonicalModifier( name );
+				if ( seen.keyExists( canonical ) ) {
+					throw( type = "InvalidArgument", message = "The modifier [#canonical#] is repeated in [#step#]." );
+				}
+				seen[ canonical ] = true;
+				modifiers.append( canonical );
+			}
+		}
+		// one uppercase letter means shift plus the letter
+		if ( len( keyText ) == 1 && reFind( "^[A-Z]$", keyText ) ) {
+			if ( !seen.keyExists( "shift" ) ) {
+				modifiers.append( "shift" );
+			}
+			keyText = lCase( keyText );
+		}
+		return new bxModules.bxtui.core.Event( "key", {
+			key       : Key::canonicalKey( keyText ),
+			modifiers : Key::normalizeModifiers( modifiers )
+		} );
+	}
+
+	/**
+	 * The canonical name of a modifier.
+	 *
+	 * @name A modifier or one of its aliases.
+	 *
+	 * @return "ctrl", "alt", "shift" or "meta".
+	 *
+	 * @throws InvalidArgument When the name is not a modifier.
+	 */
+	private static function canonicalModifier( required string name ) {
+		switch ( lCase( arguments.name ) ) {
+			case "ctrl": case "control":
+				return "ctrl";
+			case "alt": case "option": case "opt":
+				return "alt";
+			case "shift":
+				return "shift";
+			case "meta": case "cmd": case "command": case "super": case "win":
+				return "meta";
+		}
+		throw( type = "InvalidArgument", message = "Unknown modifier [#arguments.name#]." );
+	}
+
+	/**
+	 * The canonical name of a key.
+	 *
+	 * @name A key name or one of its aliases, or a single character.
+	 *
+	 * @return The canonical name: a single character in lower case, or a name such as "enter" or "f5".
+	 *
+	 * @throws InvalidArgument When the name is not a known key.
+	 */
+	private static function canonicalKey( required string name ) {
+		var lower = lCase( arguments.name );
+		if ( len( lower ) == 1 ) {
+			return lower;
+		}
+		switch ( lower ) {
+			case "esc":
+				return "escape";
+			case "return":
+				return "enter";
+			case "del":
+				return "delete";
+			case "ins":
+				return "insert";
+			case "pgup":
+				return "pageup";
+			case "pgdn": case "pgdown":
+				return "pagedown";
+		}
+		if ( listFindNoCase( "enter,tab,escape,backspace,delete,insert,home,end,pageup,pagedown,up,down,left,right,space", lower ) ) {
+			return lower;
+		}
+		if ( reFind( "^f([1-9]|1[0-9]|2[0-4])$", lower ) ) {
+			return lower;
+		}
+		throw( type = "InvalidArgument", message = "Unknown key [#arguments.name#]." );
+	}
+
+}

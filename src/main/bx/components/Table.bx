@@ -1,0 +1,30 @@
+/**
+ * The <bx:table> tag: headings, a rule and one line per row. The rows attribute is an array of structs. Its body holds the <bx:column> tags.
+ *
+ *   <bx:table rows="#rows#"><bx:column key="name" heading="Name" /></bx:table>
+ *
+ * It adds its element to the closest container tag around it.
+ *
+ * @see Elements
+ */
+@AllowsBody(true)
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes.
+	 * @body           The tag body.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		bxModules.bxtui.core.Elements::open( executionState );
+		processBody( context, body, newBuffer() );
+		bxModules.bxtui.core.Elements::attach(
+			context,
+			bxModules.bxtui.core.Elements::make( "table", attributes, bxModules.bxtui.core.Elements::children( executionState ) )
+		);
+	}
+
+}

@@ -1,0 +1,307 @@
+/**
+ * Something that happened that an app may react to: a key press, a mouse action, a resized terminal, pasted text,
+ * a focus change or a timer tick. Engines produce events and the run loop hands them to the app.
+ *
+ * An Event is immutable. Make one with a static builder:
+ *
+ *   Event::key( "ctrl+k" )                       a key press, written as a shortcut string
+ *   Event::mouse( "press", 12, 4, "left" )       a mouse action at a cell
+ *   Event::resize( 120, 40 )                     the terminal changed size
+ *   Event::paste( "hello" )                      text pasted in one go
+ *   Event::focus( true )                         the terminal window gained (true) or lost (false) focus
+ *   Event::tick( 250 )                           a timer fired after this many milliseconds
+ *
+ * Every accessor works on every event. One that does not apply to the event's type returns an empty value
+ * ("" for text, 0 for numbers, false for a flag, an empty array for modifiers).
+ *
+ * @see Key
+ */
+class {
+
+	/** What happened: "key", "mouse", "resize", "paste", "focus" or "tick". */
+	property name="type" type="string";
+
+	/** For a key: its canonical name such as "k", "enter", "f5" or "up". */
+	property name="key" type="string";
+
+	/** For a key or a mouse event: the held modifiers, in the order ctrl, alt, shift, meta. */
+	property name="modifiers" type="array";
+
+	/** For a mouse event: "press", "release", "move", "drag", "scrollup" or "scrolldown". */
+	property name="mouseType" type="string";
+
+	/** For a mouse event: "left", "middle", "right" or "none". */
+	property name="button" type="string";
+
+	/** For a mouse event: the column, counted from 0. */
+	property name="x" type="numeric";
+
+	/** For a mouse event: the row, counted from 0. */
+	property name="y" type="numeric";
+
+	/** For a resize: the new number of columns. */
+	property name="width" type="numeric";
+
+	/** For a resize: the new number of rows. */
+	property name="height" type="numeric";
+
+	/** For a paste: the pasted text. */
+	property name="text" type="string";
+
+	/** For a focus change: true when focus was gained. */
+	property name="gained" type="boolean";
+
+	/** For a tick: the milliseconds that passed. */
+	property name="milliseconds" type="numeric";
+
+	/**
+	 * Create an Event. Use the static builders (key, mouse, resize, paste, focus, tick) instead of calling this.
+	 *
+	 * @type   One of "key", "mouse", "resize", "paste", "focus" or "tick".
+	 * @fields The values for that type, by property name. Properties that are left out take their empty value.
+	 *
+	 * @return The new Event.
+	 *
+	 * @throws InvalidArgument When the type is unknown.
+	 */
+	function init( required string type, struct fields = {} ) {
+		if ( !listFindNoCase( "key,mouse,resize,paste,focus,tick", arguments.type ) ) {
+			throw( type = "InvalidArgument", message = "Unknown event type [#arguments.type#]." );
+		}
+		variables.type         = lCase( arguments.type );
+		variables.key          = arguments.fields.key ?: "";
+		variables.modifiers    = arguments.fields.modifiers ?: [];
+		variables.mouseType    = arguments.fields.mouseType ?: "";
+		variables.button       = arguments.fields.button ?: "";
+		variables.x            = arguments.fields.x ?: 0;
+		variables.y            = arguments.fields.y ?: 0;
+		variables.width        = arguments.fields.width ?: 0;
+		variables.height       = arguments.fields.height ?: 0;
+		variables.text         = arguments.fields.text ?: "";
+		variables.gained       = arguments.fields.gained ?: false;
+		variables.milliseconds = arguments.fields.milliseconds ?: 0;
+		return this;
+	}
+
+	/**
+	 * A key press, written as a shortcut string such as "ctrl+k", "enter" or "shift+f5".
+	 *
+	 * @shortcut One key press. A chord such as "g g" is several presses: use Key::parse for those.
+	 *
+	 * @return A key Event.
+	 *
+	 * @throws InvalidArgument When the text is not exactly one valid key press.
+	 */
+	static function key( required string shortcut ) {
+		var steps = bxModules.bxtui.core.Key::parse( arguments.shortcut );
+		if ( arrayLen( steps ) != 1 ) {
+			throw( type = "InvalidArgument", message = "Event::key takes one key press, got [#arguments.shortcut#]. Use Key::parse for chords." );
+		}
+		return steps[ 1 ];
+	}
+
+	/**
+	 * A mouse action at a cell.
+	 *
+	 * @type      "press", "release", "move", "drag", "scrollup" or "scrolldown".
+	 * @x         The column, counted from 0.
+	 * @y         The row, counted from 0.
+	 * @button    "left", "middle", "right" or "none". Defaults to "none".
+	 * @modifiers The held modifiers as an array of names such as [ "ctrl" ]. Defaults to none.
+	 *
+	 * @return A mouse Event.
+	 *
+	 * @throws InvalidArgument When the type, button or a modifier is not one of the allowed words.
+	 */
+	static function mouse( required string type, required numeric x, required numeric y, string button = "none", array modifiers = [] ) {
+		if ( !listFindNoCase( "press,release,move,drag,scrollup,scrolldown", arguments.type ) ) {
+			throw( type = "InvalidArgument", message = "Unknown mouse type [#arguments.type#]." );
+		}
+		if ( !listFindNoCase( "left,middle,right,none", arguments.button ) ) {
+			throw( type = "InvalidArgument", message = "Unknown mouse button [#arguments.button#]." );
+		}
+		return new Event( "mouse", {
+			mouseType : lCase( arguments.type ),
+			x         : arguments.x,
+			y         : arguments.y,
+			button    : lCase( arguments.button ),
+			modifiers : bxModules.bxtui.core.Key::normalizeModifiers( arguments.modifiers )
+		} );
+	}
+
+	/**
+	 * The terminal changed size.
+	 *
+	 * @width  The new number of columns.
+	 * @height The new number of rows.
+	 *
+	 * @return A resize Event.
+	 */
+	static function resize( required numeric width, required numeric height ) {
+		return new Event( "resize", { width : max( 0, arguments.width ), height : max( 0, arguments.height ) } );
+	}
+
+	/**
+	 * Text pasted in one go.
+	 *
+	 * @text The pasted text.
+	 *
+	 * @return A paste Event.
+	 */
+	static function paste( required string text ) {
+		return new Event( "paste", { text : arguments.text } );
+	}
+
+	/**
+	 * The terminal window gained or lost focus.
+	 *
+	 * @gained True when focus was gained, false when it was lost.
+	 *
+	 * @return A focus Event.
+	 */
+	static function focus( required boolean gained ) {
+		return new Event( "focus", { gained : arguments.gained } );
+	}
+
+	/**
+	 * A timer fired.
+	 *
+	 * @milliseconds How many milliseconds passed since the last tick.
+	 *
+	 * @return A tick Event.
+	 */
+	static function tick( required numeric milliseconds ) {
+		return new Event( "tick", { milliseconds : max( 0, arguments.milliseconds ) } );
+	}
+
+	/**
+	 * What happened.
+	 *
+	 * @return "key", "mouse", "resize", "paste", "focus" or "tick".
+	 */
+	function type() { return variables.type; }
+
+	/**
+	 * The key name of a key press. It is called keyName because key is the builder: Event::key( "ctrl+k" ).
+	 *
+	 * @return The canonical key name such as "k", "enter" or "f5", or "" for other types.
+	 */
+	function keyName() { return variables.key; }
+
+	/**
+	 * The held modifiers.
+	 *
+	 * @return An array of "ctrl", "alt", "shift" and "meta", in that order. Empty when none are held.
+	 */
+	function modifiers() { return duplicate( variables.modifiers ); }
+
+	/**
+	 * Whether a modifier is held.
+	 *
+	 * @modifier "ctrl", "alt", "shift" or "meta".
+	 *
+	 * @return True when it is held.
+	 */
+	function has( required string modifier ) {
+		return arrayFindNoCase( variables.modifiers, arguments.modifier ) > 0;
+	}
+
+	/**
+	 * The kind of mouse action.
+	 *
+	 * @return "press", "release", "move", "drag", "scrollup" or "scrolldown", or "" for other types.
+	 */
+	function mouseType() { return variables.mouseType; }
+
+	/**
+	 * The mouse button.
+	 *
+	 * @return "left", "middle", "right" or "none", or "" for other types.
+	 */
+	function button() { return variables.button; }
+
+	/**
+	 * The column of a mouse event.
+	 *
+	 * @return The column, 0 for other types.
+	 */
+	function x() { return variables.x; }
+
+	/**
+	 * The row of a mouse event.
+	 *
+	 * @return The row, 0 for other types.
+	 */
+	function y() { return variables.y; }
+
+	/**
+	 * The columns of a resize.
+	 *
+	 * @return The width, 0 for other types.
+	 */
+	function width() { return variables.width; }
+
+	/**
+	 * The rows of a resize.
+	 *
+	 * @return The height, 0 for other types.
+	 */
+	function height() { return variables.height; }
+
+	/**
+	 * The text of a paste.
+	 *
+	 * @return The pasted text, "" for other types.
+	 */
+	function text() { return variables.text; }
+
+	/**
+	 * Whether a focus event gained focus.
+	 *
+	 * @return True when focus was gained, false for lost focus and for other types.
+	 */
+	function gained() { return variables.gained; }
+
+	/**
+	 * The milliseconds of a tick.
+	 *
+	 * @return The milliseconds, 0 for other types.
+	 */
+	function milliseconds() { return variables.milliseconds; }
+
+	/**
+	 * Whether another Event is the same type with the same values.
+	 *
+	 * @other The Event to compare with.
+	 *
+	 * @return True when every value matches.
+	 */
+	function equals( required other ) {
+		return this.toString() == arguments.other.toString();
+	}
+
+	/**
+	 * A short readable form, for logs and failing tests: key(ctrl+k), mouse(press left 12,4), resize(80x24),
+	 * paste(hello), focus(gained), tick(250).
+	 *
+	 * @return The text.
+	 */
+	function toString() {
+		switch ( variables.type ) {
+			case "key":
+				return "key(#bxModules.bxtui.core.Key::format( this )#)";
+			case "mouse":
+				var held = arrayLen( variables.modifiers ) ? " " & arrayToList( variables.modifiers, "+" ) : "";
+				return "mouse(#variables.mouseType# #variables.button# #variables.x#,#variables.y##held#)";
+			case "resize":
+				return "resize(#variables.width#x#variables.height#)";
+			case "paste":
+				return "paste(#variables.text#)";
+			case "focus":
+				return "focus(#variables.gained ? 'gained' : 'lost'#)";
+			default:
+				return "tick(#variables.milliseconds#)";
+		}
+	}
+
+}

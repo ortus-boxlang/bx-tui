@@ -47,3 +47,20 @@ Share state through `variables.x` in `beforeEach`. Do not name a local after an 
 ## CI
 
 `tests.yml` runs the Gradle tests and `run.sh` on Linux, and a separate MatchBox job builds MatchBox `develop` and runs the parity scripts.
+
+## Conformance suite and golden files
+
+Every engine must show the same screen for the same frame and follow the same contract. `src/test/bx/support/Conformance.bx` is that suite. It takes an engine and checks two things:
+
+- **Scenes.** A named frame (`hello`, `wide`, `layout`, `clip`, `styles.ansi`) is drawn, shown on the engine and compared with a golden file in `src/test/resources/golden`. A scene whose name ends in `.ansi` compares `toAnsi()` with its escape sequences. The others compare `toText()`.
+- **Contract.** `enter`, `present` with and without patches, `send`, `poll`, `resize` and `leave` behave as `Engine` says.
+
+`ConformanceSpec` runs it on BoxLang once per engine. `parity/conformance.bxs` runs the same suite on MatchBox against the same golden files, so a golden written on one runtime must match on the other.
+
+To change a scene on purpose, rewrite its golden file and review the diff:
+
+```bash
+UPDATE_GOLDEN=1 src/test/run.sh all
+```
+
+When TamboUI or ratatui land they are added to the engine list in `ConformanceSpec` and must pass the same goldens.

@@ -1,0 +1,115 @@
+/**
+ * A terminal app session. It holds the chosen engine and the options, and runs the draw and input loop.
+ * Make one with the tui() function, not with new.
+ *
+ * Example:
+ *
+ *   app = tui( engine = "memory", width = 20, height = 3 );
+ *   app.engine().send( "q" );
+ *   result = app.run(
+ *       ( frame ) => frame.write( 0, 0, "hello" ),
+ *       ( event ) => event.keyName() == "q" ? "quit" : ""
+ *   );
+ *   // result is { frames : 1, reason : "quit" }
+ *
+ * @see Engine
+ * @see MemoryEngine
+ * @see Buffer
+ */
+class {
+
+	/** The engine the app draws on and reads input from. */
+	property name="engineInstance";
+
+	/** The options the app was made with, after defaults and auto choices were resolved. */
+	property name="settings" type="struct";
+
+	/**
+	 * Create an app session. tui() calls this.
+	 *
+	 * @engine   The engine to use.
+	 * @settings The resolved options: debug, engine, mode, theme, color, unicode and keymap.
+	 *
+	 * @return The new Tui.
+	 */
+	function init( required engine, required struct settings ) {
+		variables.engineInstance = arguments.engine;
+		variables.settings       = arguments.settings;
+		return this;
+	}
+
+	/**
+	 * The engine in use.
+	 *
+	 * @return The engine. For the memory engine, use it to send input and read the screen.
+	 */
+	function engine() { return variables.engineInstance; }
+
+	/**
+	 * The screen mode.
+	 *
+	 * @return "fullscreen" or "inline".
+	 */
+	function mode() { return variables.settings.mode; }
+
+	/**
+	 * The options the app was made with, after "auto" values were resolved.
+	 *
+	 * @return A copy of the struct { debug, engine, mode, theme, color, unicode, keymap }.
+	 */
+	function options() { return duplicate( variables.settings ); }
+
+	/**
+	 * Run the draw and input loop until the app quits.
+	 *
+	 * Each pass draws the view into a fresh Buffer the size of the screen, sends only the cells that changed to the
+	 * engine, and then waits for one Event. The loop ends when:
+	 *
+	 *   - the user presses ctrl+c (always),
+	 *   - onEvent returns "quit", or
+	 *   - the engine is not interactive, as the memory engine is, and its input has run out. A simulated terminal
+	 *     gets no new input by itself, so this lets a headless run finish.
+	 *
+	 * A resize event makes the next pass draw at the new size. Every event, including resize, is passed to onEvent.
+	 * The engine is always left again, even when the view throws.
+	 *
+	 * @view    A function that takes the frame Buffer and draws into it.
+	 * @onEvent A function that takes an Event and returns "quit" to stop. Optional.
+	 *
+	 * @return A struct { frames, reason }. frames is how many frames were drawn. reason is "quit" or "drained".
+	 */
+	function run( required view, onEvent ) {
+		var engine   = variables.engineInstance;
+		var previous = new bxModules.bxtui.core.Buffer( 0, 0 );
+		var frames   = 0;
+		var reason   = "";
+		engine.enter( variables.settings.mode );
+		try {
+			while ( reason == "" ) {
+				var size  = engine.size();
+				var frame = new bxModules.bxtui.core.Buffer( size.width(), size.height() );
+				arguments.view( frame );
+				engine.present( frame, previous.diff( frame ) );
+				previous = frame;
+				frames++;
+
+				var event = engine.poll( 50 );
+				if ( isNull( event ) ) {
+					if ( !engine.capabilities().interactive ) {
+						reason = "drained";
+					}
+					continue;
+				}
+				if ( event.type() == "key" && event.keyName() == "c" && event.has( "ctrl" ) ) {
+					reason = "quit";
+				} else if ( !isNull( arguments.onEvent ) && arguments.onEvent( event ) == "quit" ) {
+					reason = "quit";
+				}
+			}
+		} finally {
+			engine.leave();
+		}
+		return { frames : frames, reason : reason };
+	}
+
+}

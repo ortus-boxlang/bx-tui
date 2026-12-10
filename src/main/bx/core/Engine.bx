@@ -1,0 +1,73 @@
+/**
+ * The contract every terminal backend follows. An engine owns the real (or simulated) terminal: it reports what
+ * the terminal can do, draws a Buffer on it and hands back input as Events.
+ *
+ * The core never talks to a terminal directly. It builds a Buffer, diffs it against the last one and gives the
+ * engine the changes to draw. There are three engines: TamboUI on the JVM, ratatui on MatchBox and the
+ * MemoryEngine everywhere, which keeps the screen in memory for tests and recordings.
+ *
+ * @see MemoryEngine
+ * @see Buffer
+ * @see Event
+ */
+interface {
+
+	/**
+	 * The engine's name.
+	 *
+	 * @return "memory", "tamboui" or "ratatui".
+	 */
+	function name();
+
+	/**
+	 * What the terminal can do.
+	 *
+	 * @return A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256",
+	 *         "16" or "none". images is an array of the image protocols that work, empty for none.
+	 */
+	function capabilities();
+
+	/**
+	 * The terminal size right now.
+	 *
+	 * @return A Size.
+	 */
+	function size();
+
+	/**
+	 * Take over the terminal.
+	 *
+	 * @mode "fullscreen" uses the whole screen and restores it on leave. "inline" draws below the prompt.
+	 */
+	function enter( required string mode );
+
+	/**
+	 * Give the terminal back and restore it as it was before enter.
+	 */
+	function leave();
+
+	/**
+	 * Draw a frame.
+	 *
+	 * @buffer  The new frame, as a Buffer.
+	 * @patches The cells that changed since the last frame, as returned by Buffer.diff. Leave it out to draw everything.
+	 */
+	function present( required buffer, array patches );
+
+	/**
+	 * Wait for input.
+	 *
+	 * @timeoutMilliseconds How long to wait at most. 0 returns at once.
+	 *
+	 * @return The next Event, or null when nothing arrived in time.
+	 */
+	function poll( required numeric timeoutMilliseconds );
+
+	/**
+	 * Set the window or tab title.
+	 *
+	 * @title The text to show.
+	 */
+	function setTitle( required string title );
+
+}
