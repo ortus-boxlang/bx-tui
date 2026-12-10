@@ -1,0 +1,56 @@
+name: Publish Docs
+
+# Builds docs/ with bx-sites, generates the API reference from the DocBox comments, and
+# publishes site/ to the gh-pages branch. In Settings -> Pages, set the source to
+# "Deploy from a branch" -> gh-pages -> / (root). The first successful run creates the branch.
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "docs/**"
+      - "bxsites.yaml"
+      - "src/main/bx/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Setup BoxLang
+        uses: ortus-boxlang/setup-boxlang@1.6.0
+        with:
+          with-commandbox: true
+          modules: bx-esapi bx-yaml bx-toml bx-markdown bx-image bx-docbox bx-sites
+
+      - name: Generate the API reference from the DocBox comments
+        run: boxlang bxSites docbox
+
+      - name: Build the site
+        run: boxlang bxSites build
+
+      - name: Verify the build produced output
+        run: |
+          if [[ ! -f site/index.html ]] || [[ ! -d site/api ]]; then
+            echo "::error::the build did not produce site/index.html and site/api"
+            exit 1
+          fi
+
+      - name: Publish to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
