@@ -1,0 +1,59 @@
+import bxModules.bxtui.core.Constraint;
+
+/**
+ * Specs for Constraint: how much of a line one layout item asks for.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/layout.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Constraint", () => {
+
+			it( "builds each kind with its numbers", () => {
+				expect( Constraint::fixed( 20 ).kind() ).toBe( "fixed" );
+				expect( Constraint::fixed( 20 ).value() ).toBe( 20 );
+				expect( Constraint::percent( 25 ).kind() ).toBe( "percent" );
+				expect( Constraint::min( 3 ).kind() ).toBe( "min" );
+				expect( Constraint::max( 9 ).kind() ).toBe( "max" );
+				expect( Constraint::fill().value() ).toBe( 1 );
+				expect( Constraint::fill( 3 ).value() ).toBe( 3 );
+				var third = Constraint::ratio( 1, 3 );
+				expect( third.value() ).toBe( 1 );
+				expect( third.divisor() ).toBe( 3 );
+			} );
+
+			it( "says whether it is sized before the leftover is shared", () => {
+				expect( Constraint::fixed( 1 ).isRigid() ).toBeTrue();
+				expect( Constraint::percent( 1 ).isRigid() ).toBeTrue();
+				expect( Constraint::ratio( 1, 2 ).isRigid() ).toBeTrue();
+				expect( Constraint::min( 1 ).isRigid() ).toBeFalse();
+				expect( Constraint::max( 1 ).isRigid() ).toBeFalse();
+				expect( Constraint::fill().isRigid() ).toBeFalse();
+			} );
+
+			it( "equals a constraint of the same kind and numbers", () => {
+				expect( Constraint::fixed( 5 ).equals( Constraint::fixed( 5 ) ) ).toBeTrue();
+				expect( Constraint::fixed( 5 ).equals( Constraint::fixed( 6 ) ) ).toBeFalse();
+				expect( Constraint::fixed( 5 ).equals( Constraint::min( 5 ) ) ).toBeFalse();
+			} );
+
+			it( "prints a short text form", () => {
+				expect( Constraint::fixed( 20 ).toString() ).toBe( "fixed(20)" );
+				expect( Constraint::ratio( 1, 3 ).toString() ).toBe( "ratio(1/3)" );
+			} );
+
+			it( "rejects numbers that make no sense", () => {
+				expect( () => Constraint::fixed( -1 ) ).toThrow( "InvalidArgument" );
+				expect( () => Constraint::ratio( 1, 0 ) ).toThrow( "InvalidArgument" );
+				expect( () => Constraint::fill( 0 ) ).toThrow( "InvalidArgument" );
+				expect( () => new Constraint( "wide", 1 ) ).toThrow( "InvalidArgument" );
+			} );
+
+		} );
+	}
+
+}

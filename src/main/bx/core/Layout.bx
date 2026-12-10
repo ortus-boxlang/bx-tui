@@ -1,0 +1,224 @@
+/**
+ * Splits a Rect into smaller Rects along one direction. This is the layout solver: it turns a list of
+ * Constraint values into the exact position and size of each item, in whole cells.
+ *
+ * The rules are fixed so that every runtime gives the same answer:
+ *
+ *   1. The area is the Rect with the padding taken off. The gaps between items are taken off its length.
+ *   2. fixed, percent and ratio are sized first. When they do not all fit, the later ones shrink first.
+ *   3. min, max and fill share what is left, by weight (fill uses its weight, min and max use 1).
+ *      min never goes below its size and max never goes above its size.
+ *   4. A share is rounded down. The cells left over go one each to the earliest items that can still grow,
+ *      so the sizes always add up to the space that was shared.
+ *   5. Space nobody can use, such as a layout of only fixed items, is placed by the align option.
+ *
+ * Example:
+ *
+ *   rects = Layout::split(
+ *       new Rect( 0, 0, 80, 24 ),
+ *       "row",
+ *       [ Constraint::fixed( 20 ), Constraint::fill(), Constraint::percent( 25 ) ],
+ *       { gap : 1 }
+ *   );
+ *   // three Rects: 20, 39 and 19 cells wide, with one cell between them (78 cells are shared)
+ *
+ * @see Constraint
+ * @see Rect
+ */
+class {
+
+	/**
+	 * Split a Rect into one Rect per constraint.
+	 *
+	 * @rect        The Rect to split.
+	 * @direction   "row" puts the items side by side and splits the width. "column" stacks them and splits the height.
+	 * @constraints An array of Constraint, one per item. An empty array gives an empty array.
+	 * @options     A struct. gap: cells between items, default 0. padding: a number or { top, right, bottom, left }
+	 *              taken off the Rect first, default 0. align: "start", "center" or "end", where to put space nobody
+	 *              can use, default "start". flex: false stops min, max and fill from growing, default true.
+	 *
+	 * @return An array of Rect in the order of the constraints. Each one lies inside the Rect and none overlap.
+	 *
+	 * @throws InvalidArgument When the direction or the align option is not one of the allowed words.
+	 */
+	static function split( required rect, required string direction, required array constraints, struct options = {} ) {
+		if ( !listFindNoCase( "row,column", arguments.direction ) ) {
+			throw( type = "InvalidArgument", message = "Direction must be row or column, got [#arguments.direction#]." );
+		}
+		var gap     = arguments.options.gap ?: 0;
+		var padding = arguments.options.padding ?: 0;
+		var align   = lCase( arguments.options.align ?: "start" );
+		var flex    = arguments.options.flex ?: true;
+		if ( !listFindNoCase( "start,center,end", align ) ) {
+			throw( type = "InvalidArgument", message = "Align must be start, center or end, got [#align#]." );
+		}
+
+		var count = arrayLen( arguments.constraints );
+		if ( count == 0 ) {
+			return [];
+		}
+
+		var isRow = lCase( arguments.direction ) == "row";
+		var area  = arguments.rect.inner( padding );
+		var total = isRow ? area.width() : area.height();
+		var available = max( 0, total - gap * ( count - 1 ) );
+
+		// 1. rigid constraints
+		var sizes = [];
+		var rigid = [];
+		var flexible = [];
+		for ( var i = 1; i <= count; i++ ) {
+			var constraint = arguments.constraints[ i ];
+			sizes[ i ] = 0;
+			switch ( constraint.kind() ) {
+				case "fixed":
+					sizes[ i ] = constraint.value();
+					rigid.append( i );
+					break;
+				case "percent":
+					sizes[ i ] = floor( available * constraint.value() / 100 );
+					rigid.append( i );
+					break;
+				case "ratio":
+					sizes[ i ] = floor( available * constraint.value() / constraint.divisor() );
+					rigid.append( i );
+					break;
+				default:
+					flexible.append( i );
+			}
+		}
+		var rigidTotal = 0;
+		for ( var index in rigid ) {
+			rigidTotal += sizes[ index ];
+		}
+		if ( rigidTotal > available ) {
+			sizes = Layout::shrinkLast( sizes, rigid, rigidTotal - available );
+			rigidTotal = available;
+		}
+
+		// 2. flexible constraints start at their floor (min) and then share the leftover
+		var leftover = available - rigidTotal;
+		var floorTotal = 0;
+		for ( var index in flexible ) {
+			var flexConstraint = arguments.constraints[ index ];
+			sizes[ index ] = flexConstraint.kind() == "min" ? flexConstraint.value() : 0;
+			floorTotal += sizes[ index ];
+		}
+		if ( floorTotal > leftover ) {
+			sizes = Layout::shrinkLast( sizes, flexible, floorTotal - leftover );
+			leftover = 0;
+		} else {
+			leftover -= floorTotal;
+			if ( flex ) {
+				sizes = Layout::share( sizes, arguments.constraints, flexible, leftover );
+			}
+		}
+
+		// 3. place the items, with the space nobody could use set by align
+		var used = 0;
+		for ( var size in sizes ) {
+			used += size;
+		}
+		var free = available - used;
+		var offset = align == "center" ? floor( free / 2 ) : ( align == "end" ? free : 0 );
+		var position = ( isRow ? area.x() : area.y() ) + offset;
+		var rects = [];
+		for ( var i = 1; i <= count; i++ ) {
+			rects.append(
+				isRow
+					? new bxModules.bxtui.core.Rect( position, area.y(), sizes[ i ], area.height() )
+					: new bxModules.bxtui.core.Rect( area.x(), position, area.width(), sizes[ i ] )
+			);
+			position += sizes[ i ] + gap;
+		}
+		return rects;
+	}
+
+	/**
+	 * Take cells away from the later items first.
+	 *
+	 * @sizes   The current sizes.
+	 * @indexes The positions in sizes that may shrink, in order.
+	 * @amount  How many cells to take away in total.
+	 *
+	 * @return The new sizes.
+	 */
+	private static function shrinkLast( required array sizes, required array indexes, required numeric amount ) {
+		var result = arguments.sizes;
+		var remaining = arguments.amount;
+		for ( var n = arrayLen( arguments.indexes ); n >= 1 && remaining > 0; n-- ) {
+			var index = arguments.indexes[ n ];
+			var taken = min( result[ index ], remaining );
+			result[ index ] -= taken;
+			remaining -= taken;
+		}
+		return result;
+	}
+
+	/**
+	 * Share the leftover cells among the flexible items by weight. An item with a cap (max) stops growing at
+	 * the cap and the cells it cannot take go to the others.
+	 *
+	 * @sizes       The current sizes.
+	 * @constraints All the constraints.
+	 * @flexible    The positions of the min, max and fill items, in order.
+	 * @leftover    The cells to share.
+	 *
+	 * @return The new sizes.
+	 */
+	private static function share( required array sizes, required array constraints, required array flexible, required numeric leftover ) {
+		var result = arguments.sizes;
+		var active = duplicate( arguments.flexible );
+		var remaining = arguments.leftover;
+		while ( arrayLen( active ) > 0 && remaining > 0 ) {
+			var weightTotal = 0;
+			for ( var index in active ) {
+				weightTotal += Layout::weightOf( arguments.constraints[ index ] );
+			}
+			// an item whose share would pass its cap takes its room and leaves the sharing
+			var capped = 0;
+			for ( var n = 1; n <= arrayLen( active ); n++ ) {
+				var index = active[ n ];
+				var constraint = arguments.constraints[ index ];
+				if ( constraint.kind() == "max" ) {
+					var room = constraint.value() - result[ index ];
+					if ( remaining * Layout::weightOf( constraint ) / weightTotal >= room ) {
+						result[ index ] += room;
+						remaining -= room;
+						capped = n;
+						break;
+					}
+				}
+			}
+			if ( capped > 0 ) {
+				arrayDeleteAt( active, capped );
+				continue;
+			}
+			var given = 0;
+			for ( var index in active ) {
+				var part = floor( remaining * Layout::weightOf( arguments.constraints[ index ] ) / weightTotal );
+				result[ index ] += part;
+				given += part;
+			}
+			var extra = remaining - given;
+			for ( var n = 1; n <= arrayLen( active ) && extra > 0; n++ ) {
+				result[ active[ n ] ]++;
+				extra--;
+			}
+			remaining = 0;
+		}
+		return result;
+	}
+
+	/**
+	 * How big a share a flexible constraint takes.
+	 *
+	 * @constraint A min, max or fill Constraint.
+	 *
+	 * @return The weight of a fill, and 1 for min and max.
+	 */
+	private static function weightOf( required constraint ) {
+		return arguments.constraint.kind() == "fill" ? arguments.constraint.value() : 1;
+	}
+
+}
