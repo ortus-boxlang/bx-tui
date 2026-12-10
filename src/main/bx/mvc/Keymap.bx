@@ -68,6 +68,20 @@ class {
 	}
 
 	/**
+	 * Removes every binding of one scope, for a window that closed.
+	 *
+	 * @scope The scope.
+	 */
+	function removeScope( required string scope ) {
+		for ( var n = arrayLen( variables.bindings ); n >= 1; n-- ) {
+			if ( variables.bindings[ n ].scope == lCase( arguments.scope ) ) {
+				variables.bindings.deleteAt( n );
+			}
+		}
+		return this;
+	}
+
+	/**
 	 * Every binding as keys, action and scope.
 	 */
 	function list() { return duplicate( variables.bindings ); }

@@ -37,6 +37,12 @@ class {
 
 	property name="keyRegistry";
 
+	property name="windowManager";
+
+	property name="paletteState";
+
+	property name="paletteWindow" type="string";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -68,11 +74,14 @@ class {
 				height = arguments.options.height ?: 24
 			);
 		}
+		variables.windowManager   = new bxModules.bxtui.mvc.Windows( variables.session.engine().size() );
+		variables.paletteWindow   = "";
 		variables.contextInstance = new bxModules.bxtui.mvc.Context( this );
 		variables.registry        = new bxModules.bxtui.mvc.Actions();
 		variables.keyRegistry     = new bxModules.bxtui.mvc.Keymap();
 		registerBuiltInActions();
 		registerHandlerActions();
+		variables.keyRegistry.bind( "ctrl+p", "app.palette" );
 		for ( var shortcut in structKeyArray( variables.loaded.keymap ) ) {
 			variables.keyRegistry.bind( shortcut, variables.loaded.keymap[ shortcut ] );
 		}
@@ -232,6 +241,7 @@ class {
 	private function registerBuiltInActions() {
 		var self = this;
 		variables.registry.register( "app.quit", { label : "Quit", group : "App", run : ( context ) => self.requestQuit( 0 ) } );
+		variables.registry.register( "app.palette", { label : "Command palette", group : "App", run : ( context ) => self.openPalette() } );
 		variables.registry.register( "app.redraw", { label : "Redraw", group : "App", run : ( context ) => self.store().markDirty() } );
 	}
 
@@ -312,6 +322,174 @@ class {
 	}
 
 	/**
+	 * The window manager.
+	 */
+	function windows() { return variables.windowManager; }
+
+	/**
+	 * Opens a window. See Windows.open() for the definition.
+	 *
+	 * @definition kind, title, width, height, x, y, content, duration.
+	 *
+	 * @return The window id.
+	 */
+	function openWindow( required struct definition ) {
+		variables.storeInstance.markDirty();
+		return variables.windowManager.open( arguments.definition );
+	}
+
+	/**
+	 * Closes a window and forgets the keys and actions that belonged to it. Without an id the top window closes.
+	 *
+	 * @id The window id.
+	 */
+	function closeWindow( string id = "" ) {
+		var target = len( arguments.id ) ? arguments.id : variables.windowManager.top();
+		if ( target == "" ) {
+			return false;
+		}
+		variables.keyRegistry.removeScope( "window:" & target );
+		if ( target == variables.paletteWindow ) {
+			variables.paletteWindow = "";
+		}
+		variables.storeInstance.markDirty();
+		return variables.windowManager.close( target );
+	}
+
+	/**
+	 * Shows a message that goes away by itself.
+	 *
+	 * @message The text.
+	 * @level   info, warn or error. Shown in the title.
+	 * @duration How long it stays, in milliseconds.
+	 */
+	function toast( required string message, string level = "info", numeric duration = 3000 ) {
+		return openWindow( {
+			kind     : "toast",
+			title    : arguments.level,
+			width    : min( max( len( arguments.message ) + 4, 14 ), variables.session.engine().size().width() - 2 ),
+			height   : 3,
+			duration : arguments.duration,
+			content  : bxModules.bxtui.core.Elements::make( "label", { text : arguments.message } )
+		} );
+	}
+
+	/**
+	 * Asks a yes or no question in a modal. Enter or y answers yes, escape or n answers no.
+	 *
+	 * @message The question.
+	 * @yes     A function( context ) to run on yes.
+	 * @no      A function( context ) to run on no. Optional.
+	 *
+	 * @return The window id.
+	 */
+	function confirm( required string message, required yes, any no ) {
+		var self = this;
+		var id   = openWindow( {
+			kind    : "modal",
+			title   : "Confirm",
+			width   : min( max( len( arguments.message ) + 4, 24 ), variables.session.engine().size().width() - 2 ),
+			height  : 5,
+			content : bxModules.bxtui.core.Elements::make( "column", {}, [
+				bxModules.bxtui.core.Elements::make( "label", { text : arguments.message, height : 1 } ),
+				bxModules.bxtui.core.Elements::make( "label", { text : "[y] yes   [n] no", height : 1 } )
+			] )
+		} );
+		var scope  = "window:" & id;
+		var answer = ( choice ) => {
+			return ( context ) => {
+				self.closeWindow( id );
+				if ( choice == "yes" ) {
+					yes( context );
+				} else if ( !isNull( no ) ) {
+					no( context );
+				}
+			};
+		};
+		variables.registry.register( "confirm." & id & ".yes", { label : "Yes", group : "Confirm", run : answer( "yes" ) } );
+		variables.registry.register( "confirm." & id & ".no", { label : "No", group : "Confirm", run : answer( "no" ) } );
+		variables.keyRegistry.bind( "enter", "confirm." & id & ".yes", scope );
+		variables.keyRegistry.bind( "y", "confirm." & id & ".yes", scope );
+		variables.keyRegistry.bind( "escape", "confirm." & id & ".no", scope );
+		variables.keyRegistry.bind( "n", "confirm." & id & ".no", scope );
+		return id;
+	}
+
+	/**
+	 * Opens the command palette.
+	 *
+	 * @return The window id.
+	 */
+	function openPalette() {
+		if ( variables.paletteWindow != "" ) {
+			return variables.paletteWindow;
+		}
+		var self = this;
+		variables.paletteState  = new bxModules.bxtui.mvc.Palette( variables.registry );
+		variables.paletteWindow = openWindow( {
+			kind    : "palette",
+			title   : "Commands",
+			width   : min( 50, variables.session.engine().size().width() - 2 ),
+			height  : 9,
+			content : ( context ) => self.paletteContent()
+		} );
+		return variables.paletteWindow;
+	}
+
+	/**
+	 * The element tree of the palette window.
+	 */
+	function paletteContent() { return variables.paletteState.content( variables.contextInstance ); }
+
+	/**
+	 * Gives one event to the app: first the window manager, then the key bindings. While a palette is open it takes the
+	 * keys, and while a modal is open the global bindings are off.
+	 *
+	 * @event An Event.
+	 *
+	 * @return True when something took the event.
+	 */
+	function handleEvent( required event ) {
+		var type = arguments.event.type();
+		if ( type == "resize" ) {
+			variables.windowManager.setScreen( variables.session.engine().size() );
+			variables.storeInstance.markDirty();
+			return true;
+		}
+		if ( type == "mouse" ) {
+			var took = variables.windowManager.handleMouse( arguments.event );
+			if ( took ) {
+				variables.storeInstance.markDirty();
+			}
+			return took;
+		}
+		if ( type != "key" ) {
+			return false;
+		}
+		if ( variables.paletteWindow != "" ) {
+			var result = variables.paletteState.handleKey( arguments.event, variables.contextInstance );
+			variables.storeInstance.markDirty();
+			if ( result.status == "cancel" ) {
+				closeWindow( variables.paletteWindow );
+			} else if ( result.status == "run" ) {
+				closeWindow( variables.paletteWindow );
+				runAction( result.action );
+			}
+			return true;
+		}
+		if ( variables.windowManager.handleKey( arguments.event ) ) {
+			variables.storeInstance.markDirty();
+			return true;
+		}
+		var scopes = variables.windowManager.scopes();
+		if ( variables.windowManager.trapped() ) {
+			scopes = scopes.filter( ( s ) => s != "global" );
+		}
+		var found = dispatch( arguments.event, scopes );
+		return found || variables.windowManager.trapped();
+	}
+
+	/**
 	 * Gives one event to the key bindings. A key whose bindings lead to an action runs it.
 	 *
 	 * @event  An Event.
@@ -344,12 +522,14 @@ class {
 				var now = getTickCount();
 				self.timers().advance( now - last );
 				self.keys().advance( now - last );
+				self.windows().advance( now - last );
 				last = now;
 				draw( frame, self.context() );
+				self.windows().draw( frame, self.context() );
 				self.store().clean();
 			},
 			( event ) => {
-				self.dispatch( event );
+				self.handleEvent( event );
 				return self.quitRequested() ? "quit" : "";
 			}
 		);

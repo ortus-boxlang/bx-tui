@@ -43,6 +43,16 @@ class {
 	}
 
 	/**
+	 * Removes an action. One that is not there is ignored.
+	 *
+	 * @name The action name.
+	 */
+	function unregister( required string name ) {
+		variables.items.delete( lCase( arguments.name ) );
+		return this;
+	}
+
+	/**
 	 * Whether an action is registered.
 	 *
 	 * @name The action name.
