@@ -102,6 +102,33 @@ class {
 	}
 
 	/**
+	 * The time of the last event.
+	 *
+	 * @return Milliseconds, 0 for an empty recording.
+	 */
+	function duration() {
+		return variables.log.len() == 0 ? 0 : variables.log[ variables.log.len() ].t;
+	}
+
+	/**
+	 * Play the events up to a time through an Emulator.
+	 *
+	 * @milliseconds The time since the start. Every event with a time up to and including it is played.
+	 *
+	 * @return The Emulator, as it was at that time.
+	 */
+	function emulatorAt( required numeric milliseconds ) {
+		var emu = new bxModules.bxtui.terminal.Emulator( variables.cols, variables.rows );
+		for ( var event in variables.log ) {
+			if ( event.t > arguments.milliseconds ) {
+				break;
+			}
+			applyTo( emu, event );
+		}
+		return emu;
+	}
+
+	/**
 	 * The screen as text after each output chunk.
 	 *
 	 * @return An array of strings, one for each output chunk.

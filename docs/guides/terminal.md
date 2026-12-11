@@ -91,6 +91,8 @@ recording.replay();                         // a ScriptedPty
 { type : "terminal", attributes : { id : "shell", recording : recording } }
 ```
 
+The command line tool [bxtui-record](recorder.md) records a program, prints the screen of a recording at given times and shows facts about it.
+
 A recording is JSON lines: a header with the size, then events `out` (what the child wrote), `in` (what the app sent), `size` and `exit`. Replay plays one output chunk for each read, so golden screens do not depend on timing or on a live process.
 
 ### Golden tests

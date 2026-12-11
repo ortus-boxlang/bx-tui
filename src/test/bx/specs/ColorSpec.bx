@@ -105,6 +105,29 @@ class extends="testbox.system.BaseSpec" {
 				} );
 			} );
 
+			describe( "channels(), toHex() and mix()", () => {
+				it( "reads the parts of a true color", () => {
+					expect( Color::hex( "##00ff78" ).channels() ).toBe( [ 0, 255, 120 ] );
+					expect( Color::rgb( 1, 2, 3 ).toHex() ).toBe( "##010203" );
+				} );
+
+				it( "mixes two colors and rounds down like the BxOS kit", () => {
+					var black = Color::hex( "##000000" );
+					var white = Color::hex( "##ffffff" );
+					expect( black.mix( white, 0.5 ).toHex() ).toBe( "##7f7f7f" );
+					expect( black.mix( white, 0 ).toHex() ).toBe( "##000000" );
+					expect( black.mix( white, 1 ).toHex() ).toBe( "##ffffff" );
+					expect( black.mix( white, 7 ).toHex() ).toBe( "##ffffff" );
+					expect( black.mix( white, -1 ).toHex() ).toBe( "##000000" );
+				} );
+
+				it( "throws InvalidColor for a color without parts", () => {
+					expect( () => Color::named( "red" ).toHex() ).toThrow( "InvalidColor" );
+					expect( () => Color::none().channels() ).toThrow( "InvalidColor" );
+					expect( () => Color::rgb( 0, 0, 0 ).mix( Color::named( "red" ), 0.5 ) ).toThrow( "InvalidColor" );
+				} );
+			} );
+
 		} );
 	}
 

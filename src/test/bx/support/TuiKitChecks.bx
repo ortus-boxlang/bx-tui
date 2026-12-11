@@ -1,0 +1,122 @@
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Rect;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Ui;
+import src.test.bx.support.TuiKitCompat;
+
+/**
+ * The comparisons behind docs/guides/migrating.md. checks() draws one screen with the TuiKit port of TuiKitCompat and with bx-tui and
+ * lists what must be equal, so TuiKitCompatSpec (BoxLang) and parity/tuikit.bxs (MatchBox) run the same list.
+ *
+ * @see TuiKitCompat
+ */
+class {
+
+		/**
+	 * The comparisons of the guide. Each is { name, actual, expected } with text values: actual is what bx-tui gives, expected is
+	 * what the TuiKit port gives.
+	 *
+	 * @return An array of structs.
+	 */
+	static function checks() {
+		var list = [];
+		var scratch = new TuiKitCompat( new Buffer( 4, 1 ) );
+		var add = ( label, actual, expected ) => list.append( { name : label, actual : actual, expected : expected } );
+
+		// trunc is Ui::ellipsize
+		for ( var item in [ [ "abcdefgh", 5 ], [ "abc", 3 ], [ "abc", 0 ], [ "abcdefgh", 1 ], [ "abc", -2 ], [ "", 3 ], [ "hello world", 6 ] ] ) {
+			add( "trunc [" & item[ 1 ] & "] to " & item[ 2 ], Ui::ellipsize( item[ 1 ], item[ 2 ] ), scratch.trunc( item[ 1 ], item[ 2 ] ) );
+		}
+
+		// wrap is Ui::wrap for text of words that fit
+		for ( var item in [ [ "one two three", 7 ], [ "the quick brown fox jumps over the lazy dog", 10 ], [ "a b c d e f", 3 ], [ "single", 10 ] ] ) {
+			add( "wrap [" & item[ 1 ] & "] at " & item[ 2 ], Ui::wrap( item[ 1 ], item[ 2 ] ).toList( "|" ), scratch.wrap( item[ 1 ], item[ 2 ] ).toList( "|" ) );
+		}
+
+		// size is Ui::bytes
+		for ( var count in [ 0, 900, 1023, 1024, 1536, 1048576, 12 * 1048576, 1.4 * 1073741824, 1073741824 ] ) {
+			add( "size " & count, Ui::bytes( count ), scratch.size( count ) );
+		}
+
+		// mix is Color.mix
+		for ( var item in [ [ "##00dbff", "##00ff78", 0.3 ], [ "##000000", "##ffffff", 0.5 ], [ "##303446", "##c6d0f5", 0.45 ], [ "##e78284", "##e5c890", 1.5 ], [ "##e78284", "##e5c890", -1 ] ] ) {
+			add( "mix " & item[ 1 ] & " " & item[ 2 ] & " " & item[ 3 ], Color::hex( item[ 1 ] ).mix( Color::hex( item[ 2 ] ), item[ 3 ] ).toHex(), scratch.mix( item[ 1 ], item[ 2 ], item[ 3 ] ) );
+			add( "rgb " & item[ 1 ], Color::hex( item[ 1 ] ).channels().toList(), scratch.rgb( item[ 1 ] ).toList() );
+		}
+
+		// put and fillRect are Buffer.write and Buffer.fill with a Style
+		var theirs = new Buffer( 12, 3 );
+		var ours = new Buffer( 12, 3 );
+		var kit = new TuiKitCompat( theirs );
+		kit.fillRect( 0, 0, 12, 3, "##232634" );
+		kit.put( 1, 0, "Hello", "##00ff78", "##232634", true );
+		kit.put( 1, 1, "dim", "##a5adce", "", false, true );
+		ours.fill( new Rect( 0, 0, 12, 3 ), new Cell( " ", new Style().background( Color::hex( "##232634" ) ) ) );
+		ours.write( 1, 0, "Hello", new Style().foreground( Color::hex( "##00ff78" ) ).background( Color::hex( "##232634" ) ).bold() );
+		ours.write( 1, 1, "dim", new Style().foreground( Color::hex( "##a5adce" ) ).dim() );
+		add( "put and fillRect, text", ours.toText(), theirs.toText() );
+		add( "put and fillRect, styles", ours.toAnsi(), theirs.toAnsi() );
+
+		// keybar: the text of the bar is Ui::hints
+		for ( var width in [ 40, 20, 12 ] ) {
+			var pairs = [ [ "q", "quit" ], [ "/", "filter" ], [ "tab", "next" ] ];
+			var bar = new Buffer( width, 1 );
+			new TuiKitCompat( bar ).keybar( 0, 0, width, pairs, "##232634", "##00ff78", "##a5adce" );
+			var mine = new Buffer( width, 1 );
+			mine.write( 0, 0, Ui::hints( pairs, width ) );
+			add( "keybar text at " & width, mine.rowText( 0 ), bar.rowText( 0 ) );
+		}
+
+		// one screen both ways: a title, a list with truncated names and sizes, a wrapped note and the key bar
+		var screenA = new Buffer( 30, 7 );
+		var screenB = new Buffer( 30, 7 );
+		var a = new TuiKitCompat( screenA );
+		a.put( 1, 0, "Files", "##00ff78", "", true );
+		var rows = [ [ "readme-with-a-long-name.md", 2400 ], [ "data.bin", 5 * 1048576 ], [ "x", 900 ] ];
+		for ( var i = 1; i <= rows.len(); i++ ) {
+			a.put( 1, i, a.trunc( rows[ i ][ 1 ], 18 ), "##c6d0f5" );
+			a.put( 21, i, a.size( rows[ i ][ 2 ] ), "##a5adce" );
+		}
+		var y = 4;
+		for ( var line in a.wrap( "Press q to leave and come back later", 20 ) ) {
+			a.put( 1, y, line, "##a5adce" );
+			y++;
+		}
+		a.keybar( 0, 6, 30, [ [ "q", "quit" ], [ "/", "filter" ] ], "##232634", "##00ff78", "##a5adce" );
+		screenB.write( 1, 0, "Files", new Style().foreground( Color::hex( "##00ff78" ) ).bold() );
+		for ( var i = 1; i <= rows.len(); i++ ) {
+			screenB.write( 1, i, Ui::ellipsize( rows[ i ][ 1 ], 18 ), new Style().foreground( Color::hex( "##c6d0f5" ) ) );
+			screenB.write( 21, i, Ui::bytes( rows[ i ][ 2 ] ), new Style().foreground( Color::hex( "##a5adce" ) ) );
+		}
+		y = 4;
+		for ( var line in Ui::wrap( "Press q to leave and come back later", 20 ) ) {
+			screenB.write( 1, y, line, new Style().foreground( Color::hex( "##a5adce" ) ) );
+			y++;
+		}
+		screenB.fill( new Rect( 0, 6, 30, 1 ), new Cell( " ", new Style().background( Color::hex( "##232634" ) ) ) );
+		screenB.write( 0, 6, Ui::hints( [ [ "q", "quit" ], [ "/", "filter" ] ], 30 ), new Style().foreground( Color::hex( "##a5adce" ) ).background( Color::hex( "##232634" ) ) );
+		add( "one screen both ways, text", screenB.toText(), screenA.toText() );
+
+		return list;
+	}
+
+	/**
+	 * Draw a sparkline both ways and show what each gives. These cells are not equal, and the guide says so.
+	 *
+	 * @values The numbers.
+	 * @width  The columns.
+	 *
+	 * @return A struct { tuikit, bxtui } with the drawn text.
+	 */
+	static function sparks( required array values, required numeric width ) {
+		var theirs = new Buffer( arguments.width, 1 );
+		new TuiKitCompat( theirs ).spark( 0, 0, arguments.width, arguments.values, "##00ff78" );
+		var ours = new Buffer( arguments.width, 1 );
+		var view = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "sparkline", { values : arguments.values, unicode : true } ) );
+		view.draw( ours );
+		return { tuikit : theirs.rowText( 0 ), bxtui : ours.rowText( 0 ) };
+	}
+
+}

@@ -20,6 +20,19 @@ The width tables are fixed ranges inside the module, so BoxLang and MatchBox alw
 
 BoxLang reads an emoji as two UTF-16 units and MatchBox reads it as one code point. `Text.graphemes()` accepts both and gives the same cells.
 
+## Ui helpers
+
+`Ui` has small static helpers that cut and format text by columns:
+
+| Function | Result |
+|---|---|
+| `Ui::clip( text, width )` | the text cut to the columns |
+| `Ui::fit( text, width, how )` | cut and padded to exactly the columns, `left`, `center` or `right` |
+| `Ui::ellipsize( text, width )` | cut with a trailing `…` inside the width; nothing for a width of 0 |
+| `Ui::wrap( text, width )` | lines broken at spaces, long words cut |
+| `Ui::bytes( count )` | `900 B`, `1.5 KB`, `12 MB`, `1.4 GB` |
+| `Ui::hints( pairs, width )` | the text of a key bar from `[ [ "q", "quit" ], ... ]`, pairs that do not fit left out |
+
 ## Cell
 
 One grapheme and a Style. Immutable.

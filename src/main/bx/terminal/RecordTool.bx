@@ -1,0 +1,471 @@
+/**
+ * The logic of the bxtui-record command line tool (bin/bxtui-record.bxs): record a program in a pseudo-terminal,
+ * print the screen of a recording at given times, and print facts about a recording. The script only passes its
+ * arguments here, so every command is testable without a process.
+ *
+ * Commands:
+ *
+ *   record --out FILE [--cols N] [--rows N] [--keys TEXT] [--script FILE] [--timeout MS] [--step MS] -- COMMAND ARGS
+ *   record --out FILE ... --shell COMMAND LINE
+ *   frames FILE [--at 0,500,1200] [--format text|ansi|json]
+ *   info FILE
+ *
+ * Example:
+ *
+ *   code = RecordTool::run( [ "info", "session.rec" ], ( text ) => println( text ) );
+ *
+ * @see Recorder
+ * @see Recording
+ */
+class {
+
+	/**
+	 * The flags that take a value.
+	 *
+	 * @return An array of flag names.
+	 */
+	private static function valueFlags() {
+		return [ "out", "cols", "rows", "keys", "script", "timeout", "step", "at", "format", "delay" ];
+	}
+
+	/**
+	 * Run a command.
+	 *
+	 * @args   The arguments after the script name, an array of strings.
+	 * @writer A function that takes a line of text and shows it. Defaults to println.
+	 *
+	 * @return The exit code: 0 for success, 1 for a bad call or file, 2 when no pseudo-terminal can be opened, 3 when
+	 *         the recorded program ran out of time.
+	 */
+	static function run( required array args, any writer ) {
+		var say = isNull( arguments.writer ) ? ( text ) => println( text ) : arguments.writer;
+		var parsed = RecordTool::parse( arguments.args );
+		try {
+			if ( parsed.error != "" ) {
+				say( parsed.error );
+				say( RecordTool::usage() );
+				return 1;
+			}
+			switch ( parsed.command ) {
+				case "record":
+					return RecordTool::record( parsed, say );
+				case "frames":
+					return RecordTool::frames( parsed, say );
+				case "info":
+					return RecordTool::info( parsed, say );
+			}
+			say( "Unknown command [" & parsed.command & "]." );
+			say( RecordTool::usage() );
+			return 1;
+		} catch ( any error ) {
+			say( "bxtui-record: " & error.message );
+			return 1;
+		}
+	}
+
+	/**
+	 * The help text.
+	 *
+	 * @return The lines joined by newlines.
+	 */
+	static function usage() {
+		return [
+			"Usage:",
+			"  bxtui-record record --out FILE [--cols N] [--rows N] [--keys TEXT] [--script FILE] [--timeout MS] [--step MS] -- COMMAND [ARGS]",
+			"  bxtui-record record --out FILE ... --shell COMMAND LINE   (the rest is run with sh -c; use it on BoxLang, whose launcher splits arguments at spaces)",
+			"  bxtui-record frames FILE [--at 0,500,1200] [--format text|ansi|json]",
+			"  bxtui-record info FILE"
+		].toList( char( 10 ) );
+	}
+
+	/**
+	 * Split the arguments into a command, flags, positional values and the program to record. A leading script path
+	 * (BoxLang passes it as the first argument) is dropped. --shell takes the rest of the arguments as one command line for sh -c.
+	 *
+	 * @args The arguments.
+	 *
+	 * @return A struct { command, flags, positionals, program, error }.
+	 */
+	static function parse( required array args ) {
+		var result = { command : "", flags : {}, positionals : [], program : [], error : "" };
+		var list = duplicate( arguments.args );
+		if ( list.len() > 0 && lCase( right( list[ 1 ], 4 ) ) == ".bxs" ) {
+			list.deleteAt( 1 );
+		}
+		var n = 1;
+		while ( n <= list.len() ) {
+			var word = list[ n ];
+			if ( word == "--shell" ) {
+				// the rest is one command line for sh -c; the BoxLang launcher splits arguments at spaces, so it is joined again here
+				var line = [];
+				for ( var m = n + 1; m <= list.len(); m++ ) {
+					line.append( list[ m ] );
+				}
+				result.program = [ "sh", "-c", line.toList( " " ) ];
+				break;
+			}
+			if ( word == "--" ) {
+				for ( var m = n + 1; m <= list.len(); m++ ) {
+					result.program.append( list[ m ] );
+				}
+				break;
+			}
+			if ( left( word, 2 ) == "--" && len( word ) > 2 ) {
+				var name = mid( word, 3, len( word ) );
+				if ( !RecordTool::valueFlags().findNoCase( name ) ) {
+					result.error = "Unknown option [" & word & "].";
+					return result;
+				}
+				if ( n == list.len() ) {
+					result.error = "Option [" & word & "] needs a value.";
+					return result;
+				}
+				result.flags[ name ] = list[ n + 1 ];
+				n += 2;
+				continue;
+			}
+			if ( result.command == "" ) {
+				result.command = word;
+			} else {
+				result.positionals.append( word );
+			}
+			n++;
+		}
+		if ( result.command == "" ) {
+			result.error = "No command given.";
+		}
+		return result;
+	}
+
+	/**
+	 * Turn the escapes of a keys text into characters: \r, \n, \t, \e (escape), \s (space), \\ and \xNN.
+	 *
+	 * @text The text as typed on the command line.
+	 *
+	 * @return The characters to send.
+	 */
+	static function unescape( required string text ) {
+		var slash = char( 92 );
+		var out = "";
+		var n = 1;
+		var size = len( arguments.text );
+		while ( n <= size ) {
+			var one = mid( arguments.text, n, 1 );
+			if ( one != slash || n == size ) {
+				out &= one;
+				n++;
+				continue;
+			}
+			var next = mid( arguments.text, n + 1, 1 );
+			if ( next == "r" ) {
+				out &= char( 13 );
+			} else if ( next == "n" ) {
+				out &= char( 10 );
+			} else if ( next == "t" ) {
+				out &= char( 9 );
+			} else if ( next == "e" ) {
+				out &= char( 27 );
+			} else if ( next == "s" ) {
+				out &= " ";
+			} else if ( next == slash ) {
+				out &= slash;
+			} else if ( next == "x" && n + 3 <= size && reFind( "^[0-9a-fA-F]{2}$", mid( arguments.text, n + 2, 2 ) ) ) {
+				out &= char( inputBaseN( mid( arguments.text, n + 2, 2 ), 16 ) );
+				n += 2;
+			} else {
+				out &= slash & next;
+			}
+			n += 2;
+		}
+		return out;
+	}
+
+	/**
+	 * The characters of a named key: enter, tab, esc, bs, space, up, down, left, right, home, end, pgup, pgdn, or ctrl+a to ctrl+z.
+	 *
+	 * @name The key name.
+	 *
+	 * @throws InvalidKey When the name is not known.
+	 *
+	 * @return The characters.
+	 */
+	static function keyText( required string name ) {
+		var esc = char( 27 );
+		var name = lCase( trim( arguments.name ) );
+		var table = {
+			"enter" : char( 13 ), "tab" : char( 9 ), "esc" : esc, "bs" : char( 127 ), "space" : " ",
+			"up" : esc & "[A", "down" : esc & "[B", "right" : esc & "[C", "left" : esc & "[D",
+			"home" : esc & "[H", "end" : esc & "[F", "pgup" : esc & "[5~", "pgdn" : esc & "[6~"
+		};
+		if ( table.keyExists( name ) ) {
+			return table[ name ];
+		}
+		if ( reFind( "^ctrl\+[a-z]$", name ) ) {
+			return char( find( right( name, 1 ), "abcdefghijklmnopqrstuvwxyz" ) );
+		}
+		throw( type = "InvalidKey", message = "Unknown key [" & arguments.name & "]." );
+	}
+
+	/**
+	 * Read a keys script into steps. Each line is wait MS, keys TEXT (with escapes), key NAME or a comment starting with #.
+	 *
+	 * @text The script.
+	 *
+	 * @throws InvalidScript When a line is not one of those.
+	 *
+	 * @return An array of { at, text }, the time in milliseconds from the start of the script and the characters to send.
+	 */
+	static function steps( required string text ) {
+		var steps = [];
+		var clock = 0;
+		var lineNo = 0;
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true ) ) {
+			lineNo++;
+			var trimmed = trim( line );
+			if ( trimmed == "" || left( trimmed, 1 ) == "##" ) {
+				continue;
+			}
+			var space = find( " ", trimmed );
+			var verb = space == 0 ? trimmed : left( trimmed, space - 1 );
+			var rest = space == 0 ? "" : mid( trimmed, space + 1, len( trimmed ) );
+			if ( verb == "wait" && isNumeric( rest ) ) {
+				clock += int( rest );
+			} else if ( verb == "keys" && rest != "" ) {
+				steps.append( { at : clock, text : RecordTool::unescape( rest ) } );
+			} else if ( verb == "key" && rest != "" ) {
+				steps.append( { at : clock, text : RecordTool::keyText( rest ) } );
+			} else {
+				throw( type = "InvalidScript", message = "Line " & lineNo & " is not wait, keys or key: " & trimmed );
+			}
+		}
+		return steps;
+	}
+
+	// ---- Commands
+
+	/**
+	 * The record command.
+	 *
+	 * @parsed The parsed arguments.
+	 * @say    The writer.
+	 *
+	 * @return The exit code.
+	 */
+	private static function record( required struct parsed, required say ) {
+		var flags = arguments.parsed.flags;
+		if ( !flags.keyExists( "out" ) ) {
+			arguments.say( "record needs --out FILE." );
+			return 1;
+		}
+		if ( arguments.parsed.program.len() == 0 ) {
+			arguments.say( "record needs the program after --, for example: -- sh -c ""ls""." );
+			return 1;
+		}
+		if ( !bxModules.bxtui.terminal.Pty::available() ) {
+			arguments.say( "Cannot record: " & bxModules.bxtui.terminal.Pty::unavailableReason() );
+			return 2;
+		}
+		var cols = int( flags.cols ?: 80 );
+		var rows = int( flags.rows ?: 24 );
+		var timeout = int( flags.timeout ?: 10000 );
+		var steps = [];
+		if ( flags.keyExists( "script" ) ) {
+			steps = RecordTool::steps( fileRead( flags.script, "utf-8" ) );
+		}
+		if ( flags.keyExists( "keys" ) ) {
+			steps.append( { at : int( flags.delay ?: 300 ), text : RecordTool::unescape( flags.keys ) } );
+		}
+		steps = steps.sort( ( a, b ) => a.at - b.at );
+		var recorder = new bxModules.bxtui.terminal.Recorder( cols, rows, int( flags.step ?: 0 ) );
+		var program = arguments.parsed.program;
+		var args = [];
+		for ( var m = 2; m <= program.len(); m++ ) {
+			args.append( program[ m ] );
+		}
+		var tap = recorder.wrap( bxModules.bxtui.terminal.Pty::open( program[ 1 ], args, { cols : cols, rows : rows } ) );
+		var started = getTickCount();
+		var next = 1;
+		var timedOut = false;
+		while ( tap.alive() ) {
+			var now = getTickCount() - started;
+			while ( next <= steps.len() && steps[ next ].at <= now ) {
+				tap.write( steps[ next ].text );
+				next++;
+			}
+			tap.read();
+			if ( now > timeout ) {
+				timedOut = true;
+				break;
+			}
+			sleep( 10 );
+		}
+		tap.read();
+		tap.close();
+		recorder.save( flags.out );
+		var recording = recorder.recording();
+		arguments.say( "recorded " & recording.outputs().len() & " chunks, " & recording.inputs().len() & " inputs in " & flags.out & ", exit " & ( recording.exitCode() ?: "none" ) );
+		if ( timedOut ) {
+			arguments.say( "The program was still running after " & timeout & " ms and was stopped." );
+			return 3;
+		}
+		return 0;
+	}
+
+	/**
+	 * The frames command.
+	 *
+	 * @parsed The parsed arguments.
+	 * @say    The writer.
+	 *
+	 * @return The exit code.
+	 */
+	private static function frames( required struct parsed, required say ) {
+		var recording = RecordTool::open( arguments.parsed, arguments.say );
+		if ( isNull( recording ) ) {
+			return 1;
+		}
+		var format = lCase( arguments.parsed.flags.format ?: "text" );
+		if ( !arrayFind( [ "text", "ansi", "json" ], format ) ) {
+			arguments.say( "--format must be text, ansi or json." );
+			return 1;
+		}
+		var times = [];
+		if ( arguments.parsed.flags.keyExists( "at" ) ) {
+			for ( var one in listToArray( arguments.parsed.flags.at, "," ) ) {
+				if ( !isNumeric( trim( one ) ) ) {
+					arguments.say( "--at needs numbers of milliseconds separated by commas, got [" & one & "]." );
+					return 1;
+				}
+				times.append( int( trim( one ) ) );
+			}
+		} else {
+			times.append( recording.duration() );
+		}
+		for ( var time in times ) {
+			var emu = recording.emulatorAt( time );
+			if ( format == "json" ) {
+				arguments.say( RecordTool::frameJson( emu, time ) );
+				continue;
+			}
+			arguments.say( "-- " & time & " ms --" );
+			if ( format == "ansi" ) {
+				arguments.say( emu.screen().toAnsi() );
+			} else {
+				var text = emu.screen().toText( true );
+				while ( len( text ) > 0 && right( text, 1 ) == char( 10 ) ) {
+					text = left( text, len( text ) - 1 );
+				}
+				arguments.say( text );
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * The info command.
+	 *
+	 * @parsed The parsed arguments.
+	 * @say    The writer.
+	 *
+	 * @return The exit code.
+	 */
+	private static function info( required struct parsed, required say ) {
+		var recording = RecordTool::open( arguments.parsed, arguments.say );
+		if ( isNull( recording ) ) {
+			return 1;
+		}
+		arguments.say( "size: " & recording.size().cols & "x" & recording.size().rows );
+		arguments.say( "length: " & recording.duration() & " ms" );
+		arguments.say( "events: " & recording.events().len() );
+		arguments.say( "chunks: " & recording.outputs().len() );
+		arguments.say( "inputs: " & recording.inputs().len() );
+		arguments.say( "exit: " & ( recording.exitCode() ?: "none" ) );
+		arguments.say( "final screen:" );
+		arguments.say( recording.finalScreen() );
+		return 0;
+	}
+
+	// ---- Internals
+
+	/**
+	 * Load the recording named by the first positional argument.
+	 *
+	 * @parsed The parsed arguments.
+	 * @say    The writer, told when the file cannot be read.
+	 *
+	 * @return The Recording, or null after telling why not.
+	 */
+	private static function open( required struct parsed, required say ) {
+		if ( arguments.parsed.positionals.len() == 0 ) {
+			arguments.say( arguments.parsed.command & " needs a recording file." );
+			return javacast( "null", 0 );
+		}
+		var file = arguments.parsed.positionals[ 1 ];
+		if ( !fileExists( file ) ) {
+			arguments.say( "No such file [" & file & "]." );
+			return javacast( "null", 0 );
+		}
+		try {
+			return bxModules.bxtui.terminal.Recorder::load( file );
+		} catch ( any error ) {
+			arguments.say( "[" & file & "] is not a recording: " & error.message );
+			return javacast( "null", 0 );
+		}
+	}
+
+	/**
+	 * One frame as a line of JSON: the time, the size, the cursor and the cells. A cell is [ symbol, foreground, background, flags ];
+	 * a color is a hex string, a color name, ansi:N for a palette index, or an empty string for none, and flags is a list such as bold,underline.
+	 *
+	 * @emu  The Emulator.
+	 * @time The time of the frame.
+	 *
+	 * @return One line of JSON.
+	 */
+	private static function frameJson( required emu, required numeric time ) {
+		var grid = [];
+		for ( var y = 0; y < arguments.emu.height(); y++ ) {
+			var row = [];
+			for ( var x = 0; x < arguments.emu.width(); x++ ) {
+				var cell = arguments.emu.cellAt( x, y );
+				var look = cell.style();
+				var flags = [];
+				for ( var flag in bxModules.bxtui.core.Style::flags() ) {
+					if ( look.flag( flag ) ) {
+						flags.append( flag );
+					}
+				}
+				row.append( [
+					cell.symbol(),
+					look.hasForeground() ? RecordTool::colorText( look.getForeground() ) : "",
+					look.hasBackground() ? RecordTool::colorText( look.getBackground() ) : "",
+					flags.toList()
+				] );
+			}
+			grid.append( row );
+		}
+		var cursor = arguments.emu.cursor();
+		return "{""t"":" & arguments.time & ",""cols"":" & arguments.emu.width() & ",""rows"":" & arguments.emu.height()
+			& ",""cursor"":[" & cursor.x & "," & cursor.y & "," & ( cursor.visible ? "true" : "false" ) & "],""cells"":" & jsonSerialize( grid ) & "}";
+	}
+
+	/**
+	 * A color as text for the JSON frames.
+	 *
+	 * @color The Color.
+	 *
+	 * @return A hex string, a color name, ansi:N or an empty string.
+	 */
+	private static function colorText( required color ) {
+		switch ( arguments.color.kind() ) {
+			case "rgb":
+				return arguments.color.toHex();
+			case "named":
+				return arguments.color.value();
+			case "index":
+				return "ansi:" & arguments.color.value();
+		}
+		return "";
+	}
+
+}

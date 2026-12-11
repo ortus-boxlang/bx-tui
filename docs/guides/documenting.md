@@ -47,3 +47,7 @@ The [API reference](../api/docbox/index.md) is generated from these comments by 
 bxSites docbox
 bxSites build
 ```
+
+## The rule is a spec
+
+`src/test/bx/specs/DocsSpec.bx` fails when a class, a property or a function in `src/main/bx` has no comment that starts with `/**` right above it (blank lines, `//` lines and `@` annotation lines in between are fine). It also checks that every relative link between the pages of `docs/` resolves, that each page has `title`, `order` and `summary` in its front matter, and that every guide is on the [guide index](index.md). `src/test/bx/parity/docbox.bxs` runs the DocBox check on MatchBox. The `bxsites.yaml` file lists the source folders that `bxSites docbox` documents; a new folder under `src/main/bx` needs a line there.

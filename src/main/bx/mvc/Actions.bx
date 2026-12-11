@@ -9,6 +9,7 @@
  */
 class {
 
+	/** The actions by lower case name, each with its handler, label, group and condition. */
 	property name="items" type="struct";
 
 	/**

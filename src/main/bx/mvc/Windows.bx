@@ -13,12 +13,16 @@
  */
 class {
 
+	/** The open windows, bottom first. */
 	property name="items" type="array";
 
+	/** The size of the screen, which keeps windows inside it. */
 	property name="screen";
 
+	/** The number that makes the next window id. */
 	property name="counter" type="numeric";
 
+	/** The move or resize in progress, or an empty struct. */
 	property name="gesture" type="struct";
 
 	/** The Interaction of each window that has content, by window id. */

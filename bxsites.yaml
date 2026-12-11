@@ -19,5 +19,9 @@ docbox:
         engines: src/main/bx/engines
         bifs: src/main/bx/bifs
         components: src/main/bx/components
+        controls: src/main/bx/controls
+        mvc: src/main/bx/mvc
+        polyfill: src/main/bx/polyfill
+        terminal: src/main/bx/terminal
     pagePathPrefix: api/docbox
     tags: [ api, docbox ]

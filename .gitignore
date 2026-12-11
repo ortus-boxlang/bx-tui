@@ -1,6 +1,7 @@
 .gradle
 build/**
 bin/**
+!bin/bxtui-record.bxs
 !gradle/wrapper/gradle-wrapper.jar
 
 ### IntelliJ IDEA ###

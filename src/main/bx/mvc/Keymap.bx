@@ -14,12 +14,16 @@
  */
 class {
 
+	/** The bindings, each a struct { keys, action, scope }. */
 	property name="bindings" type="array";
 
+	/** The steps of a chord typed so far. */
 	property name="steps" type="array";
 
+	/** The milliseconds since the last step of a chord. */
 	property name="waited" type="numeric";
 
+	/** How long a chord may wait for its next step, in milliseconds. */
 	property name="limit" type="numeric";
 
 	/**

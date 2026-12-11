@@ -1,5 +1,7 @@
 ---
 title: Components
+order: 12
+summary: Tags that build a view, and the tag reference.
 ---
 
 # Components

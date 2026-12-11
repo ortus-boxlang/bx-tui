@@ -6,12 +6,16 @@
  */
 class {
 
+	/** The Actions the palette lists. */
 	property name="registry";
 
+	/** The text typed to filter the list. */
 	property name="queryText" type="string";
 
+	/** The selected row, counted from 1. */
 	property name="position" type="numeric";
 
+	/** How many rows the list shows at most. */
 	property name="rows" type="numeric";
 
 	/**

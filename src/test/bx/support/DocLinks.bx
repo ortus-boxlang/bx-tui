@@ -1,0 +1,145 @@
+/**
+ * Checks the pages of docs/ the way the site build needs them: every relative link between pages resolves to a file, every
+ * page has the front matter the site reads, and every guide is linked from the guide index. Links into api/docbox are
+ * skipped, because `bxSites docbox` generates that folder at build time. DocLinksSpec runs it.
+ *
+ * Example:
+ *
+ *   DocLinks::broken( "docs" );   // [ "guides/views.md: ../nothing.md" ]
+ */
+class {
+
+	/**
+	 * The markdown pages under a folder.
+	 *
+	 * @folder The docs folder, an absolute path.
+	 *
+	 * @return An array of absolute paths, sorted.
+	 */
+	static function pages( required string folder ) {
+		var files = directoryList( arguments.folder, true, "path", "*.md" );
+		files.sort( "text" );
+		return files.map( ( file ) => replace( file, char( 92 ), "/", "all" ) );
+	}
+
+	/**
+	 * The relative links that do not resolve to a file.
+	 *
+	 * @folder The docs folder, an absolute path.
+	 *
+	 * @return An array of "page: link" strings, empty when every link resolves.
+	 */
+	static function broken( required string folder ) {
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+", "/", "all" );
+		var found = [];
+		for ( var page in DocLinks::pages( base ) ) {
+			var here = left( page, len( page ) - len( listLast( page, "/" ) ) );
+			for ( var link in DocLinks::links( fileRead( page, "utf-8" ) ) ) {
+				var target = listFirst( link, "##" );
+				if ( target == "" || reFindNoCase( "^[a-z][a-z0-9+.-]*:", target ) || left( target, 2 ) == "//" ) {
+					continue;
+				}
+				var resolved = DocLinks::normalize( left( target, 1 ) == "/" ? base & target : here & target );
+				if ( find( "/api/docbox", resolved ) > 0 ) {
+					continue;
+				}
+				if ( !fileExists( resolved ) && !directoryExists( resolved ) ) {
+					found.append( mid( page, len( base ) + 2, len( page ) ) & ": " & link );
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The link targets in a markdown text. Fenced code blocks and inline code are skipped.
+	 *
+	 * @text The markdown.
+	 *
+	 * @return An array of targets.
+	 */
+	static function links( required string text ) {
+		var found = [];
+		var fenced = false;
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true ) ) {
+			if ( left( trim( line ), 3 ) == "```" ) {
+				fenced = !fenced;
+				continue;
+			}
+			if ( fenced ) {
+				continue;
+			}
+			line = reReplace( line, "`[^`]*`", "", "all" );
+			for ( var hit in reMatch( "\]\([^)\s]+", line ) ) {
+				found.append( mid( hit, 3, len( hit ) ) );
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Resolve . and .. segments of a path.
+	 *
+	 * @path The path.
+	 *
+	 * @return The path without them.
+	 */
+	static function normalize( required string path ) {
+		var kept = [];
+		for ( var part in listToArray( arguments.path, "/" ) ) {
+			if ( part == ".." && kept.len() > 0 ) {
+				kept.deleteAt( kept.len() );
+			} else if ( part != "." ) {
+				kept.append( part );
+			}
+		}
+		return "/" & kept.toList( "/" );
+	}
+
+	/**
+	 * The pages that lack front matter with a title, an order and a summary.
+	 *
+	 * @folder The docs folder, an absolute path.
+	 *
+	 * @return An array of "page: what is missing" strings.
+	 */
+	static function frontMatter( required string folder ) {
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+", "/", "all" );
+		var found = [];
+		for ( var page in DocLinks::pages( base ) ) {
+			var text = replace( fileRead( page, "utf-8" ), char( 13 ), "", "all" );
+			var name = mid( page, len( base ) + 2, len( page ) );
+			if ( left( text, 4 ) != "---" & char( 10 ) || find( char( 10 ) & "---" & char( 10 ), text, 5 ) == 0 ) {
+				found.append( name & ": no front matter" );
+				continue;
+			}
+			var head = mid( text, 1, find( char( 10 ) & "---" & char( 10 ), text, 5 ) );
+			for ( var key in [ "title", "order", "summary" ] ) {
+				if ( find( char( 10 ) & key & ":", char( 10 ) & head ) == 0 ) {
+					found.append( name & ": no " & key );
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The guides that the guide index does not link to.
+	 *
+	 * @folder The docs folder, an absolute path.
+	 *
+	 * @return An array of file names.
+	 */
+	static function unlisted( required string folder ) {
+		var index = fileRead( arguments.folder & "/guides/index.md", "utf-8" );
+		var found = [];
+		for ( var page in DocLinks::pages( arguments.folder & "/guides" ) ) {
+			var name = listLast( page, "/" );
+			if ( name != "index.md" && find( "](" & name & ")", index ) == 0 ) {
+				found.append( name );
+			}
+		}
+		return found;
+	}
+
+}

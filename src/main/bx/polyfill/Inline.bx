@@ -1,5 +1,5 @@
 /**
- * The inline part of Markdown: `code`, **bold**, __bold__, *italic*, _italic_ and [text](url). It turns a line of text into
+ * The inline part of Markdown: `code`, **bold**, __bold__, *italic*, _italic_ and `[text](url)`. It turns a line of text into
  * spans. A span is { text, styles } where styles is an array of theme token names such as "md.bold".
  *
  * Example:
