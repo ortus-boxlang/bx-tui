@@ -1,0 +1,63 @@
+<bx:script>
+metrics = models.metrics;
+cpu     = metrics.cpuNow();
+paused  = store.paused ?: false;
+live    = ( store.timer ?: 0 ) > 0;
+status  = paused ? "paused" : ( live ? "live" : "stopped" );
+rows    = metrics.processes();
+</bx:script>
+<bx:tabs id="pages">
+	<bx:column title="Overview">
+		<bx:row height="3" gap="1">
+			<bx:card id="cpucard" title="CPU" border="rounded">
+				<bx:gauge label="load" value="#cpu#" max="100" height="1" />
+			</bx:card>
+			<bx:card id="memcard" title="Memory" border="rounded">
+				<bx:gauge label="used" value="#metrics.memory()#" max="100" height="1" />
+			</bx:card>
+			<bx:card id="diskcard" title="Disk" border="rounded">
+				<bx:gauge label="used" value="#metrics.disk()#" max="100" height="1" />
+			</bx:card>
+		</bx:row>
+		<bx:row height="4" gap="1">
+			<bx:card id="cpuchart" title="CPU history" border="rounded">
+				<bx:sparkline values="#metrics.cpu()#" max="100" height="1" />
+				<bx:label text="now #cpu#%  peak #arrayMax( metrics.cpu() )#%" style="muted" height="1" />
+			</bx:card>
+			<bx:card id="netchart" title="Network kB/s" border="rounded">
+				<bx:sparkline values="#metrics.net()#" max="100" height="1" />
+				<bx:label text="now #metrics.net()[ metrics.net().len() ]#  avg #int( arrayAvg( metrics.net() ) )#" style="muted" height="1" />
+			</bx:card>
+		</bx:row>
+		<bx:row gap="1">
+			<bx:card id="jobs" title="Jobs" border="rounded">
+				<bx:loop array="#metrics.jobs()#" item="job">
+					<bx:label text="#job.name#" height="1" style="muted" />
+					<bx:progress value="#job.value#" max="100" height="1" />
+				</bx:loop>
+			</bx:card>
+			<bx:card id="busy" title="Busiest" border="rounded" width="42">
+				<bx:table id="top" rows="#metrics.busiest()#">
+					<bx:column key="name" heading="Name" />
+					<bx:column key="cpu" heading="CPU %" width="7" />
+					<bx:column key="mem" heading="Mem MB" width="8" />
+				</bx:table>
+			</bx:card>
+		</bx:row>
+	</bx:column>
+	<bx:column title="Processes">
+		<bx:datagrid id="procs" rows="#rows#" sortable="true" filterable="true" x-on:activate="dashboard.tick">
+			<bx:column key="pid" heading="PID" width="7" />
+			<bx:column key="name" heading="Name" fill="1" />
+			<bx:column key="cpu" heading="CPU %" width="7" />
+			<bx:column key="mem" heading="Mem MB" width="8" />
+			<bx:column key="state" heading="State" width="7" />
+		</bx:datagrid>
+	</bx:column>
+	<bx:column title="Log">
+		<bx:logview id="log" lines="#metrics.lines()#" />
+	</bx:column>
+</bx:tabs>
+<bx:row height="1" gap="2">
+	<bx:label text="#status#  tick #metrics.ticks()#" style="#live ? 'success' : 'warning'#" />
+</bx:row>

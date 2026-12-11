@@ -1,7 +1,7 @@
 /**
  * Runs the examples counter, todo, dashboard and wizard on the memory engine and records their screens. Each case is a
  * list of steps: a key such as "tab" or "ctrl+p", "type text" (one key for each character), "press 3 9" (a mouse press at
- * column and row) or "tick 3" (the dashboard's fake data moves on three times). The screen after the last step is compared
+ * column and row) or "tick 3" (the dashboard timer fires three times, one key press at a time). The screen after the last step is compared
  * with a golden file in src/test/resources/golden/examples/<name>, on every runtime. UPDATE_GOLDEN=1 rewrites them.
  */
 class {
@@ -83,6 +83,26 @@ class {
 					{ name : "buttons", steps : [ "press 3 19", "type buy milk", "tab", "tab", "enter", "press 20 19" ] },
 					{ name : "quit", steps : [ "q" ] }
 				];
+			case "dashboard":
+				return [
+					{ name : "start", steps : [] },
+					{ name : "tick-3", steps : [ "tick 3" ] },
+					{ name : "paused", steps : [ "p", "tick 3" ] },
+					{ name : "resumed", steps : [ "p", "p", "tick 3" ] },
+					{ name : "processes", steps : [ "right" ] },
+					{ name : "processes-moved", steps : [ "right", "tab", "down", "down", "right" ] },
+					{ name : "sort", steps : [ "right", "tab", "right", "right", "s" ] },
+					{ name : "sort-desc", steps : [ "right", "tab", "right", "right", "s", "s" ] },
+					{ name : "filter", steps : [ "right", "tab", "/", "type node", "enter" ] },
+					{ name : "processes-tick", steps : [ "right", "tick 5" ] },
+					{ name : "log", steps : [ "right", "right" ] },
+					{ name : "log-tick", steps : [ "right", "right", "tick 12" ] },
+					{ name : "log-clear", steps : [ "right", "right", "x", "tick 4" ] },
+					{ name : "palette", steps : [ "ctrl+p", "type fetch", "enter" ] },
+					{ name : "tab-mouse", steps : [ "press 15 1" ] },
+					{ name : "tab-mouse-log", steps : [ "press 26 1", "tick 6" ] },
+					{ name : "quit", steps : [ "q" ] }
+				];
 		}
 		return [];
 	}
@@ -108,6 +128,14 @@ class {
 				}
 				all.environment = "test";
 				return examples.todo.Example::make( all );
+			case "dashboard":
+				// the test environment makes the timer so slow that "tick" steps move time by hand
+				all.environment = "test";
+				all.start       = true;
+				var live = examples.dashboard.Example::make( all );
+				live.action( "test.advance", { label : "Move time on by one interval", group : "Test", run : ( context ) => live.timers().advance( 600000 ) } );
+				live.bind( "f11", "test.advance" );
+				return live;
 		}
 		throw( type = "UnknownExample", message = arguments.name );
 	}
@@ -125,6 +153,9 @@ class {
 			case "counter":
 				var counter = arguments.app.store().model( "counter" );
 				return "count " & counter.count() & ", step " & counter.step() & ", theme " & arguments.app.themeName() & ", windows " & arguments.app.windows().list().len();
+			case "dashboard":
+				var metrics = arguments.app.store().model( "metrics" );
+				return "ticks " & metrics.ticks() & ", cpu " & metrics.cpuNow() & ", timer " & ( arguments.app.store().state.timer ?: 0 ) & ", log " & metrics.lines().len() & ", windows " & arguments.app.windows().list().len();
 			case "todo":
 				var todos = arguments.app.store().model( "todos" );
 				return "tasks " & todos.items().len() & ", done " & todos.doneCount() & ", cursor " & todos.cursor() & ", hide " & todos.hideDone() & ", windows " & arguments.app.windows().list().len() & ", saved " & fileExists( getTempDirectory() & "bxtui-todo-example/todos.json" );
@@ -159,6 +190,11 @@ class {
 			var words = listToArray( step, " " );
 			if ( words[ 1 ] == "press" ) {
 				arguments.app.terminal().engine().send( bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" ) );
+			} else if ( words[ 1 ] == "tick" ) {
+				// f11 is bound in make() to an action that moves the timers on by one interval of the test environment
+				for ( var n = 1; n <= int( words[ 2 ] ); n++ ) {
+					arguments.app.terminal().engine().send( "f11" );
+				}
 			} else if ( words[ 1 ] == "type" ) {
 				for ( var character in listToArray( mid( step, 6, len( step ) - 5 ), "" ) ) {
 					arguments.app.terminal().engine().send( character == " " ? "space" : character );

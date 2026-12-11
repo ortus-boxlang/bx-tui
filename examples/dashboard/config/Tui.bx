@@ -1,0 +1,42 @@
+/**
+ * The configuration of the dashboard example. The fake data is seeded, so every run draws the same numbers. The test
+ * environment makes the timer so slow that a spec moves time by hand instead.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap, palette labels and environments.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "Dashboard", layout : "frame", interval : 1000 },
+			theme        : "ocean",
+			keymap       : {
+				"p" : "dashboard.pause",
+				"x" : "dashboard.clear",
+				"q" : "app.quit"
+			},
+			labels       : {
+				"dashboard.start" : "Start the live updates",
+				"dashboard.tick"  : "Fetch new numbers now",
+				"dashboard.pause" : "Pause or resume the updates",
+				"dashboard.clear" : "Clear the log"
+			},
+			environments : { test : "^bxtui-test$" }
+		};
+	}
+
+	/**
+	 * Overrides for the test environment: a timer that never fires by itself.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { interval : 600000 };
+	}
+
+}

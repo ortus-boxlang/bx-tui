@@ -1,0 +1,31 @@
+╭─ Dashboard ──────────────────────────────────────────────────────────────────────────────────────╮
+│ Overview   Processes  [Log]                                                                      │
+│--------------------------------------------------------------------------------------------------│
+│00:00:12 INFO  served 728 requests                                                                │
+│00:00:16 INFO  served 136 requests                                                                │
+│00:00:20 INFO  served 709 requests                                                                │
+│00:00:22 ERROR worker-1 restarted                                                                 │
+│00:00:24 INFO  served 860 requests                                                                │
+│00:00:28 INFO  served 525 requests                                                                │
+│00:00:29 WARN  cpu is high: 88%                                                                   │
+│00:00:30 WARN  cpu is high: 88%                                                                   │
+│00:00:32 INFO  served 706 requests                                                                │
+│00:00:33 ERROR worker-1 restarted                                                                 │
+│00:00:36 INFO  served 375 requests                                                                │
+│00:00:40 INFO  served 738 requests                                                                │
+│00:00:44 INFO  served 635 requests                                                                │
+│00:00:44 ERROR worker-2 restarted                                                                 │
+│00:00:48 INFO  served 161 requests                                                                │
+│00:00:52 INFO  served 235 requests                                                                │
+│00:00:55 ERROR worker-2 restarted                                                                 │
+│00:00:56 INFO  served 993 requests                                                                │
+│00:01:00 INFO  served 196 requests                                                                │
+│00:01:00 INFO  dashboard ready, seed 42                                                           │
+│00:01:04 INFO  served 863 requests                                                                │
+│00:01:06 ERROR worker-1 restarted                                                                 │
+│00:01:08 INFO  served 852 requests                                                                │
+│00:01:12 INFO  served 684 requests                                                                │
+│live  tick 72                                                                                     │
+│left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+-- drained, ticks 72, cpu 11, timer 1, log 27, windows 0

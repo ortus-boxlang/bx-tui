@@ -1,0 +1,11 @@
+// The dashboard example. Run it from the root of the repository:
+//   boxlang examples/dashboard/run.bxs
+//   matchbox --module build/module examples/dashboard/run.bxs
+import examples.dashboard.Example;
+
+app = Example::make( { engine : "auto", start : true } );
+app.run( "main" );
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) );
+}
