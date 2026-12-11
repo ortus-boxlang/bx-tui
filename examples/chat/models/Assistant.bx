@@ -1,0 +1,57 @@
+/**
+ * The fake assistant of the chat example. It is deterministic: the plan for a prompt depends only on the words in it, so
+ * a golden screen never changes. A plan is a list of steps, a wait, a tool call or a text that is streamed.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts the model.
+	 */
+	function init() {
+		super.init();
+		return this;
+	}
+
+	/**
+	 * The plan for a prompt.
+	 *
+	 * @prompt What the user typed.
+	 *
+	 * @return An array of steps: { kind : "wait", ms }, { kind : "tool", name, args, result, ms } or { kind : "text", text }.
+	 */
+	function plan( required string prompt ) {
+		var words = lCase( arguments.prompt );
+		var nl = char( 10 );
+		var fence = repeatString( char( 96 ), 3 );
+		if ( findNoCase( "tax", words ) || findNoCase( "function", words ) || findNoCase( "code", words ) ) {
+			return [
+				{ kind : "wait", ms : 400 },
+				{ kind : "tool", name : "search_docs", args : "query=""round""", result : "3 matches", ms : 600 },
+				{ kind : "text", text : "Here is a small function that adds tax to a price:" & nl & nl & fence & "boxlang" & nl
+					& "function addTax( required numeric price, numeric rate = 0.2 ) {" & nl
+					& "	return round( arguments.price * ( 1 + arguments.rate ), 2 );" & nl
+					& "}" & nl & nl & "writeOutput( addTax( 49.90 ) );" & nl & fence & nl & nl
+					& "It rounds to **two decimals**, and the rate defaults to 20 percent." }
+			];
+		}
+		if ( findNoCase( "file", words ) || findNoCase( "list", words ) ) {
+			return [
+				{ kind : "wait", ms : 300 },
+				{ kind : "tool", name : "list_dir", args : "path=""src""", result : "4 entries", ms : 500 },
+				{ kind : "text", text : "The `src` folder holds four things:" & nl & nl & "- `main` with the module code" & nl & "- `test` with the specs and golden screens" & nl
+					& "- `examples` with the apps" & nl & "- `docs` with the guides" }
+			];
+		}
+		if ( findNoCase( "table", words ) || findNoCase( "compare", words ) ) {
+			return [
+				{ kind : "wait", ms : 300 },
+				{ kind : "text", text : "Both runtimes draw the same screens:" & nl & nl & "| runtime | engine | status |" & nl & "|---|---|---|" & nl & "| BoxLang | tamboui | ok |" & nl & "| MatchBox | ratatui | ok |" }
+			];
+		}
+		return [
+			{ kind : "wait", ms : 300 },
+			{ kind : "text", text : "I am a scripted stand-in, so I only know a few topics. You said:" & nl & nl & "> " & arguments.prompt & nl & nl & "Try asking for **a function**, **a list of files** or **a table**." }
+		];
+	}
+
+}

@@ -1,0 +1,10 @@
+{ "name" : "solarized", "extends" : "default", "tokens" : {
+	"primary" : "#2aa198", "success" : "#859900", "warning" : "#b58900", "danger" : "#dc322f",
+	"muted" : { "fg" : "#586e75" }, "border" : { "fg" : "#586e75" }, "border.focus" : { "fg" : "#268bd2" },
+	"title" : { "fg" : "#268bd2", "bold" : true }, "button" : { "fg" : "#93a1a1" }, "button.focus" : { "fg" : "#002b36", "bg" : "#268bd2" },
+	"input" : { "fg" : "#93a1a1" }, "input.focus" : { "fg" : "#eee8d5", "underline" : true },
+	"selected" : { "fg" : "#002b36", "bg" : "#2aa198" }, "header" : { "fg" : "#b58900", "bold" : true },
+	"syntax.keyword" : { "fg" : "#859900", "bold" : true }, "syntax.type" : { "fg" : "#b58900" }, "syntax.string" : { "fg" : "#2aa198" },
+	"syntax.number" : { "fg" : "#d33682" }, "syntax.comment" : { "fg" : "#586e75", "italic" : true }, "syntax.function" : { "fg" : "#268bd2" },
+	"md.h1" : { "fg" : "#cb4b16", "bold" : true }, "md.h2" : { "fg" : "#b58900", "bold" : true }, "md.code" : { "fg" : "#2aa198" }, "md.link" : { "fg" : "#268bd2", "underline" : true }
+} }

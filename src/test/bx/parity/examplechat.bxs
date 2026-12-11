@@ -1,0 +1,13 @@
+// The chat example shows the same screens on every runtime. A few frames only: the MatchBox debug build draws slowly.
+// UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.ExamplesB;
+
+for ( name in [ "start", "slash-menu", "answer", "stop" ] ) {
+    shown = ExamplesB::record( "chat", name );
+    if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+        ExamplesB::update( "chat", name, shown );
+    } else if ( shown != ExamplesB::golden( "chat", name ) ) {
+        throw( "failed: chat example case [" & name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+println( "examplechat ok" );

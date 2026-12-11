@@ -1,0 +1,24 @@
+╭─ boxbot ─────────────────────────────────────────────────────────────────────╮
+│ boxbot fake-1  tools on                                                ready │
+│------------------------------------------------------------------------------│
+│Hello, I am boxbot. Ask me for a function, a list of files or a table, or type│
+│/help for the commands.                                                       │
+│                                                                              │
+│you  list the files                                                           │
+│                                                                              │
+│* list_dir path="src"  ok, 4 entries                                          │
+│The src folder holds four things:                                             │
+│                                                                              │
+│* main with the module code                                                   │
+│* test with the specs and golden screens                                      │
+│* examples with the apps                                                      │
+│* docs with the guides                                                        │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│-- you -----------------------------------------------------------------------│
+│                                                                              │
+│                                                                              │
+│enter send  alt+enter newline  tab scroll  esc stop           ctx ~45 / 8k 1% │
+╰──────────────────────────────────────────────────────────────────────────────╯

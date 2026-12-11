@@ -1,0 +1,24 @@
+╭─ bx-tui settings ────────────────────────────────────────────────────────────╮
+│ settings for bx-laptop                                             all saved │
+│[General]  Appearance   Network   Storage   About                             │
+│------------------------------------------------------------------------------│
+│╭─ Startup ──────────────────────────╮  ╭─ Region ───────────────────────────╮│
+││[ ON] Launch at login               │  │Language                            ││
+││[ ON] Install updates automatically │  │[English]  Espanol   Deutsch        ││
+││[OFF] Share usage data              │  │                                    ││
+││[ ON] Show notifications            │  │Units                               ││
+││                                    │  │(*) Metric                          ││
+││Device name                         │  │( ) Imperial                        ││
+││bx-laptop___________________________│  │                                    ││
+││Volume [=========o--------------] 40│  │Time zone                           ││
+││                                    │  │[ Europe/Madrid v ]                 ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+│╰────────────────────────────────────╯  ╰────────────────────────────────────╯│
+│tab focus  left/right page  space toggle  ctrl+s save  ctrl+r reset  q quit   │
+╰──────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,17 @@
+/**
+ * The configuration of the settings example: the layout, the starting theme and the keys.
+ */
+class {
+
+	/**
+	 * Settings, theme and keymap.
+	 */
+	function configure() {
+		return {
+			settings : { title : "bx-tui settings", layout : "frame" },
+			theme    : "default",
+			keymap   : { "ctrl+s" : "settings.save", "ctrl+r" : "settings.askReset", "q" : "app.quit" }
+		};
+	}
+
+}

@@ -89,6 +89,13 @@ class {
 		var order = focusOrder();
 		if ( arrayLen( order ) && !arrayFind( order, variables.focusId ) ) {
 			variables.focusId = order[ 1 ];
+			// an element with autofocus="true" takes the focus when nothing has it yet, such as a chat prompt
+			for ( var hit in variables.hitList ) {
+				if ( bxModules.bxtui.core.Ui::flag( hit.element.attributes, "autofocus" ) && arrayFind( order, hit.element.id ) ) {
+					variables.focusId = hit.element.id;
+					break;
+				}
+			}
 		}
 		return this;
 	}

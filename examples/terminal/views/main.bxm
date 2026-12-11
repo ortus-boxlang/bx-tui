@@ -1,0 +1,26 @@
+<bx:script>
+panes = models.panes;
+live = panes.live();
+shell = { id : "sh", title : live ? "sh" : "sh (replay)" };
+cat = { id : "cat", title : live ? "cat" : "cat (replay)" };
+</bx:script>
+<bx:row height="1">
+	<bx:text spans="#[ { text : ' ' & settings.title & ' ', style : 'primary' }, { text : panes.reason(), style : live ? 'success' : 'warning' } ]#" />
+</bx:row>
+<bx:grid columns="#panes.columns()#" gap="0">
+	<bx:panel title="#shell.title#" border="rounded">
+		<bx:if condition="#live#">
+			<bx:terminal id="sh" command="sh" args="#[ '-i' ]#" env="#panes.shellEnv()#" chunks="#panes.chunks()#" />
+		<bx:else>
+			<bx:terminal id="sh" recording="#panes.recording( 'shell' )#" chunks="#panes.chunks()#" />
+		</bx:if>
+	</bx:panel>
+	<bx:panel title="#cat.title#" border="rounded">
+		<bx:if condition="#live#">
+			<bx:terminal id="cat" command="cat" chunks="#panes.chunks()#" />
+		<bx:else>
+			<bx:terminal id="cat" recording="#panes.recording( 'cat' )#" chunks="#panes.chunks()#" />
+		</bx:if>
+	</bx:panel>
+</bx:grid>
+<bx:label text="tab switch pane  f2 stack or side by side  shift+pageup scrollback  ctrl+q quit" style="muted" height="1" />

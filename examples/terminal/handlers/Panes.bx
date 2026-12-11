@@ -1,0 +1,15 @@
+/**
+ * Actions of the terminal example.
+ */
+class {
+
+	/**
+	 * Puts the panes side by side or stacked.
+	 *
+	 * @context The call context.
+	 */
+	function flip( context ) {
+		context.model( "panes" ).flip();
+	}
+
+}

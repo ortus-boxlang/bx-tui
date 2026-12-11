@@ -1,0 +1,8 @@
+{ "name" : "paper", "extends" : "default", "tokens" : {
+	"primary" : "#0369a1", "success" : "#15803d", "warning" : "#b45309", "danger" : "#b91c1c",
+	"muted" : { "fg" : "#64748b" }, "border" : { "fg" : "#94a3b8" }, "border.focus" : { "fg" : "#0369a1" },
+	"title" : { "fg" : "#0369a1", "bold" : true }, "button.focus" : { "fg" : "#ffffff", "bg" : "#0369a1" }, "selected" : { "fg" : "#ffffff", "bg" : "#0369a1" },
+	"syntax.keyword" : { "fg" : "#7e22ce", "bold" : true }, "syntax.type" : { "fg" : "#0f766e" }, "syntax.string" : { "fg" : "#15803d" },
+	"syntax.number" : { "fg" : "#c2410c" }, "syntax.comment" : { "fg" : "#64748b", "italic" : true }, "syntax.function" : { "fg" : "#1d4ed8" },
+	"md.h1" : { "fg" : "#0369a1", "bold" : true }, "md.bold" : { "fg" : "#0369a1", "bold" : true }, "md.code" : { "fg" : "#b45309" }, "md.link" : { "fg" : "#1d4ed8", "underline" : true }
+} }

@@ -1,0 +1,17 @@
+/**
+ * The configuration of the terminal example. The panes take every key, so the app keys use ctrl and function keys only.
+ */
+class {
+
+	/**
+	 * Settings, theme and keymap.
+	 */
+	function configure() {
+		return {
+			settings : { title : "terminal panes" },
+			theme    : "default",
+			keymap   : { "f2" : "panes.flip", "ctrl+q" : "app.quit" }
+		};
+	}
+
+}

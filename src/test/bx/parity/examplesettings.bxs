@@ -1,0 +1,13 @@
+// The settings example shows the same screens on every runtime. A few frames only: the MatchBox debug build draws slowly.
+// UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.ExamplesB;
+
+for ( name in [ "start", "theme-nord", "confirm-clear" ] ) {
+    shown = ExamplesB::record( "settings", name );
+    if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+        ExamplesB::update( "settings", name, shown );
+    } else if ( shown != ExamplesB::golden( "settings", name ) ) {
+        throw( "failed: settings example case [" & name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+println( "examplesettings ok" );

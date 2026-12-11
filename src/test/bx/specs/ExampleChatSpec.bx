@@ -1,0 +1,92 @@
+import src.test.bx.support.ExamplesB;
+
+/**
+ * The chat example (examples/chat) on the memory engine: one spec per case, compared with its golden screen in
+ * src/test/resources/golden/examples/chat, plus checks of the transcript, the slash commands and the fake assistant. The same
+ * cases run on MatchBox in parity/examplechat.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "example chat", () => {
+			for ( var c in ExamplesB::cases( "chat" ) ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var shown = ExamplesB::record( "chat", caseName );
+					if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+						ExamplesB::update( "chat", caseName, shown );
+					}
+					expect( shown ).toBe( ExamplesB::golden( "chat", caseName ) );
+				} );
+			}
+
+			it( "streams the answer on the timer and ends ready", () => {
+				var app = ExamplesB::make( "chat" );
+				ExamplesB::play( app, [ "type Write a function that adds tax", "enter", "advance 700" ] );
+				var chat = app.store().model( "chat" );
+				expect( chat.working() ).toBeTrue();
+				expect( chat.status() ).toBe( "running search_docs" );
+				ExamplesB::play( app, [ "advance 9000" ] );
+				expect( chat.working() ).toBeFalse();
+				expect( chat.status() ).toBe( "ready" );
+				expect( chat.count() ).toBe( 4 );
+				expect( app.timers().count() ).toBe( 0 );
+			} );
+
+			it( "keeps the newest rows in view as the answer grows", () => {
+				var app = ExamplesB::make( "chat" );
+				var text = ExamplesB::play( app, [ "type Write a function that adds tax", "enter", "advance 9000" ] );
+				expect( text ).toInclude( "20 percent." );
+				text = ExamplesB::play( app, [ "type /help", "enter" ] );
+				expect( text ).toInclude( "/quit" );
+				expect( text ).notToInclude( "Hello, I am" );
+			} );
+
+			it( "shows the matching slash commands only while a command is typed", () => {
+				var app = ExamplesB::make( "chat" );
+				expect( ExamplesB::play( app, [ "type /c" ] ) ).toInclude( "/clear" );
+				expect( ExamplesB::play( app, [ "backspace", "backspace" ] ) ).notToInclude( "/clear" );
+				expect( ExamplesB::play( app, [ "type hello /" ] ) ).notToInclude( "show or hide the tool" );
+			} );
+
+			it( "adds a newline with alt+enter and sends with enter", () => {
+				var app = ExamplesB::make( "chat" );
+				ExamplesB::play( app, [ "type a", "alt+enter", "type b" ] );
+				expect( app.store().model( "chat" ).count() ).toBe( 1 );
+				ExamplesB::play( app, [ "enter" ] );
+				expect( app.store().model( "chat" ).count() ).toBe( 2 );
+			} );
+
+			it( "switches the theme with /theme", () => {
+				var app = ExamplesB::make( "chat" );
+				expect( app.themeName() ).toBe( "midnight" );
+				ExamplesB::play( app, [ "type /theme paper", "enter" ] );
+				expect( app.themeName() ).toBe( "paper" );
+				ExamplesB::play( app, [ "type /theme nope", "enter" ] );
+				expect( app.themeName() ).toBe( "paper" );
+			} );
+
+			it( "hides the tool rows with /tools", () => {
+				var app = ExamplesB::make( "chat" );
+				var text = ExamplesB::play( app, [ "type /tools", "enter", "type Write a function that adds tax", "enter", "advance 9000" ] );
+				expect( text ).notToInclude( "search_docs" );
+			} );
+
+			it( "quits with /quit", () => {
+				var app = ExamplesB::make( "chat" );
+				ExamplesB::play( app, [ "type /quit", "enter" ] );
+				expect( app.quitRequested() ).toBeTrue();
+			} );
+
+			it( "answers the same prompt the same way every time", () => {
+				var one = ExamplesB::play( ExamplesB::make( "chat" ), [ "type list the files", "enter", "advance 9000" ] );
+				var two = ExamplesB::play( ExamplesB::make( "chat" ), [ "type list the files", "enter", "advance 9000" ] );
+				expect( one ).toBe( two );
+			} );
+		} );
+	}
+
+}

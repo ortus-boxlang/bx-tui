@@ -1,0 +1,64 @@
+// The small additions the examples needed: textarea submit, markdown tail, autofocus and the theme names of the context.
+// The same checks run as specs in ExampleFixesSpec.
+import src.test.bx.support.TemplateApp;
+
+function check( name, actual, expected ) {
+    if ( toString( actual ) != toString( expected ) ) {
+        throw( "failed: " & name & ". Expected [" & toString( expected ) & "] but got [" & toString( actual ) & "]" );
+    }
+}
+
+n = bxModules.bxtui.core.Elements::make;
+key = bxModules.bxtui.core.Event::key;
+
+ui = new bxModules.bxtui.core.Interaction( n( "textarea", { id : "p", submit : true } ) );
+ui.draw( new bxModules.bxtui.core.Buffer( 20, 3 ) );
+ui.handle( key( "h" ) );
+ui.handle( key( "i" ) );
+action = ui.handle( key( "enter" ) );
+check( "submit name", action.name, "submit" );
+check( "submit value", action.value, "hi" );
+check( "submit clears", ui.stateOf( "p" ).value, "" );
+ui.handle( key( "a" ) );
+action = ui.handle( key( "alt+enter" ) );
+check( "alt+enter name", action.name, "change" );
+check( "alt+enter value", ui.stateOf( "p" ).value, "a" & char( 10 ) );
+
+plain = new bxModules.bxtui.core.Interaction( n( "textarea", { id : "p" } ) );
+plain.draw( new bxModules.bxtui.core.Buffer( 20, 3 ) );
+check( "plain enter", plain.handle( key( "enter" ) ).name, "change" );
+
+lines = [];
+for ( i = 1; i <= 10; i++ ) {
+    lines.append( "line " & i );
+}
+text = lines.toList( char( 10 ) & char( 10 ) );
+function mk( body ) { return bxModules.bxtui.core.Elements::make( "markdown", { id : "m", text : body, tail : true } ); }
+md = new bxModules.bxtui.core.Interaction( mk( text ) );
+frame = new bxModules.bxtui.core.Buffer( 12, 4 );
+md.draw( frame );
+check( "tail shows the end", find( "line 10", frame.toText( true ) ) > 0, true );
+md.setRoot( mk( text & char( 10 ) & char( 10 ) & "line 11" ) );
+md.draw( frame );
+check( "tail follows", find( "line 11", frame.toText( true ) ) > 0, true );
+md.handle( key( "pageup" ) );
+md.setRoot( mk( text & char( 10 ) & char( 10 ) & "line 11" & char( 10 ) & char( 10 ) & "line 12" ) );
+md.draw( frame );
+check( "tail stops after scrolling up", find( "line 12", frame.toText( true ) ), 0 );
+md.handle( key( "end" ) );
+md.draw( frame );
+check( "tail again at the end", find( "line 12", frame.toText( true ) ) > 0, true );
+
+focus = new bxModules.bxtui.core.Interaction( n( "column", {}, [ n( "button", { id : "a", label : "A" } ), n( "textarea", { id : "b", autofocus : true } ) ] ) );
+focus.draw( new bxModules.bxtui.core.Buffer( 20, 6 ) );
+check( "autofocus", focus.focus(), "b" );
+first = new bxModules.bxtui.core.Interaction( n( "column", {}, [ n( "button", { id : "a", label : "A" } ), n( "textarea", { id : "b" } ) ] ) );
+first.draw( new bxModules.bxtui.core.Buffer( 20, 6 ) );
+check( "no autofocus", first.focus(), "a" );
+
+app = TemplateApp::make();
+check( "theme names", app.context().themeNames().toList(), "default,ocean" );
+check( "theme name", app.context().themeName(), "default" );
+app.context().setTheme( "ocean" );
+check( "theme name after", app.context().themeName(), "ocean" );
+println( "examplefixes ok" );

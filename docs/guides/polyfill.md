@@ -25,7 +25,7 @@ Common to all: `id`, `disabled="true"` (draws the `.disabled` token and takes no
 
 ### `textarea`
 
-A multi line editor. Attributes: `value`, `placeholder`, `maxlength`, `numbers` (line numbers). Keys: typing, `enter` (new line), `backspace` and `delete` (they join lines), arrows, `home`, `end`, `pageup`, `pagedown`, `ctrl+u` (clear the line). Mouse: press places the cursor, the wheel scrolls three lines. Action: `change` with the whole text. Tokens: `input`, `input.focus`, `muted`.
+A multi line editor. Attributes: `value`, `placeholder`, `maxlength`, `numbers` (line numbers), `submit` (`enter` answers `submit` with the text and clears the field; `alt+enter`, `shift+enter` and `ctrl+enter` make a new line, as in a chat prompt). Keys: typing, `enter` (new line), `backspace` and `delete` (they join lines), arrows, `home`, `end`, `pageup`, `pagedown`, `ctrl+u` (clear the line). Mouse: press places the cursor, the wheel scrolls three lines. Action: `change` with the whole text. Tokens: `input`, `input.focus`, `muted`.
 
 ### `number` (alias `stepper`)
 
@@ -89,7 +89,7 @@ The submit button answers `submit` with the struct of values, or `invalid` with 
 
 ### `markdown` (alias `md`)
 
-Attributes: `text`, `wrap` (true). Headings, paragraphs, bullet and numbered lists, block quotes, fenced code (colored when the fence names a language), rules, and the inline `**bold**`, `*italic*`, `` `code` `` and `[link](url)`. Tables and html show as text. Keys: scroll keys. Mouse: wheel. Action: `scroll`. Tokens: `md.h1`, `md.h2`, `md.h3`, `md.bold`, `md.italic`, `md.code`, `md.quote`, `md.link`, `md.rule`.
+Attributes: `text`, `wrap` (true), `tail` (false; keep the last rows in view as the text grows until the user scrolls up, as a chat transcript does). Headings, paragraphs, bullet and numbered lists, block quotes, fenced code (colored when the fence names a language), rules, and the inline `**bold**`, `*italic*`, `` `code` `` and `[link](url)`. Tables and html show as text. Keys: scroll keys. Mouse: wheel. Action: `scroll`. Tokens: `md.h1`, `md.h2`, `md.h3`, `md.bold`, `md.italic`, `md.code`, `md.quote`, `md.link`, `md.rule`.
 
 ### `syntax` (aliases `syntaxview`, `code`)
 

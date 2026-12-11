@@ -1,0 +1,24 @@
+ terminal panes replay
+╭─ sh (replay) ────────────────────────╮╭─ cat (replay) ───────────────────────╮
+│bx:~/app$ ls                          ││type a line, cat repeats it           │
+│                                      ││hello pty                             │
+│                                      ││hello pty                             │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+│                                      ││                                      │
+╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+tab switch pane  f2 stack or side by side  shift+pageup scrollback  ctrl+q quit

@@ -1,0 +1,64 @@
+import src.test.bx.support.ExamplesB;
+
+/**
+ * The terminal example (examples/terminal): the panes replay the recordings in examples/terminal/recordings, so the golden
+ * screens in src/test/resources/golden/examples/terminal do not depend on a live program. The live part opens a real sh in a
+ * pseudo-terminal and is skipped when Pty::available() is false. The replay cases also run on MatchBox in
+ * parity/exampleterminal.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "example terminal", () => {
+			for ( var c in ExamplesB::cases( "terminal" ) ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var shown = ExamplesB::record( "terminal", caseName );
+					if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+						ExamplesB::update( "terminal", caseName, shown );
+					}
+					expect( shown ).toBe( ExamplesB::golden( "terminal", caseName ) );
+				} );
+			}
+
+			it( "stacks the panes with f2", () => {
+				var app = ExamplesB::make( "terminal" );
+				ExamplesB::replaying( app, 100 );
+				ExamplesB::play( app, [ "f2" ] );
+				expect( app.store().model( "panes" ).columns() ).toBe( 1 );
+			} );
+
+			it( "sends the keys of the focused pane to its program", () => {
+				var app = ExamplesB::make( "terminal" );
+				ExamplesB::replaying( app, 100 );
+				ExamplesB::play( app, [ "tab", "x", "enter" ] );
+				expect( app.interaction().stateOf( "cat" ).pty.written() ).toBe( "x" & char( 13 ) );
+				expect( app.interaction().stateOf( "sh" ).pty.written() ).toBe( "" );
+			} );
+
+			it( "replays when no pty can be opened", () => {
+				expect( ExamplesB::make( "terminal" ).store().model( "panes" ).reason() ).toInclude( bxModules.bxtui.terminal.Pty::available() ? "live" : "replay" );
+			} );
+
+			if ( bxModules.bxtui.terminal.Pty::available() ) {
+				it( "runs a live shell in a pane", () => {
+					var app = ExamplesB::make( "terminal" );
+					var text = ExamplesB::play( app, [ "wait 400", "type echo live-pane", "enter" ] );
+					// the shell answers after its own start up: poll up to 15 seconds for the output (a slow runner needs more than a fixed wait)
+					for ( var tries = 1; tries <= 30 && arrayLen( reMatch( "│live-pane +│", text ) ) < 1; tries++ ) {
+						text = ExamplesB::play( app, [ "wait 500" ] );
+					}
+					for ( var id in [ "sh", "cat" ] ) {
+						app.interaction().stateOf( id ).pty.close();
+					}
+					// the shell prints the output on a line of its own; the echo of the typed line differs between shells (macOS readline redraws it)
+					expect( arrayLen( reMatch( "│live-pane +│", text ) ) ).toBeGTE( 1, "pane text was: " & replace( text, char( 10 ), "|", "all" ) );
+				} );
+			}
+		} );
+	}
+
+}

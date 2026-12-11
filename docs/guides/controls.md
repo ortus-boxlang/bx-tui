@@ -11,6 +11,7 @@ Every core control is a class in `src/main/bx/controls/`. An element is a struct
 ## Common to every control
 
 - Layout hints on a child: `width` or `height` (fixed), `min`, `max`, `fill` (weight, default 1).
+- `autofocus="true"` gives the element the focus when nothing has it yet (the first draw).
 - `id` names an element. Without one it gets a position such as `e0_2`.
 - `disabled="true"` draws the `.disabled` theme token and takes no focus or input.
 - Tab and Shift+Tab move focus between focusable controls. A press focuses the control under it.

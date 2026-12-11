@@ -1,0 +1,107 @@
+/**
+ * Actions of the chat example: sending a prompt, the slash commands, clearing and stopping.
+ */
+class {
+
+	/**
+	 * Keeps the text of the prompt as it is typed, for the command menu.
+	 *
+	 * @context The call context.
+	 */
+	function typing( context ) {
+		context.model( "chat" ).setDraft( context.event().value );
+	}
+
+	/**
+	 * Sends the prompt: a slash command runs, anything else starts an answer from the fake assistant.
+	 *
+	 * @context The call context.
+	 */
+	function send( context ) {
+		var chat = context.model( "chat" );
+		var text = trim( context.event().value );
+		chat.setDraft( "" );
+		if ( text == "" ) {
+			return;
+		}
+		if ( left( text, 1 ) == "/" ) {
+			command( context, text );
+			return;
+		}
+		if ( chat.working() ) {
+			context.toast( "Wait for the answer, or press escape", "warn" );
+			chat.setDraft( text );
+			return;
+		}
+		chat.ask( text, context.model( "assistant" ).plan( text ) );
+		var handle = 0;
+		handle = context.every( 40, () => {
+			chat.advance( 40 );
+			if ( !chat.working() ) {
+				context.cancel( handle );
+			}
+		} );
+	}
+
+	/**
+	 * Clears the transcript.
+	 *
+	 * @context The call context.
+	 */
+	function clear( context ) {
+		context.model( "chat" ).clear();
+	}
+
+	/**
+	 * Stops the answer in progress.
+	 *
+	 * @context The call context.
+	 */
+	function stop( context ) {
+		context.model( "chat" ).stop();
+	}
+
+	/**
+	 * Runs one slash command.
+	 *
+	 * @context The call context.
+	 * @text    The command line, such as /theme paper.
+	 */
+	private function command( context, text ) {
+		var chat  = context.model( "chat" );
+		var words = listToArray( text, " " );
+		var name  = lCase( words[ 1 ] );
+		var nl    = char( 10 );
+		if ( name == "/help" ) {
+			var lines = [ "**commands**" ];
+			for ( var c in chat.commands() ) {
+				lines.append( "- `" & c.name & "` " & c.text );
+			}
+			lines.append( "- `enter` sends, `alt+enter` adds a line, `tab` scrolls the transcript, `escape` stops" );
+			chat.note( lines.toList( nl ), false );
+		} else if ( name == "/clear" ) {
+			chat.clear();
+		} else if ( name == "/tools" ) {
+			chat.note( "tool rows " & ( chat.toggleTools() ? "shown" : "hidden" ) );
+		} else if ( name == "/theme" ) {
+			var names = context.themeNames();
+			var pick  = names[ ( arrayFind( names, context.themeName() ) mod arrayLen( names ) ) + 1 ];
+			if ( arrayLen( words ) > 1 ) {
+				pick = lCase( words[ 2 ] );
+			}
+			if ( names.contains( pick ) ) {
+				context.setTheme( pick );
+				chat.note( "theme " & pick );
+			} else {
+				chat.note( "no theme `" & pick & "`. Themes: " & names.toList( ", " ) );
+			}
+		} else if ( name == "/about" ) {
+			chat.note( "A chat terminal built with **bx-tui**: a scrolling Markdown transcript with highlighted code, a prompt that is a text area, slash commands, tool rows and a scripted assistant that streams on a timer." );
+		} else if ( name == "/quit" ) {
+			context.quit();
+		} else {
+			chat.note( "unknown command `" & name & "`. Try `/help`." );
+		}
+	}
+
+}

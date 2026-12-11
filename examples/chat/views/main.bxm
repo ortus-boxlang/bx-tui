@@ -1,0 +1,29 @@
+<bx:script>
+chat = models.chat;
+menu = chat.menu();
+working = chat.working();
+used = chat.tokens();
+percent = min( 100, round( used / 80 ) );
+help = "enter send  alt+enter newline  tab scroll  esc stop";
+</bx:script>
+<bx:window title="#settings.title#" border="rounded">
+	<bx:row height="1">
+		<bx:text spans="#[ { text : ' boxbot ', style : 'primary' }, { text : settings.model & '  tools ' & ( chat.tools() ? 'on' : 'off' ), style : 'muted' } ]#" />
+		<bx:label text="#chat.status()# " style="#working ? 'warning' : 'success'#" align="right" width="22" />
+	</bx:row>
+	<bx:divider height="1" />
+	<bx:markdown id="transcript" text="#chat.markdown()#" tail="true" />
+	<bx:if condition="#arrayLen( menu ) gt 0#">
+		<bx:panel title="commands" border="rounded" height="#arrayLen( menu ) + 2#">
+			<bx:loop array="#menu#" item="c">
+				<bx:text spans="#[ { text : left( c.name & '         ', 9 ), style : 'primary' }, { text : c.text, style : 'muted' } ]#" height="1" />
+			</bx:loop>
+		</bx:panel>
+	</bx:if>
+	<bx:divider label="you" height="1" />
+	<bx:textarea id="prompt" height="2" submit="true" capture="true" autofocus="true" value="" placeholder="Ask boxbot, or type / for commands" x-on:change="chat.typing" x-on:submit="chat.send" />
+	<bx:row height="1">
+		<bx:label text="#help#" style="muted" />
+		<bx:label text="ctx ~#used# / 8k #percent#% " style="muted" align="right" width="22" />
+	</bx:row>
+</bx:window>

@@ -1,0 +1,22 @@
+// The settings example: a control center with pages in tabs, toggles, lists, selects, a theme switcher and confirm windows.
+//
+//   boxlang examples/settings/run.bxs
+//   matchbox --module build/module examples/settings/run.bxs
+//
+// With a terminal it opens the full screen app. Without one (a pipe, CI) it draws one frame on the memory engine and prints it.
+
+function make( className ) {
+	switch ( className ) {
+		case "settings.config.Tui": return new config.Tui();
+		case "settings.models.Settings": return new models.Settings();
+		case "settings.handlers.Settings": return new handlers.Settings();
+	}
+	throw( type = "UnknownClass", message = className );
+}
+
+folder = getDirectoryFromPath( getCurrentTemplatePath() );
+app = new bxModules.bxtui.mvc.App( "settings", { engine : getSystemSetting( "BXTUI_ENGINE", "auto" ), directory : folder, factory : make } );
+result = app.run( "main" );
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) );
+}

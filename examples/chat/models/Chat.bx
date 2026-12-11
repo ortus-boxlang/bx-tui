@@ -1,0 +1,249 @@
+/**
+ * The chat model: the transcript, the plan the fake assistant is playing and the text of the prompt. advance() moves the
+ * plan on by some milliseconds. Tool calls show for a while as running, then text streams in a few words at a time. Time
+ * only moves when the app timers tell it, so a test can step through a whole answer.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts with the greeting.
+	 */
+	function init() {
+		super.init();
+		variables.messages  = [ { role : "assistant", text : "Hello, I am **boxbot**. Ask me for *a function*, *a list of files* or *a table*, or type `/help` for the commands.", tool : false } ];
+		variables.steps     = [];
+		variables.at        = 0;
+		variables.clock     = 0;
+		variables.words     = [];
+		variables.shown     = 0;
+		variables.working   = false;
+		variables.draft     = "";
+		variables.tools     = true;
+		variables.status    = "ready";
+		variables.tokens    = 0;
+		return this;
+	}
+
+	/**
+	 * Adds the user message and starts the plan for it.
+	 *
+	 * @text The prompt.
+	 * @plan The plan: an array of steps from the Assistant.
+	 */
+	function ask( required string text, required array plan ) {
+		variables.messages.append( { role : "user", text : arguments.text, tool : false } );
+		variables.steps   = arguments.plan;
+		variables.at      = 1;
+		variables.clock   = 0;
+		variables.working = true;
+		variables.status  = "thinking";
+		variables.tokens += ceiling( len( arguments.text ) / 4 );
+	}
+
+	/**
+	 * Adds a note that is not part of the conversation, such as the output of a slash command.
+	 *
+	 * @text  Markdown.
+	 * @quote Whether to show it as a block quote, which is how short notes look.
+	 */
+	function note( required string text, boolean quote = true ) {
+		variables.messages.append( { role : arguments.quote ? "note" : "plain", text : arguments.text, tool : false } );
+	}
+
+	/**
+	 * Clears the transcript and any answer in progress.
+	 */
+	function clear() {
+		variables.messages = [];
+		variables.steps    = [];
+		variables.at       = 0;
+		variables.working  = false;
+		variables.status   = "ready";
+		variables.tokens   = 0;
+	}
+
+	/**
+	 * Stops the answer that is being written. What was shown stays.
+	 */
+	function stop() {
+		if ( variables.working ) {
+			variables.working = false;
+			variables.status  = "stopped";
+			variables.steps   = [];
+			for ( var message in variables.messages ) {
+				if ( message.tool && message.state == "running" ) {
+					message.state = "stopped";
+				}
+			}
+			var at = arrayLen( variables.messages );
+			if ( !variables.messages[ at ].tool && variables.messages[ at ].role == "assistant" && arrayLen( reMatch( "```", variables.messages[ at ].text ) ) mod 2 == 1 ) {
+				variables.messages[ at ].text &= char( 10 ) & "```";
+			}
+			variables.messages.append( { role : "note", text : "stopped", tool : false } );
+		}
+	}
+
+	/**
+	 * Moves the plan on.
+	 *
+	 * @ms The milliseconds that passed.
+	 */
+	function advance( required numeric ms ) {
+		if ( !variables.working ) {
+			return;
+		}
+		variables.clock += arguments.ms;
+		var moving = true;
+		while ( moving && variables.working ) {
+			moving = false;
+			var step = variables.steps[ variables.at ];
+			if ( step.kind == "wait" ) {
+				if ( variables.clock >= step.ms ) {
+					variables.clock -= step.ms;
+					next();
+					moving = true;
+				}
+			} else if ( step.kind == "tool" ) {
+				if ( !( step.started ?: false ) ) {
+					step.started = true;
+					variables.messages.append( { role : "assistant", tool : true, name : step.name, args : step.args, result : step.result, state : "running", text : "" } );
+					variables.status = "running " & step.name;
+				}
+				if ( variables.clock >= step.ms ) {
+					variables.clock -= step.ms;
+					variables.messages[ arrayLen( variables.messages ) ].state = "ok";
+					next();
+					moving = true;
+				}
+			} else {
+				if ( !( step.started ?: false ) ) {
+					step.started = true;
+					variables.words = listToArray( step.text, " " );
+					variables.shown = 0;
+					variables.messages.append( { role : "assistant", text : "", tool : false } );
+					variables.status = "writing";
+				}
+				while ( variables.clock >= 40 && variables.shown < arrayLen( variables.words ) ) {
+					variables.clock -= 40;
+					variables.shown++;
+					variables.messages[ arrayLen( variables.messages ) ].text = variables.words.slice( 1, variables.shown ).toList( " " );
+				}
+				if ( variables.shown >= arrayLen( variables.words ) ) {
+					variables.tokens += ceiling( len( step.text ) / 4 );
+					next();
+				}
+			}
+		}
+	}
+
+	/**
+	 * Goes to the next step, or ends the answer after the last one.
+	 */
+	private function next() {
+		variables.at++;
+		if ( variables.at > arrayLen( variables.steps ) ) {
+			variables.working = false;
+			variables.status  = "ready";
+		}
+	}
+
+	/**
+	 * The transcript as Markdown, one block for each message. A text that is still being written gets a block cursor.
+	 *
+	 * @return The Markdown text.
+	 */
+	function markdown() {
+		var parts = [];
+		var last  = arrayLen( variables.messages );
+		for ( var n = 1; n <= last; n++ ) {
+			var message = variables.messages[ n ];
+			if ( message.tool ) {
+				if ( variables.tools ) {
+					var mark = message.state == "ok" ? "ok" : ( message.state == "running" ? "running..." : "stopped" );
+					parts.append( "- `" & message.name & "` " & message.args & "  " & mark & ( message.state == "ok" ? ", " & message.result : "" ) );
+				}
+			} else if ( message.role == "user" ) {
+				parts.append( "**you**  " & message.text );
+			} else if ( message.role == "note" ) {
+				parts.append( "> " & replace( message.text, char( 10 ), char( 10 ) & "> ", "all" ) );
+			} else {
+				var open = variables.working && n == last && variables.status == "writing" && arrayLen( reMatch( "```", message.text ) ) mod 2 == 0;
+				parts.append( message.text & ( open ? " " & char( 9612 ) : "" ) );
+			}
+		}
+		return parts.toList( char( 10 ) & char( 10 ) );
+	}
+
+	/**
+	 * The slash commands: name and what they do.
+	 *
+	 * @return An array of structs { name, text }.
+	 */
+	function commands() {
+		return [
+			{ name : "/help", text : "show the commands" },
+			{ name : "/clear", text : "clear the transcript" },
+			{ name : "/theme", text : "switch the theme, e.g. /theme paper" },
+			{ name : "/tools", text : "show or hide the tool call rows" },
+			{ name : "/about", text : "what this example shows" },
+			{ name : "/quit", text : "leave the chat" }
+		];
+	}
+
+	/**
+	 * The commands that match what is typed, for the menu above the prompt. Empty unless the text starts with a slash and has
+	 * no space yet.
+	 *
+	 * @return An array of structs { name, text }.
+	 */
+	function menu() {
+		if ( left( variables.draft, 1 ) != "/" || find( " ", variables.draft ) ) {
+			return [];
+		}
+		var typed = lCase( variables.draft );
+		return commands().filter( ( c ) => left( c.name, len( typed ) ) == typed );
+	}
+
+	/**
+	 * The text in the prompt, kept for the slash command menu.
+	 */
+	function draft() { return variables.draft; }
+
+	/**
+	 * Keeps the text of the prompt.
+	 *
+	 * @text The text.
+	 */
+	function setDraft( required string text ) { variables.draft = arguments.text; }
+
+	/**
+	 * Whether an answer is being written.
+	 */
+	function working() { return variables.working; }
+
+	/**
+	 * What the assistant is doing: ready, thinking, running a tool, writing or stopped.
+	 */
+	function status() { return variables.status; }
+
+	/**
+	 * A rough count of the tokens in the conversation.
+	 */
+	function tokens() { return variables.tokens; }
+
+	/**
+	 * Whether tool call rows show.
+	 */
+	function tools() { return variables.tools; }
+
+	/**
+	 * Shows or hides the tool call rows.
+	 */
+	function toggleTools() { variables.tools = !variables.tools; return variables.tools; }
+
+	/**
+	 * How many messages the transcript holds.
+	 */
+	function count() { return arrayLen( variables.messages ); }
+
+}

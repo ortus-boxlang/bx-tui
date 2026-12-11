@@ -1,0 +1,77 @@
+/**
+ * Actions of the settings example. Controls answer with the id of their setting as the target, so set() stores any of them.
+ */
+class {
+
+	/**
+	 * Stores the value a control answered with under the setting named by the control id.
+	 *
+	 * @context The call context.
+	 */
+	function set( context ) {
+		var event = context.event();
+		context.model( "settings" ).set( listFirst( event.target, "_" ), event.value );
+	}
+
+	/**
+	 * Switches the theme to the one picked in the theme list.
+	 *
+	 * @context The call context.
+	 */
+	function pickTheme( context ) {
+		var name = context.event().value;
+		context.setTheme( name );
+		context.model( "settings" ).setTheme( name );
+	}
+
+	/**
+	 * Saves the settings to tui.json next to the app and tells the user.
+	 *
+	 * @context The call context.
+	 */
+	function save( context ) {
+		var settings = context.model( "settings" );
+		settings.save();
+		context.toast( "Settings saved", "info" );
+	}
+
+	/**
+	 * Asks before every setting goes back to its factory value.
+	 *
+	 * @context The call context.
+	 */
+	function askReset( context ) {
+		context.confirm( "Reset every setting?", ( c ) => {
+			c.model( "settings" ).reset();
+			c.setTheme( "default" );
+			c.toast( "Settings reset", "warn" );
+		} );
+	}
+
+	/**
+	 * Asks before the checked caches are cleared.
+	 *
+	 * @context The call context.
+	 */
+	function askClear( context ) {
+		var checked = context.model( "settings" ).get( "clear" );
+		if ( !arrayLen( checked ) ) {
+			context.toast( "Nothing is checked", "warn" );
+			return;
+		}
+		context.confirm( "Clear " & arrayLen( checked ) & " cache(s)?", ( c ) => {
+			c.model( "settings" ).clear( checked );
+			c.toast( "Caches cleared", "info" );
+		} );
+	}
+
+	/**
+	 * Shows what a network button would do.
+	 *
+	 * @context The call context.
+	 */
+	function connect( context ) {
+		context.toast( "Connected to " & context.model( "settings" ).get( "network" ), "info" );
+	}
+
+}

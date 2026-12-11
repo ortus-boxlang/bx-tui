@@ -1,0 +1,18 @@
+{"v":1,"cols":38,"rows":20}
+{"t":0,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":10,"k":"out","d":"ls\r\n"}
+{"t":20,"k":"out","d":"\u001b[1;34mconfig\u001b[0m  \u001b[1;34mmodels\u001b[0m  \u001b[1;34mviews\u001b[0m  run.bxs\r\n"}
+{"t":30,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":40,"k":"out","d":"git status -s\r\n"}
+{"t":50,"k":"out","d":" \u001b[31mM\u001b[0m views/main.bxm\r\n\u001b[31m??\u001b[0m notes.txt\r\n"}
+{"t":60,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":70,"k":"out","d":"echo hello from a pty\r\n"}
+{"t":80,"k":"out","d":"hello from a pty\r\n"}
+{"t":90,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":100,"k":"out","d":"seq 1 4 | sed \"s/^/line /\"\r\n"}
+{"t":110,"k":"out","d":"line 1\r\nline 2\r\nline 3\r\nline 4\r\n"}
+{"t":120,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":130,"k":"out","d":"echo styles\r\n"}
+{"t":140,"k":"out","d":"\u001b[7m reverse \u001b[0m \u001b[1mbold\u001b[0m \u001b[4munderline\u001b[0m \u001b[38;5;208m256\u001b[0m \u001b[38;2;120;200;255mrgb\u001b[0m\r\n"}
+{"t":150,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
+{"t":160,"k":"exit","code":0}

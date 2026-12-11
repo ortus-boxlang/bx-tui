@@ -1,0 +1,24 @@
+╭─ bx-tui settings ────────────────────────────────────────────────────────────╮
+│ settings for bx-laptop                                             all saved │
+│ General   Appearance   Network  [Storage]  About                             │
+│------------------------------------------------------------------------------│
+│╭─ Disks ────────────────────────────╮  ╭─ Caches ───────────────────────────╮│
+││root   [============        ] 61/100│  │> [x] Thumbnails       412 MB       ││
+││home   [=================   ] 84/100│  │  [ ] Downloads        1.8 GB       ││
+││data   [=================== ] 96/100│  │  [ ] Logs              96 MB       ││
+││                                    │  │  [ ] Build output     2.3 GB       ││
+││_-_==+**@@@@                        │  │[ Clear checked ]                   ││
+││Disk use, last 12 days              │  │0 cleared so far                    ││
+││                                    │  │                                    ││
+││                                    │  │                                    ││
+│╰────────────────────────────────────╯  ╰────────────────────────────────────╯│
+│                                                                              │
+│╭─ Tips ─────────────────────────────────────────────────────────────────────╮│
+││* Check the caches to clear, then press Clear checked.                      ││
+││* A confirm window asks first: y or enter clears, n or escape keeps.        ││
+││* The disks panel is sample data.                                           ││
+││                                                                            ││
+││                                                                            ││
+│╰────────────────────────────────────────────────────────────────────────────╯│
+│tab focus  left/right page  space toggle  ctrl+s save  ctrl+r reset  q quit   │
+╰──────────────────────────────────────────────────────────────────────────────╯
