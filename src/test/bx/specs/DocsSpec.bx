@@ -39,6 +39,17 @@ class extends="testbox.system.BaseSpec" {
 				expect( DocCoverage::scan( "/* not doc */" & char( 10 ) & "class {" & char( 10 ) & "}" ) ).toBe( [ "2 class " ] );
 			} );
 
+			it( "maps every source folder in bxsites.yaml so the API reference has a page for it", () => {
+				var yaml = fileRead( root() & "/bxsites.yaml", "utf-8" );
+				var unmapped = [];
+				for ( var folder in directoryList( root() & "/src/main/bx", false, "name", "", "name", "dir" ) ) {
+					if ( find( "src/main/bx/" & folder, yaml ) == 0 ) {
+						unmapped.append( folder );
+					}
+				}
+				expect( unmapped ).toBe( [], "Not in bxsites.yaml: " & unmapped.toList( ", " ) );
+			} );
+
 			it( "finds no class, property or function in src/main/bx without a DocBox comment", () => {
 				var missing = DocCoverage::missing( root() & "/src/main/bx" );
 				expect( missing ).toBe( [], "Undocumented:" & char( 10 ) & missing.toList( char( 10 ) ) );
