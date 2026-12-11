@@ -145,7 +145,20 @@ class {
 	 */
 	static function number( required struct attributes, required string key, required numeric default ) {
 		var value = arguments.attributes[ arguments.key ] ?: arguments.default;
-		return isNumeric( value ) ? value : arguments.default;
+		return isNumeric( value ) ? value + 0 : arguments.default;
+	}
+
+	/**
+	 * An attribute as an array. A string such as "red,green" is split at commas, so a tag can give a short list.
+	 *
+	 * @attributes The attribute struct.
+	 * @key        The attribute name.
+	 *
+	 * @return A copy of the array, or an empty one when the attribute is not set.
+	 */
+	static function list( required struct attributes, required string key ) {
+		var value = arguments.attributes[ arguments.key ] ?: [];
+		return isArray( value ) ? duplicate( value ) : listToArray( toString( value ) );
 	}
 
 	/**

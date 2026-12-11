@@ -1,0 +1,15 @@
+<bx:script>
+opts = [ "red", "green", "blue" ];
+</bx:script>
+<bx:window title="Input" width="40" height="22">
+	<bx:button label="Save" height="1" />
+	<bx:checkbox label="Agree" checked="true" height="1" />
+	<bx:toggle label="Dark" on="true" height="1" />
+	<bx:checkboxgroup options="#opts#" value="green" height="3" />
+	<bx:radiogroup options="#opts#" value="blue" height="3" />
+	<bx:segmented options="#opts#" value="red" height="1" />
+	<bx:select options="#opts#" value="green" height="1" />
+	<bx:listbox options="#opts#" height="3" />
+	<bx:multiselect options="#opts#" value="red" height="3" />
+	<bx:textinput value="typed" placeholder="name" height="1" />
+</bx:window>

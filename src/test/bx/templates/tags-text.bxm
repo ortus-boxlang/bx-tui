@@ -1,0 +1,11 @@
+<bx:script>
+lines = [ "boot ok", "worker up", "disk 91 percent" ];
+spans = [ { text : "ok ", style : "success" }, { text : "failed", style : "danger" } ];
+</bx:script>
+<bx:window title="Text" width="40" height="14">
+	<bx:label text="a label" height="1" />
+	<bx:text spans="#spans#" height="1" />
+	<bx:paragraph text="A paragraph wraps at spaces to the width of its area." height="3" />
+	<bx:logview lines="#lines#" height="3" />
+	<bx:badge text="new" kind="success" height="1" />
+</bx:window>

@@ -32,7 +32,7 @@ class {
 	 */
 	function draw( required element, required area, required scene ) {
 		if ( element.attributes.keyExists( "active" ) ) {
-			var which = element.attributes.active;
+			var which = bxModules.bxtui.core.Ui::number( element.attributes, "active", 1 );
 			if ( which >= 1 && which <= arrayLen( element.children ) ) {
 				scene.draw( element.children[ which ], area );
 			}

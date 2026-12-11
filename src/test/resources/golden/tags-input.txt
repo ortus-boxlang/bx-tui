@@ -1,0 +1,22 @@
++- Input ------------------------------+
+|[ Save ]                              |
+|[x] Agree                             |
+|[ ON] Dark                            |
+|  [ ] red                             |
+|  [x] green                           |
+|  [ ] blue                            |
+|( ) red                               |
+|( ) green                             |
+|(*) blue                              |
+|[red]  green   blue                   |
+|[ green v ]                           |
+|> red                                 |
+|  green                               |
+|  blue                                |
+|> [x] red                             |
+|  [ ] green                           |
+|  [ ] blue                            |
+|typed_________________________________|
+|                                      |
+|                                      |
++--------------------------------------+

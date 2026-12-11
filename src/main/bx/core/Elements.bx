@@ -5,6 +5,8 @@
  *
  * An element is a plain struct { type, attributes, children }, plus an id once Interaction or Elements::assignIds has seen it. The type is the name of a control, see Controls.
  *
+ * Attribute forms: x-bind:rows or :rows is the value of rows, x-on:click or @click is the handler onclick (an action name or a closure). See normalize().
+ *
  * @see Renderer
  */
 class {
@@ -19,7 +21,87 @@ class {
 	 * @return The element struct.
 	 */
 	static function make( required string type, struct attributes = {}, array children = [] ) {
-		return { type : lCase( arguments.type ), attributes : arguments.attributes, children : arguments.children };
+		return { type : lCase( arguments.type ), attributes : Elements::normalize( arguments.attributes ), children : arguments.children };
+	}
+
+	/**
+	 * Bring attribute names to one form. An event attribute written x-on:click or @click becomes onclick, so a handler is
+	 * always found as attributes.onclick. A binding written x-bind:rows or :rows becomes rows, and when its value is a
+	 * string it is looked up in the view scope (see lookup()). Other attributes stay as they are. A view template
+	 * compiled by ViewCompiler already has these forms, so this matters for tags written outside a view.
+	 *
+	 * @attributes The attributes as written.
+	 *
+	 * @return A new struct with the plain names.
+	 */
+	static function normalize( required struct attributes ) {
+		var result = {};
+		for ( var key in structKeyArray( arguments.attributes ) ) {
+			var value = arguments.attributes[ key ];
+			var lower = lCase( key );
+			if ( left( lower, 5 ) == "x-on:" ) {
+				result[ "on" & mid( lower, 6, len( lower ) ) ] = value;
+			} else if ( left( lower, 1 ) == "@" ) {
+				result[ "on" & mid( lower, 2, len( lower ) ) ] = value;
+			} else if ( left( lower, 7 ) == "x-bind:" ) {
+				result[ mid( lower, 8, len( lower ) ) ] = isSimpleValue( value ) ? Elements::lookup( value ) : value;
+			} else if ( left( lower, 1 ) == ":" ) {
+				result[ mid( lower, 2, len( lower ) ) ] = isSimpleValue( value ) ? Elements::lookup( value ) : value;
+			} else {
+				result[ key ] = value;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Look a dotted path up in the view scope that the renderer keeps in request.bxtui.scope, such as store.cpu or
+	 * models.counter.count. A struct gives its key, a model gives the result of the method of that name. A path that does
+	 * not lead anywhere gives the text back, so a plain string attribute survives.
+	 *
+	 * @path The text of a binding.
+	 *
+	 * @return The value, or the text.
+	 */
+	static function lookup( required string path ) {
+		if ( !request.keyExists( "bxtui" ) || !request.bxtui.keyExists( "scope" ) || !reFind( "^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$", arguments.path ) ) {
+			return arguments.path;
+		}
+		var parts   = listToArray( arguments.path, "." );
+		var current = request.bxtui.scope;
+		for ( var part in parts ) {
+			if ( isStruct( current ) && current.keyExists( part ) ) {
+				current = current[ part ];
+			} else if ( isObject( current ) ) {
+				try {
+					current = invoke( current, part, [] );
+				} catch ( any problem ) {
+					return arguments.path;
+				}
+			} else {
+				return arguments.path;
+			}
+		}
+		return current;
+	}
+
+	/**
+	 * The tag names a container may have: every control name and alias, and the tags that are named differently from
+	 * their control.
+	 *
+	 * @return A comma separated list.
+	 */
+	static function tagNames() {
+		var names = [ "logview" ];
+		for ( var entry in bxModules.bxtui.core.Controls::catalog() ) {
+			if ( entry.class != "Box" ) {
+				names.append( lCase( entry.class ) );
+			}
+			for ( var alias in entry.aliases ?: [] ) {
+				names.append( lCase( alias ) );
+			}
+		}
+		return names.toList();
 	}
 
 	/**
@@ -67,18 +149,47 @@ class {
 	 * @context The component context.
 	 * @element The element to add.
 	 *
-	 * @throws InvalidContext When the tag is not inside a window, row, panel or table.
+	 * @throws InvalidContext When the tag is not inside another tag of the module and no view is being rendered.
 	 */
 	static function attach( required context, required element ) {
+		var parent = Elements::container( arguments.context );
+		if ( !isNull( parent ) ) {
+			parent.children.append( arguments.element );
+			return;
+		}
+		if ( Elements::rendering() ) {
+			request.bxtui.root.append( arguments.element );
+			return;
+		}
+		throw( type = "InvalidContext", message = "The [#arguments.element.type#] tag must be inside another bx-tui tag, or in a view." );
+	}
+
+	/**
+	 * The collector of the closest bx-tui tag around the running component.
+	 *
+	 * @context The component context.
+	 *
+	 * @return The struct { children } of the container tag, or null when there is none.
+	 */
+	static function container( required context ) {
 		// the first name is the running component itself, so start with the second
 		var names = listToArray( getBaseTagList() );
+		var known = Elements::tagNames();
 		for ( var position = 2; position <= arrayLen( names ); position++ ) {
-			if ( listFindNoCase( "window,row,panel,table", names[ position ] ) ) {
-				arguments.context.findClosestComponent( names[ position ] ).dataCollection.children.append( arguments.element );
-				return;
+			if ( listFindNoCase( known, names[ position ] ) ) {
+				return arguments.context.findClosestComponent( names[ position ] ).dataCollection;
 			}
 		}
-		throw( type = "InvalidContext", message = "The [#arguments.element.type#] tag must be inside a window, row, panel or table." );
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Whether a view is being rendered, so a tag at the top level has a root collector.
+	 *
+	 * @return True or false.
+	 */
+	static function rendering() {
+		return request.keyExists( "bxtui" ) && request.bxtui.keyExists( "root" );
 	}
 
 }
