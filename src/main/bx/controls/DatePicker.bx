@@ -1,0 +1,291 @@
+/**
+ * A month calendar. Attributes: value ("yyyy-mm-dd", the chosen date), today (the date shown as today, the app sets it
+ * so the screen is stable, default none), min and max (the first and last date that can be chosen), weekstart ("sun" or
+ * "mon"). The cursor day shows in brackets "[15]" and the chosen day in parentheses "(15)".
+ *
+ * Keys: left and right move a day, up and down a week, page up and page down a month, shift with them a year, home and end the
+ * first and last day of the month, "t" goes to today, enter or space chooses the day. Mouse: press a day to choose it,
+ * press "<" or ">" in the header for the previous or next month. Actions: "change" (the cursor date as text), "select"
+ * (the chosen date as text). Theme tokens: selected, title, muted, primary, calendar.today, calendar.off.
+ *
+ * @see Calendar
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "datepicker".
+	 */
+	function name() { return "datepicker"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var title = bxModules.bxtui.polyfill.Calendar::monthName( state.cursor.month ) & " " & state.cursor.year;
+		scene.put( area, 0, 0, "<", scene.theme().style( "button" ) );
+		scene.put( area, 1, 0, bxModules.bxtui.core.Ui::fit( title, 20, "center" ), scene.theme().style( "title" ) );
+		scene.put( area, 21, 0, ">", scene.theme().style( "button" ) );
+		var names = weekdays( element );
+		for ( var c = 0; c < 7; c++ ) {
+			scene.put( area, 1 + c * 3, 1, names[ c + 1 ], scene.theme().style( "muted" ) );
+		}
+		var first = firstColumn( element, state.cursor );
+		var days = bxModules.bxtui.polyfill.Calendar::daysIn( state.cursor.year, state.cursor.month );
+		var today = todayOf( element );
+		var low = limit( element, "min" );
+		var high = limit( element, "max" );
+		var focused = scene.isFocused( element );
+		for ( var k = 0; k < 42; k++ ) {
+			var day = k - first + 1;
+			if ( day < 1 || day > days ) {
+				continue;
+			}
+			var date = bxModules.bxtui.polyfill.Calendar::make( state.cursor.year, state.cursor.month, day );
+			var x = ( k % 7 ) * 3;
+			var y = 2 + floor( k / 7 );
+			var style = new bxModules.bxtui.core.Style();
+			if ( !isNull( today ) && bxModules.bxtui.polyfill.Calendar::compare( date, today ) == 0 ) {
+				style = bxModules.bxtui.polyfill.Kit::style( scene, "calendar.today" );
+			}
+			if ( outside( date, low, high ) ) {
+				style = bxModules.bxtui.polyfill.Kit::style( scene, "calendar.off" );
+			}
+			scene.put( area, x + 1, y, bxModules.bxtui.core.Ui::fit( toString( day ), 2, "right" ), style );
+			if ( day == state.cursor.day ) {
+				scene.put( area, x, y, "[", scene.theme().style( "primary" ) );
+				scene.put( area, x + 3, y, "]", scene.theme().style( "primary" ) );
+				if ( focused ) {
+					scene.paint( new bxModules.bxtui.core.Rect( area.x() + x + 1, area.y() + y, 2, 1 ), scene.theme().style( "selected" ) );
+				}
+			} else if ( !isNull( state.value ) && bxModules.bxtui.polyfill.Calendar::compare( date, state.value ) == 0 ) {
+				scene.put( area, x, y, "(", scene.theme().style( "primary" ) );
+				scene.put( area, x + 3, y, ")", scene.theme().style( "primary" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var name = event.keyName();
+		var next = state.cursor;
+		var shift = event.has( "shift" );
+		if ( name == "left" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addDays( state.cursor, -1 );
+		} else if ( name == "right" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addDays( state.cursor, 1 );
+		} else if ( name == "up" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addDays( state.cursor, -7 );
+		} else if ( name == "down" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addDays( state.cursor, 7 );
+		} else if ( name == "pageup" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addMonths( state.cursor, shift ? -12 : -1 );
+		} else if ( name == "pagedown" ) {
+			next = bxModules.bxtui.polyfill.Calendar::addMonths( state.cursor, shift ? 12 : 1 );
+		} else if ( name == "home" ) {
+			next = bxModules.bxtui.polyfill.Calendar::make( state.cursor.year, state.cursor.month, 1 );
+		} else if ( name == "end" ) {
+			next = bxModules.bxtui.polyfill.Calendar::make( state.cursor.year, state.cursor.month, bxModules.bxtui.polyfill.Calendar::daysIn( state.cursor.year, state.cursor.month ) );
+		} else if ( name == "t" && !isNull( todayOf( element ) ) ) {
+			next = todayOf( element );
+		} else if ( name == "enter" || name == "space" ) {
+			return choose( element, state, state.cursor );
+		} else {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		return moveTo( element, state, next );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() != "press" ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		prepare( element, state );
+		var row = event.y() - area.y();
+		var column = event.x() - area.x();
+		if ( row == 0 ) {
+			if ( column == 0 ) {
+				return moveTo( element, state, bxModules.bxtui.polyfill.Calendar::addMonths( state.cursor, -1 ) );
+			}
+			if ( column == 21 ) {
+				return moveTo( element, state, bxModules.bxtui.polyfill.Calendar::addMonths( state.cursor, 1 ) );
+			}
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( row >= 2 && column >= 0 && column < 22 ) {
+			var k = ( row - 2 ) * 7 + floor( column / 3 );
+			var day = k - firstColumn( element, state.cursor ) + 1;
+			if ( day >= 1 && day <= bxModules.bxtui.polyfill.Calendar::daysIn( state.cursor.year, state.cursor.month ) ) {
+				return choose( element, state, bxModules.bxtui.polyfill.Calendar::make( state.cursor.year, state.cursor.month, day ) );
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "cursor" ) ) {
+			var value = bxModules.bxtui.polyfill.Calendar::parse( toString( arguments.element.attributes.value ?: "" ) );
+			if ( !isNull( value ) ) {
+				arguments.state.value = value;
+			}
+			var today = todayOf( arguments.element );
+			arguments.state.cursor = !isNull( value ) ? value : ( !isNull( today ) ? today : bxModules.bxtui.polyfill.Calendar::make( 2000, 1, 1 ) );
+		}
+	}
+
+	/**
+	 * Move the cursor, inside min and max.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @next    The date to go to.
+	 *
+	 * @return The "change" action, or null when the cursor did not move.
+	 */
+	private function moveTo( required element, required struct state, required next ) {
+		var date = arguments.next;
+		var low = limit( arguments.element, "min" );
+		var high = limit( arguments.element, "max" );
+		if ( !isNull( low ) && bxModules.bxtui.polyfill.Calendar::compare( date, low ) < 0 ) {
+			date = low;
+		}
+		if ( !isNull( high ) && bxModules.bxtui.polyfill.Calendar::compare( date, high ) > 0 ) {
+			date = high;
+		}
+		if ( bxModules.bxtui.polyfill.Calendar::compare( date, arguments.state.cursor ) == 0 ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.cursor = date;
+		return bxModules.bxtui.core.Ui::action( "change", bxModules.bxtui.polyfill.Calendar::format( date ), arguments.element.id );
+	}
+
+	/**
+	 * Choose a day, when it is allowed.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @date    The date.
+	 *
+	 * @return The "select" action, or null for a day outside min and max.
+	 */
+	private function choose( required element, required struct state, required date ) {
+		if ( outside( arguments.date, limit( arguments.element, "min" ), limit( arguments.element, "max" ) ) ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.cursor = arguments.date;
+		arguments.state.value = arguments.date;
+		return bxModules.bxtui.core.Ui::action( "select", bxModules.bxtui.polyfill.Calendar::format( arguments.date ), arguments.element.id );
+	}
+
+	/**
+	 * Whether a date is before min or after max.
+	 *
+	 * @date The date.
+	 * @low  The min date or null.
+	 * @high The max date or null.
+	 *
+	 * @return True or false.
+	 */
+	private function outside( required date, low, high ) {
+		return ( !isNull( arguments.low ) && bxModules.bxtui.polyfill.Calendar::compare( arguments.date, arguments.low ) < 0 ) || ( !isNull( arguments.high ) && bxModules.bxtui.polyfill.Calendar::compare( arguments.date, arguments.high ) > 0 );
+	}
+
+	/**
+	 * A date attribute as a date struct.
+	 *
+	 * @element The element.
+	 * @key     The attribute: "min" or "max".
+	 *
+	 * @return A date struct or null.
+	 */
+	private function limit( required element, required string key ) {
+		return arguments.element.attributes.keyExists( arguments.key ) ? bxModules.bxtui.polyfill.Calendar::parse( toString( arguments.element.attributes[ arguments.key ] ) ) : javacast( "null", 0 );
+	}
+
+	/**
+	 * The today attribute as a date struct.
+	 *
+	 * @element The element.
+	 *
+	 * @return A date struct or null.
+	 */
+	private function todayOf( required element ) {
+		return limit( arguments.element, "today" );
+	}
+
+	/**
+	 * The column of the first day of the month, 0 to 6.
+	 *
+	 * @element The element.
+	 * @date    Any date in the month.
+	 *
+	 * @return The column.
+	 */
+	private function firstColumn( required element, required date ) {
+		var w = bxModules.bxtui.polyfill.Calendar::weekday( arguments.date.year, arguments.date.month, 1 );
+		return lCase( arguments.element.attributes.weekstart ?: "sun" ) == "mon" ? ( w + 6 ) % 7 : w;
+	}
+
+	/**
+	 * The weekday headings in the order of the week start.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of 7 two letter names.
+	 */
+	private function weekdays( required element ) {
+		var names = [ "Su", "Mo", "Tu", "We", "Th", "Fr", "Sa" ];
+		return lCase( arguments.element.attributes.weekstart ?: "sun" ) == "mon" ? [ names[ 2 ], names[ 3 ], names[ 4 ], names[ 5 ], names[ 6 ], names[ 7 ], names[ 1 ] ] : names;
+	}
+
+}

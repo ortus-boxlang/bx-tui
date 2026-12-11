@@ -1,0 +1,10 @@
+== markdown-nowrap 20x4
+focus e0
+Big
+
+a long line that doe
+> key down => none
+focus e0
+Big
+
+a long line that doe

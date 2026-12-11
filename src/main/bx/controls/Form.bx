@@ -1,0 +1,260 @@
+/**
+ * A form: field layout, validation and a submit button. The children are field elements, any of input (textinput),
+ * password, masked, number, textarea, checkbox, select, slider, datepicker and timepicker. They stay real children, so Tab moves
+ * between them and the mouse reaches them like any other control. The form draws the labels, the error lines and the
+ * submit button, and keeps a copy of the field values.
+ *
+ * Attributes of the form: submit (the button label, default "Submit"), labelwidth (default the longest label plus 2).
+ * Attributes of a field: name (the key in the values, default its id), label, required, minlength, maxlength, pattern
+ * (a regular expression the whole value must match), message (the text for a failed pattern), validator (a function that
+ * takes ( value, values ) and returns an error text, or "" when the value is fine), height (rows, a textarea gets 3, a date
+ * picker 8, a select grows when it is open), text (the caption of a check box or toggle, the label is the form's).
+ *
+ * Each field takes two rows: the field and a line for its error. Errors show after a failed submit and stay up to date while
+ * the user fixes them, then an error summary is added under the button. The submit button answers with "submit" and the
+ * struct of values, or with "invalid" and the struct of errors, both with the form as target.
+ *
+ * Theme tokens: danger (errors), muted, button, button.focus.
+ *
+ * @see FormSubmit
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "form".
+	 */
+	function name() { return "form"; }
+
+	/**
+	 * Whether Tab can move focus to this element. The fields and the button take it.
+	 *
+	 * @element The element.
+	 *
+	 * @return False.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var fields = element.children;
+		var labelWidth = bxModules.bxtui.core.Ui::number( element.attributes, "labelwidth", longestLabel( fields ) + 2 );
+		var values = {};
+		for ( var field in fields ) {
+			values[ nameOf( field ) ] = valueOf( field, scene.state( field ) );
+		}
+		state.values = values;
+		state.errors = validate( fields, values );
+		var y = 0;
+		for ( var field in fields ) {
+			var kid = scene.state( field );
+			var rows = heightOf( field, kid );
+			var label = ( field.attributes.label ?: nameOf( field ) ) & ( bxModules.bxtui.core.Ui::flag( field.attributes, "required" ) ? "*" : "" );
+			scene.put( area, 0, y, bxModules.bxtui.core.Ui::fit( label, labelWidth - 1 ), scene.theme().style( "muted" ) );
+			scene.draw( shown( field ), new bxModules.bxtui.core.Rect( area.x() + labelWidth, area.y() + y, max( 0, area.width() - labelWidth ), min( rows, max( 0, area.height() - y ) ) ) );
+			var name = nameOf( field );
+			if ( ( state.submitted ?: false ) && state.errors.keyExists( name ) ) {
+				scene.put( area, labelWidth, y + rows, bxModules.bxtui.core.Ui::clip( state.errors[ name ], max( 0, area.width() - labelWidth ) ), bxModules.bxtui.polyfill.Kit::style( scene, "error" ) );
+			}
+			y += rows + 1;
+		}
+		var button = {
+			type : "formsubmit", id : element.id & "_submit",
+			attributes : { label : element.attributes.submit ?: "Submit", form : state, formid : element.id },
+			children : []
+		};
+		scene.draw( button, new bxModules.bxtui.core.Rect( area.x() + labelWidth, area.y() + y, min( max( 0, area.width() - labelWidth ), len( button.attributes.label ) + 4 ), min( 1, max( 0, area.height() - y ) ) ) );
+		y += 1;
+		if ( ( state.submitted ?: false ) && structCount( state.errors ) ) {
+			y++;
+			scene.put( area, 0, y, "Please fix:", bxModules.bxtui.polyfill.Kit::style( scene, "error" ) );
+			for ( var name in structKeyArray( state.errors ).sort( "text" ) ) {
+				y++;
+				scene.put( area, 2, y, "- " & state.errors[ name ], bxModules.bxtui.polyfill.Kit::style( scene, "error" ) );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press. Never called, the focus is on a field or the button.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return Null.
+	 */
+	function key( required element, required event, required struct state ) { return bxModules.bxtui.polyfill.Kit::none(); }
+
+	/**
+	 * Handle a mouse event inside the element. The fields and the button handle their own.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return Null.
+	 */
+	function mouse( required element, required event, required area, required struct state ) { return bxModules.bxtui.polyfill.Kit::none(); }
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The key of a field in the values struct.
+	 *
+	 * @field The field element.
+	 *
+	 * @return The name attribute, else the id.
+	 */
+	static function nameOf( required field ) {
+		return arguments.field.attributes.name ?: arguments.field.id;
+	}
+
+	/**
+	 * Check the values against the rules of the fields.
+	 *
+	 * @fields The field elements.
+	 * @values The values struct.
+	 *
+	 * @return A struct of name to error text. Empty when all is fine.
+	 */
+	static function validate( required array fields, required struct values ) {
+		var errors = {};
+		for ( var field in arguments.fields ) {
+			var name = Form::nameOf( field );
+			var value = arguments.values[ name ];
+			var label = field.attributes.label ?: name;
+			var text = isSimpleValue( value ) ? toString( value ) : "";
+			var empty = text == "" || ( isBoolean( value ) && !value && !isNumeric( value ) );
+			if ( bxModules.bxtui.core.Ui::flag( field.attributes, "required" ) && empty ) {
+				errors[ name ] = label & " is required";
+			} else if ( !empty && field.attributes.keyExists( "minlength" ) && len( text ) < field.attributes.minlength ) {
+				errors[ name ] = label & " needs at least " & field.attributes.minlength & " characters";
+			} else if ( !empty && field.attributes.keyExists( "maxlength" ) && len( text ) > field.attributes.maxlength ) {
+				errors[ name ] = label & " allows at most " & field.attributes.maxlength & " characters";
+			} else if ( !empty && field.attributes.keyExists( "pattern" ) && !reFind( "^(" & field.attributes.pattern & ")$", text ) ) {
+				errors[ name ] = field.attributes.message ?: label & " is not valid";
+			} else if ( field.attributes.keyExists( "validator" ) ) {
+				var checker = field.attributes.validator;
+				var found = checker( value, arguments.values );
+				if ( len( found ?: "" ) ) {
+					errors[ name ] = found;
+				}
+			}
+		}
+		return errors;
+	}
+
+	/**
+	 * The field as it is drawn: the label belongs to the form column, so a field that draws a label of its own (the
+	 * check box, the toggle, the slider) gets its "text" attribute there instead. The id stays, so the state is the same.
+	 *
+	 * @field The field element.
+	 *
+	 * @return A copy of the element.
+	 */
+	private function shown( required field ) {
+		var attributes = {};
+		for ( var key in arguments.field.attributes ) {
+			attributes[ key ] = arguments.field.attributes[ key ];
+		}
+		attributes.delete( "label" );
+		if ( arguments.field.attributes.keyExists( "text" ) ) {
+			attributes.label = arguments.field.attributes.text;
+		}
+		return { type : arguments.field.type, id : arguments.field.id, attributes : attributes, children : arguments.field.children };
+	}
+
+	/**
+	 * The current value of a field, read from its state.
+	 *
+	 * @field The field element.
+	 * @kid   The state struct of the field.
+	 *
+	 * @return The value: text, number or boolean.
+	 */
+	private function valueOf( required field, required struct kid ) {
+		var type = arguments.field.type;
+		var attrs = arguments.field.attributes;
+		if ( type == "checkbox" ) {
+			return arguments.kid.checked ?: bxModules.bxtui.core.Ui::flag( attrs, "checked" );
+		}
+		if ( type == "masked" ) {
+			return arguments.kid.raw ?: toString( attrs.value ?: "" );
+		}
+		if ( type == "number" || type == "slider" ) {
+			return arguments.kid.value ?: bxModules.bxtui.core.Ui::number( attrs, "value", bxModules.bxtui.core.Ui::number( attrs, "min", 0 ) );
+		}
+		if ( type == "datepicker" ) {
+			return arguments.kid.keyExists( "value" ) ? bxModules.bxtui.polyfill.Calendar::format( arguments.kid.value ) : toString( attrs.value ?: "" );
+		}
+		if ( type == "timepicker" ) {
+			return arguments.kid.keyExists( "h" ) ? bxModules.bxtui.polyfill.Kit::zeros( arguments.kid.h, 2 ) & ":" & bxModules.bxtui.polyfill.Kit::zeros( arguments.kid.m, 2 ) : toString( attrs.value ?: "" );
+		}
+		if ( type == "select" ) {
+			var options = bxModules.bxtui.core.Ui::options( attrs.options ?: [] );
+			if ( arguments.kid.keyExists( "index" ) && arguments.kid.index >= 1 && arguments.kid.index <= arrayLen( options ) ) {
+				return options[ arguments.kid.index ].value;
+			}
+			return toString( attrs.value ?: "" );
+		}
+		return arguments.kid.value ?: toString( attrs.value ?: "" );
+	}
+
+	/**
+	 * The rows a field takes.
+	 *
+	 * @field The field element.
+	 * @kid   The state struct of the field.
+	 *
+	 * @return A number of rows.
+	 */
+	private function heightOf( required field, required struct kid ) {
+		var attrs = arguments.field.attributes;
+		if ( attrs.keyExists( "height" ) ) {
+			return max( 1, attrs.height );
+		}
+		if ( arguments.field.type == "textarea" ) {
+			return 3;
+		}
+		if ( arguments.field.type == "datepicker" ) {
+			return 8;
+		}
+		if ( arguments.field.type == "select" && ( arguments.kid.open ?: false ) ) {
+			return 1 + arrayLen( bxModules.bxtui.core.Ui::options( attrs.options ?: [] ) );
+		}
+		return 1;
+	}
+
+	/**
+	 * The length of the longest label.
+	 *
+	 * @fields The field elements.
+	 *
+	 * @return A number.
+	 */
+	private function longestLabel( required array fields ) {
+		var longest = 0;
+		for ( var field in arguments.fields ) {
+			longest = max( longest, len( ( field.attributes.label ?: nameOf( field ) ) & ( bxModules.bxtui.core.Ui::flag( field.attributes, "required" ) ? "*" : "" ) ) );
+		}
+		return longest;
+	}
+
+}

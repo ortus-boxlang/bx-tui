@@ -1,0 +1,112 @@
+== datagrid-select 30x5
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key down => {name:change,target:e0,value:{age:30,city:Oslo,name:ann}}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key right => {name:cell,target:e0,value:{key:age,row:{age:30,city:Oslo,name:ann}}}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key down => {name:change,target:e0,value:{age:25,city:Lima,name:bob}}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome
+ann    30   Oslo
+bob    25   Lima             <
+> key down => {name:change,target:e0,value:{age:52,city:Kyiv,name:dee}}
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv             <
+> key down => {name:change,target:e0,value:{age:19,city:Cairo,name:eli}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> key down => none
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> key up => {name:change,target:e0,value:{age:52,city:Kyiv,name:dee}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv             <
+eli    19   Cairo
+> key pagedown => {name:change,target:e0,value:{age:19,city:Cairo,name:eli}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> key home => {name:change,target:e0,value:{age:41,city:Rome,name:cy}}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key end => {name:change,target:e0,value:{age:19,city:Cairo,name:eli}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> key left => {name:cell,target:e0,value:{key:name,row:{age:19,city:Cairo,name:eli}}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> key enter => {name:activate,target:e0,value:{age:19,city:Cairo,name:eli}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv
+eli    19   Cairo            <
+> press 8 3 => {name:change,target:e0,value:{age:52,city:Kyiv,name:dee}}
+focus e0
+Name   Age  City
+------------------------------
+bob    25   Lima
+dee    52   Kyiv             <
+eli    19   Cairo
+> scrolldown 5 3 => none
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv             <
+> scrollup 5 3 => none
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv             <

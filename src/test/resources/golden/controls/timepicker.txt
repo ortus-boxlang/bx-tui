@@ -1,0 +1,39 @@
+== timepicker 24x1
+focus e0
+<09>: 30
+> key up => {name:change,target:e0,value:10:30}
+focus e0
+<10>: 30
+> key right => none
+focus e0
+ 10 :<30>
+> key down => {name:change,target:e0,value:10:29}
+focus e0
+ 10 :<29>
+> key 5 => {name:change,target:e0,value:10:05}
+focus e0
+ 10 :<05>
+> key 9 => {name:change,target:e0,value:10:59}
+focus e0
+ 10 :<59>
+> key left => none
+focus e0
+<10>: 59
+> key left => none
+focus e0
+<10>: 59
+> key 2 => {name:change,target:e0,value:02:59}
+focus e0
+<02>: 59
+> key 3 => {name:change,target:e0,value:23:59}
+focus e0
+ 23 :<59>
+> key enter => {name:select,target:e0,value:23:59}
+focus e0
+ 23 :<59>
+> press 5 0 => none
+focus e0
+ 23 :<59>
+> scrollup 5 0 => {name:change,target:e0,value:23:00}
+focus e0
+ 23 :<00>

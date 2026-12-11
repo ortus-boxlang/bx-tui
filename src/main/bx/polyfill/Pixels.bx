@@ -1,0 +1,159 @@
+/**
+ * Pixel grids for the image control. A grid is an array of rows, each row an array of colors { r, g, b } (0 to 255). It
+ * reads rows of "#rrggbb", "#rgb" or named colors, and PPM text (P3), scales a grid by nearest neighbour and gives the
+ * brightness of a color. No decoder for PNG or JPEG is here: those need a library that MatchBox does not have, so an app
+ * decodes its files and hands over the rows.
+ *
+ * @see Image
+ */
+class {
+
+	/**
+	 * Read a color text into { r, g, b }.
+	 *
+	 * @text "#rrggbb", "#rgb", or a color name of the 16 standard colors.
+	 *
+	 * @return A struct { r, g, b }.
+	 *
+	 * @throws InvalidColor When the text is not a color.
+	 */
+	static function color( required string text ) {
+		var value = trim( arguments.text );
+		if ( left( value, 1 ) == "##" ) {
+			var digits = lCase( mid( value, 2, len( value ) ) );
+			if ( len( digits ) == 3 ) {
+				digits = mid( digits, 1, 1 ) & mid( digits, 1, 1 ) & mid( digits, 2, 1 ) & mid( digits, 2, 1 ) & mid( digits, 3, 1 ) & mid( digits, 3, 1 );
+			}
+			if ( len( digits ) != 6 || !reFind( "^[0-9a-f]{6}$", digits ) ) {
+				throw( type = "InvalidColor", message = "[#arguments.text#] is not a color. Use ##rrggbb." );
+			}
+			return { r : Pixels::hex( mid( digits, 1, 2 ) ), g : Pixels::hex( mid( digits, 3, 2 ) ), b : Pixels::hex( mid( digits, 5, 2 ) ) };
+		}
+		var names = bxModules.bxtui.core.Color::names();
+		var at = arrayFind( names, lCase( value ) );
+		if ( !at ) {
+			throw( type = "InvalidColor", message = "[#arguments.text#] is not a color. Use ##rrggbb or a color name." );
+		}
+		var table = [ "000000", "cd0000", "00cd00", "cdcd00", "0000ee", "cd00cd", "00cdcd", "e5e5e5", "7f7f7f", "ff0000", "00ff00", "ffff00", "5c5cff", "ff00ff", "00ffff", "ffffff" ];
+		return { r : Pixels::hex( mid( table[ at ], 1, 2 ) ), g : Pixels::hex( mid( table[ at ], 3, 2 ) ), b : Pixels::hex( mid( table[ at ], 5, 2 ) ) };
+	}
+
+	/**
+	 * A two digit hex number.
+	 *
+	 * @text Two characters from 0 to f.
+	 *
+	 * @return 0 to 255.
+	 */
+	static function hex( required string text ) {
+		var digits = "0123456789abcdef";
+		return ( find( left( arguments.text, 1 ), digits ) - 1 ) * 16 + ( find( right( arguments.text, 1 ), digits ) - 1 );
+	}
+
+	/**
+	 * Read rows of color texts into a grid.
+	 *
+	 * @rows An array of rows. A row is an array of color texts, or one string of colors separated by spaces.
+	 *
+	 * @return A grid.
+	 */
+	static function fromRows( required array rows ) {
+		var grid = [];
+		for ( var row in arguments.rows ) {
+			var line = [];
+			for ( var cell in ( isArray( row ) ? row : listToArray( row, " " ) ) ) {
+				line.append( Pixels::color( cell ) );
+			}
+			grid.append( line );
+		}
+		return grid;
+	}
+
+	/**
+	 * Read PPM text (the P3 format: "P3", width, height, max, then the numbers). Comments start with a hash.
+	 *
+	 * @text The file text.
+	 *
+	 * @return A grid.
+	 *
+	 * @throws InvalidImage When the text is not a P3 image.
+	 */
+	static function fromPpm( required string text ) {
+		var clean = [];
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ) ) ) {
+			clean.append( listFirst( line, "##" ) );
+		}
+		var words = listToArray( replace( replace( clean.toList( " " ), char( 9 ), " ", "all" ), "  ", " ", "all" ), " " );
+		if ( arrayLen( words ) < 4 || words[ 1 ] != "P3" ) {
+			throw( type = "InvalidImage", message = "Only PPM text (P3) is supported." );
+		}
+		var width = val( words[ 2 ] );
+		var height = val( words[ 3 ] );
+		var top = max( 1, val( words[ 4 ] ) );
+		if ( arrayLen( words ) < 4 + width * height * 3 ) {
+			throw( type = "InvalidImage", message = "The PPM text has too few numbers for #width# by #height#." );
+		}
+		var grid = [];
+		var at = 5;
+		for ( var y = 1; y <= height; y++ ) {
+			var line = [];
+			for ( var x = 1; x <= width; x++ ) {
+				line.append( { r : round( val( words[ at ] ) * 255 / top ), g : round( val( words[ at + 1 ] ) * 255 / top ), b : round( val( words[ at + 2 ] ) * 255 / top ) } );
+				at += 3;
+			}
+			grid.append( line );
+		}
+		return grid;
+	}
+
+	/**
+	 * The size a grid must have to fit in a box, keeping its shape.
+	 *
+	 * @width  The grid width.
+	 * @height The grid height.
+	 * @boxW   The columns available.
+	 * @boxH   The pixel rows available (two for each text row with half blocks).
+	 *
+	 * @return A struct { width, height }, each at least 1.
+	 */
+	static function fit( required numeric width, required numeric height, required numeric boxW, required numeric boxH ) {
+		var factor = min( arguments.boxW / arguments.width, arguments.boxH / arguments.height );
+		return { width : max( 1, min( arguments.boxW, floor( arguments.width * factor ) ) ), height : max( 1, min( arguments.boxH, floor( arguments.height * factor ) ) ) };
+	}
+
+	/**
+	 * Scale a grid to a size, taking the nearest pixel.
+	 *
+	 * @grid   The grid.
+	 * @width  The new width.
+	 * @height The new height.
+	 *
+	 * @return A new grid.
+	 */
+	static function scale( required array grid, required numeric width, required numeric height ) {
+		var out = [];
+		var sourceH = arrayLen( arguments.grid );
+		var sourceW = arrayLen( arguments.grid[ 1 ] );
+		for ( var y = 0; y < arguments.height; y++ ) {
+			var line = [];
+			var sy = min( sourceH, floor( y * sourceH / arguments.height ) + 1 );
+			for ( var x = 0; x < arguments.width; x++ ) {
+				line.append( arguments.grid[ sy ][ min( sourceW, floor( x * sourceW / arguments.width ) + 1 ) ] );
+			}
+			out.append( line );
+		}
+		return out;
+	}
+
+	/**
+	 * The brightness of a color.
+	 *
+	 * @pixel A struct { r, g, b }.
+	 *
+	 * @return 0 (black) to 255 (white).
+	 */
+	static function luma( required pixel ) {
+		return round( 0.2126 * arguments.pixel.r + 0.7152 * arguments.pixel.g + 0.0722 * arguments.pixel.b );
+	}
+
+}

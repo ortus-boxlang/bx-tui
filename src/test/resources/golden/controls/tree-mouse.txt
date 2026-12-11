@@ -1,0 +1,40 @@
+== tree-mouse 20x3
+focus e0
+> - src
+      a.bx
+    + lib
+> press 2 2 => {name:change,target:e0,value:{children:[{label:x.bx},{label:y.bx}],label:lib}}
+focus e0
+  - src
+      a.bx
+>   + lib
+> press 5 1 => {name:change,target:e0,value:{label:a.bx}}
+focus e0
+  - src
+>     a.bx
+    + lib
+> press 2 0 => {name:toggle,target:e0,value:{id:1,open:false}}
+focus e0
+> + src
+  + docs
+    readme
+> press 2 0 => {name:toggle,target:e0,value:{id:1,open:true}}
+focus e0
+> - src
+      a.bx
+    + lib
+> press 6 1 => {name:change,target:e0,value:{label:a.bx}}
+focus e0
+  - src
+>     a.bx
+    + lib
+> scrolldown 3 1 => none
+focus e0
+>     a.bx
+    + lib
+  + docs
+> scrollup 3 1 => none
+focus e0
+  - src
+>     a.bx
+    + lib

@@ -1,0 +1,33 @@
+== slider 24x1
+focus e0
+Vol [====o----------] 30
+> key right => {name:change,target:e0,value:35}
+focus e0
+Vol [=====o---------] 35
+> key pageup => {name:change,target:e0,value:85}
+focus e0
+Vol [============o--] 85
+> key left => {name:change,target:e0,value:80}
+focus e0
+Vol [===========o---] 80
+> key end => {name:change,target:e0,value:100}
+focus e0
+Vol [=============o] 100
+> key home => {name:change,target:e0,value:0}
+focus e0
+Vol [o---------------] 0
+> press 10 0 => {name:change,target:e0,value:35}
+focus e0
+Vol [=====o---------] 35
+> drag 14 0 => {name:change,target:e0,value:65}
+focus e0
+Vol [=========o-----] 65
+> release 14 0 => none
+focus e0
+Vol [=========o-----] 65
+> scrollup 5 0 => {name:change,target:e0,value:70}
+focus e0
+Vol [==========o----] 70
+> scrolldown 5 0 => {name:change,target:e0,value:65}
+focus e0
+Vol [=========o-----] 65

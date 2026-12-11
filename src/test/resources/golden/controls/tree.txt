@@ -1,0 +1,102 @@
+== tree 20x6
+focus e0
+> - src
+      a.bx
+    + lib
+  + docs
+    readme
+> key down => {name:change,target:e0,value:{label:a.bx}}
+focus e0
+  - src
+>     a.bx
+    + lib
+  + docs
+    readme
+> key down => {name:change,target:e0,value:{children:[{label:x.bx},{label:y.bx}],label:lib}}
+focus e0
+  - src
+      a.bx
+>   + lib
+  + docs
+    readme
+> key right => {name:toggle,target:e0,value:{id:1.2,open:true}}
+focus e0
+  - src
+      a.bx
+>   - lib
+        x.bx
+        y.bx
+  + docs
+> key right => {name:change,target:e0,value:{label:x.bx}}
+focus e0
+  - src
+      a.bx
+    - lib
+>       x.bx
+        y.bx
+  + docs
+> key down => {name:change,target:e0,value:{label:y.bx}}
+focus e0
+  - src
+      a.bx
+    - lib
+        x.bx
+>       y.bx
+  + docs
+> key left => {name:change,target:e0,value:{children:[{label:x.bx},{label:y.bx}],label:lib}}
+focus e0
+  - src
+      a.bx
+>   - lib
+        x.bx
+        y.bx
+  + docs
+> key left => {name:toggle,target:e0,value:{id:1.2,open:false}}
+focus e0
+  - src
+      a.bx
+>   + lib
+  + docs
+    readme
+> key left => {name:change,target:e0,value:{children:[{label:a.bx},{children:[{label:x.bx},{label:y.bx}],label:lib}],expanded:true,label:src}}
+focus e0
+> - src
+      a.bx
+    + lib
+  + docs
+    readme
+> key space => {name:toggle,target:e0,value:{id:1,open:false}}
+focus e0
+> + src
+  + docs
+    readme
+
+
+> key end => {name:change,target:e0,value:{label:readme}}
+focus e0
+  + src
+  + docs
+>   readme
+
+
+> key home => {name:change,target:e0,value:{children:[{label:a.bx},{children:[{label:x.bx},{label:y.bx}],label:lib}],expanded:true,label:src}}
+focus e0
+> + src
+  + docs
+    readme
+
+
+> key enter => {name:activate,target:e0,value:{children:[{label:a.bx},{children:[{label:x.bx},{label:y.bx}],label:lib}],expanded:true,label:src}}
+focus e0
+> + src
+  + docs
+    readme
+
+
+> key pagedown => {name:change,target:e0,value:{label:readme}}
+focus e0
+  + src
+  + docs
+>   readme
+
+

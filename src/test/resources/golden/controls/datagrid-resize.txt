@@ -1,0 +1,66 @@
+== datagrid-resize 30x4
+focus e0
+Name  |Age |City
+------------------------------
+cy    |41  |Rome             <
+ann   |30  |Oslo
+> key > => {name:resize,target:e0,value:{key:name,width:7}}
+focus e0
+Name   |Age |City
+------------------------------
+cy     |41  |Rome            <
+ann    |30  |Oslo
+> key > => {name:resize,target:e0,value:{key:name,width:8}}
+focus e0
+Name    |Age |City
+------------------------------
+cy      |41  |Rome           <
+ann     |30  |Oslo
+> key < => {name:resize,target:e0,value:{key:name,width:7}}
+focus e0
+Name   |Age |City
+------------------------------
+cy     |41  |Rome            <
+ann    |30  |Oslo
+> key right => {name:cell,target:e0,value:{key:age,row:{age:41,city:Rome,name:cy}}}
+focus e0
+Name   |Age |City
+------------------------------
+cy     |41  |Rome            <
+ann    |30  |Oslo
+> key < => {name:resize,target:e0,value:{key:age,width:3}}
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo
+> press 6 0 => none
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo
+> drag 9 0 => none
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo
+> release 9 0 => none
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo
+> key right => {name:cell,target:e0,value:{key:city,row:{age:41,city:Rome,name:cy}}}
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo
+> key > => {name:resize,target:e0,value:{key:city,width:18}}
+focus e0
+Name   |Age|City
+------------------------------
+cy     |41 |Rome             <
+ann    |30 |Oslo

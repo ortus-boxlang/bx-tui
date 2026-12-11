@@ -1,0 +1,16 @@
+== slider-range 20x2
+focus e0_0
+[=========o--------]
+[========o-------] 1
+> key right => {name:change,target:e0_0,value:1}
+focus e0_0
+[=========o--------]
+[========o-------] 1
+> key end => {name:change,target:e0_0,value:10}
+focus e0_0
+[=================o]
+[========o-------] 1
+> key down => {name:change,target:e0_0,value:9}
+focus e0_0
+[================o-]
+[========o-------] 1

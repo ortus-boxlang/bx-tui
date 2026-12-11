@@ -1,0 +1,208 @@
+== form-submit 40x12
+focus e0_0
+User   ann______________________________
+
+Email  _________________________________
+
+Level  [========o--------------------] 3
+
+       [ Submit ]
+
+
+
+
+> key tab => none
+focus e0_1
+User   ann______________________________
+
+Email  _________________________________
+
+Level  [========o--------------------] 3
+
+       [ Submit ]
+
+
+
+
+> key a => {name:change,target:e0_1,value:a}
+focus e0_1
+User   ann______________________________
+
+Email  a________________________________
+
+Level  [========o--------------------] 3
+
+       [ Submit ]
+
+
+
+
+> key b => {name:change,target:e0_1,value:ab}
+focus e0_1
+User   ann______________________________
+
+Email  ab_______________________________
+
+Level  [========o--------------------] 3
+
+       [ Submit ]
+
+
+
+
+> key tab => none
+focus e0_2
+User   ann______________________________
+
+Email  ab_______________________________
+
+Level  [========o--------------------] 3
+
+       [ Submit ]
+
+
+
+
+> key right => {name:change,target:e0_2,value:4}
+focus e0_2
+User   ann______________________________
+
+Email  ab_______________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key tab => none
+focus e0_submit
+User   ann______________________________
+
+Email  ab_______________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key enter => {name:invalid,target:e0,value:{mail:Email needs a dot}}
+focus e0_submit
+User   ann______________________________
+
+Email  ab_______________________________
+       Email needs a dot
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+Please fix:
+  - Email needs a dot
+
+> key shift+tab => none
+focus e0_2
+User   ann______________________________
+
+Email  ab_______________________________
+       Email needs a dot
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+Please fix:
+  - Email needs a dot
+
+> key shift+tab => none
+focus e0_1
+User   ann______________________________
+
+Email  ab_______________________________
+       Email needs a dot
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+Please fix:
+  - Email needs a dot
+
+> key . => {name:change,target:e0_1,value:ab.}
+focus e0_1
+User   ann______________________________
+
+Email  ab.______________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key c => {name:change,target:e0_1,value:ab.c}
+focus e0_1
+User   ann______________________________
+
+Email  ab.c_____________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key tab => none
+focus e0_2
+User   ann______________________________
+
+Email  ab.c_____________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key tab => none
+focus e0_submit
+User   ann______________________________
+
+Email  ab.c_____________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> key enter => {name:submit,target:e0,value:{level:4,mail:ab.c,user:ann}}
+focus e0_submit
+User   ann______________________________
+
+Email  ab.c_____________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
+> press 10 6 => {name:submit,target:e0,value:{level:4,mail:ab.c,user:ann}}
+focus e0_submit
+User   ann______________________________
+
+Email  ab.c_____________________________
+
+Level  [===========o-----------------] 4
+
+       [ Submit ]
+
+
+
+
