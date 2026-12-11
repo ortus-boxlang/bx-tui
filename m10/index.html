@@ -212,7 +212,7 @@
 		
 		
 		
-			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#goal">Goal</a></li><li class="toc-level-2"><a href="#scope-decisions">Scope decisions</a></li><li class="toc-level-2"><a href="#examples">Examples</a></li><li class="toc-level-2"><a href="#the-recorder-tool">The recorder tool</a></li><li class="toc-level-2"><a href="#docs">Docs</a></li><li class="toc-level-2"><a href="#tuikit-mapping">TuiKit mapping</a></li><li class="toc-level-2"><a href="#tasks">Tasks</a></li><li class="toc-level-2"><a href="#open">Open</a></li><li class="toc-level-2"><a href="#results-docs-and-tools">Results &#x28;docs and tools&#x29;</a></li></ul></nav>
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#goal">Goal</a></li><li class="toc-level-2"><a href="#scope-decisions">Scope decisions</a></li><li class="toc-level-2"><a href="#examples">Examples</a></li><li class="toc-level-2"><a href="#the-recorder-tool">The recorder tool</a></li><li class="toc-level-2"><a href="#docs">Docs</a></li><li class="toc-level-2"><a href="#tuikit-mapping">TuiKit mapping</a></li><li class="toc-level-2"><a href="#tasks">Tasks</a></li><li class="toc-level-3"><a href="#status">Status</a></li><li class="toc-level-2"><a href="#open">Open</a></li><li class="toc-level-2"><a href="#results-docs-and-tools">Results &#x28;docs and tools&#x29;</a></li></ul></nav>
 		
 		
 		
@@ -317,6 +317,18 @@ boxlang bin/bxtui-record.bxs info session.jsonl
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>T8</td><td><code>guides/examples.md</code>, <code>guides/recorder.md</code>, getting started, index</td><td>Links resolve</td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>T9</td><td>DocBox coverage spec and the site build check</td><td>No class or function without a comment; <code>bxSites build</code> has no broken link</td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>T10</td><td><code>run.sh all</code> on both runtimes, PR</td><td>CI green</td></tr>
+</tbody>
+</table></div>
+<h3 id="status"><a href="#status" id="status" name="status" class="anchor"></a>Status</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Id</th><th>State</th></tr>
+</thead>
+<tbody>
+<tr><td>T1 to T2, T6 to T9</td><td>Done and merged in PR 36 (docs, recorder tool, migration guide)</td></tr>
+<tr><td>T3 to T5</td><td>Done and merged in PR 37 (terminal, chat, settings) and PR 38 (counter, todo, dashboard, wizard)</td></tr>
+<tr><td>T10</td><td><code>run.sh all</code> run on <code>development</code> after the three merges</td></tr>
+<tr><td>Added later</td><td><code>examples/btop</code> (a btop style monitor, Linux and macOS) and a GIF and asciicast recording of every example</td></tr>
 </tbody>
 </table></div>
 <h2 id="open"><a href="#open" id="open" name="open" class="anchor"></a>Open</h2>
