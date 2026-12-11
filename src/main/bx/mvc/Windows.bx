@@ -21,6 +21,12 @@ class {
 
 	property name="gesture" type="struct";
 
+	/** The Interaction of each window that has content, by window id. */
+	property name="interactions" type="struct";
+
+	/** The actions that window content answered with and nobody took yet: structs { window, action, interaction }. */
+	property name="pending" type="array";
+
 	/**
 	 * Starts with no windows.
 	 *
@@ -31,6 +37,8 @@ class {
 		variables.screen  = arguments.screen;
 		variables.counter = 0;
 		variables.gesture = {};
+		variables.interactions = {};
+		variables.pending = [];
 		return this;
 	}
 
@@ -107,6 +115,7 @@ class {
 		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
 			if ( variables.items[ n ].id == arguments.id ) {
 				variables.items.deleteAt( n );
+				structDelete( variables.interactions, arguments.id );
 				return true;
 			}
 		}
@@ -121,6 +130,7 @@ class {
 	function closeTop() {
 		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
 			if ( variables.items[ n ].kind != "toast" ) {
+				structDelete( variables.interactions, variables.items[ n ].id );
 				variables.items.deleteAt( n );
 				return true;
 			}
@@ -266,6 +276,13 @@ class {
 		var type = arguments.event.mouseType();
 		var x    = arguments.event.x();
 		var y    = arguments.event.y();
+		if ( ( type == "scrollup" || type == "scrolldown" ) && !trapped() ) {
+			var over = hitTest( x, y );
+			if ( over.id != "" && over.part == "body" ) {
+				forward( over.id, arguments.event );
+				return true;
+			}
+		}
 		if ( type == "release" ) {
 			var had = !structIsEmpty( variables.gesture );
 			variables.gesture = {};
@@ -293,7 +310,9 @@ class {
 				return true;
 			}
 			focus( hit.id );
-			if ( hit.part == "close" ) {
+			if ( hit.part == "body" ) {
+				forward( hit.id, arguments.event );
+			} else if ( hit.part == "close" ) {
 				close( hit.id );
 			} else if ( hit.part == "title" ) {
 				var grab = get( hit.id );
@@ -337,6 +356,58 @@ class {
 	}
 
 	/**
+	 * The Interaction of a window that has been drawn, which holds the focus and the state of its controls.
+	 *
+	 * @id The window id.
+	 *
+	 * @return The Interaction, or null when the window has no content or was not drawn yet.
+	 */
+	function interactionOf( required string id ) {
+		return variables.interactions.keyExists( arguments.id ) ? variables.interactions[ arguments.id ] : javacast( "null", 0 );
+	}
+
+	/**
+	 * Gives a key to the content of the top window that is not a toast.
+	 *
+	 * @event A key Event.
+	 *
+	 * @return True when the window has controls that can take it (a focus ring), whether or not they used the key. The
+	 *         action they answered with is kept for takeAction().
+	 */
+	function handleContentKey( required event ) {
+		var id = top();
+		var content = id == "" ? javacast( "null", 0 ) : interactionOf( id );
+		if ( isNull( content ) || !content.focusable() ) {
+			return false;
+		}
+		forward( id, arguments.event );
+		return true;
+	}
+
+	/**
+	 * Whether the focused control of the top window takes typed text.
+	 */
+	function capturing() {
+		var id = top();
+		var content = id == "" ? javacast( "null", 0 ) : interactionOf( id );
+		return !isNull( content ) && content.capturing();
+	}
+
+	/**
+	 * The next action that a window's content answered with, which is then forgotten. Call it until it gives null.
+	 *
+	 * @return A struct { window, action, interaction }, or null.
+	 */
+	function takeAction() {
+		if ( arrayLen( variables.pending ) == 0 ) {
+			return javacast( "null", 0 );
+		}
+		var found = variables.pending[ 1 ];
+		variables.pending.deleteAt( 1 );
+		return found;
+	}
+
+	/**
 	 * Moves time forward. A toast closes when it is older than its duration.
 	 *
 	 * @milliseconds How much time passed.
@@ -347,6 +418,7 @@ class {
 			if ( item.kind == "toast" ) {
 				item.age += arguments.milliseconds;
 				if ( item.age >= item.duration ) {
+					structDelete( variables.interactions, item.id );
 					variables.items.deleteAt( n );
 				}
 			}
@@ -369,7 +441,27 @@ class {
 				body.append( isClosure( w.content ) || isCustomFunction( w.content ) ? w.content( arguments.context ) : w.content );
 			}
 			var shell = bxModules.bxtui.core.Elements::make( "panel", { title : w.title, border : w.kind == "modal" ? "heavy" : "rounded" }, body );
-			bxModules.bxtui.core.Renderer::render( shell, rect, arguments.frame, arguments.theme ?: javacast( "null", 0 ) );
+			if ( !variables.interactions.keyExists( w.id ) ) {
+				variables.interactions[ w.id ] = !isNull( arguments.theme ) ? new bxModules.bxtui.core.Interaction( shell, arguments.theme ) : new bxModules.bxtui.core.Interaction( shell );
+			}
+			variables.interactions[ w.id ].setRoot( shell ).drawIn( arguments.frame, rect );
+		}
+	}
+
+	/**
+	 * Gives an event to the Interaction of a window and keeps the action it answered with.
+	 *
+	 * @id    The window id.
+	 * @event A key or mouse Event.
+	 */
+	private function forward( required string id, required event ) {
+		var content = interactionOf( arguments.id );
+		if ( isNull( content ) ) {
+			return;
+		}
+		var answer = content.handle( arguments.event );
+		if ( !isNull( answer ) ) {
+			variables.pending.append( { window : arguments.id, action : answer, interaction : content } );
 		}
 	}
 

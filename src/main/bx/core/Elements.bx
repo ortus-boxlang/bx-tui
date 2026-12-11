@@ -21,7 +21,7 @@ class {
 	 * @return The element struct.
 	 */
 	static function make( required string type, struct attributes = {}, array children = [] ) {
-		return { type : lCase( arguments.type ), attributes : Elements::normalize( arguments.attributes ), children : arguments.children };
+		return { type : lCase( arguments.type ), attributes : bxModules.bxtui.core.Elements::normalize( arguments.attributes ), children : arguments.children };
 	}
 
 	/**
@@ -44,9 +44,9 @@ class {
 			} else if ( left( lower, 1 ) == "@" ) {
 				result[ "on" & mid( lower, 2, len( lower ) ) ] = value;
 			} else if ( left( lower, 7 ) == "x-bind:" ) {
-				result[ mid( lower, 8, len( lower ) ) ] = isSimpleValue( value ) ? Elements::lookup( value ) : value;
+				result[ mid( lower, 8, len( lower ) ) ] = isSimpleValue( value ) ? bxModules.bxtui.core.Elements::lookup( value ) : value;
 			} else if ( left( lower, 1 ) == ":" ) {
-				result[ mid( lower, 2, len( lower ) ) ] = isSimpleValue( value ) ? Elements::lookup( value ) : value;
+				result[ mid( lower, 2, len( lower ) ) ] = isSimpleValue( value ) ? bxModules.bxtui.core.Elements::lookup( value ) : value;
 			} else {
 				result[ key ] = value;
 			}
@@ -69,17 +69,19 @@ class {
 		}
 		var parts   = listToArray( arguments.path, "." );
 		var current = request.bxtui.scope;
+		// a path into the scope that leads nowhere is empty, so a missing value shows nothing instead of its own name
+		var missing = request.bxtui.scope.keyExists( parts[ 1 ] ) ? "" : arguments.path;
 		for ( var part in parts ) {
-			if ( isStruct( current ) && current.keyExists( part ) ) {
-				current = current[ part ];
-			} else if ( isObject( current ) ) {
+			if ( isObject( current ) ) {
 				try {
 					current = invoke( current, part, [] );
 				} catch ( any problem ) {
-					return arguments.path;
+					return missing;
 				}
+			} else if ( isStruct( current ) && current.keyExists( part ) ) {
+				current = current[ part ];
 			} else {
-				return arguments.path;
+				return missing;
 			}
 		}
 		return current;
@@ -92,7 +94,7 @@ class {
 	 * @return A comma separated list.
 	 */
 	static function tagNames() {
-		var names = [ "logview" ];
+		var names = [ "logview", "use" ];
 		for ( var entry in bxModules.bxtui.core.Controls::catalog() ) {
 			if ( entry.class != "Box" ) {
 				names.append( lCase( entry.class ) );
@@ -117,7 +119,7 @@ class {
 		arguments.element.id = arguments.element.attributes.id ?: arguments.path;
 		var position = 0;
 		for ( var child in arguments.element.children ) {
-			Elements::assignIds( child, arguments.path & "_" & position );
+			bxModules.bxtui.core.Elements::assignIds( child, arguments.path & "_" & position );
 			position++;
 		}
 		return arguments.element;
@@ -152,12 +154,12 @@ class {
 	 * @throws InvalidContext When the tag is not inside another tag of the module and no view is being rendered.
 	 */
 	static function attach( required context, required element ) {
-		var parent = Elements::container( arguments.context );
+		var parent = bxModules.bxtui.core.Elements::container( arguments.context );
 		if ( !isNull( parent ) ) {
 			parent.children.append( arguments.element );
 			return;
 		}
-		if ( Elements::rendering() ) {
+		if ( bxModules.bxtui.core.Elements::rendering() ) {
 			request.bxtui.root.append( arguments.element );
 			return;
 		}
@@ -169,13 +171,15 @@ class {
 	 *
 	 * @context The component context.
 	 *
-	 * @return The struct { children } of the container tag, or null when there is none.
+	 * @return The struct { children } of the container tag, or null when there is none. Inside a view that an app renders, tags that were open before the render started do not count.
 	 */
 	static function container( required context ) {
 		// the first name is the running component itself, so start with the second
 		var names = listToArray( getBaseTagList() );
-		var known = Elements::tagNames();
-		for ( var position = 2; position <= arrayLen( names ); position++ ) {
+		var known = bxModules.bxtui.core.Elements::tagNames();
+		// inside a view only the tags opened since the render began count
+		var last  = arrayLen( names ) - ( bxModules.bxtui.core.Elements::rendering() ? request.bxtui.depth : 0 );
+		for ( var position = 2; position <= last; position++ ) {
 			if ( listFindNoCase( known, names[ position ] ) ) {
 				return arguments.context.findClosestComponent( names[ position ] ).dataCollection;
 			}

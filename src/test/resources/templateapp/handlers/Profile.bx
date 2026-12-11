@@ -1,0 +1,58 @@
+/**
+ * Actions for the profile form of the template app. The form is a window with controls inside.
+ */
+class {
+
+	/**
+	 * Opens the form window.
+	 *
+	 * @context The call context.
+	 */
+	function edit( context ) {
+		var profile = context.model( "profile" );
+		context.openWindow( {
+			id      : "profileform",
+			kind    : "popover",
+			title   : "Profile",
+			width   : 34,
+			height  : 9,
+			content : ( ctx ) => new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => ui.column( () => {
+				ui.label( "Your name", { height : 1 } );
+				ui.textinput( profile.name(), { id : "name", placeholder : "name", onchange : "profile.rename", height : 1 } );
+				ui.label( "Colors", { height : 1 } );
+				ui.multiselect( [ "red", "green", "blue" ], { id : "colors", value : profile.colors(), onchange : "profile.pick", height : 3 } );
+				ui.button( "Save", { id : "save", onclick : "profile.save", height : 1 } );
+			} ) )
+		} );
+	}
+
+	/**
+	 * Keeps the name that the input answered with.
+	 *
+	 * @context The call context.
+	 */
+	function rename( context ) {
+		context.model( "profile" ).rename( context.event().value );
+	}
+
+	/**
+	 * Keeps the colors that the list answered with.
+	 *
+	 * @context The call context.
+	 */
+	function pick( context ) {
+		context.model( "profile" ).pick( context.event().value );
+	}
+
+	/**
+	 * Saves the form and closes its window.
+	 *
+	 * @context The call context.
+	 */
+	function save( context ) {
+		context.model( "profile" ).save();
+		context.closeWindow();
+		context.toast( "Saved" );
+	}
+
+}

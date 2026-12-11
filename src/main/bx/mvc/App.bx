@@ -43,6 +43,18 @@ class {
 
 	property name="paletteWindow" type="string";
 
+	property name="viewRenderer";
+
+	property name="viewClosures" type="struct";
+
+	property name="viewName" type="string";
+
+	property name="viewInteraction";
+
+	property name="layoutName" type="string";
+
+	property name="lastAction" type="struct";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -59,6 +71,11 @@ class {
 		variables.quitCode       = 0;
 		variables.quitting       = false;
 		variables.entries        = [];
+		variables.viewClosures   = {};
+		variables.viewName       = "";
+		variables.lastAction     = {};
+		variables.layoutName     = variables.loaded.settings.layout ?: "";
+		variables.viewRenderer   = new bxModules.bxtui.mvc.ViewRenderer( this, variables.loaded.directory );
 
 		for ( var name in structKeyArray( variables.loaded.models ) ) {
 			variables.storeInstance.register( name, variables.loaded.models[ name ] );
@@ -87,6 +104,156 @@ class {
 		}
 		variables.storeInstance.clean();
 		return this;
+	}
+
+	/**
+	 * Registers a view as a function, or reads a view by name. A view is a template in views/ or a function that gets the
+	 * ui builder and returns the elements, such as ( ui ) => ui.panel( "Load", () => ui.gauge( 42 ) ). A function with
+	 * the name of a template wins.
+	 *
+	 * @name The view name.
+	 * @fn   A function( ui ).
+	 */
+	function view( required string name, required fn ) {
+		variables.viewClosures[ lCase( arguments.name ) ] = arguments.fn;
+		variables.storeInstance.markDirty();
+		return this;
+	}
+
+	/**
+	 * The names of the views: the registered functions and the templates in views/.
+	 */
+	function views() {
+		var found = structKeyArray( variables.viewClosures );
+		for ( var name in variables.viewRenderer.names( "views" ) ) {
+			if ( !found.contains( lCase( name ) ) ) {
+				found.append( lCase( name ) );
+			}
+		}
+		return found.sort( "text" );
+	}
+
+	/**
+	 * Sets the layout that frames every view: a template in layouts/ with a <bx:slot /> tag where the view goes. The
+	 * layout setting of config/Tui.bx is the start value. An empty name means no layout.
+	 *
+	 * @name The layout name.
+	 */
+	function layout( required string name ) {
+		variables.layoutName = arguments.name;
+		variables.storeInstance.markDirty();
+		return this;
+	}
+
+	/**
+	 * The renderer of the templates of the app.
+	 */
+	function renderer() { return variables.viewRenderer; }
+
+	/**
+	 * Builds the element tree of a view by name, with the layout around it.
+	 *
+	 * @name The view name.
+	 *
+	 * @return One element.
+	 *
+	 * @throws ViewNotFound When there is no function or template of that name.
+	 */
+	function buildView( required string name ) {
+		var key = lCase( arguments.name );
+		if ( variables.viewClosures.keyExists( key ) ) {
+			return new bxModules.bxtui.core.ViewBuilder().root( variables.viewClosures[ key ] );
+		}
+		var scope    = variables.viewRenderer.scope();
+		var elements = variables.viewRenderer.render( "views", arguments.name, scope );
+		if ( len( variables.layoutName ) ) {
+			elements = variables.viewRenderer.layout( variables.layoutName, elements, scope );
+		}
+		return bxModules.bxtui.core.ViewBuilder::single( elements );
+	}
+
+	/**
+	 * Draws the current view into a frame. The tree is built again when the store changed, so the state of the controls
+	 * (focus, text typed, scroll) is kept by element id.
+	 *
+	 * @frame The frame Buffer.
+	 */
+	function drawView( required frame ) {
+		var theme = variables.themesInstance.get( variables.activeTheme );
+		if ( isNull( variables.viewInteraction ) ) {
+			variables.viewInteraction = new bxModules.bxtui.core.Interaction( buildView( variables.viewName ), theme );
+		} else if ( variables.storeInstance.dirty() ) {
+			variables.viewInteraction.setTheme( theme ).setRoot( buildView( variables.viewName ) );
+		}
+		variables.viewInteraction.draw( arguments.frame );
+	}
+
+	/**
+	 * The Interaction of the current view: its focus and control state. Null until the first frame.
+	 */
+	function interaction() { return variables.viewInteraction; }
+
+	/**
+	 * The last action a control answered with, for context.event().
+	 */
+	function lastEvent() { return variables.lastAction; }
+
+	/**
+	 * Runs the handler of an element for an action: the attribute on plus the action name, such as onclick, which is an
+	 * action name or a function( action ). A change also finds onselect, which is what lists and tables are asked for.
+	 *
+	 * @action      A struct { name, value, target }.
+	 * @interaction The Interaction that answered.
+	 *
+	 * @return True when a handler ran.
+	 */
+	function fire( required action, required interaction ) {
+		var element = arguments.interaction.elementOf( arguments.action.target );
+		if ( isNull( element ) ) {
+			return false;
+		}
+		var handler = element.attributes[ "on" & arguments.action.name ] ?: javacast( "null", 0 );
+		if ( isNull( handler ) && arguments.action.name == "change" ) {
+			handler = element.attributes.onselect ?: javacast( "null", 0 );
+		}
+		if ( isNull( handler ) ) {
+			return false;
+		}
+		variables.lastAction = arguments.action;
+		if ( isSimpleValue( handler ) ) {
+			runAction( handler );
+		} else {
+			handler( arguments.action );
+		}
+		variables.storeInstance.markDirty();
+		return true;
+	}
+
+	/**
+	 * Runs the handlers for every action that window content answered with.
+	 */
+	private function drainWindowActions() {
+		while ( true ) {
+			var found = variables.windowManager.takeAction();
+			if ( isNull( found ) ) {
+				break;
+			}
+			fire( found.action, found.interaction );
+		}
+	}
+
+	/**
+	 * The Interaction that keys go to: the top window when its content has controls, the view when no window is open.
+	 *
+	 * @return An Interaction, or null.
+	 */
+	private function keyTarget() {
+		var top = variables.windowManager.top();
+		if ( top != "" ) {
+			var content = variables.windowManager.interactionOf( top );
+			return !isNull( content ) && content.focusable() ? content : javacast( "null", 0 );
+		}
+		return isNull( variables.viewInteraction ) ? javacast( "null", 0 ) : variables.viewInteraction;
 	}
 
 	/**
@@ -458,6 +625,13 @@ class {
 		}
 		if ( type == "mouse" ) {
 			var took = variables.windowManager.handleMouse( arguments.event );
+			drainWindowActions();
+			if ( !took && !isNull( variables.viewInteraction ) ) {
+				var answer = variables.viewInteraction.handle( arguments.event );
+				if ( !isNull( answer ) ) {
+					fire( answer, variables.viewInteraction );
+				}
+			}
 			if ( took ) {
 				variables.storeInstance.markDirty();
 			}
@@ -481,12 +655,56 @@ class {
 			variables.storeInstance.markDirty();
 			return true;
 		}
+		var target = keyTarget();
+		// a control that takes text gets the letters before the key bindings do
+		if ( !isNull( target ) && target.capturing() && takesText( arguments.event ) ) {
+			giveKey( arguments.event, target );
+			return true;
+		}
 		var scopes = variables.windowManager.scopes();
 		if ( variables.windowManager.trapped() ) {
 			scopes = scopes.filter( ( s ) => s != "global" );
 		}
 		var found = dispatch( arguments.event, scopes );
-		return found || variables.windowManager.trapped();
+		if ( found ) {
+			return true;
+		}
+		if ( !isNull( target ) ) {
+			giveKey( arguments.event, target );
+			return true;
+		}
+		return variables.windowManager.trapped();
+	}
+
+	/**
+	 * Whether a key is typing: a character, or an editing key of a text field. Escape, ctrl and alt keys are not.
+	 *
+	 * @event A key Event.
+	 */
+	private function takesText( required event ) {
+		if ( len( bxModules.bxtui.core.Ui::typed( arguments.event ) ) ) {
+			return true;
+		}
+		return !arguments.event.has( "ctrl" ) && !arguments.event.has( "alt" ) && listFind( "backspace,delete,left,right,home,end,enter,tab", arguments.event.keyName() ) > 0;
+	}
+
+	/**
+	 * Gives a key to an Interaction and runs the handler of the action it answers with.
+	 *
+	 * @event  A key Event.
+	 * @target The Interaction.
+	 */
+	private function giveKey( required event, required target ) {
+		if ( variables.windowManager.top() != "" ) {
+			variables.windowManager.handleContentKey( arguments.event );
+			drainWindowActions();
+			variables.storeInstance.markDirty();
+			return;
+		}
+		var answer = arguments.target.handle( arguments.event );
+		if ( !isNull( answer ) ) {
+			fire( answer, arguments.target );
+		}
 	}
 
 	/**
@@ -509,11 +727,18 @@ class {
 	/**
 	 * Runs the app until a quit is requested, Ctrl+C is pressed or the engine has no more input.
 	 *
-	 * @view A function( frame, context ) that draws the frame.
+	 * @view A function( frame, context ) that draws the frame, or the name of a view (a template in views/ or a function
+	 *       registered with view()): the app builds its elements, draws them and sends keys and mouse to the controls.
 	 *
 	 * @return A struct with frames, reason and exitCode.
 	 */
 	function run( required view ) {
+		if ( isSimpleValue( arguments.view ) ) {
+			variables.viewName        = arguments.view;
+			variables.viewInteraction = javacast( "null", 0 );
+			var self = this;
+			return run( ( frame, context ) => self.drawView( frame ) );
+		}
 		var self  = this;
 		var last  = getTickCount();
 		var draw  = arguments.view;
@@ -525,7 +750,7 @@ class {
 				self.windows().advance( now - last );
 				last = now;
 				draw( frame, self.context() );
-				self.windows().draw( frame, self.context() );
+				self.windows().draw( frame, self.context(), self.themes().get( self.themeName() ) );
 				self.store().clean();
 			},
 			( event ) => {

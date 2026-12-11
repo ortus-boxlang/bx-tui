@@ -1,0 +1,28 @@
+/**
+ * The <bx:slot /> tag: shows the elements that were handed to a layout or a component. A layout puts it where the
+ * view goes, a component puts it where the body of its <bx:use> tag goes.
+ *
+ *   <bx:window title="App"><bx:slot /></bx:window>
+ *
+ * @see ViewRenderer
+ */
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes. Not used.
+	 * @body           The tag body. Not used.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		if ( !bxModules.bxtui.core.Elements::rendering() ) {
+			return;
+		}
+		for ( var element in request.bxtui.slot ) {
+			bxModules.bxtui.core.Elements::attach( context, element );
+		}
+	}
+
+}

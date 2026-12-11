@@ -1,0 +1,27 @@
+import src.test.bx.support.TemplateApp;
+
+/**
+ * The template app on the memory engine: one spec per case, compared with its golden screen. The same cases run on
+ * MatchBox in parity/templateapp.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec for each case.
+	 */
+	function run( testResults, testBox ) {
+		describe( "template app", () => {
+			for ( var c in TemplateApp::cases() ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var shown = TemplateApp::record( caseName );
+					if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+						TemplateApp::update( caseName, shown );
+					}
+					expect( shown ).toBe( TemplateApp::golden( caseName ) );
+				} );
+			}
+		} );
+	}
+
+}

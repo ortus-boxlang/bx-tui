@@ -1,0 +1,17 @@
+/**
+ * The configuration of the template app: the layout, a theme and the keys.
+ */
+class {
+
+	/**
+	 * Settings, theme and keymap.
+	 */
+	function configure() {
+		return {
+			settings : { title : "Template", layout : "frame", step : 1 },
+			theme    : "default",
+			keymap   : { "i" : "counter.increment", "d" : "counter.decrement", "ctrl+r" : "counter.reset", "q" : "app.quit" }
+		};
+	}
+
+}

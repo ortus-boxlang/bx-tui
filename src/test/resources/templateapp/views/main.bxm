@@ -1,0 +1,22 @@
+<bx:script>
+rows = [ { name : "alpha", state : "up" }, { name : "beta", state : "down" } ];
+</bx:script>
+<bx:row height="5">
+	<bx:use component="card" id="count" title="Count">
+		<bx:label x-bind:text="models.counter.count" />
+		<bx:if condition="#models.counter.count() gt 2#"><bx:badge text="high" kind="warning" /></bx:if>
+	</bx:use>
+	<bx:use component="card" id="who" title="Profile">
+		<bx:label :text="'name: ' & models.profile.name()" />
+	</bx:use>
+</bx:row>
+<bx:table id="items" rows="#rows#" selectable="true" height="4" x-on:change="( e ) => store.picked = e.value.name">
+	<bx:column key="name" heading="Name" />
+	<bx:column key="state" heading="State" width="6" />
+</bx:table>
+<bx:row height="1" gap="1">
+	<bx:button id="plus" label="Add" x-on:click="counter.increment" />
+	<bx:button id="minus" label="Less" @click="counter.decrement" />
+	<bx:button id="edit" label="Edit profile" x-on:click="profile.edit" />
+</bx:row>
+<bx:label x-bind:text="store.picked" height="1" />

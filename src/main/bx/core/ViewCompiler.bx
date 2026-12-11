@@ -1,0 +1,218 @@
+/**
+ * Turns the source of a view template into a plain template that runs the same on BoxLang and MatchBox.
+ *
+ * A view is written with tags such as <bx:panel> and the short attribute forms of the design. The runtimes differ in
+ * what they accept (see docs/m7.md, T1 findings), so the loader compiles the text first:
+ *
+ *   - text between tags and comments are removed, so a view never prints anything. Only tags and the body of
+ *     <bx:script> are kept.
+ *   - x-bind:rows="expr" and :rows="expr" become rows="#expr#", which is evaluated on both runtimes.
+ *   - x-on:click="counter.reset" and @click="counter.reset" become onclick="counter.reset", an action name.
+ *   - a handler that is a function, x-on:select="( e ) => store.count++", is moved into a <bx:script> line before the
+ *     tag and the attribute becomes onselect="#bxtuiFn1#". MatchBox cannot take a function inside an attribute.
+ *   - the template starts with one <bx:set> line for each name of the view scope (store, models, context ...), read
+ *     from request.bxtui.scope, because an included template does not see the variables of the class that includes it on MatchBox.
+ *
+ * Example:
+ *
+ *   text = ViewCompiler::compile( '<bx:button x-on:click="( e ) => 1" :label="store.name" />', [ "store" ] );
+ *
+ * @see ViewRenderer
+ */
+class {
+
+	/**
+	 * Compile the source of a view.
+	 *
+	 * @source The template text.
+	 * @names  The names of the view scope that the template can use as variables.
+	 *
+	 * @return The text of the plain template.
+	 */
+	static function compile( required string source, array names = [] ) {
+		var pieces = [];
+		for ( var name in arguments.names ) {
+			pieces.append( '<bx:set #name# = request.bxtui.scope.#name#>' );
+		}
+		var text    = arguments.source;
+		var total   = len( text );
+		var at      = 1;
+		var counter = 0;
+		while ( at <= total ) {
+			var tagAt = find( "<", text, at );
+			if ( tagAt == 0 ) {
+				break;
+			}
+			if ( mid( text, tagAt, 5 ) == "<!---" ) {
+				var closeComment = find( "--->", text, tagAt );
+				at = closeComment == 0 ? total + 1 : closeComment + 4;
+				continue;
+			}
+			if ( lCase( mid( text, tagAt, 4 ) ) != "<bx:" && lCase( mid( text, tagAt, 5 ) ) != "</bx:" ) {
+				at = tagAt + 1;
+				continue;
+			}
+			var stopAt = ViewCompiler::tagEnd( text, tagAt );
+			var tag    = mid( text, tagAt, stopAt - tagAt + 1 );
+			at = stopAt + 1;
+			if ( lCase( left( tag, 11 ) ) == "<bx:script>" || lCase( left( tag, 11 ) ) == "<bx:script " ) {
+				var closeScript = findNoCase( "</bx:script>", text, at );
+				var stop        = closeScript == 0 ? total + 1 : closeScript + 12;
+				pieces.append( mid( text, tagAt, stop - tagAt ) );
+				at = stop;
+				continue;
+			}
+			if ( mid( tag, 2, 1 ) == "/" ) {
+				pieces.append( tag );
+				continue;
+			}
+			var made = ViewCompiler::rewrite( tag, counter, arguments.names );
+			counter = made.counter;
+			if ( len( made.before ) ) {
+				pieces.append( made.before );
+			}
+			pieces.append( made.tag );
+		}
+		return pieces.toList( "" );
+	}
+
+	/**
+	 * The position of the > that ends the tag which starts at a position. A > inside a quoted value does not end it.
+	 *
+	 * @text  The template text.
+	 * @start The position of the <.
+	 *
+	 * @return The position of the closing >, or the end of the text.
+	 */
+	static function tagEnd( required string text, required numeric start ) {
+		var quote = "";
+		var total = len( arguments.text );
+		for ( var n = arguments.start; n <= total; n++ ) {
+			var c = mid( arguments.text, n, 1 );
+			if ( quote != "" ) {
+				if ( c == quote ) {
+					quote = "";
+				}
+			} else if ( c == '"' || c == "'" ) {
+				quote = c;
+			} else if ( c == ">" ) {
+				return n;
+			}
+		}
+		return total;
+	}
+
+	/**
+	 * Rewrite the attributes of one opening tag.
+	 *
+	 * @tag     The tag text, from < to >.
+	 * @counter How many handler functions were moved out so far.
+	 * @names   The names of the view scope. A binding that is a path into one of them stays a binding, see expression().
+	 *
+	 * @return A struct { tag, before, counter }: the new tag, the script line to put before it, and the new count.
+	 */
+	static function rewrite( required string tag, required numeric counter, array names = [] ) {
+		var text   = arguments.tag;
+		var total  = len( text );
+		var at     = 2;
+		var before = "";
+		var count  = arguments.counter;
+		// the tag name: up to a space, a slash or the closing >
+		while ( at <= total && !reFind( "[\s/>]", mid( text, at, 1 ) ) ) {
+			at++;
+		}
+		var result = left( text, at - 1 );
+		while ( at <= total ) {
+			var c = mid( text, at, 1 );
+			if ( reFind( "\s", c ) ) {
+				at++;
+				continue;
+			}
+			if ( c == "/" || c == ">" ) {
+				break;
+			}
+			var nameStart = at;
+			while ( at <= total && !reFind( "[\s=/>]", mid( text, at, 1 ) ) ) {
+				at++;
+			}
+			var name  = mid( text, nameStart, at - nameStart );
+			var value = "";
+			var quote = '"';
+			var hasValue = false;
+			if ( at <= total && mid( text, at, 1 ) == "=" ) {
+				hasValue = true;
+				at++;
+				quote = mid( text, at, 1 );
+				if ( quote == '"' || quote == "'" ) {
+					var endQuote = find( quote, text, at + 1 );
+					if ( endQuote == 0 ) {
+						endQuote = total;
+					}
+					value = mid( text, at + 1, endQuote - at - 1 );
+					at = endQuote + 1;
+				} else {
+					var valueStart = at;
+					quote = '"';
+					while ( at <= total && !reFind( "[\s/>]", mid( text, at, 1 ) ) ) {
+						at++;
+					}
+					value = mid( text, valueStart, at - valueStart );
+				}
+			}
+			var lower = lCase( name );
+			if ( hasValue && left( lower, 7 ) == "x-bind:" ) {
+				result &= ViewCompiler::binding( mid( name, 8, len( name ) ), value, arguments.names );
+			} else if ( hasValue && left( lower, 1 ) == ":" ) {
+				result &= ViewCompiler::binding( mid( name, 2, len( name ) ), value, arguments.names );
+			} else if ( hasValue && ( left( lower, 5 ) == "x-on:" || left( lower, 1 ) == "@" ) ) {
+				var event = left( lower, 1 ) == "@" ? mid( lower, 2, len( lower ) ) : mid( lower, 6, len( lower ) );
+				if ( find( "##", value ) ) {
+					result &= " on" & event & "=" & '"' & value & '"';
+				} else if ( find( "=>", value ) || reFindNoCase( "^\s*function\s*\(", value ) ) {
+					count++;
+					before &= "<bx:script>bxtuiFn#count# = #value#;</bx:script>";
+					result &= " on" & event & "=" & '"' & "##bxtuiFn#count###" & '"';
+				} else {
+					result &= " on" & event & "=" & '"' & value & '"';
+				}
+			} else if ( hasValue ) {
+				result &= " " & name & "=" & quote & value & quote;
+			} else {
+				result &= " " & name;
+			}
+		}
+		result &= mid( text, at, total - at + 1 );
+		return { tag : result, before : before, counter : count };
+	}
+
+	/**
+	 * One bound attribute. A path into the view scope, such as store.cpu or models.counter.count, stays x-bind:name, and
+	 * the tag looks it up when it runs (a model gives the result of its method of that name). Any other value is an
+	 * expression and becomes name="#value#", which the template evaluates, so it can use the variables of a loop.
+	 *
+	 * @name  The attribute name without the binding prefix.
+	 * @value The expression as written.
+	 * @names The names of the view scope.
+	 *
+	 * @return The attribute text, with a space in front.
+	 */
+	static function binding( required string name, required string value, required array names ) {
+		var path = trim( arguments.value );
+		if ( reFind( "^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$", path ) && arguments.names.contains( listFirst( path, "." ) ) ) {
+			return " x-bind:" & arguments.name & "=" & '"' & path & '"';
+		}
+		return " " & arguments.name & "=" & '"' & ViewCompiler::expression( arguments.value ) & '"';
+	}
+
+	/**
+	 * An attribute value as an interpolated expression: wrapped in # unless it already has them.
+	 *
+	 * @value The expression as written.
+	 *
+	 * @return The text to put between the quotes.
+	 */
+	static function expression( required string value ) {
+		return find( "##", arguments.value ) ? arguments.value : "##" & trim( arguments.value ) & "##";
+	}
+
+}

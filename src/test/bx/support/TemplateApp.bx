@@ -1,0 +1,122 @@
+/**
+ * Runs the template app in src/test/resources/templateapp on the memory engine and records its screens. Each case is a
+ * list of steps, a key such as "tab" or "ctrl+r" or a mouse press written "press 3 9". The screen after the last step
+ * is compared with a golden file in src/test/resources/golden/templateapp, on every runtime. UPDATE_GOLDEN=1 rewrites them.
+ */
+class {
+
+	/**
+	 * The cases.
+	 *
+	 * @return An array of structs { name, steps }.
+	 */
+	static function cases() {
+		return [
+			{ name : "start", steps : [] },
+			{ name : "keys", steps : [ "i", "i", "i" ] },
+			{ name : "table-pick", steps : [ "down" ] },
+			{ name : "buttons", steps : [ "tab", "tab", "enter", "enter" ] },
+			{ name : "click", steps : [ "press 3 10", "press 20 10", "press 3 10" ] },
+			{ name : "form-open", steps : [ "tab", "tab", "tab", "enter" ] },
+			{ name : "form-type", steps : [ "tab", "tab", "tab", "enter", "j", "q", "i" ] },
+			{ name : "form-save", steps : [ "tab", "tab", "tab", "enter", "a", "n", "tab", "space", "tab", "enter" ] },
+			{ name : "form-mouse", steps : [ "tab", "tab", "tab", "enter", "press 8 5", "a", "press 6 8", "press 7 10" ] },
+			{ name : "quit", steps : [ "q" ] }
+		];
+	}
+
+	/**
+	 * Makes the classes of the app. MatchBox only creates classes it has seen when the file was compiled.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return An instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "src.test.resources.templateapp.config.Tui": return new src.test.resources.templateapp.config.Tui();
+			case "src.test.resources.templateapp.models.Counter": return new src.test.resources.templateapp.models.Counter();
+			case "src.test.resources.templateapp.models.Profile": return new src.test.resources.templateapp.models.Profile();
+			case "src.test.resources.templateapp.handlers.Counter": return new src.test.resources.templateapp.handlers.Counter();
+			case "src.test.resources.templateapp.handlers.Profile": return new src.test.resources.templateapp.handlers.Profile();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * A new app on a 44 by 16 memory screen.
+	 *
+	 * @options More options for the App.
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { width : 44, height : 16, factory : TemplateApp::factory };
+		structAppend( all, arguments.options, true );
+		return new bxModules.bxtui.mvc.App( "src.test.resources.templateapp", all );
+	}
+
+	/**
+	 * Run a case and give what it shows.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The text compared with the golden file: the screen and how the run ended.
+	 */
+	static function record( required string name ) {
+		var run = TemplateApp::cases().filter( ( c ) => c.name == name )[ 1 ];
+		var app = TemplateApp::make();
+		TemplateApp::feed( app, run.steps );
+		var result = app.run( "main" );
+		return app.terminal().engine().toText( true ) & char( 10 ) & "-- " & result.reason & ", count " & app.store().model( "counter" ).count() & ", name [" & app.store().model( "profile" ).name() & "], saved " & app.store().model( "profile" ).saved() & ", colors [" & app.store().model( "profile" ).colors().toList() & "]" & char( 10 );
+	}
+
+	/**
+	 * Queue the steps of a case on the engine of an app.
+	 *
+	 * @app   The App.
+	 * @steps The steps.
+	 */
+	static function feed( required app, required array steps ) {
+		for ( var step in arguments.steps ) {
+			var words = listToArray( step, " " );
+			if ( words[ 1 ] == "press" ) {
+				arguments.app.terminal().engine().send( bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" ) );
+			} else {
+				arguments.app.terminal().engine().send( step );
+			}
+		}
+	}
+
+	/**
+	 * The path of a golden file.
+	 *
+	 * @name The case name.
+	 */
+	static function path( required string name ) {
+		return getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/templateapp/" & arguments.name & ".txt";
+	}
+
+	/**
+	 * The golden text of a case.
+	 *
+	 * @name The case name.
+	 */
+	static function golden( required string name ) {
+		return fileRead( TemplateApp::path( arguments.name ) );
+	}
+
+	/**
+	 * Store the golden text of a case.
+	 *
+	 * @name The case name.
+	 * @text The text.
+	 */
+	static function update( required string name, required string text ) {
+		if ( !directoryExists( getDirectoryFromPath( TemplateApp::path( "x" ) ) ) ) {
+			directoryCreate( getDirectoryFromPath( TemplateApp::path( "x" ) ), true );
+		}
+		fileWrite( TemplateApp::path( arguments.name ), arguments.text );
+	}
+
+}

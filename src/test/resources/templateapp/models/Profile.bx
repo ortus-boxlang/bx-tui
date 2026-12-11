@@ -1,0 +1,58 @@
+/**
+ * The profile model of the template app: what the form collects.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts empty.
+	 */
+	function init() {
+		super.init();
+		variables.name   = "";
+		variables.saved  = false;
+		variables.colors = [];
+		return this;
+	}
+
+	/**
+	 * The name typed in the form.
+	 */
+	function name() { return variables.name; }
+
+	/**
+	 * Whether the form was saved.
+	 */
+	function saved() { return variables.saved; }
+
+	/**
+	 * The colors that were picked.
+	 */
+	function colors() { return variables.colors; }
+
+	/**
+	 * Changes the name.
+	 *
+	 * @value The new name.
+	 */
+	function rename( required string value ) {
+		variables.name  = arguments.value;
+		variables.saved = false;
+	}
+
+	/**
+	 * Keeps the picked colors.
+	 *
+	 * @value An array of colors.
+	 */
+	function pick( required array value ) {
+		variables.colors = arguments.value;
+	}
+
+	/**
+	 * Marks the form as saved.
+	 */
+	function save() {
+		variables.saved = true;
+	}
+
+}
