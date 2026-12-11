@@ -19,6 +19,16 @@ Four kinds, created with static functions:
 
 Named colors map to the 16 standard terminal codes, so the user's own palette decides the exact shade.
 
+A true color can be read and blended:
+
+```boxlang
+Color::hex( "#00ff78" ).channels();                                  // [ 0, 255, 120 ]
+Color::rgb( 1, 2, 3 ).toHex();                                       // "#010203"
+Color::hex( "#000000" ).mix( Color::hex( "#ffffff" ), 0.5 ).toHex(); // "#7f7f7f"
+```
+
+`mix( other, amount )` holds `amount` to 0 through 1 and rounds each part down. All three throw `InvalidColor` for a named, indexed or no color, which have no fixed parts.
+
 ## Style
 
 A set of flags (`bold`, `dim`, `italic`, `underline`, `reverse`, `strike`) plus a foreground and background. Immutable and chainable.

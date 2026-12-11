@@ -1,0 +1,55 @@
+import src.test.bx.support.TuiKitCompat;
+import src.test.bx.support.TuiKitChecks;
+
+/**
+ * Specs for the TuiKit migration guide (docs/guides/migrating.md): every cell the guide calls equal is equal when a screen is drawn with
+ * the TuiKit calls and with bx-tui, and the differences the guide names are real.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same list through src/test/bx/parity/tuikit.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "TuiKit compatibility", () => {
+
+			describe( "rows the guide calls equal", () => {
+				for ( var check in TuiKitChecks::checks() ) {
+					var item = check;
+					it( item.name, () => {
+						expect( item.actual ).toBe( item.expected );
+					} );
+				}
+			} );
+
+			describe( "rows the guide calls close", () => {
+				it( "a sparkline never shows a blank in TuiKit and does for zero in bx-tui", () => {
+					var shown = TuiKitChecks::sparks( [ 0, 4, 8 ], 3 );
+					expect( shown.tuikit ).toBe( "▁▄█" );
+					expect( shown.bxtui ).toBe( " ▄█" );
+				} );
+
+				it( "a sparkline rounds up in TuiKit and to the nearest in bx-tui", () => {
+					var shown = TuiKitChecks::sparks( [ 1, 7 ], 2 );
+					expect( shown.tuikit ).toBe( "▂█" );
+					expect( shown.bxtui ).toBe( "▁█" );
+				} );
+
+				it( "wrap keeps a long word whole in TuiKit and cuts it in bx-tui, and gives no line for empty text", () => {
+					expect( bxModules.bxtui.core.Ui::wrap( "abcdefghij kl", 4 ).toList( "|" ) ).toBe( "abcd|efgh|ij|kl" );
+					expect( new TuiKitCompat( new bxModules.bxtui.core.Buffer( 1, 1 ) ).wrap( "abcdefghij kl", 4 ).toList( "|" ) ).toBe( "abcdefghij|kl" );
+					expect( new TuiKitCompat( new bxModules.bxtui.core.Buffer( 1, 1 ) ).wrap( "", 4 ) ).toHaveLength( 0 );
+				} );
+
+				it( "trunc counts characters in TuiKit and columns in bx-tui", () => {
+					expect( new TuiKitCompat( new bxModules.bxtui.core.Buffer( 1, 1 ) ).trunc( "日本語日本語", 5 ) ).toBe( "日本語日…" );
+					expect( bxModules.bxtui.core.Ui::ellipsize( "日本語日本語", 5 ) ).toBe( "日本…" );
+				} );
+			} );
+
+		} );
+	}
+
+}

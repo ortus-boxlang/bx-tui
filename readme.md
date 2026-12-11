@@ -18,122 +18,90 @@
 
 **The terminal UI module for BoxLang.** One design and one API that behave the same on the JVM (`boxlang`) and on native binaries built with MatchBox (Rust).
 
-> Status: design phase. Nothing is published. The design is in [docs/design.md](docs/design.md) and the extension design in [docs/extensions.md](docs/extensions.md).
+> Status: milestones M1 to M10 are built (core, engines, app framework, controls, views and tags, polyfill controls, terminal pane, examples, docs). Nothing is published yet: build the module from this repository. The design is in [docs/design.md](docs/design.md).
 
 What it is for:
 
-- Full-screen terminal apps: layout, styled text, widgets, keyboard, mouse, resize, images.
-- Headless rendering: draw an app into a cell buffer, assert on it in tests, turn it into text or a PNG.
-- Pseudo-terminals and terminal emulation: run a program in a PTY, read its screen, record it.
+- Full-screen and inline terminal apps: layout, styled text, controls, keyboard, mouse, resize, images.
+- An app framework: models, a store, handlers and actions, a keymap, windows, a command palette, prompts, a wizard, template views with tags, themes, debug mode and hot reload.
+- Headless rendering: draw an app into a cell buffer, assert on it in tests, turn it into text.
+- Pseudo-terminals and terminal emulation: run a program in a pty, read its screen, record it, replay it.
 
-## Install Skills
+## Quick start
 
-If you are using the Copilot agent workflow with this template, restore the project skills from `skills-lock.json` when you first start working in the project:
+```bash
+./gradlew shadowJar                     # assembles build/module
+mkdir -p /tmp/bxhome/modules && ln -s "$PWD/build/module" /tmp/bxhome/modules/bxtui
+BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
+matchbox --module build/module examples/counter/run.bxs
+```
+
+```boxlang
+session = tui();
+session.run(
+	( frame ) => frame.write( 2, 1, "Hello from bx-tui. Press q." ),
+	( event ) => event.type() == "key" && event.keyName() == "q" ? "quit" : ""
+);
+```
+
+## Documentation
+
+| Read | For |
+| --- | --- |
+| [Getting started](docs/getting-started.md) | Build, a first screen, the examples, the tests |
+| [Guides](docs/guides/index.md) | Every part of the module |
+| [Examples](docs/guides/examples.md) | Seven apps in `examples/` that run on both runtimes |
+| [Migrating from TuiKit](docs/guides/migrating.md) | BxOS screens and the terminal code of bx-agents |
+| [The recorder tool](docs/guides/recorder.md) | `bin/bxtui-record.bxs`: record, frames, info |
+| [Design](docs/design.md) and [extensions](docs/extensions.md) | The plan, the rules and the known issues |
+| [Contributing](docs/contributing.md) | How to work on the module |
+
+The site is built from `docs/` with bx-sites and published to GitHub Pages; the API reference is generated from the DocBox comments.
+
+## Directory structure
+
+- `.github/workflows` - CI: tests, the docs site, snapshots and releases
+- `bin` - `bxtui-record.bxs`, the recorder tool
+- `docs` - the documentation site: guides, the design and the milestone plans
+- `examples` - the example apps, one folder each
+- `src/main/bx` - the module: `core` (buffer, colors, events, layout, controls registry), `controls`, `components` (tags), `engines`, `mvc` (app framework), `polyfill`, `terminal`, `bifs`
+- `src/main/java` - the bridge to the real terminal on the JVM
+- `src/test` - TestBox specs (`bx/specs`), parity scripts for BoxLang and MatchBox (`bx/parity`), goldens (`resources/golden`), the pty tests (`pty`)
+- `box.json`, `build.gradle`, `settings.gradle` - the module and its build
+
+## Gradle tasks
+
+| Task | Description |
+| --- | --- |
+| `shadowJar` | Builds the jar with the real terminal engine and assembles `build/module` |
+| `build` | The default lifecycle task: compile, test, package |
+| `clean` | Deletes the `build` folders |
+| `downloadBoxLang` | Downloads the BoxLang binary the Java tests use |
+| `spotlessCheck`, `spotlessApply` | Check or fix the formatting of the Java code |
+| `javadoc` | Generates the Javadocs |
+| `tasks` | Lists every task |
+
+## Tests
+
+```bash
+src/test/install-testbox.sh
+src/test/run.sh                          # TestBox specs on BoxLang, parity scripts on BoxLang and MatchBox
+MATCHBOX=/path/to/matchbox src/test/run.sh all
+```
+
+Every behavior has a TestBox spec on BoxLang and a small parity script on MatchBox, and every control has a golden screen. See [docs/guides/testing.md](docs/guides/testing.md).
+
+## Install the project skills
+
+If you use the Copilot agent workflow, restore the project skills from `skills-lock.json` from the project root:
 
 ```bash
 npx skills experimental_install
 ```
 
-Run the command from the project root so the workspace restores the pinned skills defined for this template.
+## Github Actions
 
-## Directory Structure
-
-Here is a brief overview of the directory structure:
-
-- `.github/workflows` - These are the github actions to test and build the module via CI
-- `build` - This is a temporary non-sourced folder that contains the build assets for the module that gradle produces
-- `gradle` - The gradle wrapper and configuration
-- `src` - Where your module source code lives
-- `.cfformat.json` - A CFFormat using the Ortus Standards
-- `.editorconfig` - Smooth consistency between editors
-- `.gitattributes` - Git attributes
-- `.gitignore` - Basic ignores. Modify as needed.
-- `.markdownlint.json` - A linting file for markdown docs
-- `.ortus-java-style.xml` - Ortus Java Style for IntelliJ, VScode, Eclipse.
-- `box.json` - The box.json for your module used to publish to ForgeBox
-- `build.gradle` - The gradle build file for the module
-- `changelog.md` - A nice changelog tracking file
-- `CONTRIBUTING.md` - A contribution guideline
-- `gradlew` - The gradle wrapper
-- `gradlew.bat` - The gradle wrapper for windows
-- `ModuleConfig.cfc` - Your module's configuration. Modify as needed.
-- `readme.md` - Your module's readme. Modify as needed.
-- `settings.gradle` - The gradle settings file
-
-Here is a brief overview of the source directory structure:
-
-- `build` - Build scripts and assets
-- `main` - The main module source code
-  - `bx` - The BoxLang source code
-  - `ModuleConfig.bx` - The BoxLang module configuration
-    - `bifs` - BoxLang built-in functions
-    - `components` - BoxLang components
-    - `config` - BoxLang configuration, schedulers, etc.
-    - `interceptors` - BoxLang interceptors
-    - `libs` - Java libraries to use that are NOT managed by gradle
-    - `models` - BoxLang models
-  - `java` - Java source code
-  - `resources` - Resources for the module placed in final jar
-- `test`
-  - `bx` - The BoxLang test code
-  - `java` - Java test code
-  - `resources` - Resources for testing
-    - `libs` - BoxLang binary goes here for now.
-
-## Project Properties
-
-The project name is defined in the `settings.gradle` file. You can change it there.
-The project version, BoxLang Version and JDK version is defined in the `build.gradle` file. You can change it there.
-
-## Gradle Tasks
-
-Before you get started, you need to run the `downloadBoxLang` task in order to download the latest BoxLang binary until we publish to Maven.
-
-```bash
-gradle downloadBoxLang
-```
-
-This will store the binary under `/src/test/resources/libs` for you to use in your tests and compiler. Here are some basic tasks
-
-| Task                | Description                                                                                                       |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `build`             | The default lifecycle task that triggers the build process, including tasks like `clean`, `assemble`, and others. |
-| `clean`             | Deletes the `build` folders. It helps ensure a clean build by removing any previously generated artifacts.        |
-| `compileJava`       | Compiles Java source code files located in the `src/main/java` directory                                          |
-| `compileTestJava`   | Compiles Java test source code files located in the `src/test/java` directory                                     |
-| `dependencyUpdates` | Checks for updated versions of all dependencies                                                                   |
-| `downloadBoxLang`   | Downloads the latest BoxLang binary for testing                                                                   |
-| `jar`               | Packages your project's compiled classes and resources into a JAR file `build/libs` folder                        |
-| `javadoc`           | Generates the Javadocs for your project and places them in the `build/docs/javadoc` folder                        |
-| `serviceLoader`     | Generates the ServiceLoader file for your project                                                                 |
-| `spotlessApply`     | Runs the Spotless plugin to format the code                                                                       |
-| `spotlessCheck`     | Runs the Spotless plugin to check the formatting of the code                                                      |
-| `tasks`             | Show all the available tasks in the project                                                                       |
-| `test`              | Executes the unit tests in your project and produces the reports in the `build/reports/tests` folder              |
-
-## Tests
-
-Please use the `src/test` folder for your unit tests. You can either test using TestBox o JUnit if it's Java.
-
-## VSCode Tests
-
-If you will be running tests for modules using the VSCode test explorer, then you need to make sure you remove the `/src/main/resources` line item from the configured class path, if not, the BoxLang core will try loading any service loaders it finds in that class path resolution.
-
-> Please note, this IS ONLY FOR MODULE DEVELOPMENT.
-
-Go to the `Java Projects` panel, click on the 3 dots and click on `Configure Classpath`. Remove the `/src/main/resources` line item and hit `APPLY SETTINGS` on the bottom left.
-
-## Github Actions Automation
-
-The github actions will clone, test, package, deploy your module to ForgeBox and the Ortus S3 accounts for API Docs and Artifacts. So please make sure the following environment variables are set in your repository.
-
-> Please note that most of them are already defined at the org level
-
-- `FORGEBOX_TOKEN` - The Ortus ForgeBox API Token
-- `AWS_ACCESS_KEY` - The travis user S3 account
-- `AWS_ACCESS_SECRET` - The travis secret S3
-
-> Please contact the admins in the `#infrastructure` channel for these credentials if needed
+The workflows test every pull request, build and publish the docs site to GitHub Pages from `development`, publish snapshots and release the module to ForgeBox and the Ortus S3 account. They need the organization secrets `FORGEBOX_TOKEN`, `AWS_ACCESS_KEY` and `AWS_ACCESS_SECRET`.
 
 ## Ortus Sponsors
 

@@ -1,0 +1,231 @@
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Cell;
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Rect;
+import bxModules.bxtui.core.Style;
+import bxModules.bxtui.core.Ui;
+
+/**
+ * A port of the drawing functions of the TuiKit class of BxOS (put, fillRect, trunc, wrap, size, rgb, toHex, mix, keybar and spark)
+ * onto a bx-tui Buffer, written from the TuiKit source with the same algorithms. TuiKit itself cannot run here: it draws on the Rust
+ * canvas of MatchBox (tui.TUI) and needs the BxOS classes. TuiKitChecks draws a screen with this port and with bx-tui and compares
+ * the cells that docs/guides/migrating.md calls equal. The port is also a starting point for an app that wants to keep its TuiKit
+ * calls while it moves.
+ *
+ * @see TuiKitChecks
+ */
+class {
+
+	/** The Buffer the port draws on. */
+	property name="target";
+
+	/** The two digit hex values of 0 through 255, as TuiKit keeps them. */
+	property name="hex2" type="array";
+
+	/**
+	 * Make a port that draws on a Buffer.
+	 *
+	 * @target The Buffer.
+	 *
+	 * @return The new TuiKitCompat.
+	 */
+	function init( required target ) {
+		variables.target = arguments.target;
+		variables.hex2 = [];
+		for ( var n = 0; n < 256; n++ ) {
+			variables.hex2.append( right( "0" & formatBaseN( n, 16 ), 2 ) );
+		}
+		return this;
+	}
+
+	/**
+	 * TuiKit.put: text with a foreground, an optional background, bold and dim. Returns the column after the text.
+	 *
+	 * @x    Column.
+	 * @y    Row.
+	 * @s    Text.
+	 * @col  Foreground, "##rrggbb".
+	 * @bg   Background or an empty string.
+	 * @bold Bold.
+	 * @dim  Dim.
+	 *
+	 * @return The column after the text.
+	 */
+	function put( required numeric x, required numeric y, required string s, required string col, string bg = "", boolean bold = false, boolean dim = false ) {
+		var look = new Style().foreground( Color::hex( arguments.col ) ).bold( arguments.bold ).dim( arguments.dim );
+		if ( len( arguments.bg ) ) {
+			look = look.background( Color::hex( arguments.bg ) );
+		}
+		variables.target.write( arguments.x, arguments.y, arguments.s, look );
+		return arguments.x + len( arguments.s );
+	}
+
+	/**
+	 * TuiKit.fillRect: a background over a rectangle.
+	 *
+	 * @x Column.
+	 * @y Row.
+	 * @w Width.
+	 * @h Height.
+	 * @bg Background.
+	 */
+	function fillRect( required numeric x, required numeric y, required numeric w, required numeric h, required string bg ) {
+		if ( arguments.w > 0 && arguments.h > 0 ) {
+			variables.target.fill( new Rect( arguments.x, arguments.y, arguments.w, arguments.h ), new Cell( " ", new Style().background( Color::hex( arguments.bg ) ) ) );
+		}
+	}
+
+	/**
+	 * TuiKit.trunc: cut to a width and end with an ellipsis, counting characters.
+	 *
+	 * @s The text.
+	 * @w The width.
+	 *
+	 * @return The text.
+	 */
+	function trunc( required string s, required numeric w ) {
+		if ( len( arguments.s ) <= arguments.w ) {
+			return arguments.s;
+		}
+		if ( arguments.w < 1 ) {
+			return "";
+		}
+		return arguments.w == 1 ? "…" : left( arguments.s, arguments.w - 1 ) & "…";
+	}
+
+	/**
+	 * TuiKit.wrap: lines of at most a width, broken at spaces; a longer word stays whole.
+	 *
+	 * @text  The text.
+	 * @width The width.
+	 *
+	 * @return An array of lines.
+	 */
+	function wrap( required string text, required numeric width ) {
+		var lines = [];
+		var cur = "";
+		for ( var word in listToArray( trim( arguments.text ), " " ) ) {
+			if ( len( cur ) && len( cur ) + 1 + len( word ) > arguments.width ) {
+				lines.append( cur );
+				cur = "";
+			}
+			cur = len( cur ) ? cur & " " & word : word;
+		}
+		if ( len( cur ) ) {
+			lines.append( cur );
+		}
+		return lines;
+	}
+
+	/**
+	 * TuiKit.size (Fmt.bytes): a size in bytes for people.
+	 *
+	 * @n The bytes.
+	 *
+	 * @return The text.
+	 */
+	function size( required numeric n ) {
+		var one = ( v ) => {
+			var r = numberFormat( v, "0.0" );
+			return right( r, 2 ) == ".0" ? left( r, len( r ) - 2 ) : r;
+		};
+		if ( arguments.n < 1024 ) {
+			return arguments.n & " B";
+		}
+		if ( arguments.n < 1048576 ) {
+			return one( arguments.n / 1024 ) & " KB";
+		}
+		if ( arguments.n < 1073741824 ) {
+			return one( arguments.n / 1048576 ) & " MB";
+		}
+		return one( arguments.n / 1073741824 ) & " GB";
+	}
+
+	/**
+	 * TuiKit.rgb: a colour as [ r, g, b ].
+	 *
+	 * @hex The colour.
+	 *
+	 * @return An array of three numbers.
+	 */
+	function rgb( required string hex ) {
+		var h = replace( arguments.hex, "##", "", "all" );
+		return [ inputBaseN( mid( h, 1, 2 ), 16 ), inputBaseN( mid( h, 3, 2 ), 16 ), inputBaseN( mid( h, 5, 2 ), 16 ) ];
+	}
+
+	/**
+	 * TuiKit.toHex: red, green and blue as a colour.
+	 *
+	 * @r Red.
+	 * @g Green.
+	 * @b Blue.
+	 *
+	 * @return "##rrggbb".
+	 */
+	function toHex( required numeric r, required numeric g, required numeric b ) {
+		return "##" & variables.hex2[ int( min( 255, max( 0, arguments.r ) ) ) + 1 ] & variables.hex2[ int( min( 255, max( 0, arguments.g ) ) ) + 1 ] & variables.hex2[ int( min( 255, max( 0, arguments.b ) ) ) + 1 ];
+	}
+
+	/**
+	 * TuiKit.mix: a colour between two.
+	 *
+	 * @a From.
+	 * @b To.
+	 * @t Amount, 0 to 1.
+	 *
+	 * @return "##rrggbb".
+	 */
+	function mix( required string a, required string b, required numeric t ) {
+		var x = rgb( arguments.a );
+		var y = rgb( arguments.b );
+		var k = min( 1, max( 0, arguments.t ) );
+		return toHex( x[ 1 ] + ( y[ 1 ] - x[ 1 ] ) * k, x[ 2 ] + ( y[ 2 ] - x[ 2 ] ) * k, x[ 3 ] + ( y[ 3 ] - x[ 3 ] ) * k );
+	}
+
+	/**
+	 * TuiKit.keybar: key hints along a row on a dark bar.
+	 *
+	 * @x     Column.
+	 * @y     Row.
+	 * @w     Width.
+	 * @pairs Pairs of [ key, words ].
+	 * @bar   The bar colour.
+	 * @key   The key colour.
+	 * @words The words colour.
+	 */
+	function keybar( required numeric x, required numeric y, required numeric w, required array pairs, required string bar, required string key, required string words ) {
+		fillRect( arguments.x, arguments.y, arguments.w, 1, arguments.bar );
+		var cx = arguments.x + 1;
+		for ( var kv in arguments.pairs ) {
+			if ( cx + len( kv[ 1 ] ) + len( kv[ 2 ] ) + 3 > arguments.x + arguments.w ) {
+				break;
+			}
+			cx = put( cx, arguments.y, kv[ 1 ], arguments.key, arguments.bar, true );
+			cx = put( cx, arguments.y, " " & kv[ 2 ] & "   ", arguments.words, arguments.bar );
+		}
+	}
+
+	/**
+	 * TuiKit.spark: a sparkline of the last w values scaled to the largest.
+	 *
+	 * @x      Column.
+	 * @y      Row.
+	 * @w      Width.
+	 * @values The numbers.
+	 * @col    The colour.
+	 */
+	function spark( required numeric x, required numeric y, required numeric w, required array values, required string col ) {
+		var bars = [ "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" ];
+		var top = 0;
+		for ( var v in arguments.values ) {
+			top = max( top, v );
+		}
+		var out = "";
+		var n = arguments.values.len();
+		for ( var i = max( 1, n - arguments.w + 1 ); i <= n; i++ ) {
+			out &= bars[ top <= 0 ? 1 : max( 1, min( 8, ceiling( arguments.values[ i ] / top * 8 ) ) ) ];
+		}
+		put( arguments.x, arguments.y, out, arguments.col );
+	}
+
+}

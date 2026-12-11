@@ -1,0 +1,12 @@
+// The TuiKit comparison of docs/guides/migrating.md gives the same answers on BoxLang and MatchBox.
+import src.test.bx.support.TuiKitCompat;
+import src.test.bx.support.TuiKitChecks;
+
+failed = [];
+for ( check in TuiKitChecks::checks() ) {
+    if ( check.actual != check.expected ) { failed.append( check.name & ": expected [" & check.expected & "] got [" & check.actual & "]" ); }
+}
+if ( failed.len() ) { throw( "failed: " & failed.toList( char( 10 ) ) ); }
+shown = TuiKitChecks::sparks( [ 0, 4, 8 ], 3 );
+if ( shown.tuikit != "▁▄█" || shown.bxtui != " ▄█" ) { throw( "failed: spark difference [" & shown.tuikit & "] [" & shown.bxtui & "]" ); }
+println( "tuikit ok (" & TuiKitChecks::checks().len() & " checks)" );
