@@ -2,7 +2,7 @@
  * A tiny ShellProvider for the specs: its script prints one section, and ingest() puts the text in the host field of the snapshot.
  * It checks that the background run, the file and the clean up work on the runtime that runs the spec.
  */
-class extends="examples.btop.lib.ShellProvider" {
+class extends="examples.bxtop.lib.ShellProvider" {
 
 	/**
 	 * The script: a section marker and a word.
@@ -22,8 +22,8 @@ class extends="examples.btop.lib.ShellProvider" {
 	 * @return A snapshot.
 	 */
 	function ingest( required string text, required numeric clock ) {
-		var snap = examples.btop.lib.Snapshot::blank();
-		snap.host  = trim( examples.btop.lib.Parse::sections( arguments.text ).word ?: "" );
+		var snap = examples.bxtop.lib.Snapshot::blank();
+		snap.host  = trim( examples.bxtop.lib.Parse::sections( arguments.text ).word ?: "" );
 		snap.stamp = arguments.clock;
 		return snap;
 	}

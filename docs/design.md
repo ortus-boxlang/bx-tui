@@ -321,7 +321,7 @@ A terminal pane control that runs a child process in a pty and shows it, plus an
 
 ## 17. Demos at release
 
-- btop clone, two builds: JVM using OSHI (shipped with the demo, not with bx-tui), and a MatchBox build producing a single Rust binary. One `SystemSource` interface with a deterministic fake for golden tests.
+- bxtop clone, two builds: JVM using OSHI (shipped with the demo, not with bx-tui), and a MatchBox build producing a single Rust binary. One `SystemSource` interface with a deterministic fake for golden tests.
 - Chat and agent UI (replaces the bx-agents interface).
 - File manager.
 - Form wizard.
@@ -421,10 +421,10 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | MatchBox | A class that calls its own static through its full dotted path is a circular class reference | Use the short name inside the class (`Self::fn`) and full paths only for other classes, one direction only |
 | MatchBox | `import` of a class is not seen inside static functions of another class | Use the full dotted path in the call (`src.test.bx.support.ExampleCasesA::compare`) |
 | MatchBox | A template (`.bxm`) cannot call a static by a dotted path (`bxModules...::fn`, `examples...::fn`) | Expose the helper through a model (`models.show`) |
-| MatchBox | In `<bx:loop>` a tag nested in a tag (a row with gauges inside) repeats the last item on every pass, and a nested loop cannot see the outer item | Keep loop bodies flat, one tag per item (btop draws the core gauges as one flat loop inside a two column grid) |
+| MatchBox | In `<bx:loop>` a tag nested in a tag (a row with gauges inside) repeats the last item on every pass, and a nested loop cannot see the outer item | Keep loop bodies flat, one tag per item (bxtop draws the core gauges as one flat loop inside a two column grid) |
 | Both | A `bx:grid` with `gap` applies the gap to the rows too | No gap, a leading space in the right column |
 | Both | In a string `"##"` is needed for a literal hash, also in a class (`"<Link##"`); one stray hash gives a misleading parse error on a later line | Double it |
-| BoxLang | A closure declared in a `for` loop of a spec sees the last loop value, so every spec runs the last case | Declare the spec in a function that takes the case as an argument (`ExampleBtopSpec.caseSpec`) |
+| BoxLang | A closure declared in a `for` loop of a spec sees the last loop value, so every spec runs the last case | Declare the spec in a function that takes the case as an argument (`ExampleBxtopSpec.caseSpec`) |
 | Both | `chr()` does not exist | `char( n )` |
 | BoxLang | A local variable named `session` in a class function is the session scope when a spec runs | `tap` and other names |
 | bx-tui | sixel and kitty output is for the fullscreen mode only | Inline mode forces both flags false and draws half blocks |

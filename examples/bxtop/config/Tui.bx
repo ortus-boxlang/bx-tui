@@ -1,0 +1,74 @@
+/**
+ * The configuration of the bxtop example: the settings, the first theme, the keys and the labels of the command palette. The
+ * test environment makes the timer so slow that a spec moves time by hand.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap, palette labels and environments.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "bxtop", layout : "frame", interval : 1000, toast : 3000, themes : [ "night", "ember" ] },
+			theme        : "night",
+			keymap       : {
+				"up"       : "bxtop.up",
+				"k"        : "bxtop.up",
+				"down"     : "bxtop.down",
+				"j"        : "bxtop.down",
+				"pageup"   : "bxtop.pageUp",
+				"pagedown" : "bxtop.pageDown",
+				"home"     : "bxtop.top",
+				"end"      : "bxtop.bottom",
+				"c"        : "bxtop.sortCpu",
+				"m"        : "bxtop.sortMem",
+				"p"        : "bxtop.sortPid",
+				"n"        : "bxtop.sortName",
+				"s"        : "bxtop.sortNext",
+				"/"        : "bxtop.filterStart",
+				"escape"   : "bxtop.escape",
+				"space"    : "bxtop.pause",
+				"r"        : "bxtop.refresh",
+				"+"        : "bxtop.slower",
+				"-"        : "bxtop.faster",
+				"t"        : "bxtop.theme",
+				"?"        : "bxtop.help",
+				"f1"       : "bxtop.help",
+				"q"        : "app.quit"
+			},
+			labels       : {
+				"bxtop.start"       : "Start the sampling",
+				"bxtop.tick"        : "Take a sample now",
+				"bxtop.refresh"     : "Refresh now",
+				"bxtop.pause"       : "Pause or resume the sampling",
+				"bxtop.slower"      : "Sample less often",
+				"bxtop.faster"      : "Sample more often",
+				"bxtop.theme"       : "Switch theme",
+				"bxtop.help"        : "Show the keys",
+				"bxtop.sortCpu"     : "Sort by cpu",
+				"bxtop.sortMem"     : "Sort by memory",
+				"bxtop.sortPid"     : "Sort by pid",
+				"bxtop.sortName"    : "Sort by name",
+				"bxtop.sortNext"    : "Sort by the next column",
+				"bxtop.filterStart" : "Filter the process list",
+				"bxtop.escape"      : "Clear the filter",
+				"bxtop.closeHelp"   : "Close the top window"
+			},
+			environments : { test : "^bxtui-test$" }
+		};
+	}
+
+	/**
+	 * Overrides for the test environment: a timer that never fires by itself and toasts that stay.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { interval : 600000, toast : 600000, timerFloor : 600000 };
+	}
+
+}

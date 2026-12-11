@@ -1,0 +1,102 @@
+/**
+ * Starts the bxtop example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw at compile
+ * time, gets its class names from one place. This is also where the data provider is chosen.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.bxtop.config.Tui": return new examples.bxtop.config.Tui();
+			case "examples.bxtop.models.Sampler": return new examples.bxtop.models.Sampler();
+			case "examples.bxtop.models.Processes": return new examples.bxtop.models.Processes();
+			case "examples.bxtop.models.Show": return new examples.bxtop.models.Show();
+			case "examples.bxtop.handlers.Bxtop": return new examples.bxtop.handlers.Bxtop();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Which provider fits this system: linux, macos or windows. An unknown system gives the name that uname prints, in lower case.
+	 *
+	 * @return A name.
+	 */
+	static function detect() {
+		var os = lCase( structKeyExists( server, "os" ) ? ( server.os.name ?: "" ) : "" );
+		if ( !len( os ) ) {
+			try {
+				os = lCase( trim( systemExecute( "uname", [ "-s" ] ).output ) );
+			} catch ( any problem ) {
+				os = "windows";
+			}
+		}
+		if ( find( "mac", os ) > 0 || find( "darwin", os ) > 0 ) {
+			return "macos";
+		}
+		if ( find( "win", os ) > 0 ) {
+			return "windows";
+		}
+		return find( "linux", os ) > 0 ? "linux" : os;
+	}
+
+	/**
+	 * Makes a data provider.
+	 *
+	 * @kind The name: auto (this system), linux, macos or fake.
+	 * @seed The seed of the fake provider.
+	 *
+	 * @return A provider. A system that is not supported gets one whose snapshot carries a notice.
+	 */
+	static function provider( string kind = "auto", numeric seed = 42 ) {
+		var wanted = lCase( arguments.kind == "auto" ? Example::detect() : arguments.kind );
+		switch ( wanted ) {
+			case "fake": return new examples.bxtop.lib.FakeProvider( arguments.seed );
+			case "linux": return new examples.bxtop.lib.LinuxProvider();
+			case "macos": return new examples.bxtop.lib.MacProvider();
+			case "windows": return new examples.bxtop.lib.UnsupportedProvider( "Windows is not supported: there is no /proc and no ps to read. Run with BXTOP_PROVIDER=fake to see the demo data." );
+		}
+		return new examples.bxtop.lib.UnsupportedProvider( "No data provider for [" & wanted & "]. Use BXTOP_PROVIDER=linux, macos or fake." );
+	}
+
+	/**
+	 * Makes the app.
+	 *
+	 * @options More options for the App: engine, width, height, tui, environment, and these of the example: provider (auto, linux,
+	 *          macos or fake, or a provider object; the default is the environment variable BXTOP_PROVIDER, else auto), seed (of the fake provider, or
+	 *          BXTOP_SEED), interval (milliseconds between samples, or BXTOP_INTERVAL; 0 or manual takes a sample only on r), theme
+	 *          and start (true starts the timer, as run.bxs does).
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		var kind     = arguments.options.provider ?: getSystemSetting( "BXTOP_PROVIDER", "auto" );
+		var seed     = arguments.options.seed ?: examples.bxtop.lib.Parse::num( getSystemSetting( "BXTOP_SEED", "42" ), 42 );
+		var interval = arguments.options.interval ?: examples.bxtop.lib.Parse::num( getSystemSetting( "BXTOP_INTERVAL", "-1" ), -1 );
+		var app = new bxModules.bxtui.mvc.App( "examples.bxtop", all );
+		var sampler = app.store().model( "sampler" );
+		if ( interval > 0 ) {
+			sampler.setInterval( interval );
+		} else if ( interval == 0 ) {
+			sampler.setInterval( app.settings().interval );
+			app.settings().manual = true;
+		} else {
+			sampler.setInterval( app.settings().interval );
+		}
+		var chosen = isObject( kind ) ? kind : Example::provider( kind, seed );
+		sampler.use( chosen, chosen.name() == "fake" ? 60 : 0 );
+		app.store().model( "processes" ).update( sampler.snapshot().procs );
+		if ( arguments.options.start ?: false ) {
+			app.runAction( "bxtop.start" );
+		}
+		return app;
+	}
+
+}

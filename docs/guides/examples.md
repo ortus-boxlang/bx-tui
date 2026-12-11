@@ -17,7 +17,7 @@ Eight apps in the `examples/` folder, one folder each. Together they use the sto
 | `terminal` | Terminal panes | the `terminal` control, the emulator, the recorder | [examples/terminal/README.md](https://github.com/ortus-boxlang/bx-tui/blob/development/examples/terminal/README.md) |
 | `chat` | A chat terminal like the one in bx-agents: a scrolling transcript, a prompt line, slash commands, tool call rows | `log`, `textarea`, `markdown`, `syntax`, actions, keymap | [examples/chat/README.md](https://github.com/ortus-boxlang/bx-tui/blob/development/examples/chat/README.md) |
 | `settings` | A control center like the one in BxOS: pages in tabs, toggles, lists, a theme switch, a confirm window | `tabs`, `toggle`, `listbox`, `select`, themes, windows | [examples/settings/README.md](https://github.com/ortus-boxlang/bx-tui/blob/development/examples/settings/README.md) |
-| `btop` | A live system monitor like btop: cpu, memory, disks, network and a sortable process list, sampled off the render path | `gauge`, `progress`, `sparkline`, `table`, `textinput`, timers, a provider interface | [examples/btop/README.md](https://github.com/ortus-boxlang/bx-tui/blob/development/examples/btop/README.md) |
+| `bxtop` | A live system monitor: cpu, memory, disks, network and a sortable process list, sampled off the render path | `gauge`, `progress`, `sparkline`, `table`, `textinput`, timers, a provider interface | [examples/bxtop/README.md](https://github.com/ortus-boxlang/bx-tui/blob/development/examples/bxtop/README.md) |
 
 The readmes live in the repository, next to the code, so they are linked to GitHub rather than built into this site.
 
@@ -30,7 +30,7 @@ BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
 matchbox --module build/module examples/counter/run.bxs
 ```
 
-`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `btop` example reads the real machine on Linux and macOS (`BTOP_PROVIDER=fake` shows seeded data on any system, `BTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The MatchBox debug build draws slowly, about a second a frame.
+`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The MatchBox debug build draws slowly, about a second a frame.
 
 ## How an example is built
 
@@ -55,6 +55,6 @@ Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws th
 - To write views as tags: `wizard`.
 - To move a TuiKit screen: `settings`, and [Migrating from TuiKit](migrating.md).
 - To move the terminal code of bx-agents: `chat`.
-- To see live data that is sampled outside the draw, behind a provider interface that tests replace: `btop`.
+- To see live data that is sampled outside the draw, behind a provider interface that tests replace: `bxtop`.
 
-Keys of `btop`: `up`, `down`, `pageup`, `pagedown`, `home`, `end` move the selection; `c`, `m`, `p`, `n` sort by cpu, memory, pid or name (again reverses); `s` next sort; `/` filter; `space` pause; `r` refresh now; `+` and `-` slow down or speed up; `t` theme; `?` help; `q` quit.
+Keys of `bxtop`: `up`, `down`, `pageup`, `pagedown`, `home`, `end` move the selection; `c`, `m`, `p`, `n` sort by cpu, memory, pid or name (again reverses); `s` next sort; `/` filter; `space` pause; `r` refresh now; `+` and `-` slow down or speed up; `t` theme; `?` help; `q` quit.

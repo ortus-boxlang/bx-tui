@@ -91,7 +91,7 @@ Write the same tree as tags in a view and the app folder takes care of models, a
 
 ## Run an example
 
-Eight small apps live in `examples/`: a counter, a todo list, a dashboard, a wizard, a terminal pane, a chat, a settings screen and a system monitor (btop). Each runs on both runtimes:
+Eight small apps live in `examples/`: a counter, a todo list, a dashboard, a wizard, a terminal pane, a chat, a settings screen and a system monitor (bxtop). Each runs on both runtimes:
 
 ```bash
 boxlang examples/counter/run.bxs
