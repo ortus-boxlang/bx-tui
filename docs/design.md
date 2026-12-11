@@ -429,3 +429,14 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | bx-tui | Theme and view hot reload poll the files on the run loop clock | No file watcher |
 | bx-tui | The streaming Pty still needs python3 (the helper owns the pty); Windows has no live pty | `Pty::available()` and `PtyUnavailable` say why |
 | bx-tui | A child that runs in a C locale echoes non-ASCII typed input as `?` | Set `LANG` in the `env` option |
+| BoxLang | A local variable named `session` is the session scope, so `session.engine()` fails in a TestBox spec | Name it `ses` or `driver` |
+| MatchBox | No `iif`, `de` or `arrayAvg`; `min` and `max` take exactly 2 arguments; the array member `.find()` fails | Use `?:` ternaries, a loop, nested `min`/`max` and `listFind` |
+| bx-tui | Themes load in file name order and `extends` works only on an earlier loaded theme, so `dawn` cannot extend `night` | Name the parent so that it sorts first |
+| bx-tui | The closure view builder (`ui.*`) has no polyfill controls such as form and input | Use `Elements::make` for those |
+| bx-tui | A Wizard window closes during the next frame, so the last frame after Finish or Escape still shows it | Read the result, not the screen |
+| bx-tui | The wizard step bar is cut at the 52 column window width | Use short step titles or a wider window |
+| bx-tui | Toasts and timers follow the real clock | The examples have a `test` environment with long toasts and `toast` and `interval` settings; `DebugLog.setClock()` fixes the log clock |
+| bx-tui | The palette lists every public handler method and cannot hide helpers | `labels` in `config/Tui.bx` renames them; keep helpers private |
+| bx-tui | `tabs` has no API to set the active tab from code | Send the tab key |
+| bx-tui | Examples resolve their classes from the working folder | Run them from the repository root |
+| bx-tui | A live shell echoes the typed line differently per shell (macOS bash redraws it with readline) | Assert on the command output, not on the echo |
