@@ -1,0 +1,15 @@
+// bxtui-record: record a program in a pseudo-terminal, print the screen of a recording and print facts about it.
+//
+//   boxlang bin/bxtui-record.bxs record --out session.rec --cols 100 --rows 30 --shell ls -l
+//   boxlang bin/bxtui-record.bxs record --out session.rec -- python3 app.py
+//   boxlang bin/bxtui-record.bxs frames session.rec --at 0,500,1200 --format text
+//   boxlang bin/bxtui-record.bxs info session.rec
+//
+// On MatchBox: matchbox --module build/module bin/bxtui-record.bxs info session.rec
+// The module must be installed so that bxModules.bxtui resolves. The logic is in the RecordTool class; see docs/guides/recorder.md.
+import bxModules.bxtui.terminal.RecordTool;
+
+code = RecordTool::run( server.cli.args );
+if ( code != 0 ) {
+    exit( code );
+}
