@@ -31,7 +31,9 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/m6/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/windows/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/m8/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/m9/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/polyfill/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/terminal/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer/index.html</loc></url>

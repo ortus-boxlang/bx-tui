@@ -24,6 +24,7 @@ summary: How each part of the core works.
 - [Conventions](conventions.md): the app folder and the loader
 - [Actions and keys](actions.md): actions, key bindings, chords, the palette
 - [Windows](windows.md): modals, toasts, drawers, move and resize
+- [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
 - [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check
