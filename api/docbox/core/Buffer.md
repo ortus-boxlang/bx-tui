@@ -31,6 +31,8 @@ Example:
 | `height` | `numeric` | &mdash; | The number of rows. |
 | `cells` | `array` | &mdash; | The cells in row order, one array of width times height cells. Cell x,y is at position y times width plus x plus 1. |
 | `blank` | `any` | &mdash; | The blank cell used to fill and to erase. One shared instance, because cells are immutable. |
+| `overlayList` | `array` | &mdash; | Raw payloads for rectangles of cells (sixel, kitty): structs { x, y, width, height, bytes }. Cleared with the cells. |
+| `hintStruct` | `struct` | &mdash; | What the engine can do, set by the run loop: the capabilities struct, so a control can pick a protocol. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -240,6 +242,71 @@ Fill a Rect with one cell. The Rect is clipped to the grid. Fill with a blank ce
 ### `Any clear()`
 
 Reset every cell to a blank.
+
+- **Returns** This Buffer.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any overlay( required numeric x, required numeric y, required numeric width, required numeric height, required string bytes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any overlay( required numeric x, required numeric y, required numeric width, required numeric height, required string bytes )`
+
+Record a raw payload for a rectangle of cells, such as a sixel or a kitty image. The cells under it are the caller's
+to blank. The run loop sends the payload to engine.raw() after the frame, at the top left cell of the rectangle.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `x` | `numeric` | yes | &mdash; | The column of the top left cell. |
+| `y` | `numeric` | yes | &mdash; | The row of the top left cell. |
+| `width` | `numeric` | yes | &mdash; | The columns the payload covers. |
+| `height` | `numeric` | yes | &mdash; | The rows the payload covers. |
+| `bytes` | `string` | yes | &mdash; | The text to write to the terminal. |
+
+- **Returns** This Buffer.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any overlays()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any overlays()`
+
+The raw payloads of this frame.
+
+- **Returns** An array of structs { x, y, width, height, bytes }.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any hints()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any hints()`
+
+What the engine can do. The run loop sets it on every frame it makes.
+
+- **Returns** A struct, empty when nobody set it.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any setHints( required struct hints )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any setHints( required struct hints )`
+
+Set what the engine can do.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `hints` | `struct` | yes | &mdash; | A capabilities struct. |
 
 - **Returns** This Buffer.
 

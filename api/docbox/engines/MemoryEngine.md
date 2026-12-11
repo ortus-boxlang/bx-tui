@@ -32,9 +32,11 @@ checks that every method the interface declares exists here, so the two cannot d
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `screen` | `any` | &mdash; | What the screen currently shows. |
+| `terminalSize` | `any` | &mdash; | The size of the terminal. It follows the frames in fullscreen mode and stays put in inline mode, where a frame is only as tall as the prompt or app that draws it. |
 | `caps` | `struct` | &mdash; | The reported capabilities. |
 | `queue` | `array` | &mdash; | Events waiting to be polled, oldest first. |
 | `mode` | `string` | &mdash; | "fullscreen" or "inline" while entered, "" otherwise. |
+| `rawLog` | `array` | &mdash; | The raw writes in order, for tests. |
 | `windowTitle` | `string` | &mdash; | The window title. |
 | `frameCount` | `numeric` | &mdash; | How many frames were presented. |
 
@@ -120,7 +122,7 @@ What this simulated terminal can do. The size is always the current screen size.
 
 ### `Any size()`
 
-The screen size.
+The terminal size. In inline mode it is not the size of the last frame: an inline frame is only as tall as it needs.
 
 - **Returns** A Size.
 
@@ -201,6 +203,37 @@ Set the window title.
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `title` | `string` | yes | &mdash; | The text to show. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any raw( required string bytes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any raw( required string bytes )`
+
+Take bytes that would go to the terminal after the frame, and keep them for tests. This engine accepts them while it
+is entered, whatever its sixel and kitty flags say, so a test can look at what the run loop sends.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bytes` | `string` | yes | &mdash; | The text. |
+
+- **Returns** True while entered, false otherwise.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any rawWrites()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any rawWrites()`
+
+The raw writes so far, oldest first.
+
+- **Returns** An array of strings.
 
 
 </div>

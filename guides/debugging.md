@@ -41,3 +41,7 @@ In debug mode the app polls the view, layout and component files it used every 5
 
 - The memory engine takes the size of the last frame, so after an inline prompt its screen is as high as the prompt. Make a new session for the next test.
 - Hot reload watches files that were used. A new file is picked up when a view first uses it.
+
+## Theme files
+
+Hot reload also watches the `themes` folder of the app, see the [themes guide](themes.md).

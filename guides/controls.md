@@ -240,3 +240,7 @@ The text area, number, masked and password inputs, slider, data grid, tree, date
 - `scroll` shows its content but the content is not interactive in M4.
 - `select` and `menubar` draw their open list inside their own area, so give them the height they need.
 - On MatchBox the ratatui object sends no mouse release or drag, so the split pane is moved with two presses.
+
+## More controls
+
+The range slider, breadcrumbs, pager, search box, tree table, autocomplete and file picker are listed in the [polyfill guide](polyfill.md). Their actions follow the rule of the others: `change` carries the new value, `activate` or `select` a pick, `submit` a confirmed text.

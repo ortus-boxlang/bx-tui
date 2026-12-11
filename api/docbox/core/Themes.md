@@ -107,6 +107,42 @@ Add a theme that builds on another.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any load( required string file )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any load( required string file )`
+
+Register the theme of a JSON file: { "name", "extends" (optional, a registered theme), "tokens" }. The name in the
+file wins over the file name. A file that does not parse changes nothing.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `file` | `string` | yes | &mdash; | The path of the file. |
+
+- **Returns** The theme name.
+- **@throws** UnknownTheme  When the file extends a theme that is not registered.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any loadFolder( required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any loadFolder( required string folder )`
+
+Register every *.json file of a folder, in name order. A missing folder registers nothing.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The folder. |
+
+- **Returns** The theme names that were registered.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any get( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

@@ -111,7 +111,7 @@ The engine's name.
 
 What the terminal can do.
 
-- **Returns** A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+- **Returns** A copy of the capabilities struct: color, unicode, mouse, images, sixel, kitty, width, height, interactive.
 
 
 </div>
@@ -205,6 +205,23 @@ Set the title of the terminal window.
 | `title` | `string` | yes | &mdash; | The text to show. |
 
 - **@throws** InvalidState When enter() was not called.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any raw( required string bytes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any raw( required string bytes )`
+
+Write bytes to the terminal as they are. Used for sixel and kitty graphics after a frame.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bytes` | `string` | yes | &mdash; | The text to write. |
+
+- **Returns** True when the bytes were written, false when the engine is not entered.
 
 
 </div>

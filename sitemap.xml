@@ -37,10 +37,13 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/polyfill/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/prompts/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/debugging/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/deferred/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/terminal/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Autocomplete/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Badge/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Breadcrumbs/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Button/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/index.html</loc></url>
@@ -68,6 +71,7 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Engines/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/engines/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Event/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Filepicker/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Form/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Formsubmit/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Gauge/index.html</loc></url>
@@ -89,18 +93,21 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Menubar/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Multiselect/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Numberinput/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Pager/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Painter/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Panel/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Paragraph/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Password/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Progress/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Radiogroup/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Rangeslider/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/engines/RatatuiEngine/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Renderer/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Row/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Scene/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Scroll/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Searchbox/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Segmented/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Select/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Size/index.html</loc></url>
@@ -130,6 +137,7 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Toggle/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Tooltip/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Tree/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Treetable/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/Tui/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Tui/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ui/index.html</loc></url>

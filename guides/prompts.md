@@ -47,3 +47,7 @@ values = wizard.run( session );     // a struct, or null when cancelled
 Field types: `text`, `password`, `select`, `checkbox`, `multiselect`. A field has `required` and `validate( value )`; a step has `validate( values )`. Back and Next buttons move between steps and a required or invalid field blocks Next with a message. The last step is a summary with Finish.
 
 In an app, `wizard.open( app, ( values ) => ... )` shows it as a modal window; Escape cancels it.
+
+## Many prompts in one session
+
+A session may run any number of prompts one after the other, also after a confirm on the inline mode. The Memory engine keeps the real terminal size when an inline frame is shorter than the screen, so the next prompt is drawn where it can be focused.

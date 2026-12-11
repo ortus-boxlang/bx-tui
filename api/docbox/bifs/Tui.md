@@ -46,10 +46,10 @@ name throws InvalidArgument. See Engines.
 
 ## Public methods
 
-<div class="bx-filter-item" data-n="Any invoke( boolean debug = false, string engine = &quot;auto&quot;, string mode = &quot;fullscreen&quot;, string theme = &quot;default&quot;, string color = &quot;auto&quot;, any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = &quot;info&quot;, string logFile = &quot;tui.log&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any invoke( boolean debug = false, string engine = &quot;auto&quot;, string mode = &quot;fullscreen&quot;, string theme = &quot;default&quot;, string color = &quot;auto&quot;, any unicode = auto, any sixel = auto, any kitty = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = &quot;info&quot;, string logFile = &quot;tui.log&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any invoke( boolean debug = false, string engine = "auto", string mode = "fullscreen", string theme = "default", string color = "auto", any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = "info", string logFile = "tui.log" )`
+### `Any invoke( boolean debug = false, string engine = "auto", string mode = "fullscreen", string theme = "default", string color = "auto", any unicode = auto, any sixel = auto, any kitty = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = "info", string logFile = "tui.log" )`
 
 Start an app session.
 
@@ -61,6 +61,8 @@ Start an app session.
 | `theme` | `string` | no | `default` | The starting theme name. Stored in the options. |
 | `color` | `string` | no | `auto` | "auto", "truecolor", "256", "16" or "none". "auto" gives "none" when the NO_COLOR variable is set. |
 | `unicode` | `any` | no | `auto` | "auto", true or false. "auto" means true. |
+| `sixel` | `any` | no | `auto` | "auto", true or false. Whether the terminal draws sixel graphics. "auto" asks the environment (false on the memory engine). |
+| `kitty` | `any` | no | `auto` | "auto", true or false. The same for the kitty graphics protocol. |
 | `keymap` | `any` | no | `{}` | A struct of shortcut to action name. Stored in the options. |
 | `width` | `numeric` | no | `80` | The screen columns of the memory engine. A real terminal reports its own size. Defaults to 80. |
 | `height` | `numeric` | no | `24` | The screen rows of the memory engine. A real terminal reports its own size. Defaults to 24. |

@@ -160,6 +160,48 @@ The engine is always left again, even when the view throws.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any sendOverlays( required Any engine, required Any previous, required Any frame, required array changes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sendOverlays( required Any engine, required Any previous, required Any frame, required array changes )`
+
+Send the raw payloads of a frame (sixel, kitty) to the engine after the cells were presented. Each goes out as a save
+of the cursor, a move to its top left cell, the bytes, and a restore. They go out again only when the payloads
+changed or a cell under one of them was redrawn, since a cell write can paint over a picture. When the payloads
+change and the terminal speaks kitty, the old pictures are deleted first. An engine without raw() is skipped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `engine` | `Any` | yes | &mdash; | The engine. |
+| `previous` | `Any` | yes | &mdash; | The last frame. |
+| `frame` | `Any` | yes | &mdash; | The frame that was just presented. |
+| `changes` | `array` | yes | &mdash; | The cell patches between the two. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any sendOverlays( required Any engine, required Any previous, required Any frame, required array changes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sendOverlays( required Any engine, required Any previous, required Any frame, required array changes )`
+
+Send the raw payloads of a frame (sixel, kitty) to the engine after the cells were presented. Each goes out as a save
+of the cursor, a move to its top left cell, the bytes, and a restore. They go out again only when the payloads
+changed or a cell under one of them was redrawn, since a cell write can paint over a picture. When the payloads
+change and the terminal speaks kitty, the old pictures are deleted first. An engine without raw() is skipped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `engine` | `Any` | yes | &mdash; | The engine. |
+| `previous` | `Any` | yes | &mdash; | The last frame. |
+| `frame` | `Any` | yes | &mdash; | The frame that was just presented. |
+| `changes` | `array` | yes | &mdash; | The cell patches between the two. |
+
+
+</div>
+
+
 
 </div>
 

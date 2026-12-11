@@ -37,6 +37,7 @@ RatatuiEngineSpec checks that every method of the interface exists here.
 | `caps` | `struct` | &mdash; | The capabilities after detection and the user's choices. |
 | `mode` | `string` | &mdash; | "fullscreen" while entered, "" otherwise. |
 | `options` | `struct` | &mdash; | The options given to the constructor. |
+| `rawSupported` | `boolean` | &mdash; | Whether the tui object takes raw output (tui.raw). Without it sixel and kitty are reported as false. |
 | `windowTitle` | `string` | &mdash; | The window title that was last set. |
 
 <style>
@@ -110,7 +111,7 @@ The engine's name.
 
 What the terminal can do.
 
-- **Returns** A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+- **Returns** A copy of the capabilities struct: color, unicode, mouse, images, sixel, kitty, width, height, interactive.
 
 
 </div>
@@ -204,6 +205,37 @@ Set the title of the terminal window, with an escape sequence.
 | `title` | `string` | yes | &mdash; | The text to show. |
 
 - **@throws** InvalidState When enter() was not called.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any raw( required string bytes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any raw( required string bytes )`
+
+Queue bytes for the terminal. The tui object writes them right after its next end_frame, so a payload sent after
+present() shows with the following frame. Returns false when this MatchBox has no tui.raw().
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bytes` | `string` | yes | &mdash; | The text to write. |
+
+- **Returns** True when the object took the bytes.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any rawPending()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any rawPending()`
+
+The raw bytes that are queued and not written yet, for tests without a terminal.
+
+- **Returns** The text, or an empty string when nothing is queued or the object cannot say.
 
 
 </div>

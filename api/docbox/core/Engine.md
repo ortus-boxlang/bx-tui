@@ -57,8 +57,9 @@ The engine's name.
 
 What the terminal can do.
 
-- **Returns** A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256",
-        "16" or "none". images is an array of the image protocols that work, empty for none.
+- **Returns** A struct { color, unicode, mouse, images, sixel, kitty, width, height, interactive }. color is "truecolor",
+        "256", "16" or "none". images is "kitty", "halfblocks" or "none" (the memory engine gives an array of the
+        protocols that work). sixel and kitty are booleans, false when unknown.
 
 
 </div>
@@ -146,6 +147,25 @@ Set the window or tab title.
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `title` | `string` | yes | &mdash; | The text to show. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="any raw( required string bytes )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `any raw( required string bytes )`
+
+Write bytes to the terminal as they are, after the frame was flushed, at the cursor position the caller set in the
+bytes themselves (the run loop starts a payload with a cursor move). Used for sixel and kitty graphics. Optional in
+spirit: an engine that cannot do it returns false and the caller falls back to cells.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `bytes` | `string` | yes | &mdash; | The text to write. |
+
+- **Returns** True when the engine took the bytes.
 
 
 </div>

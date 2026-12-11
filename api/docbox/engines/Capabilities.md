@@ -49,17 +49,20 @@ Detect the capabilities.
 | `width` | `numeric` | no | `80` | The columns. |
 | `height` | `numeric` | no | `24` | The rows. |
 
-- **Returns** A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256", "16" or
-        "none". images is "kitty", "halfblocks" or "none".
+- **Returns** A struct { color, unicode, mouse, images, sixel, kitty, width, height, interactive }. color is "truecolor", "256",
+        "16" or "none". images is "kitty", "halfblocks" or "none". sixel and kitty are booleans: whether the terminal is
+        known to draw sixel or kitty graphics (false when unknown, and always false in tmux and screen, which need
+        passthrough). kitty is true when images is "kitty". sixel is true when TERM has "sixel" or is foot, mlterm
+        or contour, or TERM_PROGRAM is WezTerm or iTerm.app.
 
 
 </div>
 
 
-<div class="bx-filter-item" data-n="Any choose( required struct detected, string color = &quot;auto&quot;, any unicode = auto )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any choose( required struct detected, string color = &quot;auto&quot;, any unicode = auto, any sixel = auto, any kitty = auto )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any choose( required struct detected, string color = "auto", any unicode = auto )`
+### `Any choose( required struct detected, string color = "auto", any unicode = auto, any sixel = auto, any kitty = auto )`
 
 Apply what the user asked for on top of what was detected. Asking for more than the terminal can do is allowed:
 the user may know better, for example inside a multiplexer.
@@ -69,6 +72,8 @@ the user may know better, for example inside a multiplexer.
 | `detected` | `struct` | yes | &mdash; | The struct from detect(). |
 | `color` | `string` | no | `auto` | "auto", "truecolor", "256", "16" or "none". Auto keeps what was detected. |
 | `unicode` | `any` | no | `auto` | "auto", true or false. Auto keeps what was detected. |
+| `sixel` | `any` | no | `auto` | "auto", true or false. Forces the sixel flag. |
+| `kitty` | `any` | no | `auto` | "auto", true or false. Forces the kitty flag and the images value "kitty". |
 
 - **Returns** A new struct with the choices applied.
 
@@ -90,17 +95,20 @@ Detect the capabilities.
 | `width` | `numeric` | no | `80` | The columns. |
 | `height` | `numeric` | no | `24` | The rows. |
 
-- **Returns** A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256", "16" or
-        "none". images is "kitty", "halfblocks" or "none".
+- **Returns** A struct { color, unicode, mouse, images, sixel, kitty, width, height, interactive }. color is "truecolor", "256",
+        "16" or "none". images is "kitty", "halfblocks" or "none". sixel and kitty are booleans: whether the terminal is
+        known to draw sixel or kitty graphics (false when unknown, and always false in tmux and screen, which need
+        passthrough). kitty is true when images is "kitty". sixel is true when TERM has "sixel" or is foot, mlterm
+        or contour, or TERM_PROGRAM is WezTerm or iTerm.app.
 
 
 </div>
 
 
-<div class="bx-filter-item" data-n="Any choose( required struct detected, string color = &quot;auto&quot;, any unicode = auto )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any choose( required struct detected, string color = &quot;auto&quot;, any unicode = auto, any sixel = auto, any kitty = auto )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any choose( required struct detected, string color = "auto", any unicode = auto )`
+### `Any choose( required struct detected, string color = "auto", any unicode = auto, any sixel = auto, any kitty = auto )`
 
 Apply what the user asked for on top of what was detected. Asking for more than the terminal can do is allowed:
 the user may know better, for example inside a multiplexer.
@@ -110,6 +118,8 @@ the user may know better, for example inside a multiplexer.
 | `detected` | `struct` | yes | &mdash; | The struct from detect(). |
 | `color` | `string` | no | `auto` | "auto", "truecolor", "256", "16" or "none". Auto keeps what was detected. |
 | `unicode` | `any` | no | `auto` | "auto", true or false. Auto keeps what was detected. |
+| `sixel` | `any` | no | `auto` | "auto", true or false. Forces the sixel flag. |
+| `kitty` | `any` | no | `auto` | "auto", true or false. Forces the kitty flag and the images value "kitty". |
 
 - **Returns** A new struct with the choices applied.
 

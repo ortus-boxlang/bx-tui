@@ -10,14 +10,16 @@ tags: [api, docbox]
 | Package | Classes |
 |---|---|
 | [`bifs`](bifs/index.md) | 1 |
-| [`components`](components/index.md) | 59 |
+| [`components`](components/index.md) | 66 |
 | [`core`](core/index.md) | 28 |
 | [`engines`](engines/index.md) | 4 |
 
 ## Classes
 
 - [`Tui`](bifs/Tui.md)
+- [`Autocomplete`](components/Autocomplete.md)
 - [`Badge`](components/Badge.md)
+- [`Breadcrumbs`](components/Breadcrumbs.md)
 - [`Button`](components/Button.md)
 - [`Card`](components/Card.md)
 - [`Checkbox`](components/Checkbox.md)
@@ -27,6 +29,7 @@ tags: [api, docbox]
 - [`Datagrid`](components/Datagrid.md)
 - [`Datepicker`](components/Datepicker.md)
 - [`Divider`](components/Divider.md)
+- [`Filepicker`](components/Filepicker.md)
 - [`Form`](components/Form.md)
 - [`Formsubmit`](components/Formsubmit.md)
 - [`Gauge`](components/Gauge.md)
@@ -44,13 +47,16 @@ tags: [api, docbox]
 - [`Menubar`](components/Menubar.md)
 - [`Multiselect`](components/Multiselect.md)
 - [`Numberinput`](components/Numberinput.md)
+- [`Pager`](components/Pager.md)
 - [`Panel`](components/Panel.md)
 - [`Paragraph`](components/Paragraph.md)
 - [`Password`](components/Password.md)
 - [`Progress`](components/Progress.md)
 - [`Radiogroup`](components/Radiogroup.md)
+- [`Rangeslider`](components/Rangeslider.md)
 - [`Row`](components/Row.md)
 - [`Scroll`](components/Scroll.md)
+- [`Searchbox`](components/Searchbox.md)
 - [`Segmented`](components/Segmented.md)
 - [`Select`](components/Select.md)
 - [`Slider`](components/Slider.md)
@@ -74,6 +80,7 @@ tags: [api, docbox]
 - [`Toggle`](components/Toggle.md)
 - [`Tooltip`](components/Tooltip.md)
 - [`Tree`](components/Tree.md)
+- [`Treetable`](components/Treetable.md)
 - [`Use`](components/Use.md)
 - [`Window`](components/Window.md)
 - [`Ansi`](core/Ansi.md)
