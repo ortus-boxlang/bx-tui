@@ -1,0 +1,39 @@
+/**
+ * The sizes of the panels of the bxtop example for a terminal size. The view and the key handlers both ask here, so the number of
+ * process rows the view draws is the number a page key moves by.
+ */
+class {
+
+	/**
+	 * Works out the heights and columns for a terminal.
+	 *
+	 * @width  The columns of the terminal.
+	 * @height The rows of the terminal.
+	 *
+	 * @return A struct: top (rows of the cpu and memory cards), mid (rows of the disks and network cards), procs (rows of the process
+	 *         card), graph (rows of the cpu graph), coreRows (rows of the core gauges, two cores in each), rows (process
+	 *         rows on screen), name (columns of the name column), inner (columns of text inside the process card).
+	 */
+	static function plan( required numeric width, required numeric height ) {
+		// the frame takes two rows of border and one of keys
+		var room = max( 10, arguments.height - 3 );
+		var top  = room >= 30 ? 11 : ( room >= 22 ? 9 : 7 );
+		var mid  = room >= 30 ? 8 : ( room >= 22 ? 6 : 5 );
+		var procs = max( 5, room - top - mid );
+		var inner = max( 20, arguments.width - 6 );
+		var graph = top >= 11 ? 3 : ( top >= 9 ? 2 : 1 );
+		var plan = {
+			top       : top,
+			mid       : mid,
+			procs     : procs,
+			graph     : graph,
+			coreRows  : max( 0, top - 2 - 1 - graph ),
+			rows      : max( 1, procs - 2 - 3 ),
+			inner     : inner
+		};
+		// pid 7, user 10, state 2, threads 4, cpu 6, memory 6, size 6 and the gaps
+		plan.name = max( 8, inner - 7 - 10 - 2 - 4 - 6 - 6 - 6 - 7 );
+		return plan;
+	}
+
+}

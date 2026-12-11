@@ -1,0 +1,23 @@
+// The bxtop example: a live system monitor. Run it from the root of the repository:
+//   boxlang examples/bxtop/run.bxs
+//   matchbox --module build/module examples/bxtop/run.bxs
+//
+// Environment variables (all optional):
+//   BXTOP_PROVIDER  auto (default), linux, macos or fake. fake is seeded demo data that looks the same on every machine.
+//   BXTOP_SEED      the seed of the fake provider, default 42
+//   BXTOP_INTERVAL  milliseconds between samples, default 1000. 0 takes a sample only when r is pressed.
+//   BXTOP_ENGINE    the terminal engine, default auto
+// A recorder that wants the same frames every time runs: BXTOP_PROVIDER=fake BXTOP_INTERVAL=0 and presses r for each step.
+import examples.bxtop.Example;
+
+app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true } );
+try {
+	app.run( "main" );
+} finally {
+	// stops the background sampler and removes its temporary files
+	app.store().model( "sampler" ).provider().close();
+}
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) );
+}

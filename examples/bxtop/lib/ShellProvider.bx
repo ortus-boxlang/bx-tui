@@ -1,0 +1,155 @@
+/**
+ * The shared part of the providers that read a real machine by running a shell script: LinuxProvider and MacProvider.
+ *
+ * The script prints sections ("@@name" lines) and a subclass turns the text into a snapshot with ingest(). The script never runs
+ * on the thread that draws. sample() starts it detached (a shell in the background that writes a file) and only reads the file of
+ * the run before, so a slow command makes the numbers a little older and never stalls a frame. The first reading is taken with
+ * prime(), which waits for two runs so that rates exist from the start.
+ *
+ * A subclass overrides script(), ingest() and name().
+ *
+ * @see Provider
+ */
+class extends="examples.bxtop.lib.Provider" {
+
+	/** The folder with the file the background run writes. Created on the first run. */
+	property name="folder" type="string";
+
+	/** True while a background run has been started and its file has not been read. */
+	property name="pending" type="boolean";
+
+	/** The clock value of the last start of a run, the time its numbers belong to. */
+	property name="launchedAt" type="numeric";
+
+	/** How many runs were started, so that slow commands run once in a while. */
+	property name="runs" type="numeric";
+
+	/** The newest snapshot. */
+	property name="latest" type="struct";
+
+	/**
+	 * Makes the provider.
+	 *
+	 * @return This provider.
+	 */
+	function init() {
+		variables.folder     = "";
+		variables.pending    = false;
+		variables.launchedAt = -100000;
+		variables.runs       = 0;
+		variables.latest     = examples.bxtop.lib.Snapshot::blank();
+		return this;
+	}
+
+	/**
+	 * The shell script for one run. A subclass writes it.
+	 *
+	 * @full True on every fifth run: the commands for things that change slowly (disks, host name) go in only then.
+	 *
+	 * @return The text of a POSIX shell script that prints its sections to standard output.
+	 */
+	function script( required boolean full ) { return ""; }
+
+	/**
+	 * Turns the output of one run into a snapshot. A subclass writes it and keeps what it needs from the run before (counters).
+	 *
+	 * @text  The output of the script.
+	 * @clock The clock value of the start of the run in milliseconds.
+	 *
+	 * @return A snapshot struct.
+	 */
+	function ingest( required string text, required numeric clock ) { return variables.latest; }
+
+	/**
+	 * Takes two readings 200 ms apart, so that the first snapshot has rates.
+	 */
+	function prime() {
+		variables.runs++;
+		variables.latest = ingest( runNow( true ), getTickCount() );
+		sleep( 200 );
+		variables.runs++;
+		var clock = getTickCount();
+		variables.latest = ingest( runNow( false ), clock );
+		variables.launchedAt = clock;
+	}
+
+	/**
+	 * Reads what the last background run wrote and starts the next run.
+	 *
+	 * @now The clock of the caller in milliseconds.
+	 *
+	 * @return The newest snapshot.
+	 */
+	function sample( required numeric now ) {
+		if ( variables.pending ) {
+			var file = variables.folder & "/out.txt";
+			if ( fileExists( file ) ) {
+				var text = fileRead( file, "utf-8" );
+				fileDelete( file );
+				variables.pending = false;
+				if ( len( text ) ) {
+					variables.latest = ingest( text, variables.launchedAt );
+				}
+			} else if ( arguments.now - variables.launchedAt > 20000 ) {
+				// the run was lost, start again
+				variables.pending = false;
+			}
+		}
+		if ( !variables.pending && arguments.now - variables.launchedAt >= 200 ) {
+			launch( arguments.now );
+		}
+		return variables.latest;
+	}
+
+	/**
+	 * Removes the temporary folder.
+	 */
+	function close() {
+		if ( len( variables.folder ) && directoryExists( variables.folder ) ) {
+			try {
+				directoryDelete( variables.folder, true );
+			} catch ( any problem ) {
+				// a background run may still be writing its file; once more after it has had time to end
+				sleep( 300 );
+				try {
+					directoryDelete( variables.folder, true );
+				} catch ( any again ) {
+					// the temp folder is left to the system
+				}
+			}
+		}
+		variables.folder  = "";
+		variables.pending = false;
+	}
+
+	/**
+	 * Runs the script and waits for its output.
+	 *
+	 * @full True to include the slow commands.
+	 *
+	 * @return The output text.
+	 */
+	private function runNow( required boolean full ) {
+		var result = systemExecute( "sh", [ "-c", script( arguments.full ) ] );
+		return result.output ?: "";
+	}
+
+	/**
+	 * Starts a run in the background: a shell that writes a temporary file and renames it when the script is done, so a half written
+	 * file is never read. The shell is started detached with every pipe closed, so systemExecute returns at once.
+	 *
+	 * @now The clock of the caller.
+	 */
+	private function launch( required numeric now ) {
+		if ( !len( variables.folder ) ) {
+			variables.folder = getTempDirectory() & "bxtui-bxtop-" & createUUID();
+			directoryCreate( variables.folder, true, true );
+		}
+		variables.runs++;
+		var wrapper = "{ ( " & script( variables.runs % 5 == 1 ) & char( 10 ) & " ) > ""$1.tmp"" && mv ""$1.tmp"" ""$1""; } >/dev/null 2>&1 </dev/null &";
+		variables.launchedAt = arguments.now;
+		variables.pending    = true;
+		systemExecute( "sh", [ "-c", wrapper, "sh", variables.folder & "/out.txt" ] );
+	}
+
+}
