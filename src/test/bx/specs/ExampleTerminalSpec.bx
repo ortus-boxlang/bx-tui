@@ -55,7 +55,7 @@ class extends="testbox.system.BaseSpec" {
 						app.interaction().stateOf( id ).pty.close();
 					}
 					expect( text ).toInclude( "live-pane" );
-					expect( arrayLen( reMatch( "live-pane", text ) ) ).toBeGTE( 2 );
+					expect( arrayLen( reMatch( "live-pane", text ) ) ).toBeGTE( 2, "pane text was: " & replace( text, char( 10 ), "|", "all" ) );
 				} );
 			}
 		} );
