@@ -17,8 +17,11 @@ class {
 	 * @width        The columns.
 	 * @height       The rows.
 	 *
-	 * @return A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256", "16" or
-	 *         "none". images is "kitty", "halfblocks" or "none".
+	 * @return A struct { color, unicode, mouse, images, sixel, kitty, width, height, interactive }. color is "truecolor", "256",
+	 *         "16" or "none". images is "kitty", "halfblocks" or "none". sixel and kitty are booleans: whether the terminal is
+	 *         known to draw sixel or kitty graphics (false when unknown, and always false in tmux and screen, which need
+	 *         passthrough). kitty is true when images is "kitty". sixel is true when TERM has "sixel" or is foot, mlterm
+	 *         or contour, or TERM_PROGRAM is WezTerm or iTerm.app.
 	 */
 	static function detect( struct environment = {}, boolean interactive = false, numeric width = 80, numeric height = 24 ) {
 		var env  = arguments.environment;
@@ -45,8 +48,14 @@ class {
 			}
 		}
 
+		var multiplexed = len( env.TMUX ?: "" ) || len( env.STY ?: "" );
+		var program = lCase( env.TERM_PROGRAM ?: "" );
+		var sixel = arguments.interactive && color != "none" && !multiplexed && ( find( "sixel", term ) || listFindNoCase( "foot,foot-extra,mlterm,contour", term ) || listFindNoCase( "wezterm,iterm.app", program ) );
+
 		return {
 			color       : color,
+			sixel       : sixel,
+			kitty       : images == "kitty",
 			unicode     : unicode,
 			mouse       : arguments.interactive && !dumb,
 			images      : images,
@@ -63,16 +72,27 @@ class {
 	 * @detected The struct from detect().
 	 * @color    "auto", "truecolor", "256", "16" or "none". Auto keeps what was detected.
 	 * @unicode  "auto", true or false. Auto keeps what was detected.
+	 * @sixel    "auto", true or false. Forces the sixel flag.
+	 * @kitty    "auto", true or false. Forces the kitty flag and the images value "kitty".
 	 *
 	 * @return A new struct with the choices applied.
 	 */
-	static function choose( required struct detected, string color = "auto", any unicode = "auto" ) {
+	static function choose( required struct detected, string color = "auto", any unicode = "auto", any sixel = "auto", any kitty = "auto" ) {
 		var result = duplicate( arguments.detected );
 		if ( lCase( arguments.color ) != "auto" ) {
 			result.color = lCase( arguments.color );
 		}
 		if ( arguments.unicode != "auto" ) {
 			result.unicode = arguments.unicode;
+		}
+		if ( arguments.sixel != "auto" ) {
+			result.sixel = arguments.sixel;
+		}
+		if ( arguments.kitty != "auto" ) {
+			result.kitty = arguments.kitty;
+			if ( arguments.kitty ) {
+				result.images = "kitty";
+			}
 		}
 		return result;
 	}

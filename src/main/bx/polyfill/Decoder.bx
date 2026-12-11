@@ -1,0 +1,167 @@
+/**
+ * Image decoding behind one function, so a control never branches on the runtime. The contract is the one of the
+ * MatchBox BIF imageDecode( source, maxWidth, maxHeight ):
+ *
+ *   result = Decoder::decode( "photo.png", 80, 48 );
+ *   result.width, result.height   the size of the decoded picture
+ *   result.rows                   an array of height arrays of width integers 0xRRGGBB
+ *
+ * The picture is made to fit inside maxWidth by maxHeight pixels with a box filter (every new pixel is the mean of the
+ * pixels it covers) and is never made larger. Alpha is composited over black. A file that cannot be read or decoded
+ * throws InvalidImage.
+ *
+ * On the JVM the JDK does the work (javax.imageio, reached through createObject), which reads PNG, JPEG, GIF and BMP. On
+ * MatchBox the BIF is called when it exists. MatchBox cannot list its BIFs (getFunctionList throws), so the class calls
+ * imageDecode with a file that does not exist: a "not found" style error means the BIF is missing, any other error means
+ * it is there. With neither, available() is false and the Image control keeps its text fallback.
+ *
+ * @see Pixels
+ * @see Image
+ */
+class {
+
+	/**
+	 * Whether this runtime can decode image files.
+	 *
+	 * @return True or false.
+	 */
+	static function available() {
+		return Decoder::backend() != "none";
+	}
+
+	/**
+	 * Which decoder is used.
+	 *
+	 * @return "imageio" on the JVM, "bif" on MatchBox with the imageDecode BIF, "none" otherwise.
+	 */
+	static function backend() {
+		if ( structKeyExists( server, "java" ) ) {
+			return "imageio";
+		}
+		return Decoder::hasBif() ? "bif" : "none";
+	}
+
+	/**
+	 * Decode an image to rows of RGB integers, scaled down to fit.
+	 *
+	 * @source    A file path, or the file as binary.
+	 * @maxWidth  The widest result in pixels, 1 to 4096.
+	 * @maxHeight The tallest result in pixels, 1 to 4096.
+	 *
+	 * @return A struct { width, height, rows }.
+	 *
+	 * @throws InvalidImage     When the file cannot be read or is not an image the decoder knows.
+	 * @throws ImageUnavailable When there is no decoder on this runtime.
+	 */
+	static function decode( required source, required numeric maxWidth, required numeric maxHeight ) {
+		var wide = bxModules.bxtui.polyfill.Kit::clamp( int( arguments.maxWidth ), 1, 4096 );
+		var tall = bxModules.bxtui.polyfill.Kit::clamp( int( arguments.maxHeight ), 1, 4096 );
+		var backend = Decoder::backend();
+		if ( backend == "imageio" ) {
+			return Decoder::viaImageIo( arguments.source, wide, tall );
+		}
+		if ( backend == "bif" ) {
+			try {
+				return imageDecode( arguments.source, wide, tall );
+			} catch ( any problem ) {
+				throw( type = "InvalidImage", message = problem.message );
+			}
+		}
+		throw( type = "ImageUnavailable", message = "This runtime has no image decoder. Pass pixels or ppm to the image control." );
+	}
+
+	/**
+	 * Whether the imageDecode BIF exists, found by calling it with a file that is not there.
+	 *
+	 * @return True or false.
+	 */
+	static function hasBif() {
+		try {
+			imageDecode( "/bxtui/probe/does-not-exist.png", 1, 1 );
+			return true;
+		} catch ( any problem ) {
+			return !reFindNoCase( "not located|not found|can only call|undefined|no such function", problem.message );
+		}
+	}
+
+	/**
+	 * Decode with the JDK.
+	 *
+	 * @source The path or the binary.
+	 * @wide   The widest result.
+	 * @tall   The tallest result.
+	 *
+	 * @return A struct { width, height, rows }.
+	 */
+	private static function viaImageIo( required source, required numeric wide, required numeric tall ) {
+		var IO = createObject( "java", "javax.imageio.ImageIO" );
+		var picture = javacast( "null", 0 );
+		try {
+			if ( isBinary( arguments.source ) ) {
+				picture = IO.read( createObject( "java", "java.io.ByteArrayInputStream" ).init( arguments.source ) );
+			} else {
+				var file = createObject( "java", "java.io.File" ).init( toString( arguments.source ) );
+				if ( !file.isFile() ) {
+					throw( type = "InvalidImage", message = "No image file at [#arguments.source#]." );
+				}
+				picture = IO.read( file );
+			}
+		} catch ( InvalidImage problem ) {
+			rethrow;
+		} catch ( any problem ) {
+			throw( type = "InvalidImage", message = "The image could not be read: " & problem.message );
+		}
+		if ( isNull( picture ) ) {
+			throw( type = "InvalidImage", message = "The file is not an image format the JDK reads." );
+		}
+		var sourceW = picture.getWidth();
+		var sourceH = picture.getHeight();
+		var scale = min( 1, min( arguments.wide / sourceW, arguments.tall / sourceH ) );
+		var targetW = max( 1, floor( sourceW * scale ) );
+		var targetH = max( 1, floor( sourceH * scale ) );
+		// draw on black, so alpha is composited over black. A big picture is first shrunk by the JDK to at most four
+		// times the target, so the loop below stays small
+		var step = max( 1, min( floor( sourceW / ( targetW * 4 ) ), floor( sourceH / ( targetH * 4 ) ) ) );
+		var midW = step > 1 ? max( targetW * 4, ceiling( sourceW / step ) ) : sourceW;
+		var midH = step > 1 ? max( targetH * 4, ceiling( sourceH / step ) ) : sourceH;
+		var flat = createObject( "java", "java.awt.image.BufferedImage" ).init( midW, midH, 1 );
+		var pen = flat.createGraphics();
+		pen.setColor( createObject( "java", "java.awt.Color" ).BLACK );
+		pen.fillRect( 0, 0, midW, midH );
+		if ( step > 1 ) {
+			var hints = createObject( "java", "java.awt.RenderingHints" );
+			pen.setRenderingHint( hints.KEY_INTERPOLATION, hints.VALUE_INTERPOLATION_BILINEAR );
+			pen.drawImage( picture, 0, 0, midW, midH, javacast( "null", 0 ) );
+		} else {
+			pen.drawImage( picture, 0, 0, javacast( "null", 0 ) );
+		}
+		pen.dispose();
+		var pixels = flat.getRGB( 0, 0, midW, midH, javacast( "null", 0 ), 0, midW );
+		var rows = [];
+		for ( var y = 0; y < targetH; y++ ) {
+			var fromY = floor( y * midH / targetH );
+			var toY = max( fromY + 1, floor( ( y + 1 ) * midH / targetH ) );
+			var line = [];
+			for ( var x = 0; x < targetW; x++ ) {
+				var fromX = floor( x * midW / targetW );
+				var toX = max( fromX + 1, floor( ( x + 1 ) * midW / targetW ) );
+				var red = 0;
+				var green = 0;
+				var blue = 0;
+				for ( var sy = fromY; sy < toY; sy++ ) {
+					for ( var sx = fromX; sx < toX; sx++ ) {
+						var value = pixels[ sy * midW + sx + 1 ];
+						red += bitAnd( bitSHRN( value, 16 ), 255 );
+						green += bitAnd( bitSHRN( value, 8 ), 255 );
+						blue += bitAnd( value, 255 );
+					}
+				}
+				var count = ( toY - fromY ) * ( toX - fromX );
+				line.append( round( red / count ) * 65536 + round( green / count ) * 256 + round( blue / count ) );
+			}
+			rows.append( line );
+		}
+		return { width : targetW, height : targetH, rows : rows };
+	}
+
+}

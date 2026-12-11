@@ -16,6 +16,28 @@ class {
 		return this;
 	}
 
+	/** Turn on the raw output methods (tui.raw, tui.raw_pending, tui.capabilities). Without this call they throw, as on a MatchBox that lacks them. */
+	function withRaw( boolean kitty = false, boolean sixel = false ) {
+		variables.rawOn = { kitty : arguments.kitty, sixel : arguments.sixel, queued : "" };
+		return this;
+	}
+
+	function raw( text ) {
+		if ( isNull( variables.rawOn ) ) { throw( type = "NoSuchMethod", message = "The requested key [raw] was not located" ); }
+		variables.rawOn.queued &= arguments.text;
+		variables.recorded.append( { name : "raw", args : [ arguments.text ] } );
+	}
+
+	function raw_pending() {
+		if ( isNull( variables.rawOn ) ) { throw( type = "NoSuchMethod", message = "The requested key [raw_pending] was not located" ); }
+		return variables.rawOn.queued;
+	}
+
+	function capabilities() {
+		if ( isNull( variables.rawOn ) ) { throw( type = "NoSuchMethod", message = "The requested key [capabilities] was not located" ); }
+		return { kitty : variables.rawOn.kitty, sixel : variables.rawOn.sixel };
+	}
+
 	/** Every call so far. */
 	function calls() { return variables.recorded; }
 

@@ -1,0 +1,32 @@
+// Writes the small test images in src/test/resources/images with the JDK. Run from the repository root:
+//   boxlang src/test/bx/tools/MakeImages.bxs
+// colors.png   6x4, opaque: red, green, blue columns over white, black, grey rows
+// alpha.png    4x2 with a half transparent and a fully transparent pixel
+// quad.jpg     16x16, four flat quadrants (red, green, blue, white)
+BI = createObject( "java", "java.awt.image.BufferedImage" );
+IO = createObject( "java", "javax.imageio.ImageIO" );
+function save( img, kind, name ) {
+	IO.write( img, kind, createObject( "java", "java.io.File" ).init( getCanonicalPath( "src/test/resources/images/" & name ) ) );
+}
+function rgb( r, g, b ) { return r * 65536 + g * 256 + b; }
+img = BI.init( 6, 4, 1 );
+cols = [ rgb( 255, 0, 0 ), rgb( 255, 0, 0 ), rgb( 0, 255, 0 ), rgb( 0, 255, 0 ), rgb( 0, 0, 255 ), rgb( 0, 0, 255 ) ];
+for ( y = 0; y < 4; y++ ) {
+	for ( x = 0; x < 6; x++ ) {
+		img.setRGB( x, y, y < 2 ? cols[ x + 1 ] : ( y == 2 ? rgb( 255, 255, 255 ) : rgb( 0, 0, 0 ) ) );
+	}
+}
+save( img, "png", "colors.png" );
+a = BI.init( 4, 2, 2 );
+for ( y = 0; y < 2; y++ ) { for ( x = 0; x < 4; x++ ) { a.setRGB( x, y, bitOr( bitSHLN( 255, 24 ), rgb( 255, 255, 255 ) ) ); } }
+a.setRGB( 1, 0, bitOr( bitSHLN( 128, 24 ), rgb( 255, 255, 255 ) ) );
+a.setRGB( 2, 0, 0 );
+save( a, "png", "alpha.png" );
+q = BI.init( 16, 16, 1 );
+for ( y = 0; y < 16; y++ ) {
+	for ( x = 0; x < 16; x++ ) {
+		q.setRGB( x, y, y < 8 ? ( x < 8 ? rgb( 255, 0, 0 ) : rgb( 0, 255, 0 ) ) : ( x < 8 ? rgb( 0, 0, 255 ) : rgb( 255, 255, 255 ) ) );
+	}
+}
+save( q, "jpg", "quad.jpg" );
+println( "images written" );

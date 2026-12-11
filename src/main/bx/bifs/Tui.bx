@@ -27,6 +27,8 @@ class {
 	 * @theme   The starting theme name. Stored in the options.
 	 * @color   "auto", "truecolor", "256", "16" or "none". "auto" gives "none" when the NO_COLOR variable is set.
 	 * @unicode "auto", true or false. "auto" means true.
+	 * @sixel   "auto", true or false. Whether the terminal draws sixel graphics. "auto" asks the environment (false on the memory engine).
+	 * @kitty   "auto", true or false. The same for the kitty graphics protocol.
 	 * @keymap  A struct of shortcut to action name. Stored in the options.
 	 * @width   The screen columns of the memory engine. A real terminal reports its own size. Defaults to 80.
 	 * @height  The screen rows of the memory engine. A real terminal reports its own size. Defaults to 24.
@@ -43,6 +45,8 @@ class {
 		string theme = "default",
 		string color = "auto",
 		any unicode = "auto",
+		any sixel = "auto",
+		any kitty = "auto",
 		any keymap = {},
 		numeric width = 80,
 		numeric height = 24,
@@ -67,7 +71,7 @@ class {
 		}
 
 		if ( engineName == "tamboui" ) {
-			var real = new bxModules.bxtui.engines.TamboEngine( { color : arguments.color, unicode : arguments.unicode } );
+			var real = new bxModules.bxtui.engines.TamboEngine( { color : arguments.color, unicode : arguments.unicode, sixel : arguments.sixel, kitty : arguments.kitty } );
 			return new bxModules.bxtui.core.Tui( real, {
 				debug   : arguments.debug,
 				engine  : "tamboui",
@@ -81,7 +85,7 @@ class {
 		}
 
 		if ( engineName == "ratatui" ) {
-			var native = new bxModules.bxtui.engines.RatatuiEngine( { color : arguments.color, unicode : arguments.unicode } );
+			var native = new bxModules.bxtui.engines.RatatuiEngine( { color : arguments.color, unicode : arguments.unicode, sixel : arguments.sixel, kitty : arguments.kitty } );
 			return new bxModules.bxtui.core.Tui( native, {
 				debug   : arguments.debug,
 				engine  : "ratatui",
@@ -103,7 +107,7 @@ class {
 		var memory = new bxModules.bxtui.engines.MemoryEngine(
 			arguments.width,
 			arguments.height,
-			{ color : chosenColor, unicode : chosenUnicode }
+			{ color : chosenColor, unicode : chosenUnicode, sixel : arguments.sixel == true, kitty : arguments.kitty == true }
 		);
 		return new bxModules.bxtui.core.Tui( memory, {
 			debug   : arguments.debug,

@@ -1,0 +1,175 @@
+/**
+ * Encoders for terminal graphics, written in plain BoxLang so both runtimes give the same bytes. The input is the
+ * rows of 0xRRGGBB integers that Decoder gives (an array of height arrays of width integers).
+ *
+ *   Graphics::sixel( rows )                       a DCS sixel string
+ *   Graphics::kitty( rows, columns, lines )       kitty graphics protocol, chunked base64 RGB
+ *
+ * Sixel uses a fixed palette of 6 x 6 x 6 colors (the web cube), so the output does not depend on the picture. Kitty
+ * sends raw 24 bit RGB and asks the terminal to scale it into the given number of cells. The cell box that the Image
+ * control assumes is 8 by 16 pixels, see cellWidth() and cellHeight().
+ *
+ * @see Decoder
+ * @see Image
+ */
+class {
+
+	/**
+	 * The width of a terminal cell in pixels that bx-tui assumes when it sizes a picture.
+	 *
+	 * @return 8.
+	 */
+	static function cellWidth() { return 8; }
+
+	/**
+	 * The height of a terminal cell in pixels that bx-tui assumes when it sizes a picture.
+	 *
+	 * @return 16.
+	 */
+	static function cellHeight() { return 16; }
+
+	/**
+	 * Encode a picture as sixel.
+	 *
+	 * @rows An array of rows of 0xRRGGBB integers.
+	 *
+	 * @return The escape sequence, from the start of the sixel string to its terminator.
+	 */
+	static function sixel( required array rows ) {
+		var esc = bxModules.bxtui.core.Ansi::esc();
+		var height = arrayLen( arguments.rows );
+		var width = height ? arrayLen( arguments.rows[ 1 ] ) : 0;
+		var indexed = [];
+		var used = {};
+		for ( var row in arguments.rows ) {
+			var line = [];
+			for ( var value in row ) {
+				var red = int( value / 65536 );
+				var green = int( value / 256 ) mod 256;
+				var blue = value mod 256;
+				var index = round( red / 51 ) * 36 + round( green / 51 ) * 6 + round( blue / 51 );
+				line.append( index );
+				used[ "c" & index ] = index;
+			}
+			indexed.append( line );
+		}
+		var out = [ esc & "P0;1;0q""1;1;" & width & ";" & height ];
+		var colors = [];
+		for ( var key in used ) {
+			colors.append( used[ key ] );
+		}
+		colors.sort( "numeric" );
+		for ( var index in colors ) {
+			out.append( "##" & index & ";2;" & ( int( index / 36 ) * 20 ) & ";" & ( int( index / 6 ) mod 6 * 20 ) & ";" & ( index mod 6 * 20 ) );
+		}
+		for ( var top = 1; top <= height; top += 6 ) {
+			var masks = {};
+			for ( var offset = 0; offset < 6 && top + offset <= height; offset++ ) {
+				for ( var x = 1; x <= width; x++ ) {
+					var index = indexed[ top + offset ][ x ];
+					if ( !masks.keyExists( "c" & index ) ) {
+						masks[ "c" & index ] = { index : index, bits : [] };
+						for ( var fill = 1; fill <= width; fill++ ) {
+							masks[ "c" & index ].bits.append( 0 );
+						}
+					}
+					masks[ "c" & index ].bits[ x ] += 2 ^ offset;
+				}
+			}
+			var present = [];
+			for ( var key in masks ) {
+				present.append( masks[ key ].index );
+			}
+			present.sort( "numeric" );
+			var band = [];
+			for ( var index in present ) {
+				band.append( "##" & index & Graphics::runs( masks[ "c" & index ].bits ) );
+			}
+			out.append( band.toList( "$" ) & ( top + 6 <= height ? "-" : "" ) );
+		}
+		out.append( esc & "\" );
+		return out.toList( "" );
+	}
+
+	/**
+	 * Encode a picture for the kitty graphics protocol.
+	 *
+	 * @rows    An array of rows of 0xRRGGBB integers.
+	 * @columns The cells wide the terminal should draw it.
+	 * @lines   The cells high.
+	 *
+	 * @return The escape sequences, one for each chunk of 4096 base64 characters.
+	 */
+	static function kitty( required array rows, required numeric columns, required numeric lines ) {
+		var esc = bxModules.bxtui.core.Ansi::esc();
+		var height = arrayLen( arguments.rows );
+		var width = height ? arrayLen( arguments.rows[ 1 ] ) : 0;
+		var bytes = [];
+		for ( var row in arguments.rows ) {
+			for ( var value in row ) {
+				bytes.append( int( value / 65536 ) );
+				bytes.append( int( value / 256 ) mod 256 );
+				bytes.append( value mod 256 );
+			}
+		}
+		var text = Graphics::base64( bytes );
+		var out = [];
+		var at = 1;
+		var first = true;
+		while ( at <= len( text ) ) {
+			var chunk = mid( text, at, 4096 );
+			at += 4096;
+			var more = at <= len( text ) ? 1 : 0;
+			var head = first ? "a=T,f=24,q=2,s=" & width & ",v=" & height & ",c=" & arguments.columns & ",r=" & arguments.lines & ",m=" & more : "m=" & more;
+			out.append( esc & "_G" & head & ";" & chunk & esc & "\" );
+			first = false;
+		}
+		return out.toList( "" );
+	}
+
+	/**
+	 * Base64 of a list of byte values.
+	 *
+	 * @bytes An array of integers 0 to 255.
+	 *
+	 * @return The text, padded with "=".
+	 */
+	static function base64( required array bytes ) {
+		var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+		var out = [];
+		var total = arrayLen( arguments.bytes );
+		for ( var at = 1; at <= total; at += 3 ) {
+			var one = arguments.bytes[ at ];
+			var two = at + 1 <= total ? arguments.bytes[ at + 1 ] : 0;
+			var three = at + 2 <= total ? arguments.bytes[ at + 2 ] : 0;
+			var n = one * 65536 + two * 256 + three;
+			out.append( mid( alphabet, int( n / 262144 ) + 1, 1 ) & mid( alphabet, int( n / 4096 ) mod 64 + 1, 1 ) & ( at + 1 <= total ? mid( alphabet, int( n / 64 ) mod 64 + 1, 1 ) : "=" ) & ( at + 2 <= total ? mid( alphabet, n mod 64 + 1, 1 ) : "=" ) );
+		}
+		return out.toList( "" );
+	}
+
+	/**
+	 * Run length encode one color's masks of a sixel band.
+	 *
+	 * @bits One number from 0 to 63 for each column.
+	 *
+	 * @return The sixel characters, with !n for runs longer than three.
+	 */
+	private static function runs( required array bits ) {
+		var out = "";
+		var x = 1;
+		var total = arrayLen( arguments.bits );
+		while ( x <= total ) {
+			var value = arguments.bits[ x ];
+			var run = 1;
+			while ( x + run <= total && arguments.bits[ x + run ] == value ) {
+				run++;
+			}
+			var symbol = char( 63 + value );
+			out &= run > 3 ? "!" & run & symbol : repeatString( symbol, run );
+			x += run;
+		}
+		return out;
+	}
+
+}

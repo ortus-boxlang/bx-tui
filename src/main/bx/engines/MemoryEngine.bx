@@ -37,6 +37,9 @@ class {
 	/** "fullscreen" or "inline" while entered, "" otherwise. */
 	property name="mode" type="string";
 
+	/** The raw writes in order, for tests. */
+	property name="rawLog" type="array";
+
 	/** The window title. */
 	property name="windowTitle" type="string";
 
@@ -59,12 +62,15 @@ class {
 			unicode     : true,
 			mouse       : true,
 			images      : [],
+			sixel       : false,
+			kitty       : false,
 			interactive : false
 		};
 		for ( var name in arguments.capabilities ) {
 			variables.caps[ lCase( name ) ] = arguments.capabilities[ name ];
 		}
 		variables.terminalSize = new bxModules.bxtui.core.Size( arguments.width, arguments.height );
+		variables.rawLog      = [];
 		variables.queue       = [];
 		variables.mode        = "";
 		variables.windowTitle = "";
@@ -172,6 +178,29 @@ class {
 	function setTitle( required string title ) {
 		variables.windowTitle = arguments.title;
 	}
+
+	/**
+	 * Take bytes that would go to the terminal after the frame, and keep them for tests. This engine accepts them while it
+	 * is entered, whatever its sixel and kitty flags say, so a test can look at what the run loop sends.
+	 *
+	 * @bytes The text.
+	 *
+	 * @return True while entered, false otherwise.
+	 */
+	function raw( required string bytes ) {
+		if ( variables.mode == "" ) {
+			return false;
+		}
+		variables.rawLog.append( arguments.bytes );
+		return true;
+	}
+
+	/**
+	 * The raw writes so far, oldest first.
+	 *
+	 * @return An array of strings.
+	 */
+	function rawWrites() { return duplicate( variables.rawLog ); }
 
 	/**
 	 * Queue input, as if the user did it.

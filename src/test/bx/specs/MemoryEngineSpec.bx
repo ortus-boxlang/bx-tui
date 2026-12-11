@@ -142,7 +142,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "has every method the Engine interface declares", () => {
 				var source = fileRead( getCanonicalPath( expandPath( "/src/main/bx/core/Engine.bx" ) ) );
 				var declared = reMatch( "function\s+(\w+)\s*\(", source ).map( ( found ) => reReplace( found, "function\s+(\w+)\s*\(", "\1" ) );
-				expect( declared ).toHaveLength( 8 );
+				expect( declared ).toHaveLength( 9 );
 				var engine = new MemoryEngine();
 				for ( var methodName in declared ) {
 					expect( isCustomFunction( engine[ methodName ] ) ).toBeTrue( "missing #methodName#" );
