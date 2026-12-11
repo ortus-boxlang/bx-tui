@@ -47,15 +47,15 @@ class extends="testbox.system.BaseSpec" {
 				it( "runs a live shell in a pane", () => {
 					var app = ExamplesB::make( "terminal" );
 					var text = ExamplesB::play( app, [ "wait 400", "type echo live-pane", "enter" ] );
-					// the shell answers after its own start up: poll up to 15 seconds for the typed line and the output (a slow runner needs more than a fixed wait)
-					for ( var tries = 1; tries <= 30 && arrayLen( reMatch( "live-pane", text ) ) < 2; tries++ ) {
+					// the shell answers after its own start up: poll up to 15 seconds for the output (a slow runner needs more than a fixed wait)
+					for ( var tries = 1; tries <= 30 && arrayLen( reMatch( "│live-pane +│", text ) ) < 1; tries++ ) {
 						text = ExamplesB::play( app, [ "wait 500" ] );
 					}
 					for ( var id in [ "sh", "cat" ] ) {
 						app.interaction().stateOf( id ).pty.close();
 					}
-					expect( text ).toInclude( "live-pane" );
-					expect( arrayLen( reMatch( "live-pane", text ) ) ).toBeGTE( 2, "pane text was: " & replace( text, char( 10 ), "|", "all" ) );
+					// the shell prints the output on a line of its own; the echo of the typed line differs between shells (macOS readline redraws it)
+					expect( arrayLen( reMatch( "│live-pane +│", text ) ) ).toBeGTE( 1, "pane text was: " & replace( text, char( 10 ), "|", "all" ) );
 				} );
 			}
 		} );
