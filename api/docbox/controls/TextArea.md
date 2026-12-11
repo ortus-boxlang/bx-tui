@@ -9,7 +9,8 @@ tags: [api, docbox]
 `controls.TextArea` &middot; Class
 
 A multi line text editor. Attributes: value (at the start), placeholder, maxlength (characters in all), numbers (show
-line numbers). Keys: typing, enter (new line), backspace, delete, arrows, home, end, page up, page down, ctrl+u (clear the
+line numbers), submit (default false: enter answers "submit" with the whole text and clears the field, and alt+enter, shift+enter or ctrl+enter
+make a new line, as a chat prompt does). Keys: typing, enter (new line), backspace, delete, arrows, home, end, page up, page down, ctrl+u (clear the
 line). Mouse: press places the cursor, the wheel scrolls. Every edit answers with "change" and the whole text.
 Theme tokens: input, input.focus, muted.
 

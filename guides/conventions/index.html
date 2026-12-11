@@ -214,7 +214,7 @@
 		
 		
 		
-			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#configtuibx">config&#x2f;Tui.bx</a></li><li class="toc-level-2"><a href="#handlers-and-actions">Handlers and actions</a></li><li class="toc-level-2"><a href="#matchbox">MatchBox</a></li></ul></nav>
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#configtuibx">config&#x2f;Tui.bx</a></li><li class="toc-level-2"><a href="#handlers-and-actions">Handlers and actions</a></li><li class="toc-level-2"><a href="#themes">Themes</a></li><li class="toc-level-2"><a href="#matchbox">MatchBox</a></li></ul></nav>
 		
 		
 		
@@ -236,6 +236,7 @@
 			settings     : { title : &quot;Demo&quot;, step : 1 },
 			theme        : &quot;default&quot;,
 			keymap       : { &quot;i&quot; : &quot;counter.increment&quot;, &quot;ctrl+r&quot; : &quot;counter.reset&quot;, &quot;q&quot; : &quot;app.quit&quot; },
+			labels       : { &quot;counter.increment&quot; : &quot;Count up&quot; },
 			environments : { development : &quot;.*dev.*&quot;, production : &quot;.*prod.*&quot; }
 		};
 	}
@@ -248,11 +249,14 @@
 }
 </code></pre>
 <ul>
+<li><code>labels</code> gives actions the text the command palette shows: a string, or <code>{ label, group }</code>. Actions it does not know are ignored.</li>
 <li>Shortcuts are written in their canonical form by <code>Key::format( Key::parse( shortcut ) )</code>. Note that <code>Ctrl+R</code> with a capital R means <code>ctrl+shift+r</code>.</li>
 <li>An environment is picked from the option <code>environment</code>, then the <code>ENVIRONMENT</code> variable, then the host name. The patterns are regular expressions and the first match wins.</li>
 </ul>
 <h2 id="handlers-and-actions"><a href="#handlers-and-actions" id="handlers-and-actions" name="handlers-and-actions" class="anchor"></a>Handlers and actions</h2>
 <p>An action is <code>handler.method</code>. <code>counter.increment</code> calls <code>increment( context )</code> on the <code>Counter</code> handler. <code>app.quit</code> and <code>app.redraw</code> are built in. A missing handler or method throws <code>UnknownAction</code> and the message lists what exists.</p>
+<h2 id="themes"><a href="#themes" id="themes" name="themes" class="anchor"></a>Themes</h2>
+<p>Files in <code>themes/</code> are loaded in file name order. A theme can extend only a theme that was loaded before it (or <code>default</code>), so name a child after its parent in the alphabet.</p>
 <h2 id="matchbox"><a href="#matchbox" id="matchbox" name="matchbox" class="anchor"></a>MatchBox</h2>
 <p>MatchBox compiles the classes it can see, so <code>new &quot;#name#&quot;()</code> cannot reach a class that only exists on disk. Pass a <code>factory</code> that names the classes:</p>
 <pre><code class="language-boxlang">function factory( className ) {

@@ -8,7 +8,7 @@ tags: [api, docbox]
 
 `controls.Markdown` &middot; Class
 
-A Markdown viewer. Attributes: text, wrap (default true). It shows headings, paragraphs, lists, block quotes, fenced code
+A Markdown viewer. Attributes: text, wrap (default true), tail (default false: keep the last rows in view as the text grows, until the user scrolls up, and again once they scroll back to the end, as a chat transcript does). It shows headings, paragraphs, lists, block quotes, fenced code
 (colored when the fence names a language), rules, tables (a box, aligned as the delimiter line says, narrowed to fit), and the inline marks bold, italic, code and
 links. Html shows as text. Keys: up, down, page up, page down, home, end scroll. Mouse: the wheel scrolls. The action is "scroll" with the
 first row shown. Theme tokens: md.h1, md.h2, md.h3, md.bold, md.italic, md.code, md.quote, md.link, md.rule and the syntax

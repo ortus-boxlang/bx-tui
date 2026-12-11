@@ -272,9 +272,12 @@ store.version();                        // sum of the model versions and the sta
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>quit()</code>, <code>exit( code )</code>, <code>redraw()</code></td><td>Stop the run loop, stop with a code, mark dirty</td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>emit( name, data )</code>, <code>announce( name, data )</code>, <code>on( name, handler )</code></td><td>Events: to the parent, to the whole app, to listen</td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>size()</code>, <code>capabilities()</code>, <code>engine()</code></td><td>What the terminal gives</td></tr>
-<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>theme()</code>, <code>setTheme( name )</code></td><td>The active theme, a switch that announces <code>theme.changed</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>theme()</code>, <code>themeName()</code>, <code>themeNames()</code>, <code>setTheme( name )</code></td><td>The active theme, its name, the registered names, a switch that announces <code>theme.changed</code></td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>after( ms, fn )</code>, <code>every( ms, fn )</code>, <code>cancel( handle )</code></td><td>Timers</td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>runAction( name )</code></td><td>Run another action</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>app()</code></td><td>The <code>App</code> itself, for classes that take one such as <code>Wizard.open()</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>toast( message, [level], [milliseconds] )</code></td><td>A toast that goes away after the time (3000 by default)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>save( [folder] )</code>, <code>load( [folder] )</code></td><td>Save and load the keys and the theme name, see <a href="/bx-tui/guides/actions/index.html">Actions</a></td></tr>
 <tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>log( message )</code>, <code>debug( message )</code></td><td>Notes kept by the app. <code>debug</code> needs the session option <code>debug = true</code></td></tr>
 </tbody>
 </table></div>

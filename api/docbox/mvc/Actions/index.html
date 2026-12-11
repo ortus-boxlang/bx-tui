@@ -216,7 +216,7 @@
 		
 		
 		
-			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init">Any init&#x28;&#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-register-required-string-name-required-struct-definition-">Any register&#x28; required string name, required struct definition &#x29;</a></li><li class="toc-level-3"><a href="#any-unregister-required-string-name-">Any unregister&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-has-required-string-name-">Any has&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-get-required-string-name-">Any get&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-list">Any list&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-enabled-required-string-name-required-any-context-">Any enabled&#x28; required string name, required Any context &#x29;</a></li><li class="toc-level-3"><a href="#any-run-required-string-name-required-any-context-">Any run&#x28; required string name, required Any context &#x29;</a></li></ul></nav>
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init">Any init&#x28;&#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-register-required-string-name-required-struct-definition-">Any register&#x28; required string name, required struct definition &#x29;</a></li><li class="toc-level-3"><a href="#any-describe-required-string-name-required-string-label-string-group-">Any describe&#x28; required string name, required string label, string group &#x29;</a></li><li class="toc-level-3"><a href="#any-unregister-required-string-name-">Any unregister&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-has-required-string-name-">Any has&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-get-required-string-name-">Any get&#x28; required string name &#x29;</a></li><li class="toc-level-3"><a href="#any-list">Any list&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-enabled-required-string-name-required-any-context-">Any enabled&#x28; required string name, required Any context &#x29;</a></li><li class="toc-level-3"><a href="#any-run-required-string-name-required-any-context-">Any run&#x28; required string name, required Any context &#x29;</a></li></ul></nav>
 		
 		
 		
@@ -277,6 +277,21 @@ actions.run( "counter.reset", context );
 <ul>
 <li><strong>@throws</strong> InvalidAction When run is missing.</li>
 </ul>
+</div>
+<div class="bx-filter-item" data-n="Any describe( required string name, required string label, string group )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-describe-required-string-name-required-string-label-string-group-"><a href="#any-describe-required-string-name-required-string-label-string-group-" id="any-describe-required-string-name-required-string-label-string-group-" name="any-describe-required-string-name-required-string-label-string-group-" class="anchor"></a><code>Any describe( required string name, required string label, string group )</code></h3>
+<p>Changes the label, and optionally the group, of an action that is already registered. An unknown name is ignored,
+so a config can label actions of handlers that were removed.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The action name.</td></tr>
+<tr><td><code>label</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The text the palette shows.</td></tr>
+<tr><td><code>group</code></td><td><code>string</code></td><td>no</td><td>—</td><td>The new group. Empty keeps the old one.</td></tr>
+</tbody>
+</table></div>
 </div>
 <div class="bx-filter-item" data-n="Any unregister( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 <h3 id="any-unregister-required-string-name-"><a href="#any-unregister-required-string-name-" id="any-unregister-required-string-name-" name="any-unregister-required-string-name-" class="anchor"></a><code>Any unregister( required string name )</code></h3>

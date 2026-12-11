@@ -246,7 +246,7 @@
 <tr><td><code>error</code></td><td>an error in the run loop, with its type, message and stack</td></tr>
 </tbody>
 </table></div>
-<p>Secrets are redacted. A key whose name holds <code>password</code>, <code>secret</code>, <code>token</code>, <code>key</code>, <code>auth</code> or <code>credential</code> is written as <code>***</code>, and so is a <code>name=value</code> or <code>name: value</code> in a message. Use <code>session.log()</code> for the log (a <code>DebugLog</code>): <code>log.info( &quot;text&quot;, { more : 1 } )</code>, <code>log.entries()</code> for the lines kept in memory, <code>log.setLevel( &quot;trace&quot; )</code>.</p>
+<p>Secrets are redacted. A key whose name holds <code>password</code>, <code>secret</code>, <code>token</code>, <code>key</code>, <code>auth</code> or <code>credential</code> is written as <code>***</code>, and so is a <code>name=value</code> or <code>name: value</code> in a message. Use <code>session.log()</code> for the log (a <code>DebugLog</code>): <code>log.info( &quot;text&quot;, { more : 1 } )</code>, <code>log.entries()</code> for the lines kept in memory, <code>log.setLevel( &quot;trace&quot; )</code>, <code>log.setClock( () =&gt; &quot;fixed&quot; )</code> for a fixed time stamp, which a test or a golden screen of the overlay needs.</p>
 <h2 id="overlay"><a href="#overlay" id="overlay" name="overlay" class="anchor"></a>Overlay</h2>
 <p>In debug mode <code>f12</code> toggles an overlay with the last log lines along the bottom of the screen. It runs the action <code>app.debug</code>, so you can rebind it in the keymap.</p>
 <h2 id="hot-reload"><a href="#hot-reload" id="hot-reload" name="hot-reload" class="anchor"></a>Hot reload</h2>

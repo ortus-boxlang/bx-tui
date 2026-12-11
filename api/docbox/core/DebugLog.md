@@ -89,6 +89,23 @@ Create a log.
 
 ## Public methods
 
+<div class="bx-filter-item" data-n="Any setClock( required Any clock )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any setClock( required Any clock )`
+
+Replaces the clock that stamps each line. A test or an example that draws the overlay gives a fixed one.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `clock` | `Any` | yes | &mdash; | A function that takes no arguments and gives the time stamp text. |
+
+- **Returns** This log, to chain.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any setLevel( required string level )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

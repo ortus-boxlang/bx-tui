@@ -49,7 +49,7 @@ Loads the app at a dotted path.
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
 
-- **Returns** A struct with root, directory, settings, theme, keymap, environment, models, handlers and folders.
+- **Returns** A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 - **@throws** AppNotFound When the folder does not exist.
 
 
@@ -181,7 +181,7 @@ Loads the app at a dotted path.
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
 
-- **Returns** A struct with root, directory, settings, theme, keymap, environment, models, handlers and folders.
+- **Returns** A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 - **@throws** AppNotFound When the folder does not exist.
 
 

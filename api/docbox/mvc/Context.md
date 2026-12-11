@@ -252,6 +252,32 @@ The current Theme.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any themeName()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any themeName()`
+
+The name of the current theme.
+
+- **Returns** A theme name.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any themeNames()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any themeNames()`
+
+The names of the registered themes, sorted. The default theme and the files of the app themes folder.
+
+- **Returns** An array of names.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any setTheme( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -350,10 +376,10 @@ Closes a window. Without an id the top window closes.
 </div>
 
 
-<div class="bx-filter-item" data-n="Any toast( required string message, string level = &quot;info&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any toast( required string message, string level = &quot;info&quot;, numeric duration = 3000 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any toast( required string message, string level = "info" )`
+### `Any toast( required string message, string level = "info", numeric duration = 3000 )`
 
 Shows a message that goes away by itself.
 
@@ -361,6 +387,7 @@ Shows a message that goes away by itself.
 |---|---|---|---|---|
 | `message` | `string` | yes | &mdash; | The text. |
 | `level` | `string` | no | `info` | info, warn or error. |
+| `duration` | `numeric` | no | `3000` | How long it stays, in milliseconds. Defaults to 3000. |
 
 
 </div>
@@ -378,6 +405,51 @@ Asks a yes or no question in a modal.
 | `message` | `string` | yes | &mdash; | The question. |
 | `yes` | `Any` | yes | &mdash; | A function( context ) to run on yes. |
 | `no` | `any` | no | &mdash; | A function( context ) to run on no. Optional. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any app()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any app()`
+
+The App itself, for the classes that take one, such as Wizard.open().
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any save( string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any save( string folder )`
+
+Saves the key bindings and the theme name of the app. See App.save().
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | no | &mdash; | The folder. Defaults to the config folder of the app. |
+
+- **Returns** The path of the file.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any load( string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any load( string folder )`
+
+Loads the saved key bindings and theme name. See App.load().
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | no | &mdash; | The folder. Defaults to the config folder of the app. |
+
+- **Returns** True when a file was read.
 
 
 </div>

@@ -83,6 +83,24 @@ Adds an action, or replaces one with the same name.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any describe( required string name, required string label, string group )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any describe( required string name, required string label, string group )`
+
+Changes the label, and optionally the group, of an action that is already registered. An unknown name is ignored,
+so a config can label actions of handlers that were removed.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | &mdash; | The action name. |
+| `label` | `string` | yes | &mdash; | The text the palette shows. |
+| `group` | `string` | no | &mdash; | The new group. Empty keeps the old one. |
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any unregister( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
