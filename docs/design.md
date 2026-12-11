@@ -418,6 +418,14 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | BoxLang 1.19 | `server.cli.args` starts with the script path, MatchBox's does not; there is no `exit()` function and no `asc()` | `RecordTool::parse` drops a leading `.bxs` argument, the script calls `java.lang.System.exit` when `server.java` exists, and ctrl keys use `find( letter, alphabet )` |
 | MatchBox | A variable named `case` does not parse | Another name |
 | MatchBox | A class that makes `new Itself()` inside its own static function is a circular class reference | Put the code that makes the object in another class (`TuiKitChecks` makes `TuiKitCompat`) |
+| MatchBox | A class that calls its own static through its full dotted path is a circular class reference | Use the short name inside the class (`Self::fn`) and full paths only for other classes, one direction only |
+| MatchBox | `import` of a class is not seen inside static functions of another class | Use the full dotted path in the call (`src.test.bx.support.ExampleCasesA::compare`) |
+| MatchBox | A template (`.bxm`) cannot call a static by a dotted path (`bxModules...::fn`, `examples...::fn`) | Expose the helper through a model (`models.show`) |
+| MatchBox | In `<bx:loop>` a tag nested in a tag (a row with gauges inside) repeats the last item on every pass, and a nested loop cannot see the outer item | Keep loop bodies flat, one tag per item (btop draws the core gauges as one flat loop inside a two column grid) |
+| Both | A `bx:grid` with `gap` applies the gap to the rows too | No gap, a leading space in the right column |
+| Both | In a string `"##"` is needed for a literal hash, also in a class (`"<Link##"`); one stray hash gives a misleading parse error on a later line | Double it |
+| BoxLang | A closure declared in a `for` loop of a spec sees the last loop value, so every spec runs the last case | Declare the spec in a function that takes the case as an argument (`ExampleBtopSpec.caseSpec`) |
+| Both | `chr()` does not exist | `char( n )` |
 | BoxLang | A local variable named `session` in a class function is the session scope when a spec runs | `tap` and other names |
 | bx-tui | sixel and kitty output is for the fullscreen mode only | Inline mode forces both flags false and draws half blocks |
 | bx-tui | tmux and screen drop graphics escapes without passthrough | Detection turns sixel off there; set `kitty` or `sixel` to true to force it |

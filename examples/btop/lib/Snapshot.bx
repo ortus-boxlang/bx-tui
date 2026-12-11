@@ -1,0 +1,33 @@
+/**
+ * The empty snapshot every provider starts from. The shape of a snapshot is described in Provider.bx. It is a class of its own
+ * because MatchBox cannot compile a class that calls its own statics through a path, and a provider calls this from its subclasses.
+ */
+class {
+
+	/**
+	 * A snapshot with nothing in it.
+	 *
+	 * @notice The text for the user. An empty text means ok.
+	 *
+	 * @return A snapshot struct, with ok false when there is a notice.
+	 */
+	static function blank( string notice = "" ) {
+		return {
+			ok       : !len( arguments.notice ),
+			notice   : arguments.notice,
+			stamp    : 0,
+			host     : "",
+			os       : "",
+			cpuModel : "",
+			uptime   : 0,
+			load     : [ 0, 0, 0 ],
+			cpu      : { total : 0, cores : [] },
+			mem      : { total : 0, used : 0, cached : 0, free : 0, available : 0 },
+			swap     : { total : 0, used : 0 },
+			disks    : [],
+			net      : { iface : "none", rx : 0, tx : 0, rxTotal : 0, txTotal : 0 },
+			procs    : []
+		};
+	}
+
+}

@@ -1,0 +1,107 @@
+/**
+ * Sorting and filtering of the process list. Pure functions on an array of process structs (see Provider), so a spec can
+ * check them without a model.
+ */
+class {
+
+	/**
+	 * The sort keys, in the order the sort key cycles.
+	 *
+	 * @return An array of key names: cpu, mem, pid, name.
+	 */
+	static function keys() { return [ "cpu", "mem", "pid", "name" ]; }
+
+	/**
+	 * Whether a key starts in descending order: the busiest first for cpu and mem, the smallest first for pid and name.
+	 *
+	 * @key The sort key.
+	 *
+	 * @return True for cpu and mem.
+	 */
+	static function defaultDesc( required string key ) { return arguments.key == "cpu" || arguments.key == "mem"; }
+
+	/**
+	 * Compares two processes.
+	 *
+	 * @a    A process.
+	 * @b    A process.
+	 * @key  The sort key: cpu, mem, pid or name.
+	 * @desc True for descending order. A tie is always broken by the lower pid first.
+	 *
+	 * @return A negative number when a comes first, a positive number when b does.
+	 */
+	static function compare( required struct a, required struct b, required string key, required boolean desc ) {
+		var order = 0;
+		switch ( arguments.key ) {
+			case "cpu":
+				order = arguments.a.cpu == arguments.b.cpu ? 0 : ( arguments.a.cpu < arguments.b.cpu ? -1 : 1 );
+				break;
+			case "mem":
+				order = arguments.a.mem == arguments.b.mem ? 0 : ( arguments.a.mem < arguments.b.mem ? -1 : 1 );
+				break;
+			case "name":
+				order = compareNoCase( arguments.a.name, arguments.b.name );
+				break;
+			default:
+				order = arguments.a.pid == arguments.b.pid ? 0 : ( arguments.a.pid < arguments.b.pid ? -1 : 1 );
+		}
+		if ( order == 0 ) {
+			return arguments.a.pid == arguments.b.pid ? 0 : ( arguments.a.pid < arguments.b.pid ? -1 : 1 );
+		}
+		return arguments.desc ? -order : order;
+	}
+
+	/**
+	 * The processes in order. The array that goes in is not changed.
+	 *
+	 * @rows The processes.
+	 * @key  The sort key.
+	 * @desc True for descending order.
+	 *
+	 * @return A new array with the same structs.
+	 */
+	static function order( required array rows, required string key, required boolean desc ) {
+		var sorted = [];
+		for ( var row in arguments.rows ) {
+			sorted.append( row );
+		}
+		var key  = arguments.key;
+		var desc = arguments.desc;
+		sorted.sort( ( a, b ) => Rank::compare( a, b, key, desc ) );
+		return sorted;
+	}
+
+	/**
+	 * Whether a process matches a filter: the text is in the name, the user or the pid, ignoring case.
+	 *
+	 * @row  A process.
+	 * @text The filter text. An empty text matches every process.
+	 *
+	 * @return True or false.
+	 */
+	static function matches( required struct row, required string text ) {
+		if ( !len( arguments.text ) ) {
+			return true;
+		}
+		return findNoCase( arguments.text, arguments.row.name ) > 0 || findNoCase( arguments.text, arguments.row.user ) > 0 || findNoCase( arguments.text, arguments.row.pid & "" ) > 0;
+	}
+
+	/**
+	 * The processes that match a filter.
+	 *
+	 * @rows The processes.
+	 * @text The filter text.
+	 *
+	 * @return A new array.
+	 */
+	static function filter( required array rows, required string text ) {
+		var kept = [];
+		for ( var row in arguments.rows ) {
+			if ( Rank::matches( row, arguments.text ) ) {
+				kept.append( row );
+			}
+		}
+		return kept;
+	}
+
+}

@@ -1,0 +1,18 @@
+// The btop example gives the same results on every runtime: the parsers and providers on captured text, the models, and a few
+// golden screens. UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.BtopCases;
+import src.test.bx.support.BtopChecks;
+
+for ( name in BtopChecks::names() ) {
+    problem = BtopChecks::check( name );
+    if ( len( problem ) ) {
+        throw( "failed: btop check [" & name & "]:" & char( 10 ) & problem );
+    }
+}
+for ( c in BtopCases::parityCases() ) {
+    problem = BtopCases::check( c );
+    if ( len( problem ) ) {
+        throw( "failed: btop example case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & problem );
+    }
+}
+println( "examplebtop ok" );

@@ -1,0 +1,130 @@
+<bx:script>
+sampler = models.sampler;
+procs   = models.processes;
+snap    = sampler.snapshot();
+size    = context.size();
+show    = models.show;
+plan    = show.plan( size.width(), size.height() );
+paused  = store.paused ?: false;
+filtering = store.filtering ?: false;
+generation = store.generation ?: 0;
+</bx:script>
+<bx:if condition="#!snap.ok#">
+	<bx:card id="notice" title="Not available" border="rounded">
+		<bx:paragraph text="#snap.notice#" style="warning" />
+		<bx:label text="" height="1" />
+		<bx:label text="Press q to quit." style="muted" height="1" />
+	</bx:card>
+</bx:if>
+<bx:if condition="#snap.ok#">
+<bx:script>
+fmt    = models.show;
+cpu    = snap.cpu;
+mem    = snap.mem;
+swap   = snap.swap;
+memPct = mem.total > 0 ? mem.used * 100 / mem.total : 0;
+swapPct = swap.total > 0 ? swap.used * 100 / swap.total : 0;
+graphRows = fmt.graph( sampler.history( "cpu" ), max( 10, round( size.width() * 3 / 5 ) - 6 ), plan.graph, 100 );
+coreCount = arrayLen( cpu.cores );
+shown     = min( coreCount, plan.coreRows * 2 );
+gridRows  = ceiling( shown / 2 );
+coreCells = [];
+for ( k = 1; k <= shown; k++ ) {
+	coreCells.append( { label : ( k % 2 == 0 ? " " : "" ) & "C" & ( k - 1 ), value : round( cpu.cores[ k ] ) } );
+}
+diskRows = [];
+for ( d in snap.disks ) {
+	if ( arrayLen( diskRows ) < plan.mid - 4 ) {
+		diskRows.append( { mount : d.mount, size : fmt.bytes( d.total ), used : fmt.bytes( d.used ), pct : fmt.pct( d.pct ) & "%" } );
+	}
+}
+sortKey = procs.sortKey();
+arrow   = procs.descending() ? "v" : "^";
+mark    = ( key ) => sortKey == key ? arrow : " ";
+head = fmt.fit( "PID", 7, "right" ) & " " & fmt.fit( "USER", 10 ) & " " & fmt.fit( "NAME" & ( sortKey == "name" ? arrow : "" ), plan.name ) & " " & fmt.fit( "ST", 2 ) & " " & fmt.fit( "THR", 4, "right" ) & " " & fmt.fit( "CPU%" & ( sortKey == "cpu" ? arrow : "" ), 6, "right" ) & " " & fmt.fit( "MEM%" & ( sortKey == "mem" ? arrow : "" ), 6, "right" ) & " " & fmt.fit( "MEM", 6, "right" );
+if ( sortKey == "pid" ) {
+	head = fmt.fit( "PID" & arrow, 7, "right" ) & mid( head, 8, len( head ) );
+}
+lines = [];
+for ( row in procs.visible( plan.rows ) ) {
+	lines.append( {
+		selected : row.selected,
+		text : fmt.fit( row.pid & "", 7, "right" ) & " " & fmt.fit( row.user == "" ? "-" : row.user, 10 ) & " " & fmt.fit( row.name, plan.name ) & " " & fmt.fit( row.state, 2 ) & " " & fmt.fit( row.threads > 0 ? row.threads & "" : "-", 4, "right" ) & " " & fmt.fit( fmt.pct( row.cpu ), 6, "right" ) & " " & fmt.fit( fmt.pct( row.memPct ), 6, "right" ) & " " & fmt.fit( fmt.bytes( row.mem ), 6, "right" )
+	} );
+}
+chosen = procs.selected();
+detail = structIsEmpty( chosen ) ? "no process" : "pid " & chosen.pid & "  ppid " & chosen.ppid & "  user " & ( chosen.user == "" ? "-" : chosen.user ) & "  state " & chosen.state & "  threads " & chosen.threads & "  cpu " & fmt.pct( chosen.cpu ) & "%  mem " & fmt.bytes( chosen.mem ) & "  " & chosen.name;
+summary = "sort " & sortKey & " " & arrow & "  filter " & ( len( procs.filterText() ) ? "[" & procs.filterText() & "]" : "none" ) & "  " & procs.count() & " of " & procs.total();
+state   = paused ? "paused" : ( store.timer ?: 0 ) > 0 ? "live " & ( sampler.interval() / 1000 ) & "s" : "manual";
+</bx:script>
+<bx:row height="#plan.top#" gap="1">
+	<bx:card id="cpu" title="CPU  #show.ellipsize( snap.cpuModel, 40 )#" border="rounded" fill="3">
+		<bx:row height="1" gap="1">
+			<bx:gauge label="total" value="#round( cpu.total )#" max="100" />
+			<bx:label text="load #snap.load[ 1 ]# #snap.load[ 2 ]# #snap.load[ 3 ]#" width="22" style="muted" />
+		</bx:row>
+		<bx:loop array="#graphRows#" item="g">
+			<bx:label text="#g#" style="primary" height="1" />
+		</bx:loop>
+		<bx:grid columns="2" height="#gridRows#">
+			<bx:loop array="#coreCells#" item="core">
+				<bx:gauge label="#core.label#" value="#core.value#" max="100" />
+			</bx:loop>
+		</bx:grid>
+		<bx:if condition="#coreCount eq 0#">
+			<bx:label text="load of each core is not available on this system" style="muted" height="1" />
+		</bx:if>
+	</bx:card>
+	<bx:card id="memory" title="Memory" border="rounded" fill="2">
+		<bx:row height="1" gap="1">
+			<bx:label text="mem " width="5" />
+			<bx:progress value="#round( memPct )#" max="100" style="#fmt.level( memPct )#" />
+		</bx:row>
+		<bx:label text="used #fmt.bytes( mem.used )#  cached #fmt.bytes( mem.cached )#  free #fmt.bytes( mem.free )#" style="muted" height="1" />
+		<bx:sparkline values="#sampler.history( 'mem' )#" max="100" unicode="true" height="1" />
+		<bx:row height="1" gap="1">
+			<bx:label text="swap" width="5" />
+			<bx:progress value="#round( swapPct )#" max="100" style="#fmt.level( swapPct )#" />
+		</bx:row>
+		<bx:label text="#swap.total gt 0 ? 'used ' & fmt.bytes( swap.used ) & ' of ' & fmt.bytes( swap.total ) : 'no swap'#" style="muted" height="1" />
+		<bx:sparkline values="#sampler.history( 'swap' )#" max="100" unicode="true" height="1" />
+		<bx:label text="up #fmt.uptime( snap.uptime )#" height="1" />
+		<bx:label text="#snap.host#  #snap.os#" style="muted" height="1" />
+	</bx:card>
+</bx:row>
+<bx:row height="#plan.mid#" gap="1">
+	<bx:card id="disks" title="Disks" border="rounded" fill="3">
+		<bx:table id="diskTable" rows="#diskRows#">
+			<bx:column key="mount" heading="Mount" fill="1" />
+			<bx:column key="size" heading="Size" width="7" />
+			<bx:column key="used" heading="Used" width="7" />
+			<bx:column key="pct" heading="Use" width="7" />
+		</bx:table>
+	</bx:card>
+	<bx:card id="network" title="Network #snap.net.iface#" border="rounded" fill="2">
+		<bx:label text="rx #fmt.rate( snap.net.rx )#" style="success" height="1" />
+		<bx:sparkline values="#sampler.history( 'rx' )#" max="#sampler.peak( 'rx', 1024 )#" unicode="true" height="1" />
+		<bx:label text="tx #fmt.rate( snap.net.tx )#" style="warning" height="1" />
+		<bx:sparkline values="#sampler.history( 'tx' )#" max="#sampler.peak( 'tx', 1024 )#" unicode="true" height="1" />
+		<bx:label text="total rx #fmt.bytes( snap.net.rxTotal )#  tx #fmt.bytes( snap.net.txTotal )#" style="muted" height="1" />
+	</bx:card>
+</bx:row>
+<bx:card id="procs" title="Processes" border="rounded">
+	<bx:row height="1" gap="1">
+		<bx:label text="#summary#" style="muted" />
+		<bx:badge text="#state#" kind="#paused ? 'warning' : 'success'#" width="12" />
+	</bx:row>
+	<bx:if condition="#filtering#">
+		<bx:row height="1" gap="1">
+			<bx:label text="filter" width="7" style="primary" />
+			<bx:textinput id="filter#generation#" value="#procs.filterText()#" autofocus="true" x-on:submit="btop.filterSubmit" />
+		</bx:row>
+	</bx:if>
+	<bx:label text="#head#" style="header" height="1" />
+	<bx:loop array="#lines#" item="line">
+		<bx:label text="#line.text#" style="#line.selected ? 'selected' : 'text'#" height="1" />
+	</bx:loop>
+	<bx:spacer />
+	<bx:label text="#detail#" style="muted" height="1" />
+</bx:card>
+</bx:if>

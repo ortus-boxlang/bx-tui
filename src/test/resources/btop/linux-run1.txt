@@ -1,0 +1,57 @@
+@@stat
+cpu  1000 0 500 8000 500 0 0 0 0 0
+cpu0 600 0 200 4000 200 0 0 0 0 0
+cpu1 400 0 300 4000 300 0 0 0 0 0
+intr 544959 0 0 0 1 1
+ctxt 646069
+btime 1797008769
+@@meminfo
+MemTotal:        8000000 kB
+MemFree:         2000000 kB
+MemAvailable:    5000000 kB
+Buffers:          100000 kB
+Cached:          2000000 kB
+SwapCached:            0 kB
+SwapTotal:       2000000 kB
+SwapFree:        1500000 kB
+@@netdev
+Inter-|   Receive                                                |  Transmit
+ face |bytes    packets errs drop fifo frame compressed multicast|bytes    packets errs drop fifo colls carrier compressed
+    lo:    1000      10    0    0    0     0          0         0     1000      10    0    0    0     0       0          0
+  eth0: 10000000    7697    0    0    0     0          0         0  2000000    7619    0    0    0     0       0          0
+veth12ab: 5000 5 0 0 0 0 0 0 6000 6 0 0 0 0 0 0
+@@loadavg
+0.52 0.40 0.30 1/200 999
+@@uptime
+12345.67 54321.00
+@@procs
+1 (systemd) S 0 1 1 0 -1 4194560 1200 0 3 0 100 50 0 0 20 0 1 0 5000 100000000 2000 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 17 0 0 0
+2 (kthreadd) S 0 2 2 0 -1 4194560 1200 0 3 0 0 0 0 0 20 0 1 0 5000 100000000 0 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 17 0 0 0
+3 (rcu_gp) I 2 3 3 0 -1 4194560 1200 0 3 0 0 0 0 0 20 0 1 0 5000 100000000 0 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 17 0 0 0
+100 (my app (v2)) R 1 100 100 0 -1 4194560 1200 0 3 0 400 100 0 0 20 0 4 0 5000 100000000 25600 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 17 0 0 0
+200 (bash) S 100 200 200 0 -1 4194560 1200 0 3 0 20 5 0 0 20 0 1 0 5000 100000000 1200 18446744073709551615 1 1 0 0 0 0 0 0 0 0 0 0 17 0 0 0
+@@users
+    1 root
+  100 alice
+  200 alice
+@@df
+Filesystem              1024-blocks     Used Available Capacity Mounted on
+tmpfs                       4000000        0   4000000       0% /dev/shm
+/dev/vda                  100000000 40000000  60000000      40% /
+/dev/vdb                     500000   100000    400000      20% /mnt/my disk
+/dev/vdc                      50000    50000         0     100% /snap/core/1
+model_tools_unavailable           4        0         4       0% /mnt/tools
+@@mounts
+proc /proc proc rw,relatime 0 0
+/dev/vda / ext4 rw,relatime 0 0
+/dev/vdb /mnt/my\040disk ext4 rw,relatime 0 0
+/dev/vdc /snap/core/1 squashfs ro,relatime 0 0
+tmpfs /dev/shm tmpfs rw 0 0
+model_tools_unavailable /mnt/tools tmpfs ro 0 0
+@@cpuinfo
+model name	: Test Xeon(R) CPU @ 2.30GHz
+@@host
+testbox
+@@conf
+4096
+100

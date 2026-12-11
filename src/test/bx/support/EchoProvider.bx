@@ -1,0 +1,38 @@
+/**
+ * A tiny ShellProvider for the specs: its script prints one section, and ingest() puts the text in the host field of the snapshot.
+ * It checks that the background run, the file and the clean up work on the runtime that runs the spec.
+ */
+class extends="examples.btop.lib.ShellProvider" {
+
+	/**
+	 * The script: a section marker and a word.
+	 *
+	 * @full Ignored.
+	 *
+	 * @return The script text.
+	 */
+	function script( required boolean full ) { return "echo '@@word'; echo hello"; }
+
+	/**
+	 * Turns the output into a snapshot whose host is the word.
+	 *
+	 * @text  The output.
+	 * @clock The clock of the run.
+	 *
+	 * @return A snapshot.
+	 */
+	function ingest( required string text, required numeric clock ) {
+		var snap = examples.btop.lib.Snapshot::blank();
+		snap.host  = trim( examples.btop.lib.Parse::sections( arguments.text ).word ?: "" );
+		snap.stamp = arguments.clock;
+		return snap;
+	}
+
+	/**
+	 * The folder of the background run, empty before the first run and after close().
+	 *
+	 * @return A path or an empty string.
+	 */
+	function folderPath() { return variables.folder; }
+
+}

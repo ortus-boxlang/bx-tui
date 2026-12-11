@@ -1,0 +1,208 @@
+/**
+ * The process list of the btop example: the rows of the newest snapshot, the sort order, the filter, the selected process and
+ * the window of rows that is on screen. The sorting and the filter are in lib/Rank.bx.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts empty, sorted by cpu, busiest first.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.rows   = [];
+		variables.shown  = [];
+		variables.key    = "cpu";
+		variables.desc   = true;
+		variables.filter = "";
+		variables.pid    = 0;
+		variables.index  = 1;
+		variables.top    = 1;
+		return this;
+	}
+
+	/**
+	 * Takes the processes of a new snapshot, sorts and filters them and keeps the selection on the same pid, or at the same place
+	 * when that process is gone.
+	 *
+	 * @rows An array of process structs.
+	 */
+	function update( required array rows ) {
+		variables.rows = arguments.rows;
+		rebuild();
+	}
+
+	/**
+	 * Sorts and filters the rows again and fixes the selection.
+	 */
+	private function rebuild() {
+		variables.shown = examples.btop.lib.Rank::order( examples.btop.lib.Rank::filter( variables.rows, variables.filter ), variables.key, variables.desc );
+		var count = arrayLen( variables.shown );
+		var found = 0;
+		for ( var n = 1; n <= count; n++ ) {
+			if ( variables.shown[ n ].pid == variables.pid ) {
+				found = n;
+				break;
+			}
+		}
+		variables.index = found > 0 ? found : max( 1, min( max( 1, count ), variables.index ) );
+		variables.pid   = count > 0 ? variables.shown[ variables.index ].pid : 0;
+	}
+
+	/**
+	 * Sorts by a key. The same key again reverses the order.
+	 *
+	 * @key cpu, mem, pid or name.
+	 */
+	function sortBy( required string key ) {
+		if ( arguments.key == variables.key ) {
+			variables.desc = !variables.desc;
+		} else {
+			variables.key  = arguments.key;
+			variables.desc = examples.btop.lib.Rank::defaultDesc( arguments.key );
+		}
+		rebuild();
+	}
+
+	/**
+	 * Sorts by the next key of cpu, mem, pid and name.
+	 */
+	function cycleSort() {
+		var keys = examples.btop.lib.Rank::keys();
+		var at   = 1;
+		for ( var n = 1; n <= arrayLen( keys ); n++ ) {
+			if ( keys[ n ] == variables.key ) {
+				at = n;
+			}
+		}
+		sortBy( keys[ at % arrayLen( keys ) + 1 ] );
+	}
+
+	/**
+	 * Sets the filter text. An empty text shows every process.
+	 *
+	 * @text The text to look for in names, users and pids.
+	 */
+	function setFilter( required string text ) {
+		variables.filter = trim( arguments.text );
+		rebuild();
+	}
+
+	/**
+	 * Moves the selection by a number of rows, up or down, and stops at the ends.
+	 *
+	 * @delta Rows to move: negative goes up.
+	 */
+	function move( required numeric delta ) {
+		var count = arrayLen( variables.shown );
+		if ( count == 0 ) {
+			return;
+		}
+		variables.index = max( 1, min( count, variables.index + arguments.delta ) );
+		variables.pid   = variables.shown[ variables.index ].pid;
+	}
+
+	/**
+	 * Moves the selection to the first row.
+	 */
+	function first() { move( -1000000 ); }
+
+	/**
+	 * Moves the selection to the last row.
+	 */
+	function last() { move( 1000000 ); }
+
+	/**
+	 * The window of rows that is on screen. The window follows the selection.
+	 *
+	 * @count How many rows fit.
+	 *
+	 * @return An array of structs: the process fields and selected (true for the selected row).
+	 */
+	function visible( required numeric count ) {
+		var total = arrayLen( variables.shown );
+		var room  = max( 1, arguments.count );
+		var top = variables.top;
+		if ( variables.index < top ) {
+			top = variables.index;
+		}
+		if ( variables.index > top + room - 1 ) {
+			top = variables.index - room + 1;
+		}
+		top = max( 1, min( top, max( 1, total - room + 1 ) ) );
+		if ( top != variables.top ) {
+			variables.top = top;
+		}
+		var window = [];
+		for ( var n = top; n <= min( total, top + room - 1 ); n++ ) {
+			var copy = duplicate( variables.shown[ n ] );
+			copy.selected = n == variables.index;
+			window.append( copy );
+		}
+		return window;
+	}
+
+	/**
+	 * The selected process, or an empty struct when the list is empty.
+	 *
+	 * @return A process struct.
+	 */
+	function selected() { return arrayLen( variables.shown ) ? variables.shown[ variables.index ] : {}; }
+
+	/**
+	 * How many processes match the filter.
+	 *
+	 * @return A number.
+	 */
+	function count() { return arrayLen( variables.shown ); }
+
+	/**
+	 * How many processes the snapshot had.
+	 *
+	 * @return A number.
+	 */
+	function total() { return arrayLen( variables.rows ); }
+
+	/**
+	 * The sort key.
+	 *
+	 * @return cpu, mem, pid or name.
+	 */
+	function sortKey() { return variables.key; }
+
+	/**
+	 * Whether the order is descending.
+	 *
+	 * @return True or false.
+	 */
+	function descending() { return variables.desc; }
+
+	/**
+	 * The filter text.
+	 *
+	 * @return A string.
+	 */
+	function filterText() { return variables.filter; }
+
+	/**
+	 * The position of the selection among the matching rows, counted from 1.
+	 *
+	 * @return A number.
+	 */
+	function position() { return variables.index; }
+
+	/**
+	 * The pids of the matching rows in order, for specs.
+	 *
+	 * @return An array of numbers.
+	 */
+	function pids() {
+		var found = [];
+		for ( var row in variables.shown ) {
+			found.append( row.pid );
+		}
+		return found;
+	}
+
+}

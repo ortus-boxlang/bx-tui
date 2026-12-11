@@ -1,0 +1,132 @@
+/**
+ * Parsers that Linux and macOS share. Every function is pure: text in, data out, no file or command. The providers feed them
+ * the output of one command, and the specs feed them captured samples. A line that cannot be read is skipped, never an error.
+ */
+class {
+
+	/**
+	 * The words of a line, split at runs of spaces and tabs.
+	 *
+	 * @line The text.
+	 *
+	 * @return An array of strings.
+	 */
+	static function words( required string line ) {
+		var text = trim( reReplace( arguments.line, "[ " & char( 9 ) & "]+", " ", "all" ) );
+		return len( text ) ? listToArray( text, " " ) : [];
+	}
+
+	/**
+	 * A number from text, or a default when the text is not a number.
+	 *
+	 * @text    The text.
+	 * @default The value for a text that is no number.
+	 *
+	 * @return A number.
+	 */
+	static function num( required string text, numeric default = 0 ) {
+		var clean = trim( arguments.text );
+		return isNumeric( clean ) ? clean + 0 : arguments.default;
+	}
+
+	/**
+	 * The lines of a text. A carriage return is dropped.
+	 *
+	 * @text The text.
+	 *
+	 * @return An array of strings, empty lines kept.
+	 */
+	static function lines( required string text ) {
+		return listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true );
+	}
+
+	/**
+	 * Splits the output of a sampling script into its sections. A section starts with a line "@@name" and runs to the next one.
+	 *
+	 * @text The whole output.
+	 *
+	 * @return A struct of section name (lower case) to the text of the section, without the marker line.
+	 */
+	static function sections( required string text ) {
+		var found = {};
+		var name  = "";
+		var body  = [];
+		for ( var line in Parse::lines( arguments.text ) ) {
+			if ( left( line, 2 ) == "@@" ) {
+				if ( len( name ) ) {
+					found[ name ] = arrayToList( body, char( 10 ) );
+				}
+				name = lCase( trim( mid( line, 3, len( line ) ) ) );
+				body = [];
+			} else if ( len( name ) ) {
+				body.append( line );
+			}
+		}
+		if ( len( name ) ) {
+			found[ name ] = arrayToList( body, char( 10 ) );
+		}
+		return found;
+	}
+
+	/**
+	 * Reads the output of df -kP: one row for each file system with sizes in bytes.
+	 *
+	 * @text The output, header line included.
+	 *
+	 * @return An array of structs: device, mount, total, used, avail, pct (used share of used plus available, one decimal).
+	 */
+	static function df( required string text ) {
+		var rows = [];
+		for ( var line in Parse::lines( arguments.text ) ) {
+			var w = Parse::words( line );
+			if ( arrayLen( w ) < 6 || w[ 1 ] == "Filesystem" || !isNumeric( w[ 2 ] ) || !isNumeric( w[ 3 ] ) || !isNumeric( w[ 4 ] ) ) {
+				continue;
+			}
+			var mount = w[ 6 ];
+			for ( var n = 7; n <= arrayLen( w ); n++ ) {
+				mount &= " " & w[ n ];
+			}
+			var used  = w[ 3 ] * 1024;
+			var avail = w[ 4 ] * 1024;
+			rows.append( {
+				device : w[ 1 ],
+				mount  : mount,
+				total  : w[ 2 ] * 1024,
+				used   : used,
+				avail  : avail,
+				pct    : used + avail > 0 ? round( used * 1000 / ( used + avail ) ) / 10 : 0
+			} );
+		}
+		return rows;
+	}
+
+	/**
+	 * Whether a file system is worth a row of the disk panel: it has a size, and it is not a virtual, memory or system volume.
+	 *
+	 * @row  A row of df().
+	 * @type The file system type when known (Linux reads it from /proc/mounts), else an empty string.
+	 *
+	 * @return True to show it.
+	 */
+	static function showDisk( required struct row, string type = "" ) {
+		if ( arguments.row.total <= 0 ) {
+			return false;
+		}
+		var virtual = "proc,sysfs,devtmpfs,devpts,tmpfs,cgroup,cgroup2,securityfs,debugfs,tracefs,configfs,fusectl,mqueue,hugetlbfs,pstore,bpf,autofs,binfmt_misc,rpc_pipefs,nsfs,ramfs,efivarfs,squashfs,devfs,fdescfs";
+		if ( len( arguments.type ) && listFindNoCase( virtual, arguments.type ) > 0 ) {
+			return false;
+		}
+		if ( listFindNoCase( "tmpfs,devtmpfs,udev,none,shm,devfs,map", arguments.row.device ) > 0 ) {
+			return false;
+		}
+		var mount  = arguments.row.mount;
+		var hidden = [ "/System/Volumes/VM", "/System/Volumes/Preboot", "/System/Volumes/Update", "/System/Volumes/xarts", "/System/Volumes/iSCPreboot", "/System/Volumes/Hardware", "/private/var/vm", "/dev", "/proc", "/sys", "/run", "/snap" ];
+		for ( var path in hidden ) {
+			if ( mount == path || left( mount, len( path ) + 1 ) == ( path & "/" ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+}

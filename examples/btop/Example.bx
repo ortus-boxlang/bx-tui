@@ -1,0 +1,102 @@
+/**
+ * Starts the btop example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw at compile
+ * time, gets its class names from one place. This is also where the data provider is chosen.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.btop.config.Tui": return new examples.btop.config.Tui();
+			case "examples.btop.models.Sampler": return new examples.btop.models.Sampler();
+			case "examples.btop.models.Processes": return new examples.btop.models.Processes();
+			case "examples.btop.models.Show": return new examples.btop.models.Show();
+			case "examples.btop.handlers.Btop": return new examples.btop.handlers.Btop();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Which provider fits this system: linux, macos or windows. An unknown system gives the name that uname prints, in lower case.
+	 *
+	 * @return A name.
+	 */
+	static function detect() {
+		var os = lCase( structKeyExists( server, "os" ) ? ( server.os.name ?: "" ) : "" );
+		if ( !len( os ) ) {
+			try {
+				os = lCase( trim( systemExecute( "uname", [ "-s" ] ).output ) );
+			} catch ( any problem ) {
+				os = "windows";
+			}
+		}
+		if ( find( "mac", os ) > 0 || find( "darwin", os ) > 0 ) {
+			return "macos";
+		}
+		if ( find( "win", os ) > 0 ) {
+			return "windows";
+		}
+		return find( "linux", os ) > 0 ? "linux" : os;
+	}
+
+	/**
+	 * Makes a data provider.
+	 *
+	 * @kind The name: auto (this system), linux, macos or fake.
+	 * @seed The seed of the fake provider.
+	 *
+	 * @return A provider. A system that is not supported gets one whose snapshot carries a notice.
+	 */
+	static function provider( string kind = "auto", numeric seed = 42 ) {
+		var wanted = lCase( arguments.kind == "auto" ? Example::detect() : arguments.kind );
+		switch ( wanted ) {
+			case "fake": return new examples.btop.lib.FakeProvider( arguments.seed );
+			case "linux": return new examples.btop.lib.LinuxProvider();
+			case "macos": return new examples.btop.lib.MacProvider();
+			case "windows": return new examples.btop.lib.UnsupportedProvider( "Windows is not supported: there is no /proc and no ps to read. Run with BTOP_PROVIDER=fake to see the demo data." );
+		}
+		return new examples.btop.lib.UnsupportedProvider( "No data provider for [" & wanted & "]. Use BTOP_PROVIDER=linux, macos or fake." );
+	}
+
+	/**
+	 * Makes the app.
+	 *
+	 * @options More options for the App: engine, width, height, tui, environment, and these of the example: provider (auto, linux,
+	 *          macos or fake, or a provider object; the default is the environment variable BTOP_PROVIDER, else auto), seed (of the fake provider, or
+	 *          BTOP_SEED), interval (milliseconds between samples, or BTOP_INTERVAL; 0 or manual takes a sample only on r), theme
+	 *          and start (true starts the timer, as run.bxs does).
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		var kind     = arguments.options.provider ?: getSystemSetting( "BTOP_PROVIDER", "auto" );
+		var seed     = arguments.options.seed ?: examples.btop.lib.Parse::num( getSystemSetting( "BTOP_SEED", "42" ), 42 );
+		var interval = arguments.options.interval ?: examples.btop.lib.Parse::num( getSystemSetting( "BTOP_INTERVAL", "-1" ), -1 );
+		var app = new bxModules.bxtui.mvc.App( "examples.btop", all );
+		var sampler = app.store().model( "sampler" );
+		if ( interval > 0 ) {
+			sampler.setInterval( interval );
+		} else if ( interval == 0 ) {
+			sampler.setInterval( app.settings().interval );
+			app.settings().manual = true;
+		} else {
+			sampler.setInterval( app.settings().interval );
+		}
+		var chosen = isObject( kind ) ? kind : Example::provider( kind, seed );
+		sampler.use( chosen, chosen.name() == "fake" ? 60 : 0 );
+		app.store().model( "processes" ).update( sampler.snapshot().procs );
+		if ( arguments.options.start ?: false ) {
+			app.runAction( "btop.start" );
+		}
+		return app;
+	}
+
+}
