@@ -51,10 +51,10 @@ Example:
 
 ## Constructor
 
-<div class="bx-filter-item" data-n="Any init( required Any engine, required struct settings )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any init( required Any engine, required struct settings, Any log )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any init( required Any engine, required struct settings )`
+### `Any init( required Any engine, required struct settings, Any log )`
 
 Create an app session. tui() calls this.
 
@@ -62,6 +62,7 @@ Create an app session. tui() calls this.
 |---|---|---|---|---|
 | `engine` | `Any` | yes | &mdash; | The engine to use. |
 | `settings` | `struct` | yes | &mdash; | The resolved options: debug, engine, mode, theme, color, unicode and keymap. |
+| `log` | `Any` | no | &mdash; | The DebugLog. Optional, defaults to a disabled one. |
 
 - **Returns** The new Tui.
 
@@ -77,6 +78,19 @@ Create an app session. tui() calls this.
 
 
 ## Public methods
+
+<div class="bx-filter-item" data-n="Any log()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any log()`
+
+The debug log. A disabled log when debug is off, so callers never check for null.
+
+- **Returns** A DebugLog.
+
+
+</div>
+
 
 <div class="bx-filter-item" data-n="Any engine()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 

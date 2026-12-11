@@ -162,6 +162,24 @@ An attribute as a number.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any list( required struct attributes, required string key )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any list( required struct attributes, required string key )`
+
+An attribute as an array. A string such as "red,green" is split at commas, so a tag can give a short list.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `attributes` | `struct` | yes | &mdash; | The attribute struct. |
+| `key` | `string` | yes | &mdash; | The attribute name. |
+
+- **Returns** A copy of the array, or an empty one when the attribute is not set.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any options( required Any source )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -417,6 +435,24 @@ The rest of a text from a position. Past the end it gives an empty string.
 | `start` | `numeric` | yes | &mdash; | The first character to keep, counted from 1. |
 
 - **Returns** The characters.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any list( required struct attributes, required string key )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any list( required struct attributes, required string key )`
+
+An attribute as an array. A string such as "red,green" is split at commas, so a tag can give a short list.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `attributes` | `struct` | yes | &mdash; | The attribute struct. |
+| `key` | `string` | yes | &mdash; | The attribute name. |
+
+- **Returns** A copy of the array, or an empty one when the attribute is not set.
 
 
 </div>

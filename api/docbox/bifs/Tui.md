@@ -46,16 +46,16 @@ name throws InvalidArgument. See Engines.
 
 ## Public methods
 
-<div class="bx-filter-item" data-n="Any invoke( boolean debug = false, string engine = &quot;auto&quot;, string mode = &quot;fullscreen&quot;, string theme = &quot;default&quot;, string color = &quot;auto&quot;, any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any invoke( boolean debug = false, string engine = &quot;auto&quot;, string mode = &quot;fullscreen&quot;, string theme = &quot;default&quot;, string color = &quot;auto&quot;, any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = &quot;info&quot;, string logFile = &quot;tui.log&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any invoke( boolean debug = false, string engine = "auto", string mode = "fullscreen", string theme = "default", string color = "auto", any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24 )`
+### `Any invoke( boolean debug = false, string engine = "auto", string mode = "fullscreen", string theme = "default", string color = "auto", any unicode = auto, any keymap = {}, numeric width = 80, numeric height = 24, string logLevel = "info", string logFile = "tui.log" )`
 
 Start an app session.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `debug` | `boolean` | no | `false` | Reserved for tui.log and hot reload. It is stored in the options and has no effect yet. |
+| `debug` | `boolean` | no | `false` | True turns on debug mode: the tui.log file, the f12 log overlay and hot reload of views. |
 | `engine` | `string` | no | `auto` | "auto", "memory", "tamboui" or "ratatui". |
 | `mode` | `string` | no | `fullscreen` | "fullscreen" (the alternate screen) or "inline" (the scrollback). |
 | `theme` | `string` | no | `default` | The starting theme name. Stored in the options. |
@@ -64,6 +64,8 @@ Start an app session.
 | `keymap` | `any` | no | `{}` | A struct of shortcut to action name. Stored in the options. |
 | `width` | `numeric` | no | `80` | The screen columns of the memory engine. A real terminal reports its own size. Defaults to 80. |
 | `height` | `numeric` | no | `24` | The screen rows of the memory engine. A real terminal reports its own size. Defaults to 24. |
+| `logLevel` | `string` | no | `info` | With debug, the log level: error, info, debug or trace. Defaults to info. |
+| `logFile` | `string` | no | `tui.log` | With debug, the log file. Defaults to tui.log. |
 
 - **Returns** A Tui app session.
 - **@throws** InvalidArgument            When engine, mode or color is not one of the allowed words.

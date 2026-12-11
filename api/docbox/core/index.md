@@ -12,6 +12,7 @@ tags: [api, docbox]
 - [`Constraint`](Constraint.md)
 - [`Control`](Control.md)
 - [`Controls`](Controls.md)
+- [`DebugLog`](DebugLog.md)
 - [`Elements`](Elements.md)
 - [`Engine`](Engine.md)
 - [`Engines`](Engines.md)
@@ -30,3 +31,5 @@ tags: [api, docbox]
 - [`Themes`](Themes.md)
 - [`Tui`](Tui.md)
 - [`Ui`](Ui.md)
+- [`ViewBuilder`](ViewBuilder.md)
+- [`ViewCompiler`](ViewCompiler.md)

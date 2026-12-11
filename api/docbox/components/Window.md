@@ -1,6 +1,6 @@
 ---
 title: "Window"
-summary: "The <bx:window> tag: the root of a view."
+summary: "The <bx:window> tag: the root box of a screen."
 tags: [api, docbox]
 ---
 
@@ -8,8 +8,9 @@ tags: [api, docbox]
 
 `components.Window` &middot; Class
 
-The <bx:window> tag: the root of a view. It runs its body to collect the child elements, draws them into a Buffer
-and writes the screen as text. The size comes from the width and height attributes, 40 by 10 when left out.
+The <bx:window> tag: the root box of a screen. It runs its body to collect the child elements. Outside a view it
+draws them into a Buffer and writes the screen as text, with the size from the width and height attributes, 40 by 10
+when left out. Inside a view that an app renders it only adds its element to the view, and the app draws it.
 
   <bx:window title="Monitor" width="40" height="8">
     <bx:panel title="Hello" text="world" />

@@ -106,6 +106,104 @@ Clear a Buffer, draw the tree over all of it and refresh the hit map and the foc
 </div>
 
 
+<div class="bx-filter-item" data-n="Any drawIn( required Any frame, required Any area )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any drawIn( required Any frame, required Any area )`
+
+Draw the tree in an area of a Buffer and refresh the hit map and the focus. Nothing is cleared, so a window can
+draw its content over a frame. Mouse events must carry the coordinates of that frame.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `frame` | `Any` | yes | &mdash; | The Buffer. |
+| `area` | `Any` | yes | &mdash; | The Rect to draw in. |
+
+- **Returns** This interaction.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any setRoot( required Any root )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any setRoot( required Any root )`
+
+Replace the tree, for a view that is built again. The state and the focus of an element are kept by its id, so give
+the elements that hold state (inputs, lists, tables) an id attribute when the shape of the tree can change.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `root` | `Any` | yes | &mdash; | The new root element. |
+
+- **Returns** This interaction.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any setTheme( required Any theme )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any setTheme( required Any theme )`
+
+Use another Theme from the next draw on.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `theme` | `Any` | yes | &mdash; | The Theme. |
+
+- **Returns** This interaction.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any capturing()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any capturing()`
+
+Whether the focused control takes typed text, so a letter must reach it before a key binding. That is a text input,
+or any element with the capture attribute.
+
+- **Returns** True or false.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any focusable()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any focusable()`
+
+Whether anything in the tree can take focus, as of the last draw.
+
+- **Returns** True or false.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any elementOf( required string id )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any elementOf( required string id )`
+
+The element with an id, as of the last draw.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `id` | `string` | yes | &mdash; | The element id. |
+
+- **Returns** The element, or null when it was not drawn.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any handle( required Any event )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
