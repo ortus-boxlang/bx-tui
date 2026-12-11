@@ -225,7 +225,7 @@ class {
 	 *
 	 * @return Text.
 	 */
-	private function stampOf( required string file ) {
+	function stampOf( required string file ) {
 		var folder = slashes( getDirectoryFromPath( arguments.file ) );
 		var found  = directoryList( folder, false, "query", listLast( slashes( arguments.file ), "/" ) );
 		return found.recordCount ? toString( found.dateLastModified[ 1 ] ) & "|" & found.size[ 1 ] : "";

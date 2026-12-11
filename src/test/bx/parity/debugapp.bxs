@@ -1,0 +1,20 @@
+// Debug mode: tui( debug ) log file, app instrumentation and the f12 overlay.
+function expect( actual, expected, label ) {
+	if ( actual != expected ) { throw( type = "Fail", message = "#label#: expected [#expected#] got [#actual#]" ); }
+}
+dir = getTempDirectory() & "/bxtui-dbgapp";
+if ( !directoryExists( dir ) ) { directoryCreate( dir ); }
+file = dir & "/tui.log";
+if ( fileExists( file ) ) { fileDelete( file ); }
+app = tui( engine = "memory", width = 40, height = 8, debug = true, logLevel = "debug", logFile = file );
+expect( app.log().level(), "debug", "level" );
+app.engine().send( "x" );
+app.run( ( frame ) => frame.write( 0, 0, "hi" ), ( e ) => e.keyName() == "q" ? "quit" : "" );
+text = fileRead( file );
+expect( find( "run start", text ) > 0, true, "run start" );
+expect( find( "run end", text ) > 0, true, "run end" );
+expect( find( "event", text ) > 0, true, "event line" );
+off = tui( engine = "memory", debug = false );
+expect( off.log().level(), "off", "disabled" );
+directoryDelete( dir, true );
+println( "debugapp ok" );

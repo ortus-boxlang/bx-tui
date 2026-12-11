@@ -55,6 +55,12 @@ class {
 
 	property name="lastAction" type="struct";
 
+	/** True while the debug overlay is drawn. */
+	property name="debugShown" type="boolean";
+
+	/** The Reloader that watches the view files in debug mode. */
+	property name="reloader";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -99,6 +105,16 @@ class {
 		registerBuiltInActions();
 		registerHandlerActions();
 		variables.keyRegistry.bind( "ctrl+p", "app.palette" );
+		variables.debugShown = false;
+		if ( variables.session.options().debug ?: false ) {
+			variables.keyRegistry.bind( "f12", "app.debug" );
+			var log = variables.session.log();
+			variables.storeInstance.onChange( ( source, key, newValue, oldValue ) => {
+				log.debug( "store change", { source : source, key : key, value : isSimpleValue( newValue ) ? newValue : "(" & getMetadata( newValue ).getName() & ")" } );
+			} );
+			variables.reloader = new bxModules.bxtui.mvc.Reloader( variables.viewRenderer, variables.storeInstance, log );
+			log.info( "app loaded", { views : variables.viewRenderer.names( "views" ).toList(), handlers : structKeyList( variables.loaded.handlers ) } );
+		}
 		for ( var shortcut in structKeyArray( variables.loaded.keymap ) ) {
 			variables.keyRegistry.bind( shortcut, variables.loaded.keymap[ shortcut ] );
 		}
@@ -220,6 +236,7 @@ class {
 			return false;
 		}
 		variables.lastAction = arguments.action;
+		variables.session.log().info( "action", { event : arguments.action.name, target : arguments.action.target, value : arguments.action.value ?: "" } );
 		if ( isSimpleValue( handler ) ) {
 			runAction( handler );
 		} else {
@@ -366,6 +383,7 @@ class {
 			return;
 		}
 		variables.entries.append( { level : arguments.level, message : arguments.message } );
+		variables.session.log().write( arguments.level == "debug" ? "debug" : "info", arguments.message );
 	}
 
 	/**
@@ -403,12 +421,66 @@ class {
 	}
 
 	/**
+	 * The hot reloader. It only polls in debug mode, so without debug it is an inert one.
+	 *
+	 * @return A Reloader.
+	 */
+	function reloader() {
+		if ( isNull( variables.reloader ) ) {
+			variables.reloader = new bxModules.bxtui.mvc.Reloader( variables.viewRenderer, variables.storeInstance, variables.session.log(), { enabled : false } );
+		}
+		return variables.reloader;
+	}
+
+	/**
+	 * Shows or hides the debug overlay: the last lines of the log along the bottom of the screen. Bound to f12 in debug mode.
+	 *
+	 * @return True when the overlay is now shown.
+	 */
+	function toggleDebug() {
+		variables.debugShown = !variables.debugShown;
+		variables.storeInstance.markDirty();
+		return variables.debugShown;
+	}
+
+	/**
+	 * Draws the debug overlay when it is on. The run loop calls it after the windows.
+	 *
+	 * @frame The frame Buffer.
+	 */
+	function drawOverlay( required frame ) {
+		drawDebug( arguments.frame );
+	}
+
+	/**
+	 * Writes the header and the newest log lines over the bottom rows.
+	 *
+	 * @frame The frame Buffer.
+	 */
+	private function drawDebug( required frame ) {
+		if ( !variables.debugShown ) {
+			return;
+		}
+		var lines = variables.session.log().entries();
+		var rows  = min( 6, arrayLen( lines ), max( 0, arguments.frame.height() - 1 ) );
+		var width = arguments.frame.width();
+		var top   = arguments.frame.height() - rows - 1;
+		var head  = " debug  " & variables.session.log().path() & "  level " & variables.session.log().level();
+		arguments.frame.write( 0, top, left( head & repeatString( " ", width ), width ), new bxModules.bxtui.core.Style().reverse() );
+		for ( var i = 1; i <= rows; i++ ) {
+			var text = lines[ arrayLen( lines ) - rows + i ];
+			arguments.frame.write( 0, top + i, left( text & repeatString( " ", width ), width ) );
+		}
+	}
+
+	/**
 	 * Registers app.quit and app.redraw.
 	 */
 	private function registerBuiltInActions() {
 		var self = this;
 		variables.registry.register( "app.quit", { label : "Quit", group : "App", run : ( context ) => self.requestQuit( 0 ) } );
 		variables.registry.register( "app.palette", { label : "Command palette", group : "App", run : ( context ) => self.openPalette() } );
+		variables.registry.register( "app.debug", { label : "Toggle debug overlay", group : "App", run : ( context ) => self.toggleDebug() } );
 		variables.registry.register( "app.redraw", { label : "Redraw", group : "App", run : ( context ) => self.store().markDirty() } );
 	}
 
@@ -502,7 +574,9 @@ class {
 	 */
 	function openWindow( required struct definition ) {
 		variables.storeInstance.markDirty();
-		return variables.windowManager.open( arguments.definition );
+		var opened = variables.windowManager.open( arguments.definition );
+		variables.session.log().debug( "window open", { id : opened } );
+		return opened;
 	}
 
 	/**
@@ -520,6 +594,7 @@ class {
 			variables.paletteWindow = "";
 		}
 		variables.storeInstance.markDirty();
+		variables.session.log().debug( "window close", { id : target } );
 		return variables.windowManager.close( target );
 	}
 
@@ -748,9 +823,11 @@ class {
 				self.timers().advance( now - last );
 				self.keys().advance( now - last );
 				self.windows().advance( now - last );
+				self.reloader().advance( now - last );
 				last = now;
 				draw( frame, self.context() );
 				self.windows().draw( frame, self.context(), self.themes().get( self.themeName() ) );
+				self.drawOverlay( frame );
 				self.store().clean();
 			},
 			( event ) => {

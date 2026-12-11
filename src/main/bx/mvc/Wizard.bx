@@ -299,7 +299,7 @@ class {
 		var settings = arguments.session.options();
 		settings.mode   = "inline";
 		settings.height = rows();
-		var sub  = new bxModules.bxtui.core.Tui( arguments.session.engine(), settings );
+		var sub  = new bxModules.bxtui.core.Tui( arguments.session.engine(), settings, arguments.session.log() );
 		var self = this;
 		var theme = new bxModules.bxtui.core.Themes().get( settings.theme );
 		sub.run( ( frame ) => self.draw( frame, theme ), ( event ) => self.handle( event ) != "running" ? "quit" : "" );

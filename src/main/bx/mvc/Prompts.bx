@@ -208,7 +208,7 @@ class {
 		var settings = variables.session.options();
 		settings.mode   = "inline";
 		settings.height = arguments.rows;
-		var sub = new bxModules.bxtui.core.Tui( variables.session.engine(), settings );
+		var sub = new bxModules.bxtui.core.Tui( variables.session.engine(), settings, variables.session.log() );
 		var makeTree  = arguments.build;
 		var answerFn  = arguments.onAction;
 		var keyFn     = arguments.onKey ?: javacast( "null", 0 );

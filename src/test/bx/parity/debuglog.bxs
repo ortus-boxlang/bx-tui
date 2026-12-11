@@ -1,0 +1,63 @@
+// The debug log: levels, redaction of secrets, the file, and the memory copy. Nothing goes to the terminal.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+clock = () => "T";
+log = new bxModules.bxtui.core.DebugLog( "", "info", { clock : clock } );
+log.error( "bad" );
+log.info( "hello" );
+log.debug( "hidden" );
+log.trace( "hidden too" );
+expect( log.entries().toList( "|" ), "T [error] bad|T [info] hello", "info keeps error and info" );
+
+log.setLevel( "trace" );
+log.debug( "now shown" );
+log.trace( "and this" );
+expect( arrayLen( log.entries() ), 4, "trace keeps everything" );
+off = bxModules.bxtui.core.DebugLog::disabled();
+off.error( "never" );
+expect( arrayLen( off.entries() ), 0, "off writes nothing" );
+expect( off.writes( "error" ), false, "off writes no level" );
+expect( log.writes( "trace" ), true, "trace level writes trace" );
+try { log.setLevel( "loud" ); } catch ( any e ) { expect( e.type, "InvalidArgument", "bad level" ); }
+
+// redaction
+copy = bxModules.bxtui.core.DebugLog::redact( { name : "x", apiKey : "abc", nested : { PASSWORD : "p", list : [ { token : "t", ok : 1 } ] }, secretValue : [ 1 ] } );
+expect( copy.name, "x", "plain key stays" );
+expect( copy.apiKey, "***", "key redacted" );
+expect( copy.nested.PASSWORD, "***", "nested password redacted" );
+expect( copy.nested.list[ 1 ].token, "***", "token in a list redacted" );
+expect( copy.nested.list[ 1 ].ok, 1, "other keys stay" );
+expect( copy.secretValue, "***", "secret name redacted even when an array" );
+expect( bxModules.bxtui.core.DebugLog::mask( "login api_key=abc123 done" ), "login api_key=*** done", "name=value" );
+expect( bxModules.bxtui.core.DebugLog::mask( "set password: hunter2 now" ), "set password: *** now", "name: value" );
+expect( bxModules.bxtui.core.DebugLog::mask( "monkey=banana" ), "monkey=***", "monkey has key in it, as designed" );
+expect( bxModules.bxtui.core.DebugLog::mask( "nothing to hide" ), "nothing to hide", "plain text stays" );
+log = new bxModules.bxtui.core.DebugLog( "", "debug", { clock : clock } );
+log.info( "env", { HOME : "/root", GITHUB_TOKEN : "ghp_x" } );
+text = log.entries()[ 1 ];
+expect( find( "ghp_x", text ), 0, "the token is not in the line" );
+expect( find( "***", text ) > 0, true, "the mask is" );
+expect( find( "/root", text ) > 0, true, "other values are" );
+
+// the file
+file = getTempDirectory() & "bxtui-debuglog-test.log";
+if ( fileExists( file ) ) { fileDelete( file ); }
+log = new bxModules.bxtui.core.DebugLog( file, "info", { clock : clock } );
+log.info( "one" );
+log.info( "two" );
+log.debug( "three" );
+expect( fileRead( file ), "T [info] one" & char( 10 ) & "T [info] two" & char( 10 ), "the file has the lines of the level" );
+fileDelete( file );
+
+// the memory copy is limited
+log = new bxModules.bxtui.core.DebugLog( "", "info", { clock : clock, keep : 3 } );
+for ( n = 1; n <= 5; n++ ) { log.info( "m" & n ); }
+expect( log.entries().toList( "|" ), "T [info] m3|T [info] m4|T [info] m5", "keeps the newest" );
+
+// a caught error is written with its type
+log = new bxModules.bxtui.core.DebugLog( "", "error", { clock : clock } );
+try { throw( type = "Oops", message = "it broke" ); } catch ( any e ) { log.failure( "drawing", e ); }
+expect( find( "drawing: it broke", log.entries()[ 1 ] ) > 0, true, "failure message" );
+expect( find( "Oops", log.entries()[ 1 ] ) > 0, true, "failure type" );
+println( "debuglog ok" );
