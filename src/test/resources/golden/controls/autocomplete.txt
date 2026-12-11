@@ -1,0 +1,70 @@
+== autocomplete 24x4
+focus e0
+
+
+
+> key r => {name:change,target:e0,value:r}
+focus e0
+r_______________________
+  red
+  green
+  bright red
+> key down => none
+focus e0
+r_______________________
+> red
+  green
+  bright red
+> key down => none
+focus e0
+r_______________________
+  red
+> green
+  bright red
+> key up => none
+focus e0
+r_______________________
+> red
+  green
+  bright red
+> key enter => {name:select,target:e0,value:red}
+focus e0
+red_____________________
+
+
+> key backspace => {name:change,target:e0,value:re}
+focus e0
+re______________________
+  red
+  green
+  bright red
+> key a => {name:change,target:e0,value:rea}
+focus e0
+rea_____________________
+
+
+> key escape => {name:close,target:e0,value:rea}
+focus e0
+rea_____________________
+
+
+> key down => none
+focus e0
+rea_____________________
+
+
+> press 2 2 => none
+focus e0
+rea_____________________
+
+
+> key ctrl+u => none
+focus e0
+rea_____________________
+
+
+> key enter => {name:submit,target:e0,value:rea}
+focus e0
+rea_____________________
+
+

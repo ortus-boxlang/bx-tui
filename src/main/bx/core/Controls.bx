@@ -110,6 +110,9 @@ class {
 			{ class : "TextArea" }, { class : "NumberInput", aliases : [ "numberinput", "stepper" ] }, { class : "MaskedInput", aliases : [ "maskedinput" ] },
 			{ class : "Password" }, { class : "Slider" }, { class : "DataGrid" }, { class : "Tree" }, { class : "DatePicker" }, { class : "TimePicker" }, { class : "Form" }, { class : "FormSubmit" },
 			{ class : "SyntaxView", aliases : [ "syntaxview", "code" ] }, { class : "Markdown", aliases : [ "md" ] }, { class : "Image" },
+			// deferred controls
+			{ class : "RangeSlider" }, { class : "Breadcrumbs" }, { class : "Pager" }, { class : "SearchBox" },
+			{ class : "TreeTable" }, { class : "Autocomplete" }, { class : "FilePicker" },
 			// terminal pane (M9)
 			{ class : "Terminal", aliases : [ "term" ] }
 		];

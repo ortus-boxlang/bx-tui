@@ -1,0 +1,42 @@
+== rangeslider 28x1
+focus e0
+Price [---o====o-----] 20-60
+> key right => {name:change,target:e0,value:{high:60,low:21}}
+focus e0
+Price [---o====o-----] 21-60
+> key space => none
+focus e0
+Price [---o====o-----] 21-60
+> key left => {name:change,target:e0,value:{high:59,low:21}}
+focus e0
+Price [---o====o-----] 21-59
+> key left => {name:change,target:e0,value:{high:58,low:21}}
+focus e0
+Price [---o====o-----] 21-58
+> key pageup => {name:change,target:e0,value:{high:68,low:21}}
+focus e0
+Price [---o=====o----] 21-68
+> key end => {name:change,target:e0,value:{high:100,low:21}}
+focus e0
+Price [---o========o] 21-100
+> key home => {name:change,target:e0,value:{high:21,low:21}}
+focus e0
+Price [---o----------] 21-21
+> key space => none
+focus e0
+Price [---o----------] 21-21
+> key home => {name:change,target:e0,value:{high:21,low:0}}
+focus e0
+Price [o==o-----------] 0-21
+> key end => {name:change,target:e0,value:{high:21,low:21}}
+focus e0
+Price [---o----------] 21-21
+> press 5 0 => {name:change,target:e0,value:{high:21,low:0}}
+focus e0
+Price [o==o-----------] 0-21
+> drag 20 0 => {name:change,target:e0,value:{high:21,low:21}}
+focus e0
+Price [---o----------] 21-21
+> scrolldown 5 0 => {name:change,target:e0,value:{high:21,low:20}}
+focus e0
+Price [---o----------] 20-21

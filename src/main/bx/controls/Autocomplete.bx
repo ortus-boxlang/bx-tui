@@ -1,0 +1,210 @@
+/**
+ * A text field with suggestions. Attributes: value, options (an array of values, or of structs { value, label }, or a comma
+ * list), placeholder, max (how many suggestions show, 5), match ("contains", the default, or "prefix"; the case is ignored),
+ * free (true lets the text be anything, false makes enter take a suggestion). The suggestions are drawn under the field
+ * inside the area of the element, so give it a height of 1 plus max. They show while the field has the focus and the list is
+ * open: typing opens it, escape closes it, down opens it.
+ *
+ * Keys: the keys of the input; down and up move through the suggestions (up from the first goes back to the text); enter
+ * takes the chosen suggestion or, with none chosen, submits the text; escape closes the list (and clears nothing). Mouse: a
+ * press on a suggestion takes it, a press on the field places the cursor. Actions: "change" (the text), "select" (the value
+ * of the suggestion that was taken), "submit" (the text), "close" when escape closes the list. Theme tokens: input,
+ * input.focus, selected, muted.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "autocomplete".
+	 */
+	function name() { return "autocomplete"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var field = new bxModules.bxtui.core.Rect( area.x(), area.y(), area.width(), 1 );
+		if ( state.value == "" && !scene.isFocused( element ) ) {
+			scene.put( area, 0, 0, bxModules.bxtui.core.Ui::fit( element.attributes.placeholder ?: "", area.width() ), scene.theme().style( "muted" ) );
+		} else {
+			bxModules.bxtui.polyfill.Kit::field( scene, field, state.value, scene.isFocused( element ) ? state.cursor : -1, scene.style( element, "input" ) );
+		}
+		if ( state.open && scene.isFocused( element ) ) {
+			var found = suggestions( element, state, area.height() - 1 );
+			for ( var n = 1; n <= arrayLen( found ); n++ ) {
+				scene.put( area, 0, n, bxModules.bxtui.core.Ui::fit( ( n == state.index ? "> " : "  " ) & found[ n ].label, area.width() ) );
+				if ( n == state.index ) {
+					scene.paint( new bxModules.bxtui.core.Rect( area.x(), area.y() + n, area.width(), 1 ), scene.theme().style( "selected" ) );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var name = event.keyName();
+		var rows = max( 0, bxModules.bxtui.core.Ui::number( element.attributes, "max", 5 ) );
+		var found = suggestions( element, state, rows );
+		if ( name == "down" ) {
+			if ( !state.open ) {
+				state.open = true;
+				state.index = 0;
+			}
+			state.index = min( arrayLen( suggestions( element, state, rows ) ), state.index + 1 );
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "up" && state.open ) {
+			state.index = max( 0, state.index - 1 );
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "escape" && state.open ) {
+			state.open = false;
+			state.index = 0;
+			return bxModules.bxtui.core.Ui::action( "close", state.value, element.id );
+		}
+		if ( name == "enter" ) {
+			if ( state.open && state.index >= 1 && state.index <= arrayLen( found ) ) {
+				return take( element, state, found[ state.index ] );
+			}
+			if ( !bxModules.bxtui.core.Ui::flag( element.attributes, "free", true ) ) {
+				return arrayLen( found ) ? take( element, state, found[ 1 ] ) : bxModules.bxtui.polyfill.Kit::none();
+			}
+			state.open = false;
+			return bxModules.bxtui.core.Ui::action( "submit", state.value, element.id );
+		}
+		var before = state.value;
+		var edited = bxModules.bxtui.polyfill.Kit::edit( state.value, state.cursor, event );
+		state.value = edited.value;
+		state.cursor = edited.cursor;
+		if ( state.value != before ) {
+			state.open = true;
+			state.index = 0;
+			return bxModules.bxtui.core.Ui::action( "change", state.value, element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		if ( event.mouseType() != "press" ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var row = event.y() - area.y();
+		if ( row == 0 ) {
+			var start = max( 0, state.cursor - area.width() + 1 );
+			state.cursor = bxModules.bxtui.polyfill.Kit::clamp( start + event.x() - area.x(), 0, len( state.value ) );
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var found = suggestions( element, state, area.height() - 1 );
+		if ( state.open && row >= 1 && row <= arrayLen( found ) ) {
+			return take( element, state, found[ row ] );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "value" ) ) {
+			arguments.state.value = toString( arguments.element.attributes.value ?: "" );
+			arguments.state.cursor = len( arguments.state.value );
+			arguments.state.open = false;
+			arguments.state.index = 0;
+		}
+	}
+
+	/**
+	 * Put a suggestion in the field and close the list.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @choice  The suggestion { value, label }.
+	 *
+	 * @return The "select" action.
+	 */
+	private function take( required element, required struct state, required choice ) {
+		arguments.state.value = arguments.choice.label;
+		arguments.state.cursor = len( arguments.choice.label );
+		arguments.state.open = false;
+		arguments.state.index = 0;
+		return bxModules.bxtui.core.Ui::action( "select", arguments.choice.value, arguments.element.id );
+	}
+
+	/**
+	 * The suggestions for the text now: the options that match, as many as fit.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @limit   The most rows that can show (the attribute max also limits).
+	 *
+	 * @return An array of { value, label }.
+	 */
+	private function suggestions( required element, required struct state, required numeric limit ) {
+		var found = [];
+		var most = min( arguments.limit, bxModules.bxtui.core.Ui::number( arguments.element.attributes, "max", 5 ) );
+		var wanted = lCase( arguments.state.value );
+		var prefix = lCase( arguments.element.attributes.match ?: "contains" ) == "prefix";
+		for ( var option in bxModules.bxtui.core.Ui::options( arguments.element.attributes.options ?: [] ) ) {
+			if ( arrayLen( found ) >= most ) {
+				break;
+			}
+			var label = lCase( toString( option.label ) );
+			var hit = wanted == "" || ( prefix ? left( label, len( wanted ) ) == wanted : find( wanted, label ) > 0 );
+			if ( hit && label != wanted ) {
+				found.append( { value : option.value, label : toString( option.label ) } );
+			}
+		}
+		return found;
+	}
+
+}

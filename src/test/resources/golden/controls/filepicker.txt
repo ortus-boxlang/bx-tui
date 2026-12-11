@@ -1,0 +1,84 @@
+== filepicker 26x6
+focus e0
+/proj
+> Docs/
+  src/
+  app.bx
+  readme.md
+> key down => {name:change,target:e0,value:{dir:true,name:src,path:/proj/src}}
+focus e0
+/proj
+  Docs/
+> src/
+  app.bx
+  readme.md
+> key down => {name:change,target:e0,value:{dir:false,name:app.bx,path:/proj/app.bx}}
+focus e0
+/proj
+  Docs/
+  src/
+> app.bx
+  readme.md
+> key end => {name:change,target:e0,value:{dir:false,name:readme.md,path:/proj/readme.md}}
+focus e0
+/proj
+  Docs/
+  src/
+  app.bx
+> readme.md
+> key enter => {name:select,target:e0,value:/proj/readme.md}
+focus e0
+/proj
+  Docs/
+  src/
+  app.bx
+> readme.md
+> key home => {name:change,target:e0,value:{dir:true,name:Docs,path:/proj/Docs}}
+focus e0
+/proj
+> Docs/
+  src/
+  app.bx
+  readme.md
+> key enter => none
+focus e0
+/proj
+> Docs/
+  src/
+  app.bx
+  readme.md
+> key right => none
+focus e0
+/proj
+> Docs/
+  src/
+  app.bx
+  readme.md
+> press 4 3 => {name:change,target:e0,value:{dir:false,name:app.bx,path:/proj/app.bx}}
+focus e0
+/proj
+  Docs/
+  src/
+> app.bx
+  readme.md
+> press 4 3 => {name:select,target:e0,value:/proj/app.bx}
+focus e0
+/proj
+  Docs/
+  src/
+> app.bx
+  readme.md
+> scrolldown 3 3 => none
+focus e0
+/proj
+  Docs/
+  src/
+> app.bx
+  readme.md
+> key left => none
+focus e0
+/proj
+  Docs/
+  src/
+> app.bx
+  readme.md

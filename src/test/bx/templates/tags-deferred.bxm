@@ -1,0 +1,15 @@
+<bx:script>
+nodes = [ { label : "src", values : { size : "3k" }, expanded : true, children : [ { label : "a.bx", values : { size : "1k" } } ] } ];
+</bx:script>
+<bx:window title="Deferred" width="40" height="19">
+	<bx:rangeslider low="20" high="60" label="Price" height="1" />
+	<bx:breadcrumbs items="Home,docs,guides" height="1" />
+	<bx:pager page="3" pages="9" height="1" />
+	<bx:searchbox value="tree" count="2/9" height="1" />
+	<bx:treetable nodes="#nodes#" height="5">
+		<bx:column key="name" heading="Name" width="20" />
+		<bx:column key="size" heading="Size" />
+	</bx:treetable>
+	<bx:autocomplete options="red,green,blue" value="gr" placeholder="color" height="1" />
+	<bx:filepicker path="/x" entries="#[ { name : 'one.bx', dir : false } ]#" height="3" />
+</bx:window>

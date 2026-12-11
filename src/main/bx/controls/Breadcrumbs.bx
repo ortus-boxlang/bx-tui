@@ -1,0 +1,240 @@
+/**
+ * A path of crumbs: "Home > Projects > bx-tui". Attributes: items (strings, or structs { label, value }), separator
+ * (" > "), value (the number of the current crumb, the last one by default). The current crumb is bold, the others use
+ * the primary color. When the crumbs are wider than the area the middle ones fold into "...", but the first, the last and
+ * the one under the cursor always show.
+ *
+ * Keys: left and right move the cursor, home and end go to the first and the last crumb, enter opens the crumb under the
+ * cursor. Mouse: a press opens a crumb. Actions: "change" (the cursor number), "activate" (a struct { index, item }).
+ * Theme tokens: primary, title, muted, selected.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "breadcrumbs".
+	 */
+	function name() { return "breadcrumbs"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var items = crumbs( element );
+		prepare( element, state, items );
+		var separator = element.attributes.separator ?: " > ";
+		var parts = shown( items, state.cursor, separator, area.width() );
+		var current = bxModules.bxtui.core.Ui::number( element.attributes, "value", arrayLen( items ) );
+		state.spots = [];
+		var x = 0;
+		for ( var part in parts ) {
+			var text = part.index == 0 ? "..." : bxModules.bxtui.core.Ui::clip( items[ part.index ].label, max( 0, area.width() - x ) );
+			if ( part.gap && x > 0 ) {
+				scene.put( area, x, 0, separator, scene.theme().style( "muted" ) );
+				x += len( separator );
+			}
+			var style = part.index == current ? scene.theme().style( "title" ) : scene.theme().style( "primary" );
+			if ( part.index == 0 ) {
+				style = scene.theme().style( "muted" );
+			}
+			scene.put( area, x, 0, text, style );
+			if ( part.index == state.cursor && scene.isFocused( element ) ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x() + x, area.y(), min( len( text ), max( 0, area.width() - x ) ), 1 ), scene.theme().style( "selected" ) );
+			}
+			if ( part.index > 0 ) {
+				state.spots.append( { index : part.index, x : x, width : len( text ) } );
+			}
+			x += len( text );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var items = crumbs( element );
+		prepare( element, state, items );
+		var name = event.keyName();
+		if ( name == "enter" && arrayLen( items ) ) {
+			return bxModules.bxtui.core.Ui::action( "activate", { index : state.cursor, item : items[ state.cursor ].source }, element.id );
+		}
+		var next = state.cursor;
+		if ( name == "left" ) {
+			next = max( 1, state.cursor - 1 );
+		} else if ( name == "right" ) {
+			next = min( arrayLen( items ), state.cursor + 1 );
+		} else if ( name == "home" ) {
+			next = 1;
+		} else if ( name == "end" ) {
+			next = max( 1, arrayLen( items ) );
+		}
+		if ( next != state.cursor ) {
+			state.cursor = next;
+			return bxModules.bxtui.core.Ui::action( "change", next, element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		var items = crumbs( element );
+		prepare( element, state, items );
+		if ( event.mouseType() == "press" && event.y() == area.y() ) {
+			for ( var spot in state.spots ) {
+				if ( event.x() >= area.x() + spot.x && event.x() < area.x() + spot.x + spot.width ) {
+					state.cursor = spot.index;
+					return bxModules.bxtui.core.Ui::action( "activate", { index : spot.index, item : items[ spot.index ].source }, element.id );
+				}
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @items   The crumbs.
+	 */
+	private function prepare( required element, required struct state, required array items ) {
+		if ( !arguments.state.keyExists( "cursor" ) ) {
+			arguments.state.cursor = max( 1, bxModules.bxtui.core.Ui::number( arguments.element.attributes, "value", arrayLen( arguments.items ) ) );
+			arguments.state.spots = [];
+		}
+		arguments.state.cursor = bxModules.bxtui.polyfill.Kit::clamp( arguments.state.cursor, 1, max( 1, arrayLen( arguments.items ) ) );
+	}
+
+	/**
+	 * The crumbs as structs { label, source }.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array.
+	 */
+	private function crumbs( required element ) {
+		var list = [];
+		for ( var item in bxModules.bxtui.core.Ui::list( arguments.element.attributes, "items" ) ) {
+			list.append( { label : isStruct( item ) ? toString( item.label ?: item.value ?: "" ) : toString( item ), source : item } );
+		}
+		return list;
+	}
+
+	/**
+	 * Choose which crumbs to show for a width: the first, the last and the cursor, then as many of the rest, last first,
+	 * as fit. Crumbs that are left out are shown as one "..." between the ones kept.
+	 *
+	 * @items     The crumbs.
+	 * @cursor    The cursor.
+	 * @separator The separator.
+	 * @width     The columns.
+	 *
+	 * @return An array of parts { index, gap } in order. index 0 is the fold, gap says a separator comes before it.
+	 */
+	private function shown( required array items, required numeric cursor, required string separator, required numeric width ) {
+		var count = arrayLen( arguments.items );
+		var keep = {};
+		if ( count == 0 ) {
+			return [];
+		}
+		keep[ "k1" ] = true;
+		keep[ "k" & count ] = true;
+		keep[ "k" & arguments.cursor ] = true;
+		if ( fold( arguments.items, keep, arguments.separator ) > arguments.width ) {
+			// not even the three fit: show them anyway, the draw cuts at the edge
+			return build( arguments.items, keep );
+		}
+		for ( var n = count; n >= 1; n-- ) {
+			if ( !keep.keyExists( "k" & n ) ) {
+				keep[ "k" & n ] = true;
+				if ( fold( arguments.items, keep, arguments.separator ) > arguments.width ) {
+					structDelete( keep, "k" & n );
+				}
+			}
+		}
+		return build( arguments.items, keep );
+	}
+
+	/**
+	 * The columns the kept crumbs take, with a fold for each gap.
+	 *
+	 * @items     The crumbs.
+	 * @keep      A struct whose keys are the numbers kept.
+	 * @separator The separator.
+	 *
+	 * @return The width.
+	 */
+	private function fold( required array items, required struct keep, required string separator ) {
+		var width = 0;
+		for ( var part in build( arguments.items, arguments.keep ) ) {
+			width += ( part.gap ? len( arguments.separator ) : 0 ) + ( part.index == 0 ? 3 : len( arguments.items[ part.index ].label ) );
+		}
+		return width;
+	}
+
+	/**
+	 * The parts in order for the kept crumbs.
+	 *
+	 * @items The crumbs.
+	 * @keep  A struct whose keys are the numbers kept.
+	 *
+	 * @return An array of parts { index, gap }.
+	 */
+	private function build( required array items, required struct keep ) {
+		var parts = [];
+		var previous = 0;
+		for ( var n = 1; n <= arrayLen( arguments.items ); n++ ) {
+			if ( !arguments.keep.keyExists( "k" & n ) ) {
+				continue;
+			}
+			if ( n > previous + 1 && previous > 0 ) {
+				parts.append( { index : 0, gap : true } );
+			}
+			parts.append( { index : n, gap : previous > 0 } );
+			previous = n;
+		}
+		return parts;
+	}
+
+}

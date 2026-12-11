@@ -1,0 +1,9 @@
+== searchbox-clear 24x1
+focus e0
+/ query_______________ x
+> press 23 0 => {name:change,target:e0,value:}
+focus e0
+/ ______________________
+> key z => {name:change,target:e0,value:z}
+focus e0
+/ z___________________ x

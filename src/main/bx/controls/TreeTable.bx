@@ -1,0 +1,272 @@
+/**
+ * A tree with columns. Attribute: nodes, an array of structs { id, label, values, children, expanded }. The children of the
+ * element are "column" elements that say which columns to show (key, heading, width or fill, align "left" or "right"). The
+ * first column holds the tree: the indent, "-" for an open node, "+" for a closed one, and the label. The other columns show
+ * values[ key ] of each node (the node itself is tried when it has no values). A column with the key "label", or the first
+ * column, shows the label of the node.
+ *
+ * Keys and mouse are those of the tree: up, down, home, end, page up and page down move the cursor, right opens a node (or
+ * goes to its first child), left closes it (or goes to its parent), space toggles, enter activates. A press on the "+" or
+ * "-" toggles, a press on a row selects it, the wheel scrolls. Actions: "change" (the node), "activate" (the node), "toggle"
+ * ({ id, open }). Theme tokens: header, selected, muted.
+ *
+ * @see Tree
+ * @see DataGrid
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "treetable".
+	 */
+	function name() { return "treetable"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( state );
+		var rows = flatten( element, state );
+		var visible = max( 1, area.height() - 2 );
+		state.visible = visible;
+		state.index = bxModules.bxtui.polyfill.Kit::clamp( state.index, 1, max( 1, arrayLen( rows ) ) );
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.index, visible );
+		var spots = cells( element, area );
+		var columns = element.children;
+		for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+			var heading = columns[ n ].attributes.heading ?: ( columns[ n ].attributes.key ?: "" );
+			scene.put( area, spots[ n ].x() - area.x(), 0, align( heading, spots[ n ].width(), columns[ n ] ), scene.theme().style( "header" ) );
+		}
+		scene.put( area, 0, 1, repeatString( "-", area.width() ) );
+		for ( var offset = 1; offset <= visible && state.top + offset - 1 <= arrayLen( rows ); offset++ ) {
+			var at = state.top + offset - 1;
+			var row = rows[ at ];
+			for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+				var text = cellText( row, columns[ n ], n );
+				if ( n == 1 ) {
+					text = repeatString( "  ", row.depth ) & ( row.kids ? ( row.open ? "-" : "+" ) : " " ) & " " & text;
+				}
+				scene.put( area, spots[ n ].x() - area.x(), 1 + offset, align( text, spots[ n ].width(), columns[ n ] ) );
+			}
+			if ( at == state.index && scene.isFocused( element ) ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x(), area.y() + 1 + offset, area.width(), 1 ), scene.theme().style( "selected" ) );
+			}
+			scene.put( area, area.width() - 1, 1 + offset, at == state.index ? "<" : " ", scene.theme().style( "muted" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( state );
+		var rows = flatten( element, state );
+		if ( arrayLen( rows ) == 0 ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		state.index = bxModules.bxtui.polyfill.Kit::clamp( state.index, 1, arrayLen( rows ) );
+		var row = rows[ state.index ];
+		var name = event.keyName();
+		if ( name == "enter" ) {
+			return bxModules.bxtui.core.Ui::action( "activate", row.node, element.id );
+		}
+		if ( name == "space" || ( name == "right" && row.kids && !row.open ) ) {
+			return row.kids ? toggle( element, state, row ) : bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "right" && row.kids && row.open ) {
+			state.index++;
+			return bxModules.bxtui.core.Ui::action( "change", rows[ state.index ].node, element.id );
+		}
+		if ( name == "left" ) {
+			if ( row.kids && row.open ) {
+				return toggle( element, state, row );
+			}
+			for ( var n = state.index - 1; n >= 1; n-- ) {
+				if ( rows[ n ].depth < row.depth ) {
+					state.index = n;
+					return bxModules.bxtui.core.Ui::action( "change", rows[ n ].node, element.id );
+				}
+			}
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.index, name, arrayLen( rows ), max( 1, ( state.visible ?: 5 ) - 1 ) );
+		if ( next != state.index ) {
+			state.index = next;
+			return bxModules.bxtui.core.Ui::action( "change", rows[ next ].node, element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( state );
+		var rows = flatten( element, state );
+		var kind = event.mouseType();
+		var visible = max( 1, area.height() - 2 );
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( state.top + ( kind == "scrollup" ? -3 : 3 ), 1, max( 1, arrayLen( rows ) - visible + 1 ) );
+		} else if ( kind == "press" ) {
+			var at = state.top + event.y() - area.y() - 2;
+			if ( at >= 1 && at <= arrayLen( rows ) && event.y() - area.y() >= 2 ) {
+				state.index = at;
+				var row = rows[ at ];
+				if ( row.kids && event.x() - area.x() == row.depth * 2 ) {
+					return toggle( element, state, row );
+				}
+				return bxModules.bxtui.core.Ui::action( "change", row.node, element.id );
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @state The state struct.
+	 */
+	private function prepare( required struct state ) {
+		if ( !arguments.state.keyExists( "open" ) ) {
+			arguments.state.open = {};
+			arguments.state.index = 1;
+			arguments.state.top = 1;
+		}
+	}
+
+	/**
+	 * The rects of the columns, as the data grid lays them out.
+	 *
+	 * @element The element.
+	 * @area    The Rect.
+	 *
+	 * @return An array of Rects.
+	 */
+	private function cells( required element, required area ) {
+		var constraints = [];
+		for ( var column in arguments.element.children ) {
+			constraints.append( bxModules.bxtui.core.Scene::constraintFor( column, "row" ) );
+		}
+		var line = new bxModules.bxtui.core.Rect( arguments.area.x(), arguments.area.y(), max( 0, arguments.area.width() - 1 ), 1 );
+		return bxModules.bxtui.core.Layout::split( line, "row", constraints, { gap : 1 } );
+	}
+
+	/**
+	 * Text cut or padded to a width, left or right aligned.
+	 *
+	 * @text   The text.
+	 * @width  The columns.
+	 * @column The column element.
+	 *
+	 * @return The text.
+	 */
+	private function align( required string text, required numeric width, required column ) {
+		return bxModules.bxtui.core.Ui::fit( arguments.text, arguments.width, lCase( arguments.column.attributes.align ?: "left" ) == "right" ? "right" : "left" );
+	}
+
+	/**
+	 * The text of a cell: the label for the first column or the key "label", else the value of the key.
+	 *
+	 * @row    The flat row.
+	 * @column The column element.
+	 * @n      The column number.
+	 *
+	 * @return Text.
+	 */
+	private function cellText( required row, required column, required numeric n ) {
+		var key = arguments.column.attributes.key ?: "";
+		if ( arguments.n == 1 || key == "label" ) {
+			return toString( arguments.row.label );
+		}
+		var values = arguments.row.node.values ?: arguments.row.node;
+		return toString( values[ key ] ?: "" );
+	}
+
+	/**
+	 * Open or close a node.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @row     The flat row of the node.
+	 *
+	 * @return The "toggle" action.
+	 */
+	private function toggle( required element, required struct state, required row ) {
+		arguments.state.open[ arguments.row.id ] = !arguments.row.open;
+		return bxModules.bxtui.core.Ui::action( "toggle", { id : arguments.row.id, open : !arguments.row.open }, arguments.element.id );
+	}
+
+	/**
+	 * The visible rows in order: each is { id, label, depth, kids, open, node }.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return An array of rows.
+	 */
+	private function flatten( required element, required struct state ) {
+		var rows = [];
+		walk( arguments.element.attributes.nodes ?: [], 0, "", arguments.state, rows );
+		return rows;
+	}
+
+	/**
+	 * Add the rows of a list of nodes, going into the open ones.
+	 *
+	 * @nodes  The nodes.
+	 * @depth  The depth of this list.
+	 * @prefix The path of the parent.
+	 * @state  The state struct.
+	 * @rows   The array to fill.
+	 */
+	private function walk( required array nodes, required numeric depth, required string prefix, required struct state, required array rows ) {
+		for ( var n = 1; n <= arrayLen( arguments.nodes ); n++ ) {
+			var node = arguments.nodes[ n ];
+			var id = node.id ?: ( arguments.prefix == "" ? "" : arguments.prefix & "." ) & n;
+			var kids = arrayLen( node.children ?: [] ) > 0;
+			var open = arguments.state.open.keyExists( id ) ? arguments.state.open[ id ] : ( kids && bxModules.bxtui.core.Ui::flag( node, "expanded" ) );
+			arguments.rows.append( { id : id, label : node.label ?: id, depth : arguments.depth, kids : kids, open : open, node : node } );
+			if ( kids && open ) {
+				walk( node.children, arguments.depth + 1, id, arguments.state, arguments.rows );
+			}
+		}
+	}
+
+}

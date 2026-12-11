@@ -1,0 +1,161 @@
+/**
+ * A search field: "/ query____  3/20 x". Attributes: value, placeholder, count (a text on the right, such as "3/20", that
+ * the app keeps up to date with the number of matches). The text edits like an input. An "x" shows at the right edge while
+ * there is text, and pressing it clears the box.
+ *
+ * Keys: the keys of the input (typing, backspace, delete, left, right, home, end), ctrl+u or escape clear the box (escape
+ * only when it holds text, so an empty box lets escape through), enter submits. Mouse: press to place the cursor, press the
+ * "x" to clear. Actions: "change" (the text) on every edit and on a clear, "submit" (the text). Theme tokens: input,
+ * input.focus, muted.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "searchbox".
+	 */
+	function name() { return "searchbox"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var parts = layout( element, state, area );
+		scene.put( area, 0, 0, "/ ", scene.theme().style( "muted" ) );
+		var field = new bxModules.bxtui.core.Rect( area.x() + 2, area.y(), parts.field, 1 );
+		if ( state.value == "" && !scene.isFocused( element ) ) {
+			scene.put( area, 2, 0, bxModules.bxtui.core.Ui::fit( element.attributes.placeholder ?: "", parts.field ), scene.theme().style( "muted" ) );
+		} else if ( parts.field > 0 ) {
+			bxModules.bxtui.polyfill.Kit::field( scene, field, state.value, scene.isFocused( element ) ? state.cursor : -1, scene.style( element, "input" ) );
+		}
+		if ( parts.count != "" ) {
+			scene.put( area, area.width() - ( parts.clear ? 2 : 0 ) - len( parts.count ), 0, parts.count, scene.theme().style( "muted" ) );
+		}
+		if ( parts.clear ) {
+			scene.put( area, area.width() - 1, 0, "x", scene.theme().style( "muted" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var name = event.keyName();
+		if ( name == "enter" ) {
+			return bxModules.bxtui.core.Ui::action( "submit", state.value, element.id );
+		}
+		if ( ( name == "u" && event.has( "ctrl" ) ) || ( name == "escape" && state.value != "" ) ) {
+			return clear( element, state );
+		}
+		var before = state.value;
+		var edited = bxModules.bxtui.polyfill.Kit::edit( state.value, state.cursor, event );
+		state.value = edited.value;
+		state.cursor = edited.cursor;
+		return state.value != before ? bxModules.bxtui.core.Ui::action( "change", state.value, element.id ) : bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		if ( event.mouseType() != "press" ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var parts = layout( element, state, area );
+		if ( parts.clear && event.x() == area.x() + area.width() - 1 ) {
+			return clear( element, state );
+		}
+		var start = max( 0, state.cursor - parts.field + 1 );
+		state.cursor = bxModules.bxtui.polyfill.Kit::clamp( start + event.x() - area.x() - 2, 0, len( state.value ) );
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "value" ) ) {
+			arguments.state.value = toString( arguments.element.attributes.value ?: "" );
+			arguments.state.cursor = len( arguments.state.value );
+		}
+	}
+
+	/**
+	 * Empty the box.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return The "change" action, or null when the box was empty.
+	 */
+	private function clear( required element, required struct state ) {
+		if ( arguments.state.value == "" ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.value = "";
+		arguments.state.cursor = 0;
+		return bxModules.bxtui.core.Ui::action( "change", "", arguments.element.id );
+	}
+
+	/**
+	 * The widths of the parts: the field, the count text and the clear mark.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @area    The Rect.
+	 *
+	 * @return A struct { field, count, clear }.
+	 */
+	private function layout( required element, required struct state, required area ) {
+		var count = toString( arguments.element.attributes.count ?: "" );
+		var clear = arguments.state.value != "";
+		var spare = arguments.area.width() - 2 - ( clear ? 2 : 0 ) - ( count != "" ? len( count ) + 1 : 0 );
+		return { field : max( 0, spare ), count : count, clear : clear };
+	}
+
+}

@@ -1,0 +1,301 @@
+/**
+ * A file browser. Attributes: path (the folder to start in, "." by default), filter (a list of patterns such as "*.bx,*.md"
+ * that files must match, folders always show), dirsonly (show only folders), hidden (show names that start with a dot,
+ * false), entries (an array of structs { name, dir } that is shown instead of the disk, which also stops navigation, for
+ * tests and for apps that list something else). The first row is the folder, then ".." when there is a parent, folders and
+ * files, folders first, each sorted without regard to case.
+ *
+ * Keys: up, down, home, end, page up and page down move the cursor; enter opens a folder or chooses a file; right opens a
+ * folder; left and backspace go to the parent. Mouse: a press selects a row, a press on the selected row opens it, the
+ * wheel scrolls. Actions: "navigate" (the new folder path), "change" (the entry under the cursor, a struct { name, dir,
+ * path }), "select" (the full path of the chosen file). Theme tokens: header, selected, muted.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "filepicker".
+	 */
+	function name() { return "filepicker"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var rows = entries( element, state );
+		var visible = max( 1, area.height() - 1 );
+		state.visible = visible;
+		state.index = bxModules.bxtui.polyfill.Kit::clamp( state.index, 1, max( 1, arrayLen( rows ) ) );
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.index, visible );
+		var heading = state.path;
+		if ( len( heading ) > area.width() ) {
+			heading = "..." & right( heading, max( 0, area.width() - 3 ) );
+		}
+		scene.put( area, 0, 0, bxModules.bxtui.core.Ui::fit( heading, area.width() ), scene.theme().style( "header" ) );
+		for ( var offset = 1; offset <= visible && state.top + offset - 1 <= arrayLen( rows ); offset++ ) {
+			var at = state.top + offset - 1;
+			var row = rows[ at ];
+			var line = ( at == state.index ? "> " : "  " ) & row.name & ( row.dir && row.name != ".." ? "/" : ( row.name == ".." ? "/" : "" ) );
+			scene.put( area, 0, offset, bxModules.bxtui.core.Ui::fit( line, area.width() ), row.dir ? scene.theme().style( "primary" ) : javacast( "null", 0 ) );
+			if ( at == state.index && scene.isFocused( element ) ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x(), area.y() + offset, area.width(), 1 ), scene.theme().style( "selected" ) );
+			}
+		}
+		if ( arrayLen( rows ) == 0 ) {
+			scene.put( area, 2, 1, "(empty)", scene.theme().style( "muted" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var rows = entries( element, state );
+		var name = event.keyName();
+		if ( name == "left" || name == "backspace" ) {
+			return up( element, state );
+		}
+		if ( arrayLen( rows ) == 0 ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		state.index = bxModules.bxtui.polyfill.Kit::clamp( state.index, 1, arrayLen( rows ) );
+		var row = rows[ state.index ];
+		if ( name == "enter" || ( name == "right" && row.dir ) ) {
+			return open( element, state, row );
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.index, name, arrayLen( rows ), max( 1, ( state.visible ?: 5 ) - 1 ) );
+		if ( next != state.index ) {
+			state.index = next;
+			return bxModules.bxtui.core.Ui::action( "change", rows[ next ], element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		var rows = entries( element, state );
+		var kind = event.mouseType();
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( state.top + ( kind == "scrollup" ? -3 : 3 ), 1, max( 1, arrayLen( rows ) - area.height() + 2 ) );
+		} else if ( kind == "press" && event.y() > area.y() ) {
+			var at = state.top + event.y() - area.y() - 1;
+			if ( at >= 1 && at <= arrayLen( rows ) ) {
+				if ( at == state.index ) {
+					return open( element, state, rows[ at ] );
+				}
+				state.index = at;
+				return bxModules.bxtui.core.Ui::action( "change", rows[ at ], element.id );
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The parent of a folder path.
+	 *
+	 * @path A folder path with forward slashes.
+	 *
+	 * @return The parent, or the same path at the root.
+	 */
+	static function parent( required string path ) {
+		var clean = reReplace( arguments.path, "/+$", "" );
+		var parts = listToArray( clean, "/" );
+		if ( clean == "" ) {
+			return "/";
+		}
+		if ( arrayLen( parts ) <= 1 ) {
+			return left( clean, 1 ) == "/" ? "/" : ( arrayLen( parts ) == 1 && right( parts[ 1 ], 1 ) == ":" ? parts[ 1 ] & "/" : clean );
+		}
+		parts.deleteAt( arrayLen( parts ) );
+		var joined = parts.toList( "/" );
+		return ( left( clean, 1 ) == "/" ? "/" : "" ) & joined;
+	}
+
+	/**
+	 * A glob pattern such as "*.bx" as a regular expression.
+	 *
+	 * @pattern The pattern.
+	 *
+	 * @return The expression, matching a whole name without regard to case.
+	 */
+	static function globToRegex( required string pattern ) {
+		var out = "";
+		for ( var n = 1; n <= len( arguments.pattern ); n++ ) {
+			var one = mid( arguments.pattern, n, 1 );
+			out &= one == "*" ? ".*" : ( one == "?" ? "." : ( find( one, ".+()[]{}^$|\" ) ? "\" & one : one ) );
+		}
+		return "^" & out & "$";
+	}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "path" ) ) {
+			var start = toString( arguments.element.attributes.path ?: "." );
+			start = replace( start, char( 92 ), "/", "all" );
+			if ( !arguments.element.attributes.keyExists( "entries" ) ) {
+				start = replace( getCanonicalPath( start ), char( 92 ), "/", "all" );
+				while ( len( start ) > 1 && right( start, 1 ) == "/" ) {
+					start = bxModules.bxtui.core.Ui::head( start, len( start ) - 1 );
+				}
+			}
+			arguments.state.path = start;
+			arguments.state.index = 1;
+			arguments.state.top = 1;
+		}
+	}
+
+	/**
+	 * Open an entry: a folder becomes the current one, a file is chosen.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @row     The entry.
+	 *
+	 * @return The "navigate" or "select" action.
+	 */
+	private function open( required element, required struct state, required row ) {
+		if ( !arguments.row.dir ) {
+			return bxModules.bxtui.core.Ui::action( "select", arguments.row.path, arguments.element.id );
+		}
+		if ( arguments.element.attributes.keyExists( "entries" ) ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.path = arguments.row.path;
+		arguments.state.index = 1;
+		arguments.state.top = 1;
+		return bxModules.bxtui.core.Ui::action( "navigate", arguments.state.path, arguments.element.id );
+	}
+
+	/**
+	 * Go to the parent folder, with the cursor on the folder that was left.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return The "navigate" action, or null at the root or with fixed entries.
+	 */
+	private function up( required element, required struct state ) {
+		var next = bxModules.bxtui.controls.FilePicker::parent( arguments.state.path );
+		if ( next == arguments.state.path || arguments.element.attributes.keyExists( "entries" ) ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var left = listLast( arguments.state.path, "/" );
+		arguments.state.path = next;
+		arguments.state.index = 1;
+		arguments.state.top = 1;
+		var rows = entries( arguments.element, arguments.state );
+		for ( var n = 1; n <= arrayLen( rows ); n++ ) {
+			if ( rows[ n ].name == left ) {
+				arguments.state.index = n;
+			}
+		}
+		return bxModules.bxtui.core.Ui::action( "navigate", next, arguments.element.id );
+	}
+
+	/**
+	 * The entries to show: ".." first when there is a parent, then folders, then files.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return An array of { name, dir, path }.
+	 */
+	private function entries( required element, required struct state ) {
+		var all = [];
+		var fixed = arguments.element.attributes.keyExists( "entries" );
+		var showHidden = bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "hidden", false );
+		var only = bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "dirsonly", false );
+		var patterns = listToArray( toString( arguments.element.attributes.filter ?: "" ) ).map( ( p ) => bxModules.bxtui.controls.FilePicker::globToRegex( trim( p ) ) );
+		var listing = [];
+		if ( fixed ) {
+			listing = arguments.element.attributes.entries;
+		} else if ( directoryExists( arguments.state.path ) ) {
+			var found = directoryList( arguments.state.path, false, "query", "*", "name" );
+			for ( var n = 1; n <= found.recordCount; n++ ) {
+				listing.append( { name : found.name[ n ], dir : found.type[ n ] == "Dir" } );
+			}
+		}
+		var folders = [];
+		var files = [];
+		for ( var entry in listing ) {
+			var name = toString( entry.name );
+			if ( !showHidden && left( name, 1 ) == "." ) {
+				continue;
+			}
+			var item = { name : name, dir : entry.dir ?: false, path : ( arguments.state.path == "/" ? "" : arguments.state.path ) & "/" & name };
+			if ( item.dir ) {
+				folders.append( item );
+			} else if ( !only ) {
+				var keep = arrayLen( patterns ) == 0;
+				for ( var pattern in patterns ) {
+					keep = keep || reFindNoCase( pattern, name ) > 0;
+				}
+				if ( keep ) {
+					files.append( item );
+				}
+			}
+		}
+		if ( !fixed && bxModules.bxtui.controls.FilePicker::parent( arguments.state.path ) != arguments.state.path ) {
+			all.append( { name : "..", dir : true, path : bxModules.bxtui.controls.FilePicker::parent( arguments.state.path ) } );
+		}
+		arraySort( folders, ( a, b ) => compareNoCase( a.name, b.name ) );
+		arraySort( files, ( a, b ) => compareNoCase( a.name, b.name ) );
+		for ( var item in folders ) {
+			all.append( item );
+		}
+		for ( var item in files ) {
+			all.append( item );
+		}
+		return all;
+	}
+
+}
