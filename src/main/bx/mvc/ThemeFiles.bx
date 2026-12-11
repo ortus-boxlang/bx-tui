@@ -1,0 +1,89 @@
+/**
+ * The theme files of an app: the *.json files in its themes/ folder. It registers them in a Themes registry and tells the
+ * Reloader which files exist and when each was saved, so a theme can change while the app runs.
+ *
+ *   files = new ThemeFiles( themes, "/path/to/app/themes" );
+ *   files.loadAll();          // register every file
+ *   files.files();            // the paths now on disk
+ *
+ * @see Themes
+ * @see Reloader
+ */
+class {
+
+	/** The Themes registry to fill. */
+	property name="themes";
+
+	/** The folder. */
+	property name="folder" type="string";
+
+	/**
+	 * Create the theme files.
+	 *
+	 * @themes The Themes registry.
+	 * @folder The themes folder. It does not have to exist.
+	 *
+	 * @return The theme files.
+	 */
+	function init( required themes, required string folder ) {
+		variables.themes = arguments.themes;
+		variables.folder = replace( arguments.folder, char( 92 ), "/", "all" );
+		return this;
+	}
+
+	/**
+	 * The theme files that are on disk now, sorted.
+	 *
+	 * @return An array of paths, empty when the folder is missing.
+	 */
+	function files() {
+		var found = [];
+		if ( directoryExists( variables.folder ) ) {
+			for ( var file in directoryList( variables.folder, false, "name", "*.json" ).sort( "text" ) ) {
+				found.append( variables.folder & "/" & file );
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * A value that changes when a file is saved: its modified time and size.
+	 *
+	 * @file The path.
+	 *
+	 * @return Text, empty when the file is gone.
+	 */
+	function stampOf( required string file ) {
+		var found = directoryList( variables.folder, false, "query", listLast( arguments.file, "/" ) );
+		return found.recordCount ? toString( found.dateLastModified[ 1 ] ) & "|" & found.size[ 1 ] : "";
+	}
+
+	/**
+	 * Register every theme file. A file that is not valid is skipped and its problem is collected.
+	 *
+	 * @return A struct { names, problems }.
+	 */
+	function loadAll() {
+		var result = { names : [], problems : [] };
+		for ( var file in files() ) {
+			try {
+				result.names.append( variables.themes.load( file ) );
+			} catch ( any problem ) {
+				result.problems.append( file & ": " & problem.message );
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Register one file again.
+	 *
+	 * @file The path.
+	 *
+	 * @return The theme name.
+	 */
+	function reload( required string file ) {
+		return variables.themes.load( arguments.file );
+	}
+
+}

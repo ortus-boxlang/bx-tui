@@ -73,6 +73,8 @@ class {
 		variables.eventsInstance = new bxModules.bxtui.mvc.Events();
 		variables.timersInstance = new bxModules.bxtui.mvc.Timers();
 		variables.themesInstance = new bxModules.bxtui.core.Themes();
+		variables.themeFileSet   = new bxModules.bxtui.mvc.ThemeFiles( variables.themesInstance, variables.loaded.directory & "/themes" );
+		variables.themeProblems  = variables.themeFileSet.loadAll().problems;
 		variables.activeTheme    = variables.loaded.theme;
 		variables.quitCode       = 0;
 		variables.quitting       = false;
@@ -112,7 +114,7 @@ class {
 			variables.storeInstance.onChange( ( source, key, newValue, oldValue ) => {
 				log.debug( "store change", { source : source, key : key, value : isSimpleValue( newValue ) ? newValue : "(" & getMetadata( newValue ).getName() & ")" } );
 			} );
-			variables.reloader = new bxModules.bxtui.mvc.Reloader( variables.viewRenderer, variables.storeInstance, log );
+			variables.reloader = new bxModules.bxtui.mvc.Reloader( variables.viewRenderer, variables.storeInstance, log, { themes : variables.themeFileSet } );
 			log.info( "app loaded", { views : variables.viewRenderer.names( "views" ).toList(), handlers : structKeyList( variables.loaded.handlers ) } );
 		}
 		for ( var shortcut in structKeyArray( variables.loaded.keymap ) ) {
@@ -334,6 +336,20 @@ class {
 	 * The theme registry.
 	 */
 	function themes() { return variables.themesInstance; }
+
+	/**
+	 * The theme files of the app (the themes/ folder).
+	 *
+	 * @return A ThemeFiles.
+	 */
+	function themeFiles() { return variables.themeFileSet; }
+
+	/**
+	 * The problems found while the theme files were loaded at start, one text per file that was skipped.
+	 *
+	 * @return An array of texts.
+	 */
+	function themeFileProblems() { return variables.themeProblems; }
 
 	/**
 	 * The active theme name.
