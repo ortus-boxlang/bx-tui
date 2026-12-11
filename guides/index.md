@@ -36,7 +36,7 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Prompts and wizard](prompts.md): inline questions and multi step forms
 - [Debugging](debugging.md): `tui.log`, the overlay and hot reload
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
-- [Examples](examples.md): seven apps that run on both runtimes
+- [Examples](examples.md): eight apps that run on both runtimes
 
 ## Moving to bx-tui and tools
 

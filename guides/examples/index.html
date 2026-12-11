@@ -26,8 +26,8 @@
 
 	
 	
-		<meta name="description" content="Seven small apps that run on BoxLang and MatchBox, what each one shows and how it is built.">
-		<meta property="og:description" content="Seven small apps that run on BoxLang and MatchBox, what each one shows and how it is built.">
+		<meta name="description" content="Eight small apps that run on BoxLang and MatchBox, what each one shows and how it is built.">
+		<meta property="og:description" content="Eight small apps that run on BoxLang and MatchBox, what each one shows and how it is built.">
 	
 
 	
@@ -206,7 +206,7 @@
 		</h1>
 		
 		
-			<p class="page-summary">Seven small apps that run on BoxLang and MatchBox, what each one shows and how it is built.</p>
+			<p class="page-summary">Eight small apps that run on BoxLang and MatchBox, what each one shows and how it is built.</p>
 		
 		
 		
@@ -221,7 +221,7 @@
 
 		
 		<h1 id="examples"><a href="#examples" id="examples" name="examples" class="anchor"></a>Examples</h1>
-<p>Seven apps in the <code>examples/</code> folder, one folder each. Together they use the store and models, actions and the keymap, forms and prompts, data controls, tags and the wizard, the terminal pane, a chat screen and a settings screen. Each has a readme with what it shows, the keys and its quirks.</p>
+<p>Eight apps in the <code>examples/</code> folder, one folder each. Together they use the store and models, actions and the keymap, forms and prompts, data controls, tags and the wizard, the terminal pane, a chat screen, a settings screen and a live system monitor. Each has a readme with what it shows, the keys and its quirks.</p>
 <div class="bxsites-table-wrap"><table class="table">
 <thead>
 <tr><th>Example</th><th>Shows</th><th>Controls and features</th><th>Readme</th></tr>
@@ -234,6 +234,7 @@
 <tr><td><code>terminal</code></td><td>Terminal panes</td><td>the <code>terminal</code> control, the emulator, the recorder</td><td><a href="https://github.com/ortus-boxlang/bx-tui/blob/development/examples/terminal/README.md">examples/terminal/README.md</a></td></tr>
 <tr><td><code>chat</code></td><td>A chat terminal like the one in bx-agents: a scrolling transcript, a prompt line, slash commands, tool call rows</td><td><code>log</code>, <code>textarea</code>, <code>markdown</code>, <code>syntax</code>, actions, keymap</td><td><a href="https://github.com/ortus-boxlang/bx-tui/blob/development/examples/chat/README.md">examples/chat/README.md</a></td></tr>
 <tr><td><code>settings</code></td><td>A control center like the one in BxOS: pages in tabs, toggles, lists, a theme switch, a confirm window</td><td><code>tabs</code>, <code>toggle</code>, <code>listbox</code>, <code>select</code>, themes, windows</td><td><a href="https://github.com/ortus-boxlang/bx-tui/blob/development/examples/settings/README.md">examples/settings/README.md</a></td></tr>
+<tr><td><code>btop</code></td><td>A live system monitor like btop: cpu, memory, disks, network and a sortable process list, sampled off the render path</td><td><code>gauge</code>, <code>progress</code>, <code>sparkline</code>, <code>table</code>, <code>textinput</code>, timers, a provider interface</td><td><a href="https://github.com/ortus-boxlang/bx-tui/blob/development/examples/btop/README.md">examples/btop/README.md</a></td></tr>
 </tbody>
 </table></div>
 <p>The readmes live in the repository, next to the code, so they are linked to GitHub rather than built into this site.</p>
@@ -242,7 +243,7 @@
 <pre><code class="language-bash">BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
 matchbox --module build/module examples/counter/run.bxs
 </code></pre>
-<p><code>BOXLANG_HOME</code> is the home with <code>modules/bxtui</code> pointing at <code>build/module</code>. The <code>terminal</code> example needs <code>python3</code> for the pseudo-terminal, as the <a href="/bx-tui/guides/terminal/index.html">terminal pane</a> does. The MatchBox debug build draws slowly, about a second a frame.</p>
+<p><code>BOXLANG_HOME</code> is the home with <code>modules/bxtui</code> pointing at <code>build/module</code>. The <code>btop</code> example reads the real machine on Linux and macOS (<code>BTOP_PROVIDER=fake</code> shows seeded data on any system, <code>BTOP_INTERVAL=0</code> samples only when <code>r</code> is pressed). The <code>terminal</code> example needs <code>python3</code> for the pseudo-terminal, as the <a href="/bx-tui/guides/terminal/index.html">terminal pane</a> does. The MatchBox debug build draws slowly, about a second a frame.</p>
 <h2 id="how-an-example-is-built"><a href="#how-an-example-is-built" id="how-an-example-is-built" name="how-an-example-is-built" class="anchor"></a>How an example is built</h2>
 <p>Every example has the same shape, the <a href="/bx-tui/guides/conventions/index.html">app folder</a>:</p>
 <div class="bxsites-table-wrap"><table class="table">
@@ -282,7 +283,9 @@ matchbox --module build/module examples/counter/run.bxs
 <li>To write views as tags: <code>wizard</code>.</li>
 <li>To move a TuiKit screen: <code>settings</code>, and <a href="/bx-tui/guides/migrating/index.html">Migrating from TuiKit</a>.</li>
 <li>To move the terminal code of bx-agents: <code>chat</code>.</li>
+<li>To see live data that is sampled outside the draw, behind a provider interface that tests replace: <code>btop</code>.</li>
 </ul>
+<p>Keys of <code>btop</code>: <code>up</code>, <code>down</code>, <code>pageup</code>, <code>pagedown</code>, <code>home</code>, <code>end</code> move the selection; <code>c</code>, <code>m</code>, <code>p</code>, <code>n</code> sort by cpu, memory, pid or name (again reverses); <code>s</code> next sort; <code>/</code> filter; <code>space</code> pause; <code>r</code> refresh now; <code>+</code> and <code>-</code> slow down or speed up; <code>t</code> theme; <code>?</code> help; <code>q</code> quit.</p>
 
 	
 

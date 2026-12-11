@@ -230,7 +230,7 @@
 </thead>
 <tbody>
 <tr><td>Release</td><td>Skipped. No tag and no publish. The release workflow stays as it is.</td></tr>
-<tr><td>Demos</td><td>The only apps today are test fixtures (<code>src/test/resources/demoapp</code>, <code>templateapp</code>). M10 adds real examples under <code>examples/</code>, one folder each, with a readme. Seven in all: the user asked for at least five.</td></tr>
+<tr><td>Demos</td><td>The only apps today are test fixtures (<code>src/test/resources/demoapp</code>, <code>templateapp</code>). M10 adds real examples under <code>examples/</code>, one folder each, with a readme. Seven in all: the user asked for at least five. An eighth, <code>examples/btop</code>, was added after.</td></tr>
 <tr><td>Docs site</td><td>The existing <code>docs.yml</code> (bx-sites, gh-pages) stays. M10 checks the site build and the links and finishes the content.</td></tr>
 <tr><td>BxOS</td><td>BxOS is the new name of BxRig (<code>ortus-boxlang/bx-os</code>, read access only in this session). Inventoried from a checkout: <code>TuiKit</code> is used in 25 files under <code>src/</code> and <code>tests/</code>, and <code>tools/</code> holds the recorders. The migration is a guide plus a compatibility spec here. No edit is made in BxOS until write access is attached.</td></tr>
 <tr><td>bx-agents</td><td>Inventoried from a checkout: its terminal use is the new wizard prompters (<code>models/wizard/prompters</code>), the extensions commands and <code>models/util/Terminal.bx</code>, plus the chat terminal shown in its readme. The guide maps them to prompts, the wizard and the controls. No edit is made there.</td></tr>
@@ -250,6 +250,7 @@
 <tr><td><code>examples/terminal</code></td><td>Terminal panes</td><td>terminal control, emulator, recorder</td></tr>
 <tr><td><code>examples/chat</code></td><td>A chat terminal like the bx-agents one: a scrolling transcript, a prompt line, slash commands, tool call rows</td><td>log, textarea, markdown, syntax, actions, keymap</td></tr>
 <tr><td><code>examples/settings</code></td><td>A control center like the BxOS one: pages in tabs, toggles, lists, theme switch, a confirm window</td><td>tabs, toggle, listbox, select, themes, windows</td></tr>
+<tr><td><code>examples/btop</code></td><td>A live system monitor like btop: cpu, memory, disks, network, a sortable process list; a provider interface with Linux, macOS and seeded fake providers</td><td>gauge, progress, sparkline, table, textinput, timers, themes, help window</td></tr>
 </tbody>
 </table></div>
 <p>Run: <code>boxlang examples/counter/run.bxs</code> and <code>matchbox --module build/module examples/counter/run.bxs</code>. A spec draws each example in memory and compares it with a golden screen, so a changed control breaks the example in CI.</p>
