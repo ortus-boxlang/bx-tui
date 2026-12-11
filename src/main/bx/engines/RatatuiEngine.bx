@@ -37,6 +37,9 @@ class {
 	/** The options given to the constructor. */
 	property name="options" type="struct";
 
+	/** Whether the tui object takes raw output (tui.raw). Without it sixel and kitty are reported as false. */
+	property name="rawSupported" type="boolean";
+
 	/** The window title that was last set. */
 	property name="windowTitle" type="string";
 
@@ -81,8 +84,35 @@ class {
 				variables.options.height ?: 24
 			),
 			variables.options.color ?: "auto",
-			variables.options.unicode ?: "auto"
+			variables.options.unicode ?: "auto",
+			variables.options.sixel ?: "auto",
+			variables.options.kitty ?: "auto"
 		);
+		// raw output needs tui.raw(), which an older MatchBox does not have: probe it once with an empty write
+		variables.rawSupported = false;
+		try {
+			variables.tuiObject.raw( "" );
+			variables.rawSupported = true;
+		} catch ( any missing ) {
+			variables.rawSupported = false;
+		}
+		if ( variables.rawSupported ) {
+			try {
+				var theirs = variables.tuiObject.capabilities();
+				if ( ( theirs.kitty ?: false ) && ( variables.options.kitty ?: "auto" ) == "auto" ) {
+					variables.caps.kitty  = true;
+					variables.caps.images = "kitty";
+				}
+				if ( ( theirs.sixel ?: false ) && ( variables.options.sixel ?: "auto" ) == "auto" ) {
+					variables.caps.sixel = true;
+				}
+			} catch ( any none ) {
+				// the object has raw() but no capabilities(): keep what the environment said
+			}
+		} else {
+			variables.caps.sixel = false;
+			variables.caps.kitty = false;
+		}
 		return this;
 	}
 
@@ -96,7 +126,7 @@ class {
 	/**
 	 * What the terminal can do.
 	 *
-	 * @return A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+	 * @return A copy of the capabilities struct: color, unicode, mouse, images, sixel, kitty, width, height, interactive.
 	 */
 	function capabilities() { return duplicate( variables.caps ); }
 
@@ -241,6 +271,38 @@ class {
 		variables.windowTitle = arguments.title;
 		if ( !( variables.options.headless ?: false ) ) {
 			print( bxModules.bxtui.core.Ansi::esc() & "]0;" & arguments.title & char( 7 ) );
+		}
+	}
+
+	/**
+	 * Queue bytes for the terminal. The tui object writes them right after its next end_frame, so a payload sent after
+	 * present() shows with the following frame. Returns false when this MatchBox has no tui.raw().
+	 *
+	 * @bytes The text to write.
+	 *
+	 * @return True when the object took the bytes.
+	 */
+	function raw( required string bytes ) {
+		if ( variables.mode == "" || !variables.rawSupported ) {
+			return false;
+		}
+		variables.tuiObject.raw( arguments.bytes );
+		return true;
+	}
+
+	/**
+	 * The raw bytes that are queued and not written yet, for tests without a terminal.
+	 *
+	 * @return The text, or an empty string when nothing is queued or the object cannot say.
+	 */
+	function rawPending() {
+		if ( !variables.rawSupported ) {
+			return "";
+		}
+		try {
+			return toString( variables.tuiObject.raw_pending() );
+		} catch ( any missing ) {
+			return "";
 		}
 	}
 

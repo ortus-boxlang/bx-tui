@@ -36,3 +36,7 @@ Tokens are dotted. `button.focus` falls back to `button`, then to `text`, then t
 | `syntax.*`, `md.*`, `error`, `calendar.*` | The [polyfill controls](polyfill.md). They have built in defaults, so a theme only sets them to change them |
 
 Registering, extending and loading a folder of themes is covered by `Themes`. Saving the chosen theme per app comes with the keymap work in M6.
+
+## Theme files
+
+An app folder may have a `themes` folder with JSON files `{ "name": "ocean", "extends": "dark", "tokens": { ... } }`. They are registered when the app starts. In debug mode the `Reloader` loads a changed or a new file again and keeps the old theme when the new file is bad (the problem goes to `tui.log`). `Themes::load( file )` and `Themes::loadFolder( folder )` do the same by hand.

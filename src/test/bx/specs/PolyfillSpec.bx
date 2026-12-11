@@ -26,6 +26,55 @@ class extends="testbox.system.BaseSpec" {
 				}
 			} );
 		} );
+		describe( "deferred controls", () => {
+			it( "registers the new controls", () => {
+				var controls = bxModules.bxtui.core.Controls::standard();
+				for ( var name in [ "rangeslider", "breadcrumbs", "pager", "searchbox", "treetable", "autocomplete", "filepicker" ] ) {
+					expect( controls.has( name ) ).toBeTrue( name );
+				}
+			} );
+
+			it( "browses a real folder with the file picker", () => {
+				var root = getTempDirectory() & "bxtui-picker-" & createUUID();
+				// the folder must exist before it is resolved: on macOS the temp folder is a link (/var to /private/var) and the picker shows the resolved path
+				directoryCreate( root, true );
+				root = reReplace( replace( getCanonicalPath( root ), char( 92 ), "/", "all" ), "/+$", "" );
+				directoryCreate( root & "/Beta" );
+				directoryCreate( root & "/alpha" );
+				fileWrite( root & "/z.bx", "x" );
+				fileWrite( root & "/a.txt", "x" );
+				fileWrite( root & "/.hidden", "x" );
+				fileWrite( root & "/alpha/inner.bx", "x" );
+				var n = bxModules.bxtui.core.Elements::make;
+				var ui = new bxModules.bxtui.core.Interaction( n( "filepicker", { path : root, filter : "*.bx" } ) );
+				var frame = new bxModules.bxtui.core.Buffer( 30, 7 );
+				ui.draw( frame );
+				var rows = listToArray( frame.toText( true ), char( 10 ), true );
+				expect( rows[ 3 ] ).toBe( "  alpha/" );
+				expect( rows[ 4 ] ).toBe( "  Beta/" );
+				expect( rows[ 5 ] ).toBe( "  z.bx" );
+				expect( rows[ 6 ] ).toBe( "" );
+				var action = ui.handle( bxModules.bxtui.core.Event::key( "down" ) );
+				action = ui.handle( bxModules.bxtui.core.Event::key( "enter" ) );
+				expect( action.name ).toBe( "navigate" );
+				expect( action.value ).toBe( root & "/alpha" );
+				ui.draw( frame );
+				expect( listToArray( frame.toText( true ), char( 10 ), true )[ 3 ] ).toBe( "  inner.bx" );
+				action = ui.handle( bxModules.bxtui.core.Event::key( "backspace" ) );
+				expect( action.value ).toBe( root );
+				ui.draw( frame );
+				expect( listToArray( frame.toText( true ), char( 10 ), true )[ 3 ] ).toBe( "> alpha/" );
+				directoryDelete( root, true );
+			} );
+
+			it( "finds the parent of a folder", () => {
+				var parent = bxModules.bxtui.controls.FilePicker::parent;
+				expect( parent( "/a/b/c" ) ).toBe( "/a/b" );
+				expect( parent( "/a" ) ).toBe( "/" );
+				expect( parent( "/" ) ).toBe( "/" );
+				expect( parent( "C:/x" ) ).toBe( "C:" );
+			} );
+		} );
 		describe( "form validation", () => {
 			it( "checks required, length, pattern and validator rules", () => {
 				var n = bxModules.bxtui.core.Elements::make;

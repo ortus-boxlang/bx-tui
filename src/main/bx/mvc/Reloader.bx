@@ -39,6 +39,12 @@ class {
 	/** How many reloads happened. */
 	property name="count" type="numeric";
 
+	/** The ThemeFiles whose files are watched too, or null. */
+	property name="themeFiles";
+
+	/** False until the first poll has recorded the files that exist. */
+	property name="primed" type="boolean";
+
 	/**
 	 * Create a reloader.
 	 *
@@ -58,6 +64,10 @@ class {
 		variables.elapsed  = 0;
 		variables.stamps   = {};
 		variables.count    = 0;
+		variables.primed   = false;
+		if ( structKeyExists( arguments.options, "themes" ) ) {
+			variables.themeFiles = arguments.options.themes;
+		}
 		return this;
 	}
 
@@ -94,6 +104,23 @@ class {
 			}
 			variables.stamps[ file ] = stamp;
 		}
+		if ( !isNull( variables.themeFiles ) ) {
+			for ( var file in variables.themeFiles.files() ) {
+				var stamp = variables.themeFiles.stampOf( file );
+				var known = variables.stamps.keyExists( file );
+				if ( ( known && variables.stamps[ file ] != stamp ) || ( !known && variables.primed ) ) {
+					try {
+						variables.themeFiles.reload( file );
+						changed.append( file );
+					} catch ( any problem ) {
+						// a half saved file: keep the old theme and look again when it changes
+						variables.log.error( "theme reload failed", { file : file, problem : problem.message } );
+					}
+				}
+				variables.stamps[ file ] = stamp;
+			}
+		}
+		variables.primed = true;
 		if ( !arrayLen( changed ) ) {
 			return false;
 		}

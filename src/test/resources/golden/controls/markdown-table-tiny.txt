@@ -1,0 +1,14 @@
+== markdown-table-tiny 14x12
+focus e0
+Fruit prices
+
++-----+-----+
+| Nam | Qty |
++-----+-----+
+| app |  3  |
+| pea | 12  |
+| rip |     |
+| and |     |
+| swe |     |
+| fig | 100 |
+| |   |     |

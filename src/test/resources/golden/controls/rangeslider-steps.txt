@@ -1,0 +1,24 @@
+== rangeslider-steps 20x1
+focus e0
+[---o==========o---]
+> key right => {name:change,target:e0,value:{high:8,low:4}}
+focus e0
+[-------o======o---]
+> key space => none
+focus e0
+[-------o======o---]
+> key right => {name:change,target:e0,value:{high:10,low:4}}
+focus e0
+[-------o=========o]
+> key end => none
+focus e0
+[-------o=========o]
+> key space => none
+focus e0
+[-------o=========o]
+> key end => {name:change,target:e0,value:{high:10,low:10}}
+focus e0
+[-----------------o]
+> key home => {name:change,target:e0,value:{high:10,low:0}}
+focus e0
+[o================o]

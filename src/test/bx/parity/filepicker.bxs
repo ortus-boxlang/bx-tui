@@ -1,0 +1,33 @@
+// The file picker on a real folder: listing, filter, navigation into a folder and back.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+root = getTempDirectory() & "bxtui-picker-" & createUUID();
+// the folder must exist before it is resolved: on macOS the temp folder is a link (/var to /private/var)
+directoryCreate( root, true );
+root = reReplace( replace( getCanonicalPath( root ), char( 92 ), "/", "all" ), "/+$", "" );
+directoryCreate( root & "/Beta" );
+directoryCreate( root & "/alpha" );
+fileWrite( root & "/z.bx", "x" );
+fileWrite( root & "/a.txt", "x" );
+fileWrite( root & "/.hidden", "x" );
+fileWrite( root & "/alpha/inner.bx", "x" );
+ui = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "filepicker", { path : root, filter : "*.bx" } ) );
+frame = new bxModules.bxtui.core.Buffer( 30, 7 );
+ui.draw( frame );
+rows = listToArray( frame.toText( true ), char( 10 ), true );
+expect( rows[ 3 ], "  alpha/", "folders first, no case" );
+expect( rows[ 4 ], "  Beta/", "second folder" );
+expect( rows[ 5 ], "  z.bx", "filtered files" );
+action = ui.handle( bxModules.bxtui.core.Event::key( "down" ) );
+action = ui.handle( bxModules.bxtui.core.Event::key( "enter" ) );
+expect( action.name, "navigate", "enter opens a folder" );
+expect( action.value, root & "/alpha", "path" );
+ui.draw( frame );
+expect( listToArray( frame.toText( true ), char( 10 ), true )[ 3 ], "  inner.bx", "inside" );
+action = ui.handle( bxModules.bxtui.core.Event::key( "backspace" ) );
+expect( action.value, root, "back up" );
+ui.draw( frame );
+expect( listToArray( frame.toText( true ), char( 10 ), true )[ 3 ], "> alpha/", "cursor on the folder left" );
+directoryDelete( root, true );
+println( "filepicker ok" );

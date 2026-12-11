@@ -1,0 +1,117 @@
+== treetable 36x8
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir        <
+    a.bx             3k file
+  + lib              9k dir
++ docs              40k dir
+  readme             1k file
+> key down => {name:change,target:e0,value:{label:a.bx,values:{kind:file,size:3k}}}
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir
+    a.bx             3k file       <
+  + lib              9k dir
++ docs              40k dir
+  readme             1k file
+> key right => none
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir
+    a.bx             3k file       <
+  + lib              9k dir
++ docs              40k dir
+  readme             1k file
+> key right => none
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir
+    a.bx             3k file       <
+  + lib              9k dir
++ docs              40k dir
+  readme             1k file
+> key down => {name:change,target:e0,value:{children:[{label:x.bx,values:{kind:file,size:4k}},{label:y.bx,values:{kind:file,size:5k}}],label:lib,values:{kind:dir,size:9k}}}
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir
+    a.bx             3k file
+  + lib              9k dir        <
++ docs              40k dir
+  readme             1k file
+> key left => {name:change,target:e0,value:{children:[{label:a.bx,values:{kind:file,size:3k}},{children:[{label:x.bx,values:{kind:file,size:4k}},{label:y.bx,values:{kind:file,size:5k}}],label:lib,values:{kind:dir,size:9k}}],expanded:true,label:src,values:{kind:dir,size:12k}}}
+focus e0
+Name               Size Kind
+------------------------------------
+- src               12k dir        <
+    a.bx             3k file
+  + lib              9k dir
++ docs              40k dir
+  readme             1k file
+> key left => {name:toggle,target:e0,value:{id:1,open:false}}
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir        <
++ docs              40k dir
+  readme             1k file
+
+
+> key end => {name:change,target:e0,value:{label:readme,values:{kind:file,size:1k}}}
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
++ docs              40k dir
+  readme             1k file       <
+
+
+> key enter => {name:activate,target:e0,value:{label:readme,values:{kind:file,size:1k}}}
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
++ docs              40k dir
+  readme             1k file       <
+
+
+> press 0 3 => {name:toggle,target:e0,value:{id:2,open:true}}
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
+- docs              40k dir        <
+    m8.md            7k file
+  readme             1k file
+
+> press 0 3 => {name:toggle,target:e0,value:{id:2,open:false}}
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
++ docs              40k dir        <
+  readme             1k file
+
+
+> press 6 6 => none
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
++ docs              40k dir        <
+  readme             1k file
+
+
+> scrolldown 3 3 => none
+focus e0
+Name               Size Kind
+------------------------------------
++ src               12k dir
++ docs              40k dir        <
+  readme             1k file
+
+

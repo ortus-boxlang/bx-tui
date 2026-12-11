@@ -174,6 +174,40 @@ class extends="testbox.system.BaseSpec" {
 				expect( reloader.reloads() ).toBe( 1 );
 				directoryDelete( dir, true );
 			} );
+
+			it( "registers the theme files of the app folder", () => {
+				var app = TemplateApp::make( { tui : tui( engine = "memory", width = 44, height = 16 ) } );
+				expect( app.themes().names() ).toInclude( "ocean" );
+				expect( app.themeFileProblems() ).toBe( [] );
+			} );
+
+			it( "loads theme files, then loads a changed or a new one again", () => {
+				var dir = getTempDirectory() & "bxtui-themes-" & createUUID();
+				directoryCreate( dir );
+				fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "red" } }' );
+				var themes = new bxModules.bxtui.core.Themes();
+				var files = new bxModules.bxtui.mvc.ThemeFiles( themes, dir );
+				expect( files.loadAll().names ).toBe( [ "night" ] );
+				expect( themes.get( "night" ).style( "primary" ).getForeground().toString() ).toInclude( "red" );
+				var renderer = { files : () => [], stampOf : ( f ) => "" };
+				var store = new bxModules.bxtui.mvc.Store();
+				store.clean();
+				var reloader = new bxModules.bxtui.mvc.Reloader( renderer, store, bxModules.bxtui.core.DebugLog::disabled(), { interval : 100, themes : files } );
+				expect( reloader.advance( 100 ) ).toBeFalse( "the first poll only records" );
+				fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "green" } }' );
+				expect( reloader.advance( 100 ) ).toBeTrue();
+				expect( store.dirty() ).toBeTrue();
+				expect( themes.get( "night" ).style( "primary" ).getForeground().toString() ).toInclude( "green" );
+				store.clean();
+				fileWrite( dir & "/dawn.json", '{ "tokens" : { "primary" : "blue" } }' );
+				expect( reloader.advance( 100 ) ).toBeTrue( "a new file is registered" );
+				expect( themes.names().contains( "dawn" ) ).toBeTrue();
+				store.clean();
+				fileWrite( dir & "/dawn.json", "{ not json" );
+				expect( reloader.advance( 100 ) ).toBeFalse( "a broken file keeps the old theme" );
+				expect( themes.names().contains( "dawn" ) ).toBeTrue();
+				directoryDelete( dir, true );
+			} );
 		} );
 	}
 

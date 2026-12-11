@@ -22,8 +22,9 @@ interface {
 	/**
 	 * What the terminal can do.
 	 *
-	 * @return A struct { color, unicode, mouse, images, width, height, interactive }. color is "truecolor", "256",
-	 *         "16" or "none". images is an array of the image protocols that work, empty for none.
+	 * @return A struct { color, unicode, mouse, images, sixel, kitty, width, height, interactive }. color is "truecolor",
+	 *         "256", "16" or "none". images is "kitty", "halfblocks" or "none" (the memory engine gives an array of the
+	 *         protocols that work). sixel and kitty are booleans, false when unknown.
 	 */
 	function capabilities();
 
@@ -69,5 +70,16 @@ interface {
 	 * @title The text to show.
 	 */
 	function setTitle( required string title );
+
+	/**
+	 * Write bytes to the terminal as they are, after the frame was flushed, at the cursor position the caller set in the
+	 * bytes themselves (the run loop starts a payload with a cursor move). Used for sixel and kitty graphics. Optional in
+	 * spirit: an engine that cannot do it returns false and the caller falls back to cells.
+	 *
+	 * @bytes The text to write.
+	 *
+	 * @return True when the engine took the bytes.
+	 */
+	function raw( required string bytes );
 
 }

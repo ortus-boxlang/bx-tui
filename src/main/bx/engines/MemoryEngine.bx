@@ -25,6 +25,9 @@ class {
 	/** What the screen currently shows. */
 	property name="screen";
 
+	/** The size of the terminal. It follows the frames in fullscreen mode and stays put in inline mode, where a frame is only as tall as the prompt or app that draws it. */
+	property name="terminalSize";
+
 	/** The reported capabilities. */
 	property name="caps" type="struct";
 
@@ -33,6 +36,9 @@ class {
 
 	/** "fullscreen" or "inline" while entered, "" otherwise. */
 	property name="mode" type="string";
+
+	/** The raw writes in order, for tests. */
+	property name="rawLog" type="array";
 
 	/** The window title. */
 	property name="windowTitle" type="string";
@@ -56,11 +62,15 @@ class {
 			unicode     : true,
 			mouse       : true,
 			images      : [],
+			sixel       : false,
+			kitty       : false,
 			interactive : false
 		};
 		for ( var name in arguments.capabilities ) {
 			variables.caps[ lCase( name ) ] = arguments.capabilities[ name ];
 		}
+		variables.terminalSize = new bxModules.bxtui.core.Size( arguments.width, arguments.height );
+		variables.rawLog      = [];
 		variables.queue       = [];
 		variables.mode        = "";
 		variables.windowTitle = "";
@@ -82,17 +92,17 @@ class {
 	 */
 	function capabilities() {
 		var result = duplicate( variables.caps );
-		result.width  = variables.screen.width();
-		result.height = variables.screen.height();
+		result.width  = variables.terminalSize.width();
+		result.height = variables.terminalSize.height();
 		return result;
 	}
 
 	/**
-	 * The screen size.
+	 * The terminal size. In inline mode it is not the size of the last frame: an inline frame is only as tall as it needs.
 	 *
 	 * @return A Size.
 	 */
-	function size() { return variables.screen.size(); }
+	function size() { return variables.terminalSize; }
 
 	/**
 	 * Start a session.
@@ -138,6 +148,9 @@ class {
 				variables.screen.set( patch.x, patch.y, patch.cell );
 			}
 		}
+		if ( variables.mode == "fullscreen" ) {
+			variables.terminalSize = variables.screen.size();
+		}
 		variables.frameCount++;
 	}
 
@@ -165,6 +178,29 @@ class {
 	function setTitle( required string title ) {
 		variables.windowTitle = arguments.title;
 	}
+
+	/**
+	 * Take bytes that would go to the terminal after the frame, and keep them for tests. This engine accepts them while it
+	 * is entered, whatever its sixel and kitty flags say, so a test can look at what the run loop sends.
+	 *
+	 * @bytes The text.
+	 *
+	 * @return True while entered, false otherwise.
+	 */
+	function raw( required string bytes ) {
+		if ( variables.mode == "" ) {
+			return false;
+		}
+		variables.rawLog.append( arguments.bytes );
+		return true;
+	}
+
+	/**
+	 * The raw writes so far, oldest first.
+	 *
+	 * @return An array of strings.
+	 */
+	function rawWrites() { return duplicate( variables.rawLog ); }
 
 	/**
 	 * Queue input, as if the user did it.
@@ -197,6 +233,7 @@ class {
 	 */
 	function resize( required numeric width, required numeric height ) {
 		variables.screen.resize( arguments.width, arguments.height );
+		variables.terminalSize = new bxModules.bxtui.core.Size( arguments.width, arguments.height );
 		variables.queue.append( bxModules.bxtui.core.Event::resize( arguments.width, arguments.height ) );
 		return this;
 	}

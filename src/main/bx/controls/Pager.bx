@@ -1,0 +1,212 @@
+/**
+ * A page selector: "< 1 ... 4 [5] 6 ... 20 >". Attributes: page (the current page, 1), pages (how many pages), or total
+ * and size (how many items and how many per page, which give the pages). The window of numbers around the current page
+ * narrows until it fits the area, and the first and last page always show.
+ *
+ * Keys: left and page up go to the previous page, right and page down to the next, home and end to the first and the last.
+ * Mouse: press a number, "<" or ">". Every change answers with "change" and the page number. Theme tokens: primary, muted,
+ * selected.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "pager".
+	 */
+	function name() { return "pager"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var total = count( element );
+		var items = plan( state.page, total, area.width() );
+		var muted = scene.theme().style( "muted" );
+		state.spots = [];
+		var x = 0;
+		for ( var item in items ) {
+			var text = item.kind == "page" ? ( item.page == state.page ? "[" & item.page & "]" : toString( item.page ) ) : item.text;
+			var style = item.kind == "gap" ? muted : ( item.kind == "prev" ? ( state.page > 1 ? scene.theme().style( "primary" ) : muted ) : ( item.kind == "next" ? ( state.page < total ? scene.theme().style( "primary" ) : muted ) : ( item.page == state.page ? ( scene.isFocused( element ) ? scene.theme().style( "selected" ) : scene.theme().style( "title" ) ) : scene.theme().style( "primary" ) ) ) );
+			scene.put( area, x, 0, text, style );
+			state.spots.append( { kind : item.kind, page : item.page ?: 0, x : x, width : len( text ) } );
+			x += len( text ) + 1;
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var total = count( element );
+		var name = event.keyName();
+		if ( name == "left" || name == "pageup" ) {
+			return go( element, state, state.page - 1 );
+		}
+		if ( name == "right" || name == "pagedown" ) {
+			return go( element, state, state.page + 1 );
+		}
+		if ( name == "home" ) {
+			return go( element, state, 1 );
+		}
+		if ( name == "end" ) {
+			return go( element, state, total );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		if ( event.mouseType() == "press" && event.y() == area.y() ) {
+			for ( var spot in state.spots ) {
+				if ( event.x() >= area.x() + spot.x && event.x() < area.x() + spot.x + spot.width ) {
+					if ( spot.kind == "prev" ) {
+						return go( element, state, state.page - 1 );
+					}
+					if ( spot.kind == "next" ) {
+						return go( element, state, state.page + 1 );
+					}
+					if ( spot.kind == "page" ) {
+						return go( element, state, spot.page );
+					}
+				}
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "page" ) ) {
+			arguments.state.page = int( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "page", 1 ) );
+			arguments.state.spots = [];
+		}
+		arguments.state.page = bxModules.bxtui.polyfill.Kit::clamp( arguments.state.page, 1, count( arguments.element ) );
+	}
+
+	/**
+	 * How many pages there are.
+	 *
+	 * @element The element.
+	 *
+	 * @return At least 1.
+	 */
+	private function count( required element ) {
+		if ( arguments.element.attributes.keyExists( "pages" ) ) {
+			return max( 1, int( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "pages", 1 ) ) );
+		}
+		var size = max( 1, bxModules.bxtui.core.Ui::number( arguments.element.attributes, "size", 10 ) );
+		return max( 1, ceiling( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "total", size ) / size ) );
+	}
+
+	/**
+	 * Go to a page.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @page    The wanted page, kept inside 1 and the last.
+	 *
+	 * @return The "change" action, or null when the page is the same.
+	 */
+	private function go( required element, required struct state, required numeric page ) {
+		var next = bxModules.bxtui.polyfill.Kit::clamp( arguments.page, 1, count( arguments.element ) );
+		if ( next == arguments.state.page ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.page = next;
+		return bxModules.bxtui.core.Ui::action( "change", next, arguments.element.id );
+	}
+
+	/**
+	 * What to draw: "<", the pages and gaps, ">". The window around the current page is as wide as the area allows.
+	 *
+	 * @page  The current page.
+	 * @total The number of pages.
+	 * @width The columns.
+	 *
+	 * @return An array of { kind (prev, next, page, gap), page, text }.
+	 */
+	private function plan( required numeric page, required numeric total, required numeric width ) {
+		var items = [];
+		for ( var radius = 2; radius >= 0; radius-- ) {
+			items = [ { kind : "prev", text : "<" } ];
+			var shown = {};
+			for ( var n in [ 1, arguments.total ] ) {
+				shown[ "p" & n ] = true;
+			}
+			for ( var n = arguments.page - radius; n <= arguments.page + radius; n++ ) {
+				if ( n >= 1 && n <= arguments.total ) {
+					shown[ "p" & n ] = true;
+				}
+			}
+			var last = 0;
+			for ( var n = 1; n <= arguments.total; n++ ) {
+				if ( shown.keyExists( "p" & n ) ) {
+					if ( last > 0 && n > last + 1 ) {
+						items.append( { kind : "gap", text : "..." } );
+					}
+					items.append( { kind : "page", page : n, text : toString( n ) } );
+					last = n;
+				}
+			}
+			items.append( { kind : "next", text : ">" } );
+			var wide = arrayLen( items ) - 1;
+			for ( var item in items ) {
+				wide += len( item.kind == "page" && item.page == arguments.page ? "[" & item.page & "]" : item.text );
+			}
+			if ( wide <= arguments.width ) {
+				break;
+			}
+		}
+		return items;
+	}
+
+}

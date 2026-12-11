@@ -70,6 +70,44 @@ class {
 	}
 
 	/**
+	 * A grid from the rows of 0xRRGGBB integers that Decoder gives.
+	 *
+	 * @rows An array of rows of integers.
+	 *
+	 * @return A grid.
+	 */
+	static function fromInts( required array rows ) {
+		var grid = [];
+		for ( var row in arguments.rows ) {
+			var line = [];
+			for ( var value in row ) {
+				line.append( { r : int( value / 65536 ), g : int( value / 256 ) mod 256, b : value mod 256 } );
+			}
+			grid.append( line );
+		}
+		return grid;
+	}
+
+	/**
+	 * Rows of 0xRRGGBB integers from a grid, the form Decoder gives and Graphics takes.
+	 *
+	 * @grid A grid.
+	 *
+	 * @return An array of rows of integers.
+	 */
+	static function toInts( required array grid ) {
+		var rows = [];
+		for ( var row in arguments.grid ) {
+			var line = [];
+			for ( var pixel in row ) {
+				line.append( pixel.r * 65536 + pixel.g * 256 + pixel.b );
+			}
+			rows.append( line );
+		}
+		return rows;
+	}
+
+	/**
 	 * Read PPM text (the P3 format: "P3", width, height, max, then the numbers). Comments start with a hash.
 	 *
 	 * @text The file text.

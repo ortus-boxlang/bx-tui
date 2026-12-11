@@ -17,7 +17,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "names itself and has every Engine method", () => {
 				var m = make();
 				expect( m.engine.name() ).toBe( "ratatui" );
-				for ( var method in [ "name", "capabilities", "size", "enter", "leave", "present", "poll", "setTitle" ] ) {
+				for ( var method in [ "name", "capabilities", "size", "enter", "leave", "present", "poll", "setTitle", "raw" ] ) {
 					expect( structKeyExists( m.engine, method ) ).toBeTrue( method );
 				}
 			} );

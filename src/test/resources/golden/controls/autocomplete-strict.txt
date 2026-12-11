@@ -1,0 +1,25 @@
+== autocomplete-strict 24x4
+focus e0
+color
+
+
+> key g => {name:change,target:e0,value:g}
+focus e0
+g_______________________
+  green
+  grey
+> key enter => {name:select,target:e0,value:1}
+focus e0
+green___________________
+
+
+> key x => {name:change,target:e0,value:greenx}
+focus e0
+greenx__________________
+
+
+> key enter => none
+focus e0
+greenx__________________
+
+

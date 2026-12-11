@@ -407,3 +407,20 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | MatchBox | `array[ n ] ?: default` throws when `n` is past the end | Test `arrayLen` first |
 | MatchBox | Classes that call each other's statics are a circular reference | One direction only |
 | Both | A backslash in a string is not an escape | `char( 92 )` |
+| MatchBox | An array literal of arrays (`[ a, b ]`) iterates copies, so `.sort()` on the loop variable is lost | `arraySort( arr, cb )` on the real variable (file picker) |
+| MatchBox | `getFunctionList()` throws and `isDefined( "imageDecode" )` is false for a BIF | `Decoder` probes by calling the BIF on a missing file and reading the error text |
+| MatchBox | A missing BIF reads "key [name] was not located in any scope" (or "Can only call functions" with arguments) | The probe matches both texts |
+| Both | `server.java` exists only on the JVM | `structKeyExists( server, "java" )` picks ImageIO and the streaming Pty |
+| Both | BoxLang file BIFs and `getCanonicalPath` resolve relative paths against the script folder, Java `File` against the working folder | Tests and the file picker use absolute paths |
+| Both | In specs `session` is a reserved scope, and a function declared inside `describe` cannot see sibling `var`s | Other names and closure variables |
+| BoxLang | A static called through a variable alias (`E = Event; E::key`) fails in a script | Call the class by its full name |
+| bx-tui | sixel and kitty output is for the fullscreen mode only | Inline mode forces both flags false and draws half blocks |
+| bx-tui | tmux and screen drop graphics escapes without passthrough | Detection turns sixel off there; set `kitty` or `sixel` to true to force it |
+| bx-tui | The Image control assumes a cell box of 8 by 16 pixels | A terminal with other cells shows a stretched picture; no cell size query yet |
+| bx-tui | A graphic is sent again when a cell patch lands under it | Only when overlays changed or a patch touches an overlay rectangle |
+| bx-tui | Ratatui `raw()` bytes leave right after the next `end_frame()` | A graphic shows one frame later than the cells on that engine |
+| bx-tui | The autocomplete list is drawn inside the control area, not as an overlay | Give the control height for its suggestions |
+| bx-tui | A Markdown table keeps at least 3 columns of width per column and drops trailing columns when it cannot fit | A column list that is too wide shows what is left |
+| bx-tui | Theme and view hot reload poll the files on the run loop clock | No file watcher |
+| bx-tui | The streaming Pty still needs python3 (the helper owns the pty); Windows has no live pty | `Pty::available()` and `PtyUnavailable` say why |
+| bx-tui | A child that runs in a C locale echoes non-ASCII typed input as `?` | Set `LANG` in the `env` option |

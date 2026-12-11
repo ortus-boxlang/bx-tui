@@ -1,0 +1,11 @@
+== markdown-table-nowrap 26x10
+focus e0
+Fruit prices
+
++----------+-----+-------+
+| Name     | Qty | Price |
++----------+-----+-------+
+| apple    |  3  |  1.50 |
+| pear, ri | 12  |  0.75 |
+| fig | dr | 100 | 12.00 |
++----------+-----+-------+

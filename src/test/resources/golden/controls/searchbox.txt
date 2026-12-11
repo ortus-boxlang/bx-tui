@@ -1,0 +1,36 @@
+== searchbox 30x1
+focus e0
+/ search files            3/20
+> key c => {name:change,target:e0,value:c}
+focus e0
+/ c____________________ 3/20 x
+> key a => {name:change,target:e0,value:ca}
+focus e0
+/ ca___________________ 3/20 x
+> key t => {name:change,target:e0,value:cat}
+focus e0
+/ cat__________________ 3/20 x
+> key left => none
+focus e0
+/ cat__________________ 3/20 x
+> key backspace => {name:change,target:e0,value:ct}
+focus e0
+/ ct___________________ 3/20 x
+> key enter => {name:submit,target:e0,value:ct}
+focus e0
+/ ct___________________ 3/20 x
+> key ctrl+u => {name:change,target:e0,value:}
+focus e0
+/ _______________________ 3/20
+> key x => {name:change,target:e0,value:x}
+focus e0
+/ x____________________ 3/20 x
+> key escape => {name:change,target:e0,value:}
+focus e0
+/ _______________________ 3/20
+> key escape => none
+focus e0
+/ _______________________ 3/20
+> press 4 0 => none
+focus e0
+/ _______________________ 3/20

@@ -1,12 +1,18 @@
 /**
- * An image drawn with characters. Attributes: pixels (rows of colors, see Pixels), ppm (PPM text, P3), mode ("auto",
- * "halfblocks" or "text"), images (the engine capability: "kitty", "halfblocks" or "none", used by auto), alt (shown when
- * there is no image). The image is scaled down or up to fit the area and keeps its shape. "halfblocks" draws two pixels in
+ * An image drawn with characters, or with sixel or kitty graphics where the terminal has them. Attributes: pixels (rows
+ * of colors, see Pixels), ppm (PPM text, P3), src (a file path or the file as binary: PNG, JPEG and the rest of what
+ * Decoder reads, the working folder is the base of a relative path), protocol ("auto", "kitty", "sixel", "halfblocks" or
+ * "text"), mode (the older name for protocol, "halfblocks" or "text"), images (the engine capability: "kitty",
+ * "halfblocks" or "none", used by auto when the frame carries no capabilities), alt (shown when there is no image or the
+ * file cannot be decoded). The image is scaled down or up to fit the area and keeps its shape. "halfblocks" draws two pixels in
  * each cell with the upper half block, the top pixel as the foreground and the bottom one as the background. "text" is the
  * fallback for terminals with no color: a ramp of characters from light to dark. "auto" uses halfblocks unless images is "none".
  * It takes no input and no focus. Theme tokens: muted (the alt text).
  *
- * Sixel and kitty graphics are not drawn: the cell buffer holds characters only, see docs/m8.md.
+ * Protocol "auto" takes kitty when the engine says kitty is on, else sixel when sixel is on, else half blocks. The
+ * capabilities come from the frame (see Buffer.hints). A sixel or kitty picture is a raw payload on the frame
+ * (Buffer.overlay) that the run loop sends to engine.raw() after the cells, and the cells under it are blank. It assumes
+ * a cell of 8 by 16 pixels. Inline mode never reports sixel or kitty, so it draws half blocks.
  *
  * @see Pixels
  * @see Control
@@ -37,15 +43,22 @@ class {
 	 * @scene   The Scene.
 	 */
 	function draw( required element, required area, required scene ) {
-		var grid = source( element );
-		if ( arrayLen( grid ) == 0 || arrayLen( grid[ 1 ] ) == 0 ) {
+		var state = scene.state( element );
+		var hints = scene.frame().hints();
+		var mode = protocolFor( element, hints );
+		var graphic = mode == "sixel" || mode == "kitty";
+		var wide = graphic ? area.width() * bxModules.bxtui.polyfill.Graphics::cellWidth() : area.width();
+		var tall = graphic ? area.height() * bxModules.bxtui.polyfill.Graphics::cellHeight() : area.height() * 2;
+		var shown = prepare( element, state, wide, tall, graphic );
+		if ( arrayLen( shown.grid ) == 0 || arrayLen( shown.grid[ 1 ] ) == 0 ) {
 			scene.put( area, 0, 0, element.attributes.alt ?: "", scene.theme().style( "muted" ) );
 			return;
 		}
-		var mode = lCase( element.attributes.mode ?: "auto" );
-		if ( mode == "auto" ) {
-			mode = lCase( element.attributes.images ?: "halfblocks" ) == "none" ? "text" : "halfblocks";
+		if ( graphic ) {
+			drawGraphic( element, area, scene, state, mode, shown );
+			return;
 		}
+		var grid = shown.grid;
 		var size = bxModules.bxtui.polyfill.Pixels::fit( arrayLen( grid[ 1 ] ), arrayLen( grid ), area.width(), area.height() * 2 );
 		var scaled = bxModules.bxtui.polyfill.Pixels::scale( grid, size.width, size.height );
 		var ramp = " .:-=+*##%@";
@@ -99,20 +112,105 @@ class {
 	function tick( required element, required struct state ) {}
 
 	/**
-	 * The pixel grid of the element.
+	 * Which way to draw: sixel, kitty, halfblocks or text.
 	 *
 	 * @element The element.
+	 * @hints   The capabilities of the engine, from the frame.
 	 *
-	 * @return A grid, empty when the element has no image.
+	 * @return The protocol.
 	 */
-	private function source( required element ) {
-		if ( arguments.element.attributes.keyExists( "pixels" ) ) {
-			return bxModules.bxtui.polyfill.Pixels::fromRows( arguments.element.attributes.pixels );
+	private function protocolFor( required element, required struct hints ) {
+		var wanted = lCase( arguments.element.attributes.protocol ?: ( arguments.element.attributes.mode ?: "auto" ) );
+		var kitty = arguments.hints.kitty ?: false;
+		var sixel = arguments.hints.sixel ?: false;
+		if ( wanted == "kitty" ) {
+			return kitty ? "kitty" : "halfblocks";
 		}
-		if ( arguments.element.attributes.keyExists( "ppm" ) ) {
-			return bxModules.bxtui.polyfill.Pixels::fromPpm( arguments.element.attributes.ppm );
+		if ( wanted == "sixel" ) {
+			return sixel ? "sixel" : "halfblocks";
 		}
-		return [];
+		if ( wanted == "auto" ) {
+			if ( kitty ) {
+				return "kitty";
+			}
+			if ( sixel ) {
+				return "sixel";
+			}
+			return lCase( arguments.element.attributes.images ?: "halfblocks" ) == "none" ? "text" : "halfblocks";
+		}
+		return wanted == "text" ? "text" : "halfblocks";
+	}
+
+	/**
+	 * Work out the picture for this size and keep it in the state until the source or the size changes.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @wide    The pixels the picture may be wide.
+	 * @tall    The pixels it may be tall.
+	 * @graphic True when the picture goes out as sixel or kitty.
+	 *
+	 * @return A struct { grid, ints }: the grid of colors and, for graphics, the rows of integers.
+	 */
+	private function prepare( required element, required struct state, required numeric wide, required numeric tall, required boolean graphic ) {
+		var attributes = arguments.element.attributes;
+		var key = arguments.wide & "x" & arguments.tall & ( arguments.graphic ? "g" : "c" ) & ":";
+		if ( attributes.keyExists( "src" ) ) {
+			key &= isBinary( attributes.src ) ? "binary:" & hash( attributes.src ) : toString( attributes.src );
+		} else if ( attributes.keyExists( "pixels" ) ) {
+			key &= "pixels:" & hash( jsonSerialize( attributes.pixels ) );
+		} else if ( attributes.keyExists( "ppm" ) ) {
+			key &= "ppm:" & hash( attributes.ppm );
+		}
+		if ( ( arguments.state.key ?: "" ) == key ) {
+			return arguments.state.shown;
+		}
+		var shown = { grid : [], ints : [] };
+		try {
+			if ( attributes.keyExists( "src" ) ) {
+				var decoded = bxModules.bxtui.polyfill.Decoder::decode( attributes.src, arguments.wide, arguments.tall );
+				shown.ints = decoded.rows;
+				shown.grid = bxModules.bxtui.polyfill.Pixels::fromInts( decoded.rows );
+			} else if ( attributes.keyExists( "pixels" ) ) {
+				shown.grid = bxModules.bxtui.polyfill.Pixels::fromRows( attributes.pixels );
+			} else if ( attributes.keyExists( "ppm" ) ) {
+				shown.grid = bxModules.bxtui.polyfill.Pixels::fromPpm( attributes.ppm );
+			}
+			if ( arguments.graphic && !arrayLen( shown.ints ) && arrayLen( shown.grid ) && arrayLen( shown.grid[ 1 ] ) ) {
+				var size = bxModules.bxtui.polyfill.Pixels::fit( arrayLen( shown.grid[ 1 ] ), arrayLen( shown.grid ), arguments.wide, arguments.tall );
+				shown.ints = bxModules.bxtui.polyfill.Pixels::toInts( bxModules.bxtui.polyfill.Pixels::scale( shown.grid, size.width, size.height ) );
+			}
+		} catch ( any problem ) {
+			shown = { grid : [], ints : [], error : problem.message };
+		}
+		arguments.state.key = key;
+		arguments.state.shown = shown;
+		arguments.state.payload = "";
+		return shown;
+	}
+
+	/**
+	 * Draw a sixel or kitty picture: blank the cells it covers and put the payload on the frame.
+	 *
+	 * @element The element.
+	 * @area    The Rect.
+	 * @scene   The Scene.
+	 * @state   The state struct.
+	 * @mode    "sixel" or "kitty".
+	 * @shown   The picture from prepare().
+	 */
+	private function drawGraphic( required element, required area, required scene, required struct state, required string mode, required struct shown ) {
+		var pixelsW = arrayLen( arguments.shown.ints[ 1 ] );
+		var pixelsH = arrayLen( arguments.shown.ints );
+		var cellsW = min( arguments.area.width(), ceiling( pixelsW / bxModules.bxtui.polyfill.Graphics::cellWidth() ) );
+		var cellsH = min( arguments.area.height(), ceiling( pixelsH / bxModules.bxtui.polyfill.Graphics::cellHeight() ) );
+		if ( arguments.state.payload == "" ) {
+			arguments.state.payload = arguments.mode == "kitty" ? bxModules.bxtui.polyfill.Graphics::kitty( arguments.shown.ints, cellsW, cellsH ) : bxModules.bxtui.polyfill.Graphics::sixel( arguments.shown.ints );
+		}
+		for ( var row = 0; row < cellsH; row++ ) {
+			arguments.scene.put( arguments.area, 0, row, repeatString( " ", cellsW ) );
+		}
+		arguments.scene.frame().overlay( arguments.area.x(), arguments.area.y(), cellsW, cellsH, arguments.state.payload );
 	}
 
 }

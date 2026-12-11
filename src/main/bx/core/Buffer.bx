@@ -32,6 +32,12 @@ class {
 	/** The blank cell used to fill and to erase. One shared instance, because cells are immutable. */
 	property name="blank";
 
+	/** Raw payloads for rectangles of cells (sixel, kitty): structs { x, y, width, height, bytes }. Cleared with the cells. */
+	property name="overlayList" type="array";
+
+	/** What the engine can do, set by the run loop: the capabilities struct, so a control can pick a protocol. */
+	property name="hintStruct" type="struct";
+
 	/**
 	 * Create a Buffer filled with blank cells.
 	 *
@@ -44,6 +50,8 @@ class {
 		variables.width  = max( 0, arguments.width );
 		variables.height = max( 0, arguments.height );
 		variables.blank  = bxModules.bxtui.core.Cell::blank();
+		variables.overlayList = [];
+		variables.hintStruct  = {};
 		variables.cells  = [];
 		var total = variables.width * variables.height;
 		for ( var i = 1; i <= total; i++ ) {
@@ -211,6 +219,50 @@ class {
 	 */
 	function clear() {
 		fill( area(), variables.blank );
+		variables.overlayList = [];
+		return this;
+	}
+
+	/**
+	 * Record a raw payload for a rectangle of cells, such as a sixel or a kitty image. The cells under it are the caller's
+	 * to blank. The run loop sends the payload to engine.raw() after the frame, at the top left cell of the rectangle.
+	 *
+	 * @x      The column of the top left cell.
+	 * @y      The row of the top left cell.
+	 * @width  The columns the payload covers.
+	 * @height The rows the payload covers.
+	 * @bytes  The text to write to the terminal.
+	 *
+	 * @return This Buffer.
+	 */
+	function overlay( required numeric x, required numeric y, required numeric width, required numeric height, required string bytes ) {
+		variables.overlayList.append( { x : arguments.x, y : arguments.y, width : arguments.width, height : arguments.height, bytes : arguments.bytes } );
+		return this;
+	}
+
+	/**
+	 * The raw payloads of this frame.
+	 *
+	 * @return An array of structs { x, y, width, height, bytes }.
+	 */
+	function overlays() { return variables.overlayList; }
+
+	/**
+	 * What the engine can do. The run loop sets it on every frame it makes.
+	 *
+	 * @return A struct, empty when nobody set it.
+	 */
+	function hints() { return variables.hintStruct; }
+
+	/**
+	 * Set what the engine can do.
+	 *
+	 * @hints A capabilities struct.
+	 *
+	 * @return This Buffer.
+	 */
+	function setHints( required struct hints ) {
+		variables.hintStruct = arguments.hints;
 		return this;
 	}
 
@@ -239,6 +291,7 @@ class {
 		variables.width  = newWidth;
 		variables.height = newHeight;
 		variables.cells  = next;
+		variables.overlayList = [];
 		// a wide symbol cut off at the new right edge must not be left without its other half
 		for ( var y = 0; y < variables.height; y++ ) {
 			if ( variables.width > 0 && variables.cells[ cellIndex( variables.width - 1, y ) ].isWide() ) {
@@ -259,6 +312,10 @@ class {
 	function copy() {
 		var other = new Buffer( variables.width, variables.height );
 		other.load( variables.cells );
+		for ( var one in variables.overlayList ) {
+			other.overlay( one.x, one.y, one.width, one.height, one.bytes );
+		}
+		other.setHints( variables.hintStruct );
 		return other;
 	}
 

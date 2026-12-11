@@ -95,6 +95,12 @@ class {
 		var log = variables.debugLog;
 		engine.enter( variables.settings.mode );
 		var caps = engine.capabilities();
+		// an inline picture has no known row on the screen, so sixel and kitty are for fullscreen only
+		var hints = duplicate( caps );
+		if ( variables.settings.mode == "inline" ) {
+			hints.sixel = false;
+			hints.kitty = false;
+		}
 		log.info( "run start", { engine : variables.settings.engine, mode : variables.settings.mode, width : engine.size().width(), height : engine.size().height(), color : caps.color } );
 		try {
 			while ( reason == "" ) {
@@ -102,9 +108,11 @@ class {
 				// an inline app uses only as many rows as its height option, so it does not push the whole scrollback away
 				var rows  = variables.settings.mode == "inline" ? min( size.height(), variables.settings.height ?: size.height() ) : size.height();
 				var frame = new bxModules.bxtui.core.Buffer( size.width(), rows );
+				frame.setHints( hints );
 				arguments.view( frame );
 				var changes = previous.diff( frame );
 				engine.present( frame, changes );
+				Tui::sendOverlays( engine, previous, frame, changes );
 				previous = frame;
 				frames++;
 				log.trace( "frame", { number : frames, changed : arrayLen( changes ) } );
@@ -131,6 +139,49 @@ class {
 			log.info( "run end", { frames : frames, reason : reason } );
 		}
 		return { frames : frames, reason : reason };
+	}
+
+	/**
+	 * Send the raw payloads of a frame (sixel, kitty) to the engine after the cells were presented. Each goes out as a save
+	 * of the cursor, a move to its top left cell, the bytes, and a restore. They go out again only when the payloads
+	 * changed or a cell under one of them was redrawn, since a cell write can paint over a picture. When the payloads
+	 * change and the terminal speaks kitty, the old pictures are deleted first. An engine without raw() is skipped.
+	 *
+	 * @engine   The engine.
+	 * @previous The last frame.
+	 * @frame    The frame that was just presented.
+	 * @changes  The cell patches between the two.
+	 */
+	static function sendOverlays( required engine, required previous, required frame, required array changes ) {
+		var now = arguments.frame.overlays();
+		var before = arguments.previous.overlays();
+		var same = arrayLen( now ) == arrayLen( before );
+		for ( var n = 1; same && n <= arrayLen( now ); n++ ) {
+			same = now[ n ].x == before[ n ].x && now[ n ].y == before[ n ].y && now[ n ].bytes == before[ n ].bytes;
+		}
+		var touched = false;
+		for ( var one in now ) {
+			for ( var patch in arguments.changes ) {
+				if ( patch.x >= one.x && patch.x < one.x + one.width && patch.y >= one.y && patch.y < one.y + one.height ) {
+					touched = true;
+					break;
+				}
+			}
+		}
+		if ( arrayLen( now ) == 0 && arrayLen( before ) == 0 || ( same && !touched ) ) {
+			return;
+		}
+		var esc = bxModules.bxtui.core.Ansi::esc();
+		try {
+			if ( arrayLen( before ) && ( arguments.frame.hints().kitty ?: false ) && !same ) {
+				arguments.engine.raw( esc & "7" & esc & "_Ga=d,d=A,q=2" & esc & "\" & esc & "8" );
+			}
+			for ( var one in now ) {
+				arguments.engine.raw( esc & "7" & esc & "[" & ( one.y + 1 ) & ";" & ( one.x + 1 ) & "H" & one.bytes & esc & "8" );
+			}
+		} catch ( any problem ) {
+			// an engine that cannot write raw bytes leaves the picture out: the cells under it stay blank
+		}
 	}
 
 }

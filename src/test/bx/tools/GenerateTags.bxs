@@ -13,7 +13,8 @@ primary = {
 	listbox : "options", list : "options", select : "options", segmented : "options", radiogroup : "options", checkboxgroup : "options",
 	multiselect : "options", textinput : "value", input : "value", menubar : "menus", logview : "lines", spinner : "text", toast : "message",
 	tooltip : "tip", divider : "label", textarea : "value", numberinput : "value", maskedinput : "value", password : "value",
-	slider : "value", datagrid : "rows", datepicker : "value", timepicker : "value", markdown : "text", syntaxview : "text"
+	slider : "value", datagrid : "rows", datepicker : "value", timepicker : "value", markdown : "text", syntaxview : "text",
+	rangeslider : "low", breadcrumbs : "items", pager : "page", searchbox : "value", treetable : "nodes", autocomplete : "value", filepicker : "path"
 };
 function tagFor( className ) {
 	// <bx:log> is a built in component on MatchBox

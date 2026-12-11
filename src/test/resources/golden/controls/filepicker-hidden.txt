@@ -1,0 +1,14 @@
+== filepicker-hidden 26x6
+focus e0
+/proj
+> .git/
+
+
+
+> key down => none
+focus e0
+/proj
+> .git/
+
+
+

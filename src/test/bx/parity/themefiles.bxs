@@ -1,0 +1,32 @@
+// Theme files: load, extend, and hot reload through the Reloader on both runtimes.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+dir = getTempDirectory() & "bxtui-themefiles-" & createUUID();
+directoryCreate( dir );
+fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "red", "button.focus" : { "reverse" : true } } }' );
+themes = new bxModules.bxtui.core.Themes();
+files = new bxModules.bxtui.mvc.ThemeFiles( themes, dir );
+expect( files.loadAll().names.toList(), "night", "loaded" );
+expect( themes.get( "night" ).style( "primary" ).toString(), "Style(fg=Color(red))", "token" );
+expect( themes.get( "night" ).style( "button.focus" ).toString(), "Style(reverse)", "struct token" );
+expect( themes.get( "night" ).style( "danger" ).toString(), themes.get( "default" ).style( "danger" ).toString(), "extends the default" );
+
+renderer = { files : () => [], stampOf : ( f ) => "" };
+store = new bxModules.bxtui.mvc.Store();
+store.clean();
+reloader = new bxModules.bxtui.mvc.Reloader( renderer, store, bxModules.bxtui.core.DebugLog::disabled(), { interval : 100, themes : files } );
+expect( reloader.advance( 100 ), false, "first poll records" );
+fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "green" } }' );
+expect( reloader.advance( 100 ), true, "changed file reloads" );
+expect( store.dirty(), true, "store is dirty" );
+expect( themes.get( "night" ).style( "primary" ).toString(), "Style(fg=Color(green))", "new color" );
+store.clean();
+fileWrite( dir & "/dawn.json", '{ "tokens" : { "primary" : "blue" } }' );
+expect( reloader.advance( 100 ), true, "new file registers" );
+expect( themes.names().toList(), "dawn,default,night", "names" );
+fileWrite( dir & "/dawn.json", "{ not json" );
+expect( reloader.advance( 100 ), false, "a broken file changes nothing" );
+expect( themes.get( "dawn" ).style( "primary" ).toString(), "Style(fg=Color(blue))", "old theme kept" );
+directoryDelete( dir, true );
+println( "themefiles ok" );

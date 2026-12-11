@@ -1,0 +1,15 @@
+== breadcrumbs-fold 24x1
+focus e0
+Root / ... / delta
+> key left => {name:change,target:e0,value:4}
+focus e0
+Root / ... / charlie / d
+> key left => {name:change,target:e0,value:3}
+focus e0
+Root / ... / bravo / ...
+> key left => {name:change,target:e0,value:2}
+focus e0
+Root / alpha / ... / del
+> key end => {name:change,target:e0,value:5}
+focus e0
+Root / ... / delta

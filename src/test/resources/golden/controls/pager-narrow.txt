@@ -1,0 +1,9 @@
+== pager-narrow 16x1
+focus e0
+< 1 ... [9] 10 >
+> key right => {name:change,target:e0,value:10}
+focus e0
+< 1 ... 9 [10] >
+> key right => none
+focus e0
+< 1 ... 9 [10] >

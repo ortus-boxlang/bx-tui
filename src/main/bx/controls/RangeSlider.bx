@@ -1,0 +1,217 @@
+/**
+ * A slider with two handles: "label [--o====o---] 20-60". Attributes: low and high (the values, default min and max), min
+ * (0), max (100), step (1), label, showvalue (default true). One handle is active at a time and shows with the focus
+ * style. The handles never cross.
+ *
+ * Keys: left and down subtract a step from the active handle, right and up add one, page up and page down move ten steps,
+ * home and end move the active handle to the limit on its own side, space switches the active handle. Mouse: a press picks
+ * the nearest handle and moves it, a drag keeps moving it, the wheel steps the active one. Every change answers with
+ * "change" and a struct { low, high }. Theme tokens: primary (the range), muted (the rest), input.focus.
+ *
+ * @see Slider
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "rangeslider".
+	 */
+	function name() { return "rangeslider"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var parts = layout( element, state, area );
+		if ( parts.label != "" ) {
+			scene.put( area, 0, 0, parts.label, scene.style( element, "input" ) );
+		}
+		if ( parts.inner >= 2 ) {
+			var first = position( element, state.low, parts.inner );
+			var second = position( element, state.high, parts.inner );
+			var filled = scene.theme().style( "primary" );
+			var rest = scene.theme().style( "muted" );
+			var hot = scene.isFocused( element ) ? scene.theme().style( "input.focus" ).merge( filled ) : filled;
+			scene.put( area, parts.start, 0, "[" & repeatString( "-", parts.inner ) & "]", rest );
+			if ( second > first ) {
+				scene.put( area, parts.start + 1 + first, 0, repeatString( "=", second - first + 1 ), filled );
+			}
+			scene.put( area, parts.start + 1 + first, 0, "o", state.active == "low" ? hot : filled );
+			scene.put( area, parts.start + 1 + second, 0, "o", state.active == "high" ? hot : filled );
+		}
+		if ( parts.value != "" ) {
+			scene.put( area, area.width() - len( parts.value ), 0, parts.value );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var step = bxModules.bxtui.core.Ui::number( element.attributes, "step", 1 );
+		var low = bxModules.bxtui.core.Ui::number( element.attributes, "min", 0 );
+		var high = bxModules.bxtui.core.Ui::number( element.attributes, "max", 100 );
+		var now = state.active == "low" ? state.low : state.high;
+		var name = event.keyName();
+		var map = { left : -step, down : -step, right : step, up : step, pageup : step * 10, pagedown : -step * 10 };
+		if ( name == "space" ) {
+			state.active = state.active == "low" ? "high" : "low";
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( map.keyExists( name ) ) {
+			return set( element, state, now + map[ name ] );
+		}
+		if ( name == "home" ) {
+			return set( element, state, state.active == "low" ? low : state.low );
+		}
+		if ( name == "end" ) {
+			return set( element, state, state.active == "low" ? state.high : high );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		var step = bxModules.bxtui.core.Ui::number( element.attributes, "step", 1 );
+		var kind = event.mouseType();
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			return set( element, state, ( state.active == "low" ? state.low : state.high ) + ( kind == "scrollup" ? step : -step ) );
+		}
+		if ( kind == "press" || kind == "drag" ) {
+			var parts = layout( element, state, area );
+			if ( parts.inner < 2 ) {
+				return bxModules.bxtui.polyfill.Kit::none();
+			}
+			var low = bxModules.bxtui.core.Ui::number( element.attributes, "min", 0 );
+			var high = bxModules.bxtui.core.Ui::number( element.attributes, "max", 100 );
+			var at = bxModules.bxtui.polyfill.Kit::clamp( event.x() - area.x() - parts.start - 1, 0, parts.inner - 1 );
+			var wanted = low + ( high - low ) * at / ( parts.inner - 1 );
+			if ( kind == "press" ) {
+				var nearLow = abs( wanted - state.low );
+				var nearHigh = abs( wanted - state.high );
+				state.active = nearLow < nearHigh || ( nearLow == nearHigh && wanted <= state.low ) ? "low" : "high";
+			}
+			return set( element, state, wanted );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "low" ) ) {
+			var low = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "min", 0 );
+			var high = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "max", 100 );
+			arguments.state.low = bxModules.bxtui.polyfill.Kit::clamp( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "low", low ), low, high );
+			arguments.state.high = bxModules.bxtui.polyfill.Kit::clamp( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "high", high ), arguments.state.low, high );
+			arguments.state.active = "low";
+		}
+	}
+
+	/**
+	 * Where the label, the track and the value text go.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @area    The Rect.
+	 *
+	 * @return A struct { label, start, inner, value } where inner is the number of cells between the brackets.
+	 */
+	private function layout( required element, required struct state, required area ) {
+		var label = arguments.element.attributes.label ?: "";
+		var shown = bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "showvalue", true ) ? " " & round( arguments.state.low ) & "-" & round( arguments.state.high ) : "";
+		if ( label != "" ) {
+			label &= " ";
+		}
+		return { label : label, start : len( label ), inner : max( 0, arguments.area.width() - len( label ) - len( shown ) - 2 ), value : shown };
+	}
+
+	/**
+	 * The cell of a value on the track, counted from 0.
+	 *
+	 * @element The element.
+	 * @value   The value.
+	 * @inner   The number of cells on the track.
+	 *
+	 * @return A number from 0 to inner - 1.
+	 */
+	private function position( required element, required numeric value, required numeric inner ) {
+		var low = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "min", 0 );
+		var high = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "max", 100 );
+		return high > low ? round( ( arguments.value - low ) / ( high - low ) * ( arguments.inner - 1 ) ) : 0;
+	}
+
+	/**
+	 * Set the active handle, rounded to the step and kept between its limits.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @next    The wanted value.
+	 *
+	 * @return The "change" action, or null when nothing changed.
+	 */
+	private function set( required element, required struct state, required numeric next ) {
+		var low = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "min", 0 );
+		var high = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "max", 100 );
+		var step = max( 0.000001, bxModules.bxtui.core.Ui::number( arguments.element.attributes, "step", 1 ) );
+		var rounded = low + round( ( arguments.next - low ) / step ) * step;
+		var before = { low : arguments.state.low, high : arguments.state.high };
+		if ( arguments.state.active == "low" ) {
+			arguments.state.low = bxModules.bxtui.polyfill.Kit::clamp( rounded, low, arguments.state.high );
+		} else {
+			arguments.state.high = bxModules.bxtui.polyfill.Kit::clamp( rounded, arguments.state.low, high );
+		}
+		if ( arguments.state.low == before.low && arguments.state.high == before.high ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		return bxModules.bxtui.core.Ui::action( "change", { low : arguments.state.low, high : arguments.state.high }, arguments.element.id );
+	}
+
+}

@@ -1,0 +1,206 @@
+/**
+ * Specs for the deferred items: image decoding, the sixel and kitty encoders, raw output and the capability flags on the
+ * engines, and the Image control with and without graphics. The same checks run on MatchBox in parity/images.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		var folder = getCanonicalPath( expandPath( "/src/test/resources/images" ) ) & "/";
+		var esc = char( 27 );
+
+		describe( "Decoder", () => {
+			it( "decodes a PNG exactly and never enlarges it", () => {
+				var picture = bxModules.bxtui.polyfill.Decoder::decode( folder & "colors.png", 100, 100 );
+				expect( picture.width ).toBe( 6 );
+				expect( picture.height ).toBe( 4 );
+				expect( picture.rows[ 1 ][ 1 ] ).toBe( 16711680 );
+				expect( picture.rows[ 3 ][ 1 ] ).toBe( 16777215 );
+				expect( picture.rows[ 4 ][ 6 ] ).toBe( 0 );
+			} );
+
+			it( "shrinks with a box filter to fit the box", () => {
+				var picture = bxModules.bxtui.polyfill.Decoder::decode( folder & "colors.png", 3, 2 );
+				expect( picture.width ).toBe( 3 );
+				expect( picture.height ).toBe( 2 );
+				expect( picture.rows[ 1 ] ).toBe( [ 16711680, 65280, 255 ] );
+				expect( picture.rows[ 2 ] ).toBe( [ 8421504, 8421504, 8421504 ] );
+			} );
+
+			it( "composites alpha over black", () => {
+				var picture = bxModules.bxtui.polyfill.Decoder::decode( folder & "alpha.png", 10, 10 );
+				expect( picture.rows[ 1 ] ).toBe( [ 16777215, 8421504, 0, 16777215 ] );
+			} );
+
+			it( "reads a JPEG and a binary source", () => {
+				var picture = bxModules.bxtui.polyfill.Decoder::decode( fileReadBinary( folder & "quad.jpg" ), 2, 2 );
+				expect( picture.width ).toBe( 2 );
+				expect( picture.height ).toBe( 2 );
+				expect( int( picture.rows[ 1 ][ 1 ] / 65536 ) ).toBeGT( 200 );
+			} );
+
+			it( "throws InvalidImage for a missing or broken file", () => {
+				expect( () => bxModules.bxtui.polyfill.Decoder::decode( folder & "missing.png", 4, 4 ) ).toThrow( "InvalidImage" );
+				var broken = getTempDirectory() & "bxtui-broken-" & createUUID() & ".png";
+				fileWrite( broken, "not an image" );
+				expect( () => bxModules.bxtui.polyfill.Decoder::decode( broken, 4, 4 ) ).toThrow( "InvalidImage" );
+				fileDelete( broken );
+			} );
+
+			it( "names its backend", () => {
+				expect( bxModules.bxtui.polyfill.Decoder::backend() ).toBe( "imageio" );
+				expect( bxModules.bxtui.polyfill.Decoder::available() ).toBeTrue();
+			} );
+		} );
+
+		describe( "Graphics", () => {
+			it( "encodes base64", () => {
+				expect( bxModules.bxtui.polyfill.Graphics::base64( [ 77, 97, 110 ] ) ).toBe( "TWFu" );
+				expect( bxModules.bxtui.polyfill.Graphics::base64( [ 77, 97 ] ) ).toBe( "TWE=" );
+				expect( bxModules.bxtui.polyfill.Graphics::base64( [ 77 ] ) ).toBe( "TQ==" );
+			} );
+
+			it( "encodes sixel with the web palette", () => {
+				var text = bxModules.bxtui.polyfill.Graphics::sixel( [ [ 16711680, 65280 ], [ 255, 16777215 ], [ 0, 0 ] ] );
+				expect( text ).toBe( esc & "P0;1;0q""1;1;2;3##0;2;0;0;0##5;2;0;0;100##30;2;0;100;0##180;2;100;0;0##215;2;100;100;100##0CC$##5A?$##30?@$##180@?$##215?A" & esc & "\" );
+			} );
+
+			it( "uses a run for a long row and a band break after six rows", () => {
+				var rows = [];
+				for ( var y = 1; y <= 7; y++ ) {
+					rows.append( [ 0, 0, 0, 0, 0 ] );
+				}
+				var text = bxModules.bxtui.polyfill.Graphics::sixel( rows );
+				expect( text ).toInclude( "##0!5~-##0!5@" );
+			} );
+
+			it( "encodes kitty in chunks", () => {
+				var rows = [];
+				for ( var y = 1; y <= 40; y++ ) {
+					var line = [];
+					for ( var x = 1; x <= 40; x++ ) {
+						line.append( x * 6000 + y );
+					}
+					rows.append( line );
+				}
+				var text = bxModules.bxtui.polyfill.Graphics::kitty( rows, 5, 3 );
+				var prefix = esc & "_Ga=T,f=24,q=2,s=40,v=40,c=5,r=3,m=1;";
+				expect( left( text, len( prefix ) ) ).toBe( prefix );
+				expect( text ).toInclude( esc & "_Gm=0;" );
+			} );
+		} );
+
+		describe( "raw output and capability flags", () => {
+			it( "reports sixel and kitty from the environment", () => {
+				var detect = bxModules.bxtui.engines.Capabilities::detect;
+				expect( detect( { TERM : "foot", COLORTERM : "truecolor" }, true ).sixel ).toBeTrue();
+				expect( detect( { TERM : "xterm-256color", TERM_PROGRAM : "WezTerm" }, true ).sixel ).toBeTrue();
+				expect( detect( { TERM : "foot", TMUX : "x" }, true ).sixel ).toBeFalse();
+				expect( detect( { TERM : "foot" }, false ).sixel ).toBeFalse();
+				expect( detect( { KITTY_WINDOW_ID : "1", TERM : "xterm-kitty" }, true ).kitty ).toBeTrue();
+				expect( detect( { TERM : "xterm" }, true ).kitty ).toBeFalse();
+				var chosen = bxModules.bxtui.engines.Capabilities::choose( detect( { TERM : "xterm" }, true ), "auto", "auto", true, true );
+				expect( chosen.sixel ).toBeTrue();
+				expect( chosen.images ).toBe( "kitty" );
+			} );
+
+			it( "records raw writes on the memory engine", () => {
+				var engine = new bxModules.bxtui.engines.MemoryEngine( 10, 3, { sixel : true } );
+				expect( engine.capabilities().sixel ).toBeTrue();
+				expect( engine.capabilities().kitty ).toBeFalse();
+				expect( engine.raw( "x" ) ).toBeFalse( "not entered" );
+				engine.enter( "fullscreen" );
+				expect( engine.raw( "abc" ) ).toBeTrue();
+				expect( engine.rawWrites() ).toBe( [ "abc" ] );
+			} );
+
+			it( "uses tui.raw on the ratatui engine when it exists, else reports false flags", () => {
+				var env = { COLORTERM : "truecolor", LANG : "en_US.UTF-8", TERM : "xterm" };
+				var plain = new bxModules.bxtui.engines.RatatuiEngine( { tui : new src.test.bx.support.FakeTui(), interactive : true, environment : env, sixel : true, width : 20, height : 5 } );
+				expect( plain.capabilities().sixel ).toBeFalse( "no tui.raw, so no sixel" );
+				plain.enter( "fullscreen" );
+				expect( plain.raw( "x" ) ).toBeFalse();
+				var fake = new src.test.bx.support.FakeTui().withRaw( true, true );
+				var engine = new bxModules.bxtui.engines.RatatuiEngine( { tui : fake, interactive : true, environment : env, width : 20, height : 5 } );
+				expect( engine.capabilities().kitty ).toBeTrue();
+				expect( engine.capabilities().sixel ).toBeTrue();
+				engine.enter( "fullscreen" );
+				expect( engine.raw( "bytes" ) ).toBeTrue();
+				expect( engine.rawPending() ).toBe( "bytes" );
+			} );
+		} );
+
+		describe( "Image control", () => {
+			var draw = ( attributes, hints ) => {
+				var frame = new bxModules.bxtui.core.Buffer( 8, 3 );
+				frame.setHints( hints );
+				var ui = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "image", attributes ) );
+				ui.draw( frame );
+				return frame;
+			};
+
+			it( "draws half blocks from a file when nothing else is on", () => {
+				var frame = draw( { src : folder & "colors.png" }, {} );
+				expect( frame.toText( true ) ).toInclude( char( 9600 ) );
+				expect( arrayLen( frame.overlays() ) ).toBe( 0 );
+			} );
+
+			it( "puts a sixel overlay on the frame and blanks the cells", () => {
+				var frame = draw( { src : folder & "colors.png" }, { sixel : true } );
+				expect( arrayLen( frame.overlays() ) ).toBe( 1 );
+				var overlay = frame.overlays()[ 1 ];
+				expect( overlay.x ).toBe( 0 );
+				expect( overlay.y ).toBe( 0 );
+				expect( overlay.width ).toBe( 1 );
+				expect( overlay.height ).toBe( 1 );
+				expect( left( overlay.bytes, 3 ) ).toBe( esc & "P0" );
+				expect( trim( frame.toText( true ) ) ).toBe( "" );
+			} );
+
+			it( "prefers kitty, and honors an explicit protocol", () => {
+				var both = draw( { pixels : [ [ "##f00", "##0f0" ] ] }, { sixel : true, kitty : true } );
+				expect( left( both.overlays()[ 1 ].bytes, 4 ) ).toBe( esc & "_Ga" );
+				var asked = draw( { pixels : [ [ "##f00", "##0f0" ] ], protocol : "sixel" }, { sixel : true, kitty : true } );
+				expect( left( asked.overlays()[ 1 ].bytes, 3 ) ).toBe( esc & "P0" );
+				var missing = draw( { pixels : [ [ "##f00", "##0f0" ] ], protocol : "kitty" }, { sixel : true } );
+				expect( arrayLen( missing.overlays() ) ).toBe( 0 );
+				expect( missing.toText( true ) ).toInclude( char( 9600 ) );
+			} );
+
+			it( "shows the alt text when the file cannot be decoded", () => {
+				var frame = draw( { src : folder & "missing.png", alt : "none" }, {} );
+				expect( frame.toText( true ) ).toInclude( "none" );
+			} );
+		} );
+
+		describe( "Tui.run and raw payloads", () => {
+			it( "sends nothing when the engine has no sixel", () => {
+				var app = tui( engine = "memory", mode = "fullscreen", width = 10, height = 4 );
+				var engine = app.engine();
+				engine.send( "a" ).send( "b" );
+				var n = bxModules.bxtui.core.Elements::make;
+				var ui = new bxModules.bxtui.core.Interaction( n( "image", { pixels : [ [ "##f00" ] ], protocol : "sixel" } ) );
+				var shown = 0;
+				app.run( ( frame ) => { ui.draw( frame ); shown++; }, ( event ) => "" );
+				expect( engine.rawWrites() ).toBeEmpty( "the memory engine has no sixel by default" );
+			} );
+
+			it( "puts the cursor move before the bytes", () => {
+				var app = tui( engine = "memory", mode = "fullscreen", width = 10, height = 4, sixel = true );
+				var wide = app.engine();
+				var runner = app;
+				wide.send( "a" ).send( "b" ).send( "c" );
+				var n = bxModules.bxtui.core.Elements::make;
+				var ui = new bxModules.bxtui.core.Interaction( n( "row", {}, [ n( "spacer", { width : 3 } ), n( "image", { pixels : [ [ "##f00" ] ], protocol : "sixel", width : 2, height : 1 } ) ] ) );
+				runner.run( ( frame ) => { ui.draw( frame ); }, ( event ) => "" );
+				var writes = wide.rawWrites();
+				expect( arrayLen( writes ) ).toBe( 1, "three frames, one payload" );
+				expect( left( writes[ 1 ], 8 ) ).toBe( esc & "7" & esc & "[1;4H" );
+				expect( right( writes[ 1 ], 4 ) ).toBe( esc & "\" & esc & "8" );
+			} );
+		} );
+	}
+
+}

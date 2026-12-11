@@ -74,7 +74,9 @@ class {
 				variables.options.height ?: 24
 			),
 			variables.options.color ?: "auto",
-			variables.options.unicode ?: "auto"
+			variables.options.unicode ?: "auto",
+			variables.options.sixel ?: "auto",
+			variables.options.kitty ?: "auto"
 		);
 		return this;
 	}
@@ -89,7 +91,7 @@ class {
 	/**
 	 * What the terminal can do.
 	 *
-	 * @return A copy of the capabilities struct: color, unicode, mouse, images, width, height, interactive.
+	 * @return A copy of the capabilities struct: color, unicode, mouse, images, sixel, kitty, width, height, interactive.
 	 */
 	function capabilities() { return duplicate( variables.caps ); }
 
@@ -234,6 +236,21 @@ class {
 			throw( type = "InvalidState", message = "Call enter() before setTitle()." );
 		}
 		variables.bridge.setTitle( arguments.title );
+	}
+
+	/**
+	 * Write bytes to the terminal as they are. Used for sixel and kitty graphics after a frame.
+	 *
+	 * @bytes The text to write.
+	 *
+	 * @return True when the bytes were written, false when the engine is not entered.
+	 */
+	function raw( required string bytes ) {
+		if ( variables.mode == "" || isNull( variables.bridge ) ) {
+			return false;
+		}
+		variables.bridge.write( arguments.bytes );
+		return true;
 	}
 
 	/**

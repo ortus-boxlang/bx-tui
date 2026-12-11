@@ -20,6 +20,7 @@ summary: The terminal UI module for BoxLang on the JVM and on MatchBox.
 | Text and cells | `Text`, `Cell` | [Text and cells](guides/text-and-cells.md) |
 | Drawing | `Buffer` | [Buffer](guides/buffer.md) |
 | Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
+| Deferred items | Theme files, tables, new controls, images, raw output, streaming pty | [Deferred items](deferred.md) |
 
 ## The rule
 

@@ -1,0 +1,59 @@
+// Image decoding, sixel and kitty encoders, raw output and the Image control on both runtimes.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+esc = char( 27 );
+folder = getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/images" ) & "/";
+
+// decoding: PNG is exact on both
+picture = bxModules.bxtui.polyfill.Decoder::decode( folder & "colors.png", 100, 100 );
+expect( picture.width & "x" & picture.height, "6x4", "size" );
+expect( picture.rows[ 1 ][ 1 ], 16711680, "red" );
+expect( picture.rows[ 3 ][ 1 ], 16777215, "white" );
+small = bxModules.bxtui.polyfill.Decoder::decode( folder & "colors.png", 3, 2 );
+expect( small.rows[ 1 ].toList(), "16711680,65280,255", "box filter" );
+expect( small.rows[ 2 ].toList(), "8421504,8421504,8421504", "grey" );
+expect( bxModules.bxtui.polyfill.Decoder::decode( folder & "alpha.png", 10, 10 ).rows[ 1 ].toList(), "16777215,8421504,0,16777215", "alpha over black" );
+jpeg = bxModules.bxtui.polyfill.Decoder::decode( fileReadBinary( folder & "quad.jpg" ), 2, 2 );
+expect( jpeg.width & "x" & jpeg.height, "2x2", "jpeg size" );
+expect( int( jpeg.rows[ 1 ][ 1 ] / 65536 ) > 200, true, "jpeg red quadrant" );
+failed = false;
+try { bxModules.bxtui.polyfill.Decoder::decode( folder & "missing.png", 4, 4 ); } catch ( any e ) { failed = e.type == "InvalidImage"; }
+expect( failed, true, "missing file throws InvalidImage" );
+
+// encoders
+rows = [ [ 16711680, 65280 ], [ 255, 16777215 ], [ 0, 0 ] ];
+expect( bxModules.bxtui.polyfill.Graphics::sixel( rows ), esc & "P0;1;0q""1;1;2;3##0;2;0;0;0##5;2;0;0;100##30;2;0;100;0##180;2;100;0;0##215;2;100;100;100##0CC$##5A?$##30?@$##180@?$##215?A" & esc & "\", "sixel" );
+expect( bxModules.bxtui.polyfill.Graphics::kitty( rows, 1, 1 ), esc & "_Ga=T,f=24,q=2,s=2,v=3,c=1,r=1,m=0;/wAAAP8AAAD/////AAAAAAAA" & esc & "\", "kitty" );
+
+// the image control and the run loop
+n = bxModules.bxtui.core.Elements::make;
+frame = new bxModules.bxtui.core.Buffer( 8, 3 );
+frame.setHints( { sixel : true } );
+new bxModules.bxtui.core.Interaction( n( "image", { src : folder & "colors.png" } ) ).draw( frame );
+expect( arrayLen( frame.overlays() ), 1, "one overlay" );
+expect( left( frame.overlays()[ 1 ].bytes, 3 ), esc & "P0", "sixel payload" );
+frame = new bxModules.bxtui.core.Buffer( 8, 3 );
+new bxModules.bxtui.core.Interaction( n( "image", { src : folder & "colors.png" } ) ).draw( frame );
+expect( arrayLen( frame.overlays() ), 0, "no overlay without sixel" );
+expect( find( char( 9600 ), frame.toText() ) > 0, true, "half blocks" );
+
+app = tui( engine = "memory", mode = "fullscreen", width = 10, height = 4, sixel = true );
+ui = new bxModules.bxtui.core.Interaction( n( "row", {}, [ n( "spacer", { width : 3 } ), n( "image", { pixels : [ [ "##f00" ] ], protocol : "sixel", width : 2, height : 1 } ) ] ) );
+app.engine().send( "a" ).send( "b" ).send( "c" );
+app.run( ( f ) => { ui.draw( f ); }, ( e ) => "" );
+writes = app.engine().rawWrites();
+expect( arrayLen( writes ), 1, "one payload for three frames" );
+expect( left( writes[ 1 ], 8 ), esc & "7" & esc & "[1;4H", "cursor move" );
+
+// ratatui engine: raw when the tui object has it, false flags when it does not
+env = { COLORTERM : "truecolor", LANG : "en_US.UTF-8", TERM : "xterm" };
+plain = new bxModules.bxtui.engines.RatatuiEngine( { tui : new src.test.bx.support.FakeTui(), interactive : true, environment : env, sixel : true, width : 20, height : 5 } );
+expect( plain.capabilities().sixel, false, "no tui.raw means no sixel" );
+fake = new src.test.bx.support.FakeTui().withRaw( true, true );
+engine = new bxModules.bxtui.engines.RatatuiEngine( { tui : fake, interactive : true, environment : env, width : 20, height : 5 } );
+expect( engine.capabilities().kitty, true, "kitty from tui.capabilities" );
+engine.enter( "fullscreen" );
+expect( engine.raw( "bytes" ), true, "raw taken" );
+expect( engine.rawPending(), "bytes", "raw pending" );
+println( "images ok" );

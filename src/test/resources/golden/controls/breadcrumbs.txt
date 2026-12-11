@@ -1,0 +1,24 @@
+== breadcrumbs 30x1
+focus e0
+Home > ... > bx-tui > docs
+> key left => {name:change,target:e0,value:3}
+focus e0
+Home > ... > bx-tui > docs
+> key left => {name:change,target:e0,value:2}
+focus e0
+Home > Projects > ... > docs
+> key enter => {name:activate,target:e0,value:{index:2,item:Projects}}
+focus e0
+Home > Projects > ... > docs
+> key end => {name:change,target:e0,value:4}
+focus e0
+Home > ... > bx-tui > docs
+> key home => {name:change,target:e0,value:1}
+focus e0
+Home > ... > bx-tui > docs
+> press 8 0 => none
+focus e0
+Home > ... > bx-tui > docs
+> press 0 0 => {name:activate,target:e0,value:{index:1,item:Home}}
+focus e0
+Home > ... > bx-tui > docs
