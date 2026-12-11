@@ -1,0 +1,447 @@
+/**
+ * The in-app window manager. Windows stack in z order, a modal traps focus, a window can be moved and resized by the
+ * mouse or the keyboard, and a toast goes away by itself.
+ *
+ * A window is a struct kept here: id, kind, title, rect, content and scope. content is an element tree (see Elements::make)
+ * or a function( context ) that gives one. The kinds are modal, popover, toast, palette and drawer.
+ *
+ * <pre>
+ * windows = new Windows( new Size( 80, 24 ) );
+ * id = windows.open( { kind : "modal", title : "Quit?", width : 30, height : 5, content : element } );
+ * windows.draw( frame, context );
+ * </pre>
+ */
+class {
+
+	property name="items" type="array";
+
+	property name="screen";
+
+	property name="counter" type="numeric";
+
+	property name="gesture" type="struct";
+
+	/**
+	 * Starts with no windows.
+	 *
+	 * @screen A Size: the area windows may use.
+	 */
+	function init( required screen ) {
+		variables.items   = [];
+		variables.screen  = arguments.screen;
+		variables.counter = 0;
+		variables.gesture = {};
+		return this;
+	}
+
+	/**
+	 * Tells the manager the screen changed size. Windows are pulled back inside it.
+	 *
+	 * @screen A Size.
+	 */
+	function setScreen( required screen ) {
+		variables.screen = arguments.screen;
+		for ( var item in variables.items ) {
+			clamp( item );
+		}
+	}
+
+	/**
+	 * Opens a window and puts it on top.
+	 *
+	 * @definition kind, title, width, height, x, y, content, duration (a toast only, milliseconds) and level (a toast only).
+	 *             Without x and y the window is placed by its kind: centered, or bottom right for a toast, or against the right edge for a drawer.
+	 *
+	 * @return The window id.
+	 *
+	 * @throws InvalidArgument When the kind is not one of the allowed words.
+	 */
+	function open( required struct definition ) {
+		var kind = lCase( arguments.definition.kind ?: "popover" );
+		if ( !listFind( "modal,popover,toast,palette,drawer", kind ) ) {
+			throw( type = "InvalidArgument", message = "Window kind must be modal, popover, toast, palette or drawer, got [#kind#]." );
+		}
+		variables.counter++;
+		var id     = arguments.definition.id ?: "w" & variables.counter;
+		var width  = min( arguments.definition.width ?: 30, variables.screen.width() );
+		var height = min( arguments.definition.height ?: 7, variables.screen.height() );
+		var x      = int( ( variables.screen.width() - width ) / 2 );
+		var y      = int( ( variables.screen.height() - height ) / 2 );
+		if ( kind == "toast" ) {
+			x = variables.screen.width() - width - 1;
+			y = variables.screen.height() - height - 1;
+		} else if ( kind == "drawer" ) {
+			height = variables.screen.height();
+			x      = variables.screen.width() - width;
+			y      = 0;
+		} else if ( kind == "palette" ) {
+			y = min( 2, y );
+		}
+		var item = {
+			id       : id,
+			kind     : kind,
+			title    : arguments.definition.title ?: "",
+			x        : arguments.definition.x ?: x,
+			y        : arguments.definition.y ?: y,
+			width    : width,
+			height   : height,
+			content  : arguments.definition.content ?: javacast( "null", 0 ),
+			scope    : "window:" & id,
+			age      : 0,
+			duration : arguments.definition.duration ?: 3000,
+			level    : arguments.definition.level ?: "info"
+		};
+		clamp( item );
+		place( item );
+		return id;
+	}
+
+	/**
+	 * Closes a window. A window that is not there is ignored.
+	 *
+	 * @id The window id.
+	 *
+	 * @return True when a window was closed.
+	 */
+	function close( required string id ) {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			if ( variables.items[ n ].id == arguments.id ) {
+				variables.items.deleteAt( n );
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Closes the top window that is not a toast.
+	 *
+	 * @return True when a window was closed.
+	 */
+	function closeTop() {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			if ( variables.items[ n ].kind != "toast" ) {
+				variables.items.deleteAt( n );
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether a window with this id is open.
+	 *
+	 * @id The window id.
+	 */
+	function has( required string id ) { return indexOf( arguments.id ) > 0; }
+
+	/**
+	 * A copy of one window.
+	 *
+	 * @id The window id.
+	 *
+	 * @throws UnknownWindow When there is no such window.
+	 */
+	function get( required string id ) {
+		var n = indexOf( arguments.id );
+		if ( n == 0 ) {
+			throw( type = "UnknownWindow", message = "No window [#arguments.id#] is open." );
+		}
+		return duplicate( variables.items[ n ] );
+	}
+
+	/**
+	 * The ids from the bottom window to the top one.
+	 */
+	function list() { return variables.items.map( ( w ) => w.id ); }
+
+	/**
+	 * The id of the top window that is not a toast, or an empty string.
+	 */
+	function top() {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			if ( variables.items[ n ].kind != "toast" ) {
+				return variables.items[ n ].id;
+			}
+		}
+		return "";
+	}
+
+	/**
+	 * Raises a window to the top. A modal stays above the windows that are not modal.
+	 *
+	 * @id The window id.
+	 */
+	function focus( required string id ) {
+		var n = indexOf( arguments.id );
+		if ( n == 0 || variables.items[ n ].kind == "toast" ) {
+			return;
+		}
+		var item = variables.items[ n ];
+		variables.items.deleteAt( n );
+		place( item );
+	}
+
+	/**
+	 * Whether a modal or palette is open. Input outside it is dropped while it is.
+	 */
+	function trapped() {
+		return variables.items.some( ( w ) => w.kind == "modal" || w.kind == "palette" );
+	}
+
+	/**
+	 * The key scopes that are active, most specific first: the top window, then global.
+	 */
+	function scopes() {
+		var found = [];
+		var id    = top();
+		if ( id != "" ) {
+			found.append( get( id ).scope );
+		}
+		found.append( "global" );
+		return found;
+	}
+
+	/**
+	 * Moves a window so its top left corner is at a cell. The window stays on screen.
+	 *
+	 * @id The window id.
+	 * @x  The column.
+	 * @y  The row.
+	 */
+	function move( required string id, required numeric x, required numeric y ) {
+		var item = variables.items[ requireIndex( arguments.id ) ];
+		item.x = arguments.x;
+		item.y = arguments.y;
+		clamp( item );
+	}
+
+	/**
+	 * Changes the size of a window. The smallest size is 8 by 3.
+	 *
+	 * @id     The window id.
+	 * @width  The new width.
+	 * @height The new height.
+	 */
+	function resize( required string id, required numeric width, required numeric height ) {
+		var item = variables.items[ requireIndex( arguments.id ) ];
+		item.width  = max( 8, arguments.width );
+		item.height = max( 3, arguments.height );
+		clamp( item );
+	}
+
+	/**
+	 * What is at a cell: the top window there and which part of it.
+	 *
+	 * @x The column.
+	 * @y The row.
+	 *
+	 * @return { id, part } where part is close, title, resize or body, or an empty id when no window is there.
+	 */
+	function hitTest( required numeric x, required numeric y ) {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			var w = variables.items[ n ];
+			if ( arguments.x >= w.x && arguments.x < w.x + w.width && arguments.y >= w.y && arguments.y < w.y + w.height ) {
+				var part = "body";
+				if ( arguments.y == w.y ) {
+					part = ( arguments.x == w.x + w.width - 2 && w.kind != "toast" ) ? "close" : "title";
+				} else if ( arguments.y == w.y + w.height - 1 && arguments.x == w.x + w.width - 1 ) {
+					part = "resize";
+				}
+				return { id : w.id, part : part };
+			}
+		}
+		return { id : "", part : "" };
+	}
+
+	/**
+	 * Gives a mouse event to the windows. A press raises a window, a press on the close mark closes it, a press on the
+	 * title starts a move, a press on the corner starts a resize, and a drag carries the move or resize on.
+	 *
+	 * @event A mouse Event.
+	 *
+	 * @return True when a window took the event. While a modal is open every mouse event is taken.
+	 */
+	function handleMouse( required event ) {
+		var type = arguments.event.mouseType();
+		var x    = arguments.event.x();
+		var y    = arguments.event.y();
+		if ( type == "release" ) {
+			var had = !structIsEmpty( variables.gesture );
+			variables.gesture = {};
+			return had;
+		}
+		if ( type == "drag" && !structIsEmpty( variables.gesture ) ) {
+			if ( variables.gesture.kind == "move" ) {
+				move( variables.gesture.id, x - variables.gesture.dx, y - variables.gesture.dy );
+			} else {
+				var edge = get( variables.gesture.id );
+				resize( variables.gesture.id, x - edge.x + 1, y - edge.y + 1 );
+			}
+			return true;
+		}
+		if ( type == "press" && arguments.event.button() == "left" ) {
+			var hit = hitTest( x, y );
+			if ( hit.id == "" ) {
+				return trapped();
+			}
+			if ( trapped() && !isTrapper( hit.id ) ) {
+				return true;
+			}
+			if ( get( hit.id ).kind == "toast" ) {
+				close( hit.id );
+				return true;
+			}
+			focus( hit.id );
+			if ( hit.part == "close" ) {
+				close( hit.id );
+			} else if ( hit.part == "title" ) {
+				var grab = get( hit.id );
+				variables.gesture = { kind : "move", id : hit.id, dx : x - grab.x, dy : y - grab.y };
+			} else if ( hit.part == "resize" ) {
+				variables.gesture = { kind : "resize", id : hit.id };
+			}
+			return true;
+		}
+		return trapped();
+	}
+
+	/**
+	 * Moves or resizes the top window from the keyboard: ctrl+arrows move it, ctrl+shift+arrows resize it.
+	 *
+	 * @event A key Event.
+	 *
+	 * @return True when a window changed.
+	 */
+	function handleKey( required event ) {
+		var id = top();
+		if ( id == "" || arguments.event.type() != "key" || !arguments.event.has( "ctrl" ) ) {
+			return false;
+		}
+		var dx = 0;
+		var dy = 0;
+		switch ( arguments.event.keyName() ) {
+			case "left":  dx = -1; break;
+			case "right": dx = 1; break;
+			case "up":    dy = -1; break;
+			case "down":  dy = 1; break;
+			default: return false;
+		}
+		var w = get( id );
+		if ( arguments.event.has( "shift" ) ) {
+			resize( id, w.width + dx, w.height + dy );
+		} else {
+			move( id, w.x + dx, w.y + dy );
+		}
+		return true;
+	}
+
+	/**
+	 * Moves time forward. A toast closes when it is older than its duration.
+	 *
+	 * @milliseconds How much time passed.
+	 */
+	function advance( required numeric milliseconds ) {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			var item = variables.items[ n ];
+			if ( item.kind == "toast" ) {
+				item.age += arguments.milliseconds;
+				if ( item.age >= item.duration ) {
+					variables.items.deleteAt( n );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Draws every window into the frame, bottom first.
+	 *
+	 * @frame   The frame Buffer.
+	 * @context The context given to content functions.
+	 * @theme   A Theme. Defaults to the default theme.
+	 */
+	function draw( required frame, required context, any theme ) {
+		for ( var w in variables.items ) {
+			var rect = new bxModules.bxtui.core.Rect( w.x, w.y, w.width, w.height );
+			arguments.frame.fill( rect, bxModules.bxtui.core.Cell::blank() );
+			var body = [];
+			if ( !isNull( w.content ) ) {
+				body.append( isClosure( w.content ) || isCustomFunction( w.content ) ? w.content( arguments.context ) : w.content );
+			}
+			var shell = bxModules.bxtui.core.Elements::make( "panel", { title : w.title, border : w.kind == "modal" ? "heavy" : "rounded" }, body );
+			bxModules.bxtui.core.Renderer::render( shell, rect, arguments.frame, arguments.theme ?: javacast( "null", 0 ) );
+		}
+	}
+
+	/**
+	 * Puts a window on top of the stack. A window that is not a modal goes just below the lowest modal, so modals stay above.
+	 *
+	 * @item The window struct.
+	 */
+	private function place( required item ) {
+		var at = arrayLen( variables.items ) + 1;
+		if ( arguments.item.kind != "modal" ) {
+			for ( var n = 1; n <= arrayLen( variables.items ); n++ ) {
+				if ( variables.items[ n ].kind == "modal" ) {
+					at = n;
+					break;
+				}
+			}
+		}
+		variables.items.insertAt( at, arguments.item );
+	}
+
+	/**
+	 * Keeps a window inside the screen.
+	 *
+	 * @item The window struct.
+	 */
+	private function clamp( required item ) {
+		arguments.item.width  = min( arguments.item.width, variables.screen.width() );
+		arguments.item.height = min( arguments.item.height, variables.screen.height() );
+		arguments.item.x      = max( 0, min( arguments.item.x, variables.screen.width() - arguments.item.width ) );
+		arguments.item.y      = max( 0, min( arguments.item.y, variables.screen.height() - arguments.item.height ) );
+	}
+
+	/**
+	 * Whether a window is the one that traps input: the top modal or palette.
+	 *
+	 * @id The window id.
+	 */
+	private function isTrapper( required string id ) {
+		for ( var n = arrayLen( variables.items ); n >= 1; n-- ) {
+			if ( variables.items[ n ].kind == "modal" || variables.items[ n ].kind == "palette" ) {
+				return variables.items[ n ].id == arguments.id;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The position of a window in the stack, or zero.
+	 *
+	 * @id The window id.
+	 */
+	private function indexOf( required string id ) {
+		for ( var n = 1; n <= arrayLen( variables.items ); n++ ) {
+			if ( variables.items[ n ].id == arguments.id ) {
+				return n;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * The position of a window, or an error.
+	 *
+	 * @id The window id.
+	 */
+	private function requireIndex( required string id ) {
+		var n = indexOf( arguments.id );
+		if ( n == 0 ) {
+			throw( type = "UnknownWindow", message = "No window [#arguments.id#] is open." );
+		}
+		return n;
+	}
+
+}

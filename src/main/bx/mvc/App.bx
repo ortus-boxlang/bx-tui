@@ -33,6 +33,16 @@ class {
 
 	property name="contextInstance";
 
+	property name="registry";
+
+	property name="keyRegistry";
+
+	property name="windowManager";
+
+	property name="paletteState";
+
+	property name="paletteWindow" type="string";
+
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
@@ -64,7 +74,17 @@ class {
 				height = arguments.options.height ?: 24
 			);
 		}
+		variables.windowManager   = new bxModules.bxtui.mvc.Windows( variables.session.engine().size() );
+		variables.paletteWindow   = "";
 		variables.contextInstance = new bxModules.bxtui.mvc.Context( this );
+		variables.registry        = new bxModules.bxtui.mvc.Actions();
+		variables.keyRegistry     = new bxModules.bxtui.mvc.Keymap();
+		registerBuiltInActions();
+		registerHandlerActions();
+		variables.keyRegistry.bind( "ctrl+p", "app.palette" );
+		for ( var shortcut in structKeyArray( variables.loaded.keymap ) ) {
+			variables.keyRegistry.bind( shortcut, variables.loaded.keymap[ shortcut ] );
+		}
 		variables.storeInstance.clean();
 		return this;
 	}
@@ -85,9 +105,21 @@ class {
 	function settings() { return variables.loaded.settings; }
 
 	/**
-	 * The keymap, canonical shortcut to action name.
+	 * The key binding registry. config/Tui.bx keymap entries are bound in the global scope.
 	 */
-	function keymap() { return variables.loaded.keymap; }
+	function keys() { return variables.keyRegistry; }
+
+	/**
+	 * Binds keys to an action.
+	 *
+	 * @keys   A key such as ctrl+k or a chord such as "g g".
+	 * @action The action name.
+	 * @scope  global, window:name or component:id.
+	 */
+	function bind( required string keys, required string action, string scope = "global" ) {
+		variables.keyRegistry.bind( arguments.keys, arguments.action, arguments.scope );
+		return this;
+	}
 
 	/**
 	 * The loaded handlers by lower case name.
@@ -175,54 +207,302 @@ class {
 	function log() { return duplicate( variables.entries ); }
 
 	/**
-	 * Runs an action: "handler.method", app.quit or app.redraw.
-	 *
-	 * @name The action name.
-	 *
-	 * @throws UnknownAction When there is no such handler or method.
+	 * The action registry. Handler methods, the built in actions and anything added with action() are in it.
 	 */
-	function runAction( required string name ) {
-		var action = lCase( arguments.name );
-		if ( action == "app.quit" ) {
-			requestQuit( 0 );
-			return;
-		}
-		if ( action == "app.redraw" ) {
-			variables.storeInstance.markDirty();
-			return;
-		}
-		if ( listLen( action, "." ) != 2 ) {
-			throw( type = "UnknownAction", message = "Action [#arguments.name#] must look like handler.method." );
-		}
-		var handlerName = listFirst( action, "." );
-		var method      = listLast( arguments.name, "." );
-		if ( !variables.loaded.handlers.keyExists( handlerName ) ) {
-			throw( type = "UnknownAction", message = "No handler named [#handlerName#] for action [#arguments.name#]. Handlers: #structKeyArray( variables.loaded.handlers ).sort( 'text' ).toList( ', ' )#." );
-		}
-		var handler = variables.loaded.handlers[ handlerName ];
-		var known   = handler.$bx.meta.functions.map( ( f ) => lCase( f.name ) );
-		if ( !known.contains( lCase( method ) ) ) {
-			throw( type = "UnknownAction", message = "Handler [#handlerName#] has no method [#method#]. Methods: #known.sort( 'text' ).toList( ', ' )#." );
-		}
-		bxModules.bxtui.mvc.AppLoader::callByName( handler, method, [ variables.contextInstance ] );
+	function actions() { return variables.registry; }
+
+	/**
+	 * Adds or replaces an action.
+	 *
+	 * @name       The action name.
+	 * @definition A struct with run, and label, group, when.
+	 */
+	function action( required string name, required struct definition ) {
+		variables.registry.register( arguments.name, arguments.definition );
+		return this;
 	}
 
 	/**
-	 * Gives one event to the keymap. A key event whose shortcut is mapped runs its action.
+	 * Runs an action: handler.method, app.quit, app.redraw or one added with action().
+	 *
+	 * @name The action name.
+	 *
+	 * @return True when it ran, false when its when condition said no.
+	 *
+	 * @throws UnknownAction When there is no such action. The message lists the actions.
+	 */
+	function runAction( required string name ) {
+		return variables.registry.run( arguments.name, variables.contextInstance );
+	}
+
+	/**
+	 * Registers app.quit and app.redraw.
+	 */
+	private function registerBuiltInActions() {
+		var self = this;
+		variables.registry.register( "app.quit", { label : "Quit", group : "App", run : ( context ) => self.requestQuit( 0 ) } );
+		variables.registry.register( "app.palette", { label : "Command palette", group : "App", run : ( context ) => self.openPalette() } );
+		variables.registry.register( "app.redraw", { label : "Redraw", group : "App", run : ( context ) => self.store().markDirty() } );
+	}
+
+	/**
+	 * Registers every public method of every handler as handler.method.
+	 */
+	private function registerHandlerActions() {
+		for ( var handlerName in structKeyArray( variables.loaded.handlers ) ) {
+			var handler = variables.loaded.handlers[ handlerName ];
+			for ( var fn in handler.$bx.meta.functions ) {
+				if ( fn.access == "public" && lCase( fn.name ) != "init" ) {
+					variables.registry.register( handlerName & "." & fn.name, {
+						label : fn.name,
+						group : handlerName,
+						run   : handlerCall( handler, fn.name )
+					} );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Makes the function that calls one handler method. A separate function so each closure keeps its own handler and name.
+	 *
+	 * @handler The handler instance.
+	 * @method  The method name.
+	 */
+	private function handlerCall( required handler, required string method ) {
+		var target = arguments.handler;
+		var name   = arguments.method;
+		return ( context ) => bxModules.bxtui.mvc.AppLoader::callByName( target, name, [ context ] );
+	}
+
+	/**
+	 * The app name: the title setting is for people, so this is the last part of the root, in lower case.
+	 */
+	function name() { return lCase( listLast( variables.loaded.root, "." ) ); }
+
+	/**
+	 * Saves the key bindings and the theme name to tui.json in a folder.
+	 *
+	 * @folder The folder. Defaults to the app's config folder.
+	 *
+	 * @return The path of the file.
+	 */
+	function save( string folder = "" ) {
+		var target = len( arguments.folder ) ? arguments.folder : bxModules.bxtui.mvc.AppLoader::configFolder( name() );
+		if ( !directoryExists( target ) ) {
+			directoryCreate( target, true );
+		}
+		var file = target & "/tui.json";
+		fileWrite( file, jsonSerialize( { theme : variables.activeTheme, bindings : variables.keyRegistry.list() } ) );
+		return file;
+	}
+
+	/**
+	 * Loads saved key bindings and the theme name when tui.json exists. The defaults from config/Tui.bx stay when it does not.
+	 *
+	 * @folder The folder. Defaults to the app's config folder.
+	 *
+	 * @return True when a file was read.
+	 */
+	function load( string folder = "" ) {
+		var target = len( arguments.folder ) ? arguments.folder : bxModules.bxtui.mvc.AppLoader::configFolder( name() );
+		var file   = target & "/tui.json";
+		if ( !fileExists( file ) ) {
+			return false;
+		}
+		var saved = jsonDeserialize( fileRead( file ) );
+		if ( saved.keyExists( "bindings" ) ) {
+			variables.keyRegistry.replaceAll( saved.bindings );
+		}
+		if ( saved.keyExists( "theme" ) && variables.themesInstance.names().contains( lCase( saved.theme ) ) ) {
+			variables.activeTheme = saved.theme;
+		}
+		variables.storeInstance.markDirty();
+		return true;
+	}
+
+	/**
+	 * The window manager.
+	 */
+	function windows() { return variables.windowManager; }
+
+	/**
+	 * Opens a window. See Windows.open() for the definition.
+	 *
+	 * @definition kind, title, width, height, x, y, content, duration.
+	 *
+	 * @return The window id.
+	 */
+	function openWindow( required struct definition ) {
+		variables.storeInstance.markDirty();
+		return variables.windowManager.open( arguments.definition );
+	}
+
+	/**
+	 * Closes a window and forgets the keys and actions that belonged to it. Without an id the top window closes.
+	 *
+	 * @id The window id.
+	 */
+	function closeWindow( string id = "" ) {
+		var target = len( arguments.id ) ? arguments.id : variables.windowManager.top();
+		if ( target == "" ) {
+			return false;
+		}
+		variables.keyRegistry.removeScope( "window:" & target );
+		if ( target == variables.paletteWindow ) {
+			variables.paletteWindow = "";
+		}
+		variables.storeInstance.markDirty();
+		return variables.windowManager.close( target );
+	}
+
+	/**
+	 * Shows a message that goes away by itself.
+	 *
+	 * @message The text.
+	 * @level   info, warn or error. Shown in the title.
+	 * @duration How long it stays, in milliseconds.
+	 */
+	function toast( required string message, string level = "info", numeric duration = 3000 ) {
+		return openWindow( {
+			kind     : "toast",
+			title    : arguments.level,
+			width    : min( max( len( arguments.message ) + 4, 14 ), variables.session.engine().size().width() - 2 ),
+			height   : 3,
+			duration : arguments.duration,
+			content  : bxModules.bxtui.core.Elements::make( "label", { text : arguments.message } )
+		} );
+	}
+
+	/**
+	 * Asks a yes or no question in a modal. Enter or y answers yes, escape or n answers no.
+	 *
+	 * @message The question.
+	 * @yes     A function( context ) to run on yes.
+	 * @no      A function( context ) to run on no. Optional.
+	 *
+	 * @return The window id.
+	 */
+	function confirm( required string message, required yes, any no ) {
+		var self = this;
+		var id   = openWindow( {
+			kind    : "modal",
+			title   : "Confirm",
+			width   : min( max( len( arguments.message ) + 4, 24 ), variables.session.engine().size().width() - 2 ),
+			height  : 5,
+			content : bxModules.bxtui.core.Elements::make( "column", {}, [
+				bxModules.bxtui.core.Elements::make( "label", { text : arguments.message, height : 1 } ),
+				bxModules.bxtui.core.Elements::make( "label", { text : "[y] yes   [n] no", height : 1 } )
+			] )
+		} );
+		var scope  = "window:" & id;
+		var answer = ( choice ) => {
+			return ( context ) => {
+				self.closeWindow( id );
+				if ( choice == "yes" ) {
+					yes( context );
+				} else if ( !isNull( no ) ) {
+					no( context );
+				}
+			};
+		};
+		variables.registry.register( "confirm." & id & ".yes", { label : "Yes", group : "Confirm", run : answer( "yes" ) } );
+		variables.registry.register( "confirm." & id & ".no", { label : "No", group : "Confirm", run : answer( "no" ) } );
+		variables.keyRegistry.bind( "enter", "confirm." & id & ".yes", scope );
+		variables.keyRegistry.bind( "y", "confirm." & id & ".yes", scope );
+		variables.keyRegistry.bind( "escape", "confirm." & id & ".no", scope );
+		variables.keyRegistry.bind( "n", "confirm." & id & ".no", scope );
+		return id;
+	}
+
+	/**
+	 * Opens the command palette.
+	 *
+	 * @return The window id.
+	 */
+	function openPalette() {
+		if ( variables.paletteWindow != "" ) {
+			return variables.paletteWindow;
+		}
+		var self = this;
+		variables.paletteState  = new bxModules.bxtui.mvc.Palette( variables.registry );
+		variables.paletteWindow = openWindow( {
+			kind    : "palette",
+			title   : "Commands",
+			width   : min( 50, variables.session.engine().size().width() - 2 ),
+			height  : 9,
+			content : ( context ) => self.paletteContent()
+		} );
+		return variables.paletteWindow;
+	}
+
+	/**
+	 * The element tree of the palette window.
+	 */
+	function paletteContent() { return variables.paletteState.content( variables.contextInstance ); }
+
+	/**
+	 * Gives one event to the app: first the window manager, then the key bindings. While a palette is open it takes the
+	 * keys, and while a modal is open the global bindings are off.
 	 *
 	 * @event An Event.
 	 *
-	 * @return True when an action ran.
+	 * @return True when something took the event.
 	 */
-	function dispatch( required event ) {
-		if ( arguments.event.type() != "key" ) {
+	function handleEvent( required event ) {
+		var type = arguments.event.type();
+		if ( type == "resize" ) {
+			variables.windowManager.setScreen( variables.session.engine().size() );
+			variables.storeInstance.markDirty();
+			return true;
+		}
+		if ( type == "mouse" ) {
+			var took = variables.windowManager.handleMouse( arguments.event );
+			if ( took ) {
+				variables.storeInstance.markDirty();
+			}
+			return took;
+		}
+		if ( type != "key" ) {
 			return false;
 		}
-		var shortcut = bxModules.bxtui.core.Key::format( arguments.event );
-		if ( !variables.loaded.keymap.keyExists( shortcut ) ) {
+		if ( variables.paletteWindow != "" ) {
+			var result = variables.paletteState.handleKey( arguments.event, variables.contextInstance );
+			variables.storeInstance.markDirty();
+			if ( result.status == "cancel" ) {
+				closeWindow( variables.paletteWindow );
+			} else if ( result.status == "run" ) {
+				closeWindow( variables.paletteWindow );
+				runAction( result.action );
+			}
+			return true;
+		}
+		if ( variables.windowManager.handleKey( arguments.event ) ) {
+			variables.storeInstance.markDirty();
+			return true;
+		}
+		var scopes = variables.windowManager.scopes();
+		if ( variables.windowManager.trapped() ) {
+			scopes = scopes.filter( ( s ) => s != "global" );
+		}
+		var found = dispatch( arguments.event, scopes );
+		return found || variables.windowManager.trapped();
+	}
+
+	/**
+	 * Gives one event to the key bindings. A key whose bindings lead to an action runs it.
+	 *
+	 * @event  An Event.
+	 * @scopes The active scopes, most specific first.
+	 *
+	 * @return True when an action was found for the keys, even when its when condition kept it from running.
+	 */
+	function dispatch( required event, array scopes = [ "global" ] ) {
+		var found = variables.keyRegistry.resolve( arguments.event, arguments.scopes );
+		if ( found.status != "match" ) {
 			return false;
 		}
-		runAction( variables.loaded.keymap[ shortcut ] );
+		runAction( found.action );
 		return true;
 	}
 
@@ -241,12 +521,15 @@ class {
 			( frame ) => {
 				var now = getTickCount();
 				self.timers().advance( now - last );
+				self.keys().advance( now - last );
+				self.windows().advance( now - last );
 				last = now;
 				draw( frame, self.context() );
+				self.windows().draw( frame, self.context() );
 				self.store().clean();
 			},
 			( event ) => {
-				self.dispatch( event );
+				self.handleEvent( event );
 				return self.quitRequested() ? "quit" : "";
 			}
 		);

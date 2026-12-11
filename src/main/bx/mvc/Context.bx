@@ -192,6 +192,49 @@ class {
 	function cancel( required numeric handle ) { variables.owner.timers().cancel( arguments.handle ); }
 
 	/**
+	 * Opens a window. See Windows.open() for the definition.
+	 *
+	 * @definition kind, title, width, height, x, y, content, duration.
+	 */
+	function openWindow( required struct definition ) { return variables.owner.openWindow( arguments.definition ); }
+
+	/**
+	 * Closes a window. Without an id the top window closes.
+	 *
+	 * @id The window id.
+	 */
+	function closeWindow( string id = "" ) { return variables.owner.closeWindow( arguments.id ); }
+
+	/**
+	 * Shows a message that goes away by itself.
+	 *
+	 * @message The text.
+	 * @level   info, warn or error.
+	 */
+	function toast( required string message, string level = "info" ) { return variables.owner.toast( arguments.message, arguments.level ); }
+
+	/**
+	 * Asks a yes or no question in a modal.
+	 *
+	 * @message The question.
+	 * @yes     A function( context ) to run on yes.
+	 * @no      A function( context ) to run on no. Optional.
+	 */
+	function confirm( required string message, required yes, any no ) {
+		return isNull( arguments.no ) ? variables.owner.confirm( arguments.message, arguments.yes ) : variables.owner.confirm( arguments.message, arguments.yes, arguments.no );
+	}
+
+	/**
+	 * Opens the command palette.
+	 */
+	function palette() { return variables.owner.openPalette(); }
+
+	/**
+	 * The key binding registry.
+	 */
+	function keys() { return variables.owner.keys(); }
+
+	/**
 	 * Run an action by name, as a key press would.
 	 *
 	 * @name The action: "handler.method" or "app.quit".

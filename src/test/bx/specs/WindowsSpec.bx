@@ -1,0 +1,178 @@
+/**
+ * Specs for Windows: placement, z order, the modal trap, mouse and keyboard move and resize, toasts and drawing.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/windows.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * A window manager over a 40 by 12 screen.
+	 */
+	private function manager() {
+		return new bxModules.bxtui.mvc.Windows( new bxModules.bxtui.core.Size( 40, 12 ) );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Windows", () => {
+
+			it( "centers a window and keeps open order as z order", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4 } );
+				windows.open( { id : "b", width : 10, height : 4, x : 2, y : 2 } );
+				expect( windows.get( "a" ).x ).toBe( 15 );
+				expect( windows.get( "a" ).y ).toBe( 4 );
+				expect( windows.list() ).toBe( [ "a", "b" ] );
+			} );
+
+			it( "places a toast bottom right and a drawer against the right edge", () => {
+				var windows = manager();
+				windows.open( { id : "t", kind : "toast", width : 10, height : 3 } );
+				windows.open( { id : "d", kind : "drawer", width : 12 } );
+				expect( windows.get( "t" ).x ).toBe( 29 );
+				expect( windows.get( "t" ).y ).toBe( 8 );
+				expect( windows.get( "d" ).x ).toBe( 28 );
+				expect( windows.get( "d" ).height ).toBe( 12 );
+			} );
+
+			it( "raises a window on focus but keeps a modal above the rest", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4 } );
+				windows.open( { id : "m", kind : "modal", width : 10, height : 4 } );
+				windows.open( { id : "b", width : 10, height : 4 } );
+				windows.focus( "a" );
+				expect( windows.list() ).toBe( [ "b", "a", "m" ] );
+			} );
+
+			it( "gives the top window scope first, then global", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4 } );
+				expect( windows.scopes() ).toBe( [ "window:a", "global" ] );
+				windows.close( "a" );
+				expect( windows.scopes() ).toBe( [ "global" ] );
+			} );
+
+			it( "keeps a moved or resized window on screen and above the smallest size", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4 } );
+				windows.move( "a", -5, 100 );
+				expect( windows.get( "a" ).x ).toBe( 0 );
+				expect( windows.get( "a" ).y ).toBe( 8 );
+				windows.resize( "a", 1, 1 );
+				expect( windows.get( "a" ).width ).toBe( 8 );
+				expect( windows.get( "a" ).height ).toBe( 3 );
+			} );
+
+			it( "pulls windows back inside a smaller screen", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4, x : 30, y : 8 } );
+				windows.setScreen( new bxModules.bxtui.core.Size( 20, 6 ) );
+				expect( windows.get( "a" ).x ).toBe( 10 );
+				expect( windows.get( "a" ).y ).toBe( 2 );
+			} );
+
+			it( "finds the part of a window at a cell", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4, x : 10, y : 2 } );
+				expect( windows.hitTest( 12, 2 ).part ).toBe( "title" );
+				expect( windows.hitTest( 18, 2 ).part ).toBe( "close" );
+				expect( windows.hitTest( 19, 5 ).part ).toBe( "resize" );
+				expect( windows.hitTest( 11, 3 ).part ).toBe( "body" );
+				expect( windows.hitTest( 0, 0 ).id ).toBe( "" );
+			} );
+
+			it( "moves a window by dragging its title and resizes it by its corner", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4, x : 10, y : 2 } );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "press", 12, 2, "left" ) );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "drag", 22, 5, "left" ) );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "release", 22, 5, "left" ) );
+				expect( windows.get( "a" ).x ).toBe( 20 );
+				expect( windows.get( "a" ).y ).toBe( 5 );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "press", 29, 8, "left" ) );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "drag", 33, 9, "left" ) );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "release", 33, 9, "left" ) );
+				expect( windows.get( "a" ).width ).toBe( 14 );
+				expect( windows.get( "a" ).height ).toBe( 5 );
+			} );
+
+			it( "closes a window from its close mark", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4, x : 10, y : 2 } );
+				windows.handleMouse( bxModules.bxtui.core.Event::mouse( "press", 18, 2, "left" ) );
+				expect( windows.has( "a" ) ).toBeFalse();
+			} );
+
+			it( "moves and resizes the top window from the keyboard", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4, x : 10, y : 2 } );
+				expect( windows.handleKey( bxModules.bxtui.core.Event::key( "ctrl+left" ) ) ).toBeTrue();
+				expect( windows.get( "a" ).x ).toBe( 9 );
+				windows.handleKey( bxModules.bxtui.core.Event::key( "ctrl+shift+down" ) );
+				expect( windows.get( "a" ).height ).toBe( 5 );
+				expect( windows.handleKey( bxModules.bxtui.core.Event::key( "left" ) ) ).toBeFalse();
+			} );
+
+			it( "drops mouse events outside a modal", () => {
+				var windows = manager();
+				windows.open( { id : "b", width : 10, height : 4, x : 0, y : 0 } );
+				windows.open( { id : "m", kind : "modal", width : 10, height : 4, x : 20, y : 4 } );
+				expect( windows.trapped() ).toBeTrue();
+				expect( windows.handleMouse( bxModules.bxtui.core.Event::mouse( "press", 1, 1, "left" ) ) ).toBeTrue();
+				expect( windows.list() ).toBe( [ "b", "m" ] );
+				windows.closeTop();
+				expect( windows.trapped() ).toBeFalse();
+			} );
+
+			it( "closes a toast after its duration and never counts it as the top window", () => {
+				var windows = manager();
+				windows.open( { id : "a", width : 10, height : 4 } );
+				windows.open( { id : "t", kind : "toast", width : 10, height : 3, duration : 500 } );
+				expect( windows.top() ).toBe( "a" );
+				windows.advance( 499 );
+				expect( windows.has( "t" ) ).toBeTrue();
+				windows.advance( 1 );
+				expect( windows.has( "t" ) ).toBeFalse();
+			} );
+
+			it( "rejects an unknown kind and an unknown window", () => {
+				var windows = manager();
+				expect( () => windows.open( { kind : "weird" } ) ).toThrow( "InvalidArgument" );
+				expect( () => windows.get( "nope" ) ).toThrow( "UnknownWindow" );
+				expect( windows.close( "nope" ) ).toBeFalse();
+			} );
+
+			it( "draws a window with its title and content over what is below", () => {
+				var windows = new bxModules.bxtui.mvc.Windows( new bxModules.bxtui.core.Size( 30, 8 ) );
+				var frame   = new bxModules.bxtui.core.Buffer( 30, 8 );
+				frame.write( 0, 3, "background text that is long" );
+				windows.open( {
+					id      : "m",
+					kind    : "modal",
+					title   : "Quit?",
+					width   : 20,
+					height  : 5,
+					content : bxModules.bxtui.core.Elements::make( "label", { text : "Really quit?" } )
+				} );
+				windows.draw( frame, {} );
+				var rows = frame.toText().listToArray( char( 10 ), true );
+				expect( rows[ 2 ] ).toInclude( "Quit?" );
+				expect( rows[ 3 ] ).toInclude( "Really quit?" );
+				expect( rows[ 4 ] ).toInclude( "backg" );
+				expect( rows[ 4 ] ).notToInclude( "text that is long" );
+			} );
+
+			it( "asks content functions for their element with the context", () => {
+				var windows = new bxModules.bxtui.mvc.Windows( new bxModules.bxtui.core.Size( 30, 8 ) );
+				var frame   = new bxModules.bxtui.core.Buffer( 30, 8 );
+				windows.open( { width : 20, height : 5, content : ( context ) => bxModules.bxtui.core.Elements::make( "label", { text : context.say } ) } );
+				windows.draw( frame, { say : "from context" } );
+				expect( frame.toText() ).toInclude( "from context" );
+			} );
+
+		} );
+	}
+
+}

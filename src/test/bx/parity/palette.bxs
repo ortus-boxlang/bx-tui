@@ -1,0 +1,72 @@
+// The palette, confirm and toast work through the App run loop, the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function factory( className ) {
+    switch ( className ) {
+        case "src.test.resources.demoapp.config.Tui":     return new src.test.resources.demoapp.config.Tui();
+        case "src.test.resources.demoapp.models.Counter":  return new src.test.resources.demoapp.models.Counter();
+        case "src.test.resources.demoapp.handlers.Counter": return new src.test.resources.demoapp.handlers.Counter();
+    }
+    throw( type = "UnknownClass", message = className );
+}
+key = bxModules.bxtui.core.Event::key;
+function app() {
+    return new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 40, height : 12, factory : factory } );
+}
+
+// the palette lists actions, filters them and runs the selected one
+a = app();
+a.handleEvent( key( "ctrl+p" ) );
+expect( a.windows().list().toList(), "w1", "palette window" );
+expect( a.windows().get( "w1" ).kind, "palette", "palette kind" );
+a.handleEvent( key( "r" ) );
+a.handleEvent( key( "e" ) );
+a.handleEvent( key( "s" ) );
+matches = new bxModules.bxtui.mvc.Palette( a.actions() ).matches( a.context() );
+expect( matches.len() > 3, true, "empty query matches everything" );
+a.handleEvent( key( "enter" ) );
+expect( a.windows().list().len(), 0, "palette closed" );
+expect( a.store().model( "counter" ).count(), 0, "reset ran" );
+
+a.runAction( "counter.increment" );
+a.handleEvent( key( "ctrl+p" ) );
+a.handleEvent( key( "i" ) );
+a.handleEvent( key( "n" ) );
+a.handleEvent( key( "c" ) );
+a.handleEvent( key( "enter" ) );
+expect( a.store().model( "counter" ).count(), 2, "increment ran from the palette" );
+a.handleEvent( key( "ctrl+p" ) );
+a.handleEvent( key( "escape" ) );
+expect( a.windows().list().len(), 0, "escape leaves" );
+
+// confirm: y runs yes, n runs no, global keys are off while it is open
+a = app();
+answers = [];
+a.confirm( "Reset?", ( context ) => answers.append( "yes" ), ( context ) => answers.append( "no" ) );
+expect( a.windows().trapped(), true, "confirm traps" );
+a.handleEvent( key( "i" ) );
+expect( a.store().model( "counter" ).count(), 0, "global key off while the modal is open" );
+a.handleEvent( key( "y" ) );
+expect( answers.toList(), "yes", "yes" );
+expect( a.windows().list().len(), 0, "closed after the answer" );
+a.confirm( "Again?", ( context ) => answers.append( "yes" ), ( context ) => answers.append( "no" ) );
+a.handleEvent( key( "escape" ) );
+expect( answers.toList(), "yes,no", "escape is no" );
+expect( a.keys().forScope( "window:w3" ).len(), 0, "window keys removed" );
+
+// a toast shows, then goes
+a = app();
+a.toast( "Saved", "info", 500 );
+expect( a.windows().list().len(), 1, "toast" );
+a.windows().advance( 500 );
+expect( a.windows().list().len(), 0, "toast gone" );
+
+// the run loop draws windows after the view and routes keys to them
+a = app();
+a.terminal().engine().send( "ctrl+p" );
+a.terminal().engine().send( "escape" );
+a.terminal().engine().send( "q" );
+result = a.run( ( frame, context ) => { frame.write( 0, 0, "main view" ); } );
+expect( result.reason, "quit", "quit" );
+println( "palette ok" );

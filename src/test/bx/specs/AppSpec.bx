@@ -108,6 +108,38 @@ class extends="testbox.system.BaseSpec" {
 				expect( app.store().model( "counter" ).count() ).toBe( 0 );
 			} );
 
+			it( "binds keys and chords at run time", () => {
+				var app = demo();
+				app.bind( "g g", "counter.increment" );
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "g" ) ) ).toBeFalse();
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "g" ) ) ).toBeTrue();
+				expect( app.store().model( "counter" ).count() ).toBe( 1 );
+				expect( app.keys().forAction( "counter.increment" ).len() ).toBe( 2 );
+			} );
+
+			it( "saves rebound keys and loads them back", () => {
+				var folder = getTempDirectory() & "bxtui-" & createUUID();
+				var app    = demo();
+				app.keys().rebind( "counter.increment", "ctrl+i" );
+				var file = app.save( folder );
+				expect( fileExists( file ) ).toBeTrue();
+				var other = demo();
+				expect( other.load( folder ) ).toBeTrue();
+				expect( other.dispatch( bxModules.bxtui.core.Event::key( "ctrl+i" ) ) ).toBeTrue();
+				expect( other.dispatch( bxModules.bxtui.core.Event::key( "i" ) ) ).toBeFalse();
+				directoryDelete( folder, true );
+			} );
+
+			it( "keeps the defaults when nothing was saved", () => {
+				var app = demo();
+				expect( app.load( getTempDirectory() & "bxtui-none-" & createUUID() ) ).toBeFalse();
+				expect( app.dispatch( bxModules.bxtui.core.Event::key( "i" ) ) ).toBeTrue();
+			} );
+
+			it( "puts the config folder under the app name", () => {
+				expect( bxModules.bxtui.mvc.AppLoader::configFolder( "myapp" ) ).toMatch( "myapp$" );
+			} );
+
 			it( "runs until a quit key and shows the changing value", () => {
 				var app = demo();
 				app.terminal().engine().send( "i" );

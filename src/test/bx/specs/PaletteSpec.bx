@@ -1,0 +1,149 @@
+/**
+ * Specs for Palette, and for confirm, toast and the palette key flow through App.
+ *
+ * Run with src/test/run.sh. The same behavior is checked on MatchBox by src/test/bx/parity/palette.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Builds the demo app on a 40 by 12 memory screen.
+	 */
+	private function demo() {
+		return new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 40, height : 12 } );
+	}
+
+	/**
+	 * Types a string into the app, one key at a time.
+	 *
+	 * @app  The App.
+	 * @text The characters.
+	 */
+	private function type( required app, required string text ) {
+		for ( var n = 1; n <= len( arguments.text ); n++ ) {
+			arguments.app.handleEvent( bxModules.bxtui.core.Event::key( mid( arguments.text, n, 1 ) ) );
+		}
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Palette", () => {
+
+			it( "lists label matches first, then group and name matches", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "a.save", { label : "Save file", group : "File", run : () => 1 } );
+				actions.register( "b.open", { label : "Open", group : "Save slots", run : () => 1 } );
+				actions.register( "c.zip", { label : "Zip", group : "Misc", run : () => 1 } );
+				var palette = new bxModules.bxtui.mvc.Palette( actions );
+				for ( var letter in [ "s", "a", "v" ] ) {
+					palette.handleKey( bxModules.bxtui.core.Event::key( letter ), {} );
+				}
+				var names = palette.matches( {} ).map( ( m ) => m.name );
+				expect( names ).toBe( [ "a.save", "b.open" ] );
+			} );
+
+			it( "leaves out an action whose when condition says no", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "a.on", { label : "On", run : () => 1 } );
+				actions.register( "a.off", { label : "Off", when : ( c ) => false, run : () => 1 } );
+				var palette = new bxModules.bxtui.mvc.Palette( actions );
+				expect( palette.matches( {} ).map( ( m ) => m.name ) ).toBe( [ "a.on" ] );
+			} );
+
+			it( "moves the selection and runs the selected action on enter", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "a.one", { label : "One", run : () => 1 } );
+				actions.register( "a.two", { label : "Two", run : () => 1 } );
+				var palette = new bxModules.bxtui.mvc.Palette( actions );
+				palette.handleKey( bxModules.bxtui.core.Event::key( "down" ), {} );
+				expect( palette.selected() ).toBe( 2 );
+				palette.handleKey( bxModules.bxtui.core.Event::key( "down" ), {} );
+				expect( palette.selected() ).toBe( 2 );
+				var result = palette.handleKey( bxModules.bxtui.core.Event::key( "enter" ), {} );
+				expect( result.status ).toBe( "run" );
+				expect( result.action ).toBe( "a.two" );
+			} );
+
+			it( "edits the query with typing and backspace and cancels on escape", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "a.one", { label : "One", run : () => 1 } );
+				var palette = new bxModules.bxtui.mvc.Palette( actions );
+				palette.handleKey( bxModules.bxtui.core.Event::key( "o" ), {} );
+				palette.handleKey( bxModules.bxtui.core.Event::key( "n" ), {} );
+				expect( palette.query() ).toBe( "on" );
+				palette.handleKey( bxModules.bxtui.core.Event::key( "backspace" ), {} );
+				expect( palette.query() ).toBe( "o" );
+				expect( palette.handleKey( bxModules.bxtui.core.Event::key( "escape" ), {} ).status ).toBe( "cancel" );
+			} );
+
+			it( "does nothing on enter when nothing matches", () => {
+				var palette = new bxModules.bxtui.mvc.Palette( new bxModules.bxtui.mvc.Actions() );
+				expect( palette.handleKey( bxModules.bxtui.core.Event::key( "enter" ), {} ).status ).toBe( "none" );
+			} );
+
+		} );
+
+		describe( "App windows", () => {
+
+			it( "opens the palette with ctrl+p and runs a chosen action", () => {
+				var app = demo();
+				app.handleEvent( bxModules.bxtui.core.Event::key( "ctrl+p" ) );
+				expect( app.windows().get( app.windows().top() ).kind ).toBe( "palette" );
+				type( app, "incr" );
+				app.handleEvent( bxModules.bxtui.core.Event::key( "enter" ) );
+				expect( app.windows().list() ).toBeEmpty();
+				expect( app.store().model( "counter" ).count() ).toBe( 1 );
+			} );
+
+			it( "draws the palette query over the view", () => {
+				var app   = demo();
+				var frame = new bxModules.bxtui.core.Buffer( 40, 12 );
+				app.handleEvent( bxModules.bxtui.core.Event::key( "ctrl+p" ) );
+				type( app, "res" );
+				app.windows().draw( frame, app.context() );
+				expect( frame.toText() ).toInclude( "> res_" );
+				expect( frame.toText() ).toInclude( "Reset" );
+			} );
+
+			it( "answers a confirm with y and with escape, and turns the global keys off meanwhile", () => {
+				var app     = demo();
+				var answers = [];
+				app.confirm( "Sure?", ( c ) => answers.append( "yes" ), ( c ) => answers.append( "no" ) );
+				type( app, "i" );
+				expect( app.store().model( "counter" ).count() ).toBe( 0 );
+				type( app, "y" );
+				expect( answers ).toBe( [ "yes" ] );
+				app.confirm( "Sure?", ( c ) => answers.append( "yes" ), ( c ) => answers.append( "no" ) );
+				app.handleEvent( bxModules.bxtui.core.Event::key( "escape" ) );
+				expect( answers ).toBe( [ "yes", "no" ] );
+				expect( app.windows().list() ).toBeEmpty();
+			} );
+
+			it( "closes a confirm without a no handler", () => {
+				var app = demo();
+				app.confirm( "Sure?", ( c ) => 1 );
+				type( app, "n" );
+				expect( app.windows().list() ).toBeEmpty();
+			} );
+
+			it( "shows a toast through the context and removes it with time", () => {
+				var app = demo();
+				app.context().toast( "Saved" );
+				expect( app.windows().list() ).toHaveLength( 1 );
+				app.windows().advance( 3000 );
+				expect( app.windows().list() ).toBeEmpty();
+			} );
+
+			it( "opens and closes a window through the context", () => {
+				var app = demo();
+				var id  = app.context().openWindow( { title : "Info", width : 20, height : 5 } );
+				expect( app.windows().has( id ) ).toBeTrue();
+				app.context().closeWindow();
+				expect( app.windows().has( id ) ).toBeFalse();
+			} );
+
+		} );
+	}
+
+}

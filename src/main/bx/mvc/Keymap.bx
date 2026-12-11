@@ -1,0 +1,246 @@
+/**
+ * The key binding registry. A binding is a key or a chord (a sequence such as "g g") bound to an action in a scope.
+ *
+ * Scopes are global, window:name and component:id. When an event arrives the caller names the scopes that are active,
+ * most specific first, and the first scope with a binding for the keys wins.
+ *
+ * A chord waits for its next key. The wait ends after a time limit, driven by advance( milliseconds ) so tests control time.
+ *
+ * <pre>
+ * keys.bind( "ctrl+k", "process.kill" );
+ * keys.bind( "g g", "list.top" );
+ * result = keys.resolve( event, [ "global" ] );   // { status : "match", action : "list.top" }
+ * </pre>
+ */
+class {
+
+	property name="bindings" type="array";
+
+	property name="steps" type="array";
+
+	property name="waited" type="numeric";
+
+	property name="limit" type="numeric";
+
+	/**
+	 * Starts with no bindings.
+	 *
+	 * @chordTimeout How long a chord waits for its next key, in milliseconds.
+	 */
+	function init( numeric chordTimeout = 1000 ) {
+		variables.bindings = [];
+		variables.steps    = [];
+		variables.waited   = 0;
+		variables.limit    = arguments.chordTimeout;
+		return this;
+	}
+
+	/**
+	 * Binds keys to an action. Binding the same keys again in the same scope replaces the old binding.
+	 *
+	 * @keys   A key such as ctrl+k or a chord such as "g g".
+	 * @action The action name.
+	 * @scope  global, window:name or component:id.
+	 *
+	 * @throws InvalidArgument When keys is empty.
+	 */
+	function bind( required string keys, required string action, string scope = "global" ) {
+		var canonical = canonicalKeys( arguments.keys );
+		unbind( canonical, arguments.scope );
+		variables.bindings.append( { keys : canonical, action : lCase( arguments.action ), scope : lCase( arguments.scope ) } );
+		return this;
+	}
+
+	/**
+	 * Removes a binding.
+	 *
+	 * @keys  The keys that were bound.
+	 * @scope The scope.
+	 */
+	function unbind( required string keys, string scope = "global" ) {
+		var canonical = canonicalKeys( arguments.keys );
+		for ( var n = arrayLen( variables.bindings ); n >= 1; n-- ) {
+			if ( variables.bindings[ n ].keys == canonical && variables.bindings[ n ].scope == lCase( arguments.scope ) ) {
+				variables.bindings.deleteAt( n );
+			}
+		}
+		return this;
+	}
+
+	/**
+	 * Removes every binding of one scope, for a window that closed.
+	 *
+	 * @scope The scope.
+	 */
+	function removeScope( required string scope ) {
+		for ( var n = arrayLen( variables.bindings ); n >= 1; n-- ) {
+			if ( variables.bindings[ n ].scope == lCase( arguments.scope ) ) {
+				variables.bindings.deleteAt( n );
+			}
+		}
+		return this;
+	}
+
+	/**
+	 * Every binding as keys, action and scope.
+	 */
+	function list() { return duplicate( variables.bindings ); }
+
+	/**
+	 * The bindings of one scope.
+	 *
+	 * @scope The scope.
+	 */
+	function forScope( required string scope ) {
+		return variables.bindings.filter( ( b ) => b.scope == lCase( scope ) ).map( ( b ) => duplicate( b ) );
+	}
+
+	/**
+	 * The bindings of one action.
+	 *
+	 * @action The action name.
+	 */
+	function forAction( required string action ) {
+		return variables.bindings.filter( ( b ) => b.action == lCase( action ) ).map( ( b ) => duplicate( b ) );
+	}
+
+	/**
+	 * Keys that run different actions when one is a chord prefix of the other in the same scope, such as "g" and "g g".
+	 * Bindings of the same keys in one scope replace each other, so they never conflict.
+	 *
+	 * @return An array of { scope, keys, other } where other is the longer chord.
+	 */
+	function conflicts() {
+		var found = [];
+		for ( var first in variables.bindings ) {
+			for ( var second in variables.bindings ) {
+				if ( first.scope == second.scope && first.keys != second.keys && left( second.keys, len( first.keys ) + 1 ) == first.keys & " " ) {
+					found.append( { scope : first.scope, keys : first.keys, other : second.keys } );
+				}
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Changes the keys of an action in a scope. The old keys of that action in that scope are removed.
+	 *
+	 * @action The action name.
+	 * @keys   The new keys.
+	 * @scope  The scope.
+	 */
+	function rebind( required string action, required string keys, string scope = "global" ) {
+		for ( var n = arrayLen( variables.bindings ); n >= 1; n-- ) {
+			if ( variables.bindings[ n ].action == lCase( arguments.action ) && variables.bindings[ n ].scope == lCase( arguments.scope ) ) {
+				variables.bindings.deleteAt( n );
+			}
+		}
+		return bind( arguments.keys, arguments.action, arguments.scope );
+	}
+
+	/**
+	 * Replaces every binding with a list from export(). Used when saved keys are loaded.
+	 *
+	 * @bindings An array of { keys, action, scope }.
+	 */
+	function replaceAll( required array bindings ) {
+		variables.bindings = [];
+		reset();
+		for ( var item in arguments.bindings ) {
+			bind( item.keys, item.action, item.scope ?: "global" );
+		}
+		return this;
+	}
+
+	/**
+	 * Moves time forward. A chord that waited longer than the limit starts over.
+	 *
+	 * @milliseconds How much time passed.
+	 */
+	function advance( required numeric milliseconds ) {
+		if ( arrayLen( variables.steps ) ) {
+			variables.waited += arguments.milliseconds;
+			if ( variables.waited >= variables.limit ) {
+				reset();
+			}
+		}
+	}
+
+	/**
+	 * Forgets a half typed chord.
+	 */
+	function reset() {
+		variables.steps  = [];
+		variables.waited = 0;
+	}
+
+	/**
+	 * Whether a chord is waiting for its next key.
+	 */
+	function pending() { return arrayLen( variables.steps ) > 0; }
+
+	/**
+	 * Looks at one key event.
+	 *
+	 * @event  An Event. Anything but a key event gives none.
+	 * @scopes The active scopes, most specific first.
+	 *
+	 * @return { status, action }. status is match, pending or none.
+	 */
+	function resolve( required event, array scopes = [ "global" ] ) {
+		if ( arguments.event.type() != "key" ) {
+			return { status : "none", action : "" };
+		}
+		var step   = bxModules.bxtui.core.Key::format( arguments.event );
+		var scopes = arguments.scopes.map( ( s ) => lCase( s ) );
+		var next   = duplicate( variables.steps );
+		next.append( step );
+		var result = tryMatch( next, scopes );
+		if ( result.status == "none" && arrayLen( variables.steps ) > 0 ) {
+			// the half typed chord did not continue: start over with this key alone
+			result = tryMatch( [ step ], scopes );
+		}
+		if ( result.status == "pending" ) {
+			variables.steps  = result.steps;
+			variables.waited = 0;
+		} else {
+			reset();
+		}
+		return { status : result.status, action : result.action };
+	}
+
+	/**
+	 * Tries a list of steps against the bindings.
+	 *
+	 * @steps  The steps so far.
+	 * @scopes The active scopes, most specific first.
+	 */
+	private function tryMatch( required array steps, required array scopes ) {
+		var keys    = arguments.steps.toList( " " );
+		var partial = false;
+		for ( var scope in arguments.scopes ) {
+			for ( var binding in variables.bindings ) {
+				if ( binding.scope != scope ) {
+					continue;
+				}
+				if ( binding.keys == keys ) {
+					return { status : "match", action : binding.action, steps : [] };
+				}
+				if ( left( binding.keys, len( keys ) + 1 ) == keys & " " ) {
+					partial = true;
+				}
+			}
+		}
+		return { status : partial ? "pending" : "none", action : "", steps : arguments.steps };
+	}
+
+	/**
+	 * The canonical form of keys, one step at a time.
+	 *
+	 * @keys A key or chord.
+	 */
+	private function canonicalKeys( required string keys ) {
+		return bxModules.bxtui.core.Key::format( bxModules.bxtui.core.Key::parse( arguments.keys ) );
+	}
+
+}

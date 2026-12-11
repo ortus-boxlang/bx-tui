@@ -1,0 +1,41 @@
+// The action registry behaves the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+function factory( className ) {
+    switch ( className ) {
+        case "src.test.resources.demoapp.config.Tui":     return new src.test.resources.demoapp.config.Tui();
+        case "src.test.resources.demoapp.models.Counter":  return new src.test.resources.demoapp.models.Counter();
+        case "src.test.resources.demoapp.handlers.Counter": return new src.test.resources.demoapp.handlers.Counter();
+    }
+    throw( type = "UnknownClass", message = className );
+}
+
+actions = new bxModules.bxtui.mvc.Actions();
+seen = [];
+actions.register( "b.two", { label : "Two", group : "B", run : ( context ) => seen.append( context ) } );
+actions.register( "a.one", { label : "One", group : "A", run : ( context ) => seen.append( context ) } );
+actions.register( "a.no", { label : "No", group : "A", when : ( context ) => false, run : ( context ) => seen.append( "no" ) } );
+actions.register( "a.bad", { label : "Bad", group : "A", when : ( context ) => { throw( "boom" ); }, run : ( context ) => seen.append( "bad" ) } );
+expect( actions.list().map( ( a ) => a.name ).toList(), "a.bad,a.no,a.one,b.two", "list order" );
+expect( actions.run( "A.ONE", "ctx" ), true, "run" );
+expect( actions.run( "a.no", "ctx" ), false, "when false" );
+expect( actions.enabled( "a.bad", "ctx" ), false, "when throws" );
+expect( seen.toList(), "ctx", "only the enabled action ran" );
+expectError( () => actions.register( "x", {} ), "InvalidAction", "needs run" );
+expectError( () => actions.run( "nope", "ctx" ), "UnknownAction", "unknown" );
+
+app = new bxModules.bxtui.mvc.App( "src.test.resources.demoapp", { width : 20, height : 3, factory : factory } );
+names = app.actions().list().map( ( a ) => a.name ).toList();
+expect( listFind( names, "counter.increment" ) > 0, true, "handler method registered" );
+expect( listFind( names, "app.quit" ) > 0, true, "built in" );
+expect( listFind( names, "counter.init" ), 0, "init is not an action" );
+expect( app.actions().get( "counter.reset" ).group, "counter", "group is the handler" );
+app.runAction( "counter.increment" );
+expect( app.store().model( "counter" ).count(), 1, "handler action ran" );
+println( "actions ok" );

@@ -1,0 +1,125 @@
+/**
+ * The command palette: a search box over the registered actions. Type to filter by label, group or name, move with up and
+ * down, press enter to run the selected action and escape to leave.
+ *
+ * The palette keeps its own state. A window shows it through content(), and the App gives it the key events while it is open.
+ */
+class {
+
+	property name="registry";
+
+	property name="queryText" type="string";
+
+	property name="position" type="numeric";
+
+	property name="rows" type="numeric";
+
+	/**
+	 * Starts empty.
+	 *
+	 * @actions The Actions registry to list.
+	 * @rows    How many matches to show at once.
+	 */
+	function init( required actions, numeric rows = 6 ) {
+		variables.registry  = arguments.actions;
+		variables.queryText = "";
+		variables.position  = 1;
+		variables.rows      = arguments.rows;
+		return this;
+	}
+
+	/**
+	 * The text typed so far.
+	 */
+	function query() { return variables.queryText; }
+
+	/**
+	 * The actions that match the query and may run now, best first: a label that starts with the query, then any other match.
+	 *
+	 * @context The context given to the when conditions.
+	 *
+	 * @return An array of { name, label, group }.
+	 */
+	function matches( required context ) {
+		var needle = lCase( variables.queryText );
+		var first  = [];
+		var later  = [];
+		for ( var item in variables.registry.list() ) {
+			if ( !variables.registry.enabled( item.name, arguments.context ) ) {
+				continue;
+			}
+			var label = lCase( item.label );
+			if ( needle == "" || left( label, len( needle ) ) == needle ) {
+				first.append( item );
+			} else if ( find( needle, label ) || find( needle, lCase( item.group ) ) || find( needle, item.name ) ) {
+				later.append( item );
+			}
+		}
+		for ( var item in later ) {
+			first.append( item );
+		}
+		return first;
+	}
+
+	/**
+	 * The position of the selected match, counted from 1.
+	 */
+	function selected() { return variables.position; }
+
+	/**
+	 * Handles one key event.
+	 *
+	 * @event   A key Event.
+	 * @context The context given to the when conditions.
+	 *
+	 * @return { status, action }. status is run (action says which), cancel or none.
+	 */
+	function handleKey( required event, required context ) {
+		var name  = arguments.event.keyName();
+		var found = matches( arguments.context );
+		if ( name == "escape" ) {
+			return { status : "cancel", action : "" };
+		}
+		if ( name == "enter" ) {
+			if ( arrayLen( found ) ) {
+				return { status : "run", action : found[ min( variables.position, arrayLen( found ) ) ].name };
+			}
+			return { status : "none", action : "" };
+		}
+		if ( name == "up" ) {
+			variables.position = max( 1, variables.position - 1 );
+		} else if ( name == "down" ) {
+			variables.position = min( max( 1, arrayLen( found ) ), variables.position + 1 );
+		} else if ( name == "backspace" ) {
+			variables.queryText = bxModules.bxtui.core.Ui::head( variables.queryText, max( 0, len( variables.queryText ) - 1 ) );
+			variables.position  = 1;
+		} else {
+			var letter = bxModules.bxtui.core.Ui::typed( arguments.event );
+			if ( len( letter ) ) {
+				variables.queryText &= letter;
+				variables.position   = 1;
+			}
+		}
+		return { status : "none", action : "" };
+	}
+
+	/**
+	 * The element tree the palette window shows: the query row and the visible matches.
+	 *
+	 * @context The context given to the when conditions.
+	 */
+	function content( required context ) {
+		var found = matches( arguments.context );
+		var make  = bxModules.bxtui.core.Elements::make;
+		var kids  = [ make( "label", { text : "> " & variables.queryText & "_", height : 1 } ) ];
+		var start = max( 1, variables.position - variables.rows + 1 );
+		for ( var n = start; n <= min( arrayLen( found ), start + variables.rows - 1 ); n++ ) {
+			kids.append( make( "label", { text : ( n == variables.position ? "> " : "  " ) & found[ n ].label & ( found[ n ].group != "" ? "  (" & found[ n ].group & ")" : "" ), height : 1 } ) );
+		}
+		if ( !arrayLen( found ) ) {
+			kids.append( make( "label", { text : "  no match", height : 1 } ) );
+		}
+		return make( "column", {}, kids );
+	}
+
+}
