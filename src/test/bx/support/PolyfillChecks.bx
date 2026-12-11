@@ -88,6 +88,9 @@ class {
 		list.append( { name : "inline nested marks", actual : PolyfillChecks::spans( bxModules.bxtui.polyfill.Inline::parse( "**a _b_**" ) ), expected : "a [md.bold]|b[md.bold,md.italic]" } );
 		list.append( { name : "markup wraps paragraphs", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "aaa bbb ccc", 7 ) ), expected : "aaa bbb/ccc" } );
 		list.append( { name : "markup blocks", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "## T" & nl & "- a" & nl & "2. b" & nl & "> q" & nl & "---", 10 ) ), expected : "T//* a/2. b/| q/----------" } );
+		list.append( { name : "markup table", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "a | b" & nl & "--:|:-" & nl & "1 | 22", 20 ) ), expected : "+-----+-----+/|   a | b   |/+-----+-----+/|   1 | 22  |/+-----+-----+" } );
+		list.append( { name : "markup table needs a delimiter line", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "a | b" & nl & "c | d", 20 ) ), expected : "a | b c | d" } );
+		list.append( { name : "markup table keeps what is left of a table that is too wide", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "aa | bb | cc" & nl & "-|-|-" & nl & "1 | 2 | 3", 9 ) ), expected : "+-----+/| aa  |/+-----+/| 1   |/+-----+" } );
 		list.append( { name : "markup fenced code", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "```js" & nl & "let a" & nl & "```", 20 ) ), expected : "  let a" } );
 		list.append( { name : "pixels colors", actual : bxModules.bxtui.polyfill.Pixels::color( "##0af" ).g & "," & bxModules.bxtui.polyfill.Pixels::color( "##0af" ).b & "," & bxModules.bxtui.polyfill.Pixels::color( "red" ).r, expected : "170,255,205" } );
 		list.append( { name : "pixels reject a bad color", actual : PolyfillChecks::throws( () => bxModules.bxtui.polyfill.Pixels::color( "##12" ), "InvalidColor" ), expected : "threw" } );

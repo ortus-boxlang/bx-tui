@@ -1,7 +1,8 @@
 /**
  * Markdown blocks laid out as rows of styled spans for a given width. It handles headings, paragraphs, bullet and numbered
- * lists, block quotes, fenced code (colored by the Tokenizer), horizontal rules and the inline marks of Inline. Tables and
- * html are not interpreted and show as text.
+ * lists, block quotes, fenced code (colored by the Tokenizer), horizontal rules, tables and the inline marks of Inline.
+ * A table is a header line, a delimiter line (---, :---, ---:, :---:) and rows, drawn as a box of + - and | with the
+ * alignment of the delimiter line. Html is not interpreted and shows as text.
  *
  * A row is an array of spans { text, styles }. A style is a theme token name: "md.h1", "md.bold", "syntax.keyword" and so on.
  *
@@ -53,6 +54,24 @@ class {
 				n++;
 				continue;
 			}
+			if ( find( "|", trimmed ) && n < arrayLen( lines ) && Markup::isDelimiter( lines[ n + 1 ], Markup::splitCells( trimmed ) ) ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				var header = Markup::splitCells( trimmed );
+				var aligns = Markup::splitCells( trim( lines[ n + 1 ] ) ).map( ( c ) => {
+					var cell = trim( c );
+					return left( cell, 1 ) == ":" ? ( right( cell, 1 ) == ":" ? "center" : "left" ) : ( right( cell, 1 ) == ":" ? "right" : "left" );
+				} );
+				var body = [];
+				n += 2;
+				while ( n <= arrayLen( lines ) && trim( lines[ n ] ) != "" && find( "|", lines[ n ] ) ) {
+					body.append( Markup::splitCells( trim( lines[ n ] ) ) );
+					n++;
+				}
+				Markup::table( rows, header, aligns, body, arguments.width, arguments.wrap );
+				rows.append( [] );
+				continue;
+			}
 			if ( reFind( "^(-{3,}|\*{3,}|_{3,})$", trimmed ) ) {
 				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
 				paragraph = "";
@@ -97,6 +116,193 @@ class {
 			rows.deleteAt( arrayLen( rows ) );
 		}
 		return rows;
+	}
+
+	/**
+	 * Whether a line is the delimiter line of a table whose header has the given cells.
+	 *
+	 * @line   The line after the header.
+	 * @header The header cells.
+	 *
+	 * @return True or false.
+	 */
+	private static function isDelimiter( required string line, required array header ) {
+		var text = trim( arguments.line );
+		if ( !find( "-", text ) || !reFind( "^[|: -]+$", text ) ) {
+			return false;
+		}
+		var cells = Markup::splitCells( text );
+		if ( arrayLen( cells ) != arrayLen( arguments.header ) ) {
+			return false;
+		}
+		for ( var cell in cells ) {
+			if ( !reFind( "^:?-+:?$", trim( cell ) ) ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Split a table line into its cells. A leading and a trailing pipe are optional, and \| is a pipe in a cell.
+	 *
+	 * @line The line.
+	 *
+	 * @return An array of cell texts, trimmed.
+	 */
+	private static function splitCells( required string line ) {
+		var text = replace( trim( arguments.line ), char( 92 ) & "|", char( 1 ), "all" );
+		if ( left( text, 1 ) == "|" ) {
+			text = mid( text, 2, len( text ) );
+		}
+		if ( len( text ) && right( text, 1 ) == "|" ) {
+			text = left( text, len( text ) - 1 );
+		}
+		return listToArray( text, "|", true ).map( ( c ) => trim( replace( c, char( 1 ), "|", "all" ) ) );
+	}
+
+	/**
+	 * Lay a table out as rows of a box.
+	 *
+	 * @rows   The rows to add to.
+	 * @header The header cells.
+	 * @aligns The alignment of each column: left, right or center.
+	 * @body   An array of rows, each an array of cell texts.
+	 * @width  The columns available.
+	 * @wrap   Whether a cell wraps. Without it a long cell is cut.
+	 */
+	private static function table( required array rows, required array header, required array aligns, required array body, required numeric width, required boolean wrap ) {
+		var count = arrayLen( arguments.header );
+		var head = [];
+		for ( var text in arguments.header ) {
+			head.append( Markup::styled( bxModules.bxtui.polyfill.Inline::parse( text ), "md.bold" ) );
+		}
+		var grid = [ head ];
+		for ( var line in arguments.body ) {
+			var cells = [];
+			for ( var c = 1; c <= count; c++ ) {
+				cells.append( bxModules.bxtui.polyfill.Inline::parse( c <= arrayLen( line ) ? line[ c ] : "" ) );
+			}
+			grid.append( cells );
+		}
+		var widths = [];
+		for ( var c = 1; c <= count; c++ ) {
+			widths.append( 3 );
+			for ( var line in grid ) {
+				widths[ c ] = max( widths[ c ], Markup::spansWidth( line[ c ] ) );
+			}
+		}
+		// a table that is too wide: the widest column gives way first, then the last columns are left out
+		var shown = count;
+		while ( Markup::sum( widths, shown ) + 3 * shown + 1 > arguments.width ) {
+			var widest = 1;
+			for ( var c = 2; c <= shown; c++ ) {
+				if ( widths[ c ] > widths[ widest ] ) {
+					widest = c;
+				}
+			}
+			if ( widths[ widest ] > 3 ) {
+				widths[ widest ]--;
+			} else if ( shown > 1 ) {
+				shown--;
+			} else {
+				break;
+			}
+		}
+		var rule = [ { text : "+", styles : [ "md.rule" ] } ];
+		for ( var c = 1; c <= shown; c++ ) {
+			rule.append( { text : repeatString( "-", widths[ c ] + 2 ) & "+", styles : [ "md.rule" ] } );
+		}
+		arguments.rows.append( rule );
+		for ( var r = 1; r <= arrayLen( grid ); r++ ) {
+			var cellRows = [];
+			var height = 1;
+			for ( var c = 1; c <= shown; c++ ) {
+				var flowed = [];
+				if ( arguments.wrap ) {
+					Markup::flow( flowed, grid[ r ][ c ], widths[ c ], true, "", "" );
+				} else {
+					flowed.append( grid[ r ][ c ] );
+				}
+				var clipped = [];
+				for ( var cellRow in flowed ) {
+					clipped.append( Markup::clipSpans( cellRow, widths[ c ] ) );
+				}
+				cellRows.append( clipped );
+				height = max( height, arrayLen( flowed ) );
+			}
+			for ( var h = 1; h <= height; h++ ) {
+				var out = [ { text : "|", styles : [ "md.rule" ] } ];
+				for ( var c = 1; c <= shown; c++ ) {
+					var spans = h <= arrayLen( cellRows[ c ] ) ? cellRows[ c ][ h ] : [];
+					var gap = widths[ c ] - Markup::spansWidth( spans );
+					var before = arguments.aligns[ c ] == "right" ? gap : ( arguments.aligns[ c ] == "center" ? int( gap / 2 ) : 0 );
+					out.append( { text : " " & repeatString( " ", before ), styles : [] } );
+					for ( var span in spans ) {
+						out.append( span );
+					}
+					out.append( { text : repeatString( " ", gap - before ) & " ", styles : [] } );
+					out.append( { text : "|", styles : [ "md.rule" ] } );
+				}
+				arguments.rows.append( out );
+			}
+			if ( r == 1 || r == arrayLen( grid ) ) {
+				arguments.rows.append( duplicate( rule ) );
+			}
+		}
+	}
+
+	/**
+	 * The sum of the first columns of a list of widths.
+	 *
+	 * @widths The widths.
+	 * @count  How many to add.
+	 *
+	 * @return The sum.
+	 */
+	private static function sum( required array widths, required numeric count ) {
+		var total = 0;
+		for ( var c = 1; c <= arguments.count; c++ ) {
+			total += arguments.widths[ c ];
+		}
+		return total;
+	}
+
+	/**
+	 * The columns spans take.
+	 *
+	 * @spans The spans.
+	 *
+	 * @return The width.
+	 */
+	private static function spansWidth( required array spans ) {
+		var total = 0;
+		for ( var span in arguments.spans ) {
+			total += bxModules.bxtui.core.Text::width( span.text );
+		}
+		return total;
+	}
+
+	/**
+	 * Cut spans to a width.
+	 *
+	 * @spans The spans.
+	 * @width The columns.
+	 *
+	 * @return New spans.
+	 */
+	private static function clipSpans( required array spans, required numeric width ) {
+		var out = [];
+		var used = 0;
+		for ( var span in arguments.spans ) {
+			if ( used >= arguments.width ) {
+				break;
+			}
+			var text = bxModules.bxtui.core.Ui::clip( span.text, arguments.width - used );
+			out.append( { text : text, styles : span.styles } );
+			used += bxModules.bxtui.core.Text::width( text );
+		}
+		return out;
 	}
 
 	/**

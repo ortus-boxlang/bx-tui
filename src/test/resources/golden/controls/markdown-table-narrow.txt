@@ -1,0 +1,16 @@
+== markdown-table-narrow 22x14
+focus e0
+Fruit prices
+
++------+-----+-------+
+| Name | Qty | Price |
++------+-----+-------+
+| appl |  3  |  1.50 |
+| pear | 12  |  0.75 |
+| ripe |     |       |
+| and  |     |       |
+| swee |     |       |
+| fig  | 100 | 12.00 |
+| |    |     |       |
+| drie |     |       |
++------+-----+-------+

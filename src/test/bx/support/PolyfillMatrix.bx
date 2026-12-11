@@ -21,6 +21,7 @@ class {
 		var tree = [ { label : "src", expanded : true, children : [ { label : "a.bx" }, { label : "lib", children : [ { label : "x.bx" }, { label : "y.bx" } ] } ] }, { label : "docs", children : [ { label : "m8.md" } ] }, { label : "readme" } ];
 		var code = "// greet" & nl & "function hi( name ) {" & nl & "  var s = ""hello"" & name; /* c */" & nl & "  return 42;" & nl & "}";
 		var markdown = "## Title" & nl & nl & "Some **bold** and *it* text with `code` and a [link](http://x.y) that wraps." & nl & nl & "- one" & nl & "- two **b**" & nl & "1. first" & nl & nl & "> quoted" & nl & nl & "```bx" & nl & "x = 1 // hi" & nl & "```" & nl & "---" & nl & "end";
+		var table = "Fruit prices" & nl & nl & "| Name | Qty | Price |" & nl & "|:-----|:---:|------:|" & nl & "| **apple** | 3 | 1.50 |" & nl & "| pear, ripe and sweet | 12 | `0.75` |" & nl & "| fig " & char( 92 ) & "| dried | 100 | 12.00 |" & nl & nl & "after";
 		return [
 			{ name : "textarea", width : 12, height : 3, steps : [ "key x", "key enter", "key y", "key up", "key home", "key backspace", "key delete", "key down", "key end", "key ctrl+u", "key pageup", "press 1 0", "scrolldown 1 1", "scrollup 1 1" ],
 				root : n( "textarea", { value : "hello" & nl & "world", numbers : true } ) },
@@ -74,6 +75,14 @@ class {
 				root : n( "form", {}, [ n( "input", { name : "user", label : "User", value : "ann" } ), n( "input", { name : "mail", label : "Email", validator : ( value, values ) => { return len( value ) && !find( ".", value ) ? "Email needs a dot" : ""; } } ), n( "slider", { name : "level", label : "Level", value : 3, max : 10 } ) ] ) },
 			{ name : "markdown", width : 28, height : 14, steps : [ "key down", "key down", "key end", "key home", "key pagedown", "scrolldown 3 3", "scrollup 3 3" ],
 				root : n( "markdown", { text : markdown } ) },
+			{ name : "markdown-table", width : 36, height : 12, steps : [],
+				root : n( "markdown", { text : table } ) },
+			{ name : "markdown-table-narrow", width : 22, height : 14, steps : [],
+				root : n( "markdown", { text : table } ) },
+			{ name : "markdown-table-tiny", width : 14, height : 12, steps : [],
+				root : n( "markdown", { text : table } ) },
+			{ name : "markdown-table-nowrap", width : 26, height : 10, steps : [],
+				root : n( "markdown", { text : table, wrap : false } ) },
 			{ name : "markdown-nowrap", width : 20, height : 4, steps : [ "key down" ],
 				root : n( "markdown", { text : "## Big" & nl & nl & "a long line that does not wrap at all", wrap : false } ) },
 			{ name : "syntax-boxlang", width : 34, height : 6, steps : [ "key down", "key right", "key left", "key end", "key home", "key pagedown", "scrolldown 3 3", "scrollup 3 3" ],
