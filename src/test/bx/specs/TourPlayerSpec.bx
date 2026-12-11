@@ -1,0 +1,61 @@
+import bxModules.bxtui.terminal.Cast;
+import bxModules.bxtui.terminal.Tour;
+import bxModules.bxtui.terminal.TourPlayer;
+
+/**
+ * Specs for TourPlayer: a short tour of the counter example is played on the memory engine, with a made up clock.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Plays a tour of the counter example.
+	 *
+	 * @text The text of the tour.
+	 *
+	 * @return The frames.
+	 */
+	private function played( required string text ) {
+		var plan   = Tour::parse( arguments.text );
+		var player = new TourPlayer( tools.Showcase::make( "counter", plan.cols, plan.rows ), plan );
+		return player.play();
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "TourPlayer", () => {
+
+			it( "plays keys with a made up clock and keeps a frame only when the screen changed", () => {
+				var plan   = Tour::parse( "size 72 22" & char( 10 ) & "pace 500" & char( 10 ) & "wait 1000" & char( 10 ) & "key up up" & char( 10 ) & "wait 1000" );
+				var player = new TourPlayer( tools.Showcase::make( "counter", 72, 22 ), plan );
+				var frames = player.play();
+				// the first screen, then one frame for each key; the waits change nothing
+				expect( frames ).toHaveLength( 3 );
+				expect( frames[ 1 ].t ).toBe( 0 );
+				expect( frames[ 2 ].t ).toBe( 1000 );
+				expect( frames[ 3 ].t ).toBe( 1500 );
+				expect( frames[ 1 ].rows ).toHaveLength( 22 );
+				expect( frames[ 3 ].rows.toList( char( 10 ) ) ).toInclude( "+1 gives 2" );
+				expect( player.duration() ).toBe( 1000 + 500 + 500 + 1000 + 1200 );
+			} );
+
+			it( "types text, one key for each letter, and opens windows", () => {
+				var frames = played( "size 72 22" & char( 10 ) & "pace 100" & char( 10 ) & "key ctrl+p" & char( 10 ) & "type res" );
+				expect( frames.last().rows.toList( char( 10 ) ) ).toInclude( "Commands" );
+			} );
+
+			it( "gives the same cast every time and a cast that is valid asciicast v2", () => {
+				var text = "title t" & char( 10 ) & "size 72 22" & char( 10 ) & "pace 100" & char( 10 ) & "key up" & char( 10 ) & "key t";
+				var plan = Tour::parse( text );
+				var one  = ( new TourPlayer( tools.Showcase::make( "counter", 72, 22 ), plan ) ).cast();
+				var two  = ( new TourPlayer( tools.Showcase::make( "counter", 72, 22 ), Tour::parse( text ) ) ).cast();
+				expect( one ).toBe( two );
+				expect( Cast::check( one ) ).toBe( [] );
+				expect( Cast::parse( one ).header.title ).toBe( "t" );
+			} );
+
+		} );
+	}
+
+}

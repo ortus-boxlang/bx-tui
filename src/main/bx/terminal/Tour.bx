@@ -1,0 +1,135 @@
+/**
+ * Reads a tour: the text file that says what to do in an example so it can be recorded. A tour has one step on each line,
+ * and a line that starts with a hash sign is a comment.
+ *
+ *   title Counter
+ *   size 100 30
+ *   pace 450
+ *   wait 800
+ *   key up up up
+ *   type count up
+ *   press 22 19
+ *   set toast 3000
+ *   action dashboard.start
+ *   live on 400
+ *
+ * | Line | Does |
+ * | --- | --- |
+ * | `title TEXT` | The title in the header of the cast |
+ * | `size COLS ROWS` | The size of the screen, 100 by 30 by default |
+ * | `pace MS` | The pause after each key, 450 by default |
+ * | `gap MS` | The time between the letters of `type`, 90 by default |
+ * | `live on [MS]` or `live off` | On marks the view as changed every MS milliseconds (100 by default), for views that read more on every frame, such as terminal panes |
+ * | `wait MS` | Lets the time of the app (timers, toasts) move on without a key |
+ * | `key NAME ...` | One or more keys, each followed by the pace: `up`, `enter`, `ctrl+p`, `escape`, `f2`, a letter |
+ * | `type TEXT` | One key for each letter of the rest of the line, then the pace |
+ * | `press X Y` | A left mouse press at a column and a row, counted from 0 |
+ * | `set NAME VALUE` | A setting of the app, for example `set toast 3500`; a number or true or false is converted |
+ * | `action NAME` | Runs an action of the app |
+ *
+ * `pace`, `gap` and `live` are steps too, so a tour can change them half way. Settings and actions go first, before the first key. TourPlayer plays the steps.
+ *
+ * @see TourPlayer
+ */
+class {
+
+	/**
+	 * Parses the text of a tour.
+	 *
+	 * @text The text.
+	 *
+	 * @return A struct { title, cols, rows, pace, gap, live, steps } where a step is a struct with an op ( wait, key, type, press, set, action, live, pace, gap ) and its values.
+	 */
+	static function parse( required string text ) {
+		var tour  = { title : "", cols : 100, rows : 30, pace : 450, gap : 90, live : false, steps : [] };
+		var lines = listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true );
+		var hash  = char( 35 );
+		for ( var n = 1; n <= lines.len(); n++ ) {
+			var line = lines[ n ];
+			var cut  = trim( line );
+			if ( len( cut ) == 0 || left( cut, 1 ) == hash ) {
+				continue;
+			}
+			var space = find( " ", cut );
+			var word  = lCase( space > 0 ? left( cut, space - 1 ) : cut );
+			var rest  = space > 0 ? mid( cut, space + 1, len( cut ) ) : "";
+			var words = listToArray( rest, " " );
+			switch ( word ) {
+				case "title":
+					tour.title = rest;
+					break;
+				case "size":
+					Tour::need( words.len() == 2 && isNumeric( words[ 1 ] ) && isNumeric( words[ 2 ] ), n, "size needs a width and a height" );
+					tour.cols = int( words[ 1 ] );
+					tour.rows = int( words[ 2 ] );
+					break;
+				case "pace":
+				case "gap":
+				case "wait":
+					Tour::need( words.len() == 1 && isNumeric( words[ 1 ] ) && words[ 1 ] >= 0, n, word & " needs a number of milliseconds" );
+					tour.steps.append( { op : word, ms : int( words[ 1 ] ) } );
+					break;
+				case "live":
+					Tour::need( words.len() >= 1 && words.len() <= 2 && arrayFind( [ "on", "off" ], lCase( words[ 1 ] ) ) && ( words.len() == 1 || isNumeric( words[ 2 ] ) ), n, "live needs on or off and optionally a number of milliseconds" );
+					tour.steps.append( { op : "live", on : lCase( words[ 1 ] ) == "on", ms : words.len() == 2 ? int( words[ 2 ] ) : 100 } );
+					break;
+				case "key":
+					Tour::need( words.len() > 0, n, "key needs a key name" );
+					for ( var name in words ) {
+						tour.steps.append( { op : "key", name : name } );
+					}
+					break;
+				case "type":
+					Tour::need( len( rest ) > 0, n, "type needs text" );
+					tour.steps.append( { op : "type", text : rest } );
+					break;
+				case "press":
+					Tour::need( words.len() == 2 && isNumeric( words[ 1 ] ) && isNumeric( words[ 2 ] ), n, "press needs a column and a row" );
+					tour.steps.append( { op : "press", x : int( words[ 1 ] ), y : int( words[ 2 ] ) } );
+					break;
+				case "set":
+					Tour::need( words.len() >= 2, n, "set needs a name and a value" );
+					var value = mid( rest, len( words[ 1 ] ) + 2, len( rest ) );
+					if ( isNumeric( value ) ) {
+						value = value + 0;
+					} else if ( value == "true" || value == "false" ) {
+						value = value == "true";
+					}
+					tour.steps.append( { op : "set", name : words[ 1 ], value : value } );
+					break;
+				case "action":
+					Tour::need( words.len() == 1, n, "action needs an action name" );
+					tour.steps.append( { op : "action", name : words[ 1 ] } );
+					break;
+				default:
+					throw( type = "TourSyntax", message = "Line " & n & ": unknown step [" & word & "]." );
+			}
+		}
+		return tour;
+	}
+
+	/**
+	 * Throws when a condition is false.
+	 *
+	 * @condition What must be true.
+	 * @line      The line number, for the message.
+	 * @message   What is wrong.
+	 */
+	private static function need( required boolean condition, required numeric line, required string message ) {
+		if ( !arguments.condition ) {
+			throw( type = "TourSyntax", message = "Line " & arguments.line & ": " & arguments.message & "." );
+		}
+	}
+
+	/**
+	 * Reads a tour from a file.
+	 *
+	 * @path The path of the file.
+	 *
+	 * @return The tour, as parse() gives it.
+	 */
+	static function load( required string path ) {
+		return Tour::parse( fileRead( arguments.path, "utf-8" ) );
+	}
+
+}

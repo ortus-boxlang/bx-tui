@@ -1,0 +1,74 @@
+import bxModules.bxtui.terminal.Tour;
+
+/**
+ * Specs for Tour: reading the text file of a tour.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Tour", () => {
+
+			it( "reads the header lines and the steps in order", () => {
+				var text = [
+					char( 35 ) & " a comment",
+					"title My app",
+					"size 80 24",
+					"",
+					"pace 300",
+					"wait 1500",
+					"key up down enter",
+					"type hello world",
+					"press 4 9",
+					"set toast 2500",
+					"set mode fast",
+					"set on true",
+					"action app.start",
+					"live on 400"
+				].toList( char( 10 ) );
+				var plan = Tour::parse( text );
+				expect( plan.title ).toBe( "My app" );
+				expect( plan.cols ).toBe( 80 );
+				expect( plan.rows ).toBe( 24 );
+				expect( plan.steps.map( ( s ) => s.op ).toList() ).toBe( "pace,wait,key,key,key,type,press,set,set,set,action,live" );
+				expect( plan.steps[ 1 ].ms ).toBe( 300 );
+				expect( plan.steps[ 3 ].name ).toBe( "up" );
+				expect( plan.steps[ 6 ].text ).toBe( "hello world" );
+				expect( plan.steps[ 7 ].x ).toBe( 4 );
+				expect( plan.steps[ 7 ].y ).toBe( 9 );
+				expect( plan.steps[ 8 ].value ).toBe( 2500 );
+				expect( plan.steps[ 9 ].value ).toBe( "fast" );
+				expect( plan.steps[ 10 ].value ).toBe( true );
+				expect( plan.steps[ 11 ].name ).toBe( "app.start" );
+				expect( plan.steps[ 12 ].on ).toBe( true );
+				expect( plan.steps[ 12 ].ms ).toBe( 400 );
+			} );
+
+			it( "has a default size and tolerates Windows line ends", () => {
+				var plan = Tour::parse( "key a" & char( 13 ) & char( 10 ) & "wait 5" & char( 13 ) & char( 10 ) );
+				expect( plan.cols ).toBe( 100 );
+				expect( plan.rows ).toBe( 30 );
+				expect( plan.steps ).toHaveLength( 2 );
+			} );
+
+			it( "names the line of a mistake", () => {
+				expect( () => Tour::parse( "key a" & char( 10 ) & "jump 3" ) ).toThrow( type = "TourSyntax", regex = "Line 2" );
+				expect( () => Tour::parse( "wait soon" ) ).toThrow( type = "TourSyntax", regex = "Line 1" );
+				expect( () => Tour::parse( "press 1" ) ).toThrow( type = "TourSyntax" );
+				expect( () => Tour::parse( "type" ) ).toThrow( type = "TourSyntax" );
+			} );
+
+			it( "has a tour for every example that is recorded", () => {
+				for ( var name in tools.Showcase::names() ) {
+					expect( fileExists( tools.Showcase::tourPath( name ) ) ).toBeTrue( "no tour for " & name );
+					var plan = Tour::load( tools.Showcase::tourPath( name ) );
+					expect( plan.steps.len() ).toBeGT( 0 );
+				}
+			} );
+
+		} );
+	}
+
+}

@@ -41,7 +41,7 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 ## Moving to bx-tui and tools
 
 - [Migrating from TuiKit](migrating.md): BxOS function by function, and the terminal code of bx-agents
-- [The recorder tool](recorder.md): `bxtui-record` records, replays and describes terminal sessions
+- [The recorder tool](recorder.md): `bxtui-record` records, replays and describes terminal sessions; the examples are recorded as casts and GIFs
 
 ## Engines
 

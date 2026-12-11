@@ -44,6 +44,20 @@ Every example has the same shape, the [app folder](conventions.md):
 | `views/` | Template views (`.bxm`), a closure view for the small ones |
 | `README.md` | What it shows, how to run it, the controls and keys, a "Quirks" section |
 
+## See them run
+
+Each example has a recording: an animated GIF and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time. See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
+
+| Example | GIF | Cast |
+| --- | --- | --- |
+| `counter` | ![counter example](../assets/recordings/counter.gif) | [counter.cast](../assets/recordings/counter.cast) |
+| `todo` | ![todo example](../assets/recordings/todo.gif) | [todo.cast](../assets/recordings/todo.cast) |
+| `dashboard` | ![dashboard example](../assets/recordings/dashboard.gif) | [dashboard.cast](../assets/recordings/dashboard.cast) |
+| `wizard` | ![wizard example](../assets/recordings/wizard.gif) | [wizard.cast](../assets/recordings/wizard.cast) |
+| `terminal` | ![terminal example](../assets/recordings/terminal.gif) | [terminal.cast](../assets/recordings/terminal.cast) |
+| `chat` | ![chat example](../assets/recordings/chat.gif) | [chat.cast](../assets/recordings/chat.cast) |
+| `settings` | ![settings example](../assets/recordings/settings.gif) | [settings.cast](../assets/recordings/settings.cast) |
+
 ## They are tested
 
 Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws the app in the memory engine at a fixed size and compares the screen with a golden file in `src/test/resources/golden/examples/<name>/`. A parity script, `src/test/bx/parity/example<name>.bxs`, does the same on MatchBox with a few frames. A change to a control that breaks an example fails the build. See [Testing](testing.md).

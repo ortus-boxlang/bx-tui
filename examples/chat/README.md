@@ -2,6 +2,10 @@
 
 A chat terminal like the one in BxAgents: a scrolling transcript with Markdown and highlighted code, a prompt that is a text area, slash commands, tool call rows and a fake assistant that streams its answer on a timer. No network and no model: the assistant is a script, so the screens are the same on every run.
 
+![The chat example running](../../docs/assets/recordings/chat.gif)
+
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh chat`; the asciicast is [`chat.cast`](../../docs/assets/recordings/chat.cast).
+
 ## Run
 
 ```text

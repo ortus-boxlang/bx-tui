@@ -1,0 +1,89 @@
+import bxModules.bxtui.terminal.Cast;
+
+/**
+ * Specs for Cast: writing, reading and checking asciicast v2 files.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/** The escape character. */
+	private function esc() { return char( 27 ); }
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Cast", () => {
+
+			it( "escapes text for a JSON string", () => {
+				var bs = char( 92 );
+				expect( Cast::escape( "a" & char( 34 ) & "b" & bs & "c" ) ).toBe( "a" & bs & char( 34 ) & "b" & bs & bs & "c" );
+				expect( Cast::escape( esc() & "[0m" ) ).toBe( bs & "u001b[0m" );
+				expect( Cast::escape( "x" & char( 10 ) & char( 13 ) & char( 9 ) ) ).toBe( "x" & bs & "n" & bs & "r" & bs & "t" );
+			} );
+
+			it( "writes seconds with three decimals", () => {
+				expect( Cast::seconds( 0 ) ).toBe( "0.000" );
+				expect( Cast::seconds( 7 ) ).toBe( "0.007" );
+				expect( Cast::seconds( 1050 ) ).toBe( "1.050" );
+				expect( Cast::seconds( 61234 ) ).toBe( "61.234" );
+			} );
+
+			it( "writes a header with the version and the size", () => {
+				var header = jsonDeserialize( Cast::header( 100, 30, { title : "A ""quote""", idleLimit : 1.5 } ) );
+				expect( header.version ).toBe( 2 );
+				expect( header.width ).toBe( 100 );
+				expect( header.height ).toBe( 30 );
+				expect( header.title ).toBe( "A ""quote""" );
+				expect( header.idle_time_limit ).toBe( 1.5 );
+			} );
+
+			it( "draws every row first and only the changed rows after", () => {
+				var first = Cast::frameData( [ "one", "two" ], [] );
+				expect( first ).toInclude( esc() & "[2J" );
+				expect( first ).toInclude( esc() & "[1;1H" & esc() & "[0mone" );
+				expect( first ).toInclude( esc() & "[2;1H" & esc() & "[0mtwo" );
+				var next = Cast::frameData( [ "one", "2" ], [ "one", "two" ] );
+				expect( next ).notToInclude( "one" );
+				expect( next ).toBe( esc() & "[2;1H" & esc() & "[0m2" );
+				expect( Cast::frameData( [ "one", "2" ], [ "one", "2" ] ) ).toBe( "" );
+			} );
+
+			it( "builds a cast that checks out, reads back and skips frames that did not change", () => {
+				var text = Cast::build( 10, 2, [
+					{ t : 0, rows : [ "a", "b" ] },
+					{ t : 500, rows : [ "a", "b" ] },
+					{ t : 1250, rows : [ "a", "c" ] }
+				], { title : "t" } );
+				expect( Cast::check( text ) ).toBe( [] );
+				var parsed = Cast::parse( text );
+				expect( parsed.header.width ).toBe( 10 );
+				expect( parsed.events.len() ).toBe( 2 );
+				expect( parsed.events[ 1 ].kind ).toBe( "o" );
+				expect( parsed.events[ 2 ].time ).toBe( 1.25 );
+				expect( parsed.events[ 2 ].data ).toBe( esc() & "[2;1H" & esc() & "[0mc" );
+				expect( right( text, 1 ) ).toBe( char( 10 ) );
+			} );
+
+			describe( "check()", () => {
+				it( "finds a wrong version, a missing size and bad JSON", () => {
+					expect( Cast::check( "" ) ).toHaveLength( 1 );
+					expect( Cast::check( "not json" ) ).toBe( [ "the header is not JSON" ] );
+					var problems = Cast::check( "{""version"":1}" );
+					expect( problems ).toInclude( "version is not 2" );
+					expect( problems ).toInclude( "width is missing" );
+					expect( problems ).toInclude( "height is missing" );
+				} );
+
+				it( "finds events that go back in time, have an unknown kind or the wrong shape", () => {
+					var head = "{""version"":2,""width"":5,""height"":2}" & char( 10 );
+					expect( Cast::check( head & "[1.0,""o"",""a""]" & char( 10 ) & "[2.0,""o"",""b""]" ) ).toBe( [] );
+					expect( Cast::check( head & "[2.0,""o"",""a""]" & char( 10 ) & "[1.0,""o"",""b""]" ) ).toBe( [ "line 3 goes back in time" ] );
+					expect( Cast::check( head & "[1.0,""z"",""a""]" ) ).toBe( [ "line 2 has the kind [z]" ] );
+					expect( Cast::check( head & "[1.0,""o""]" ) ).toBe( [ "line 2 is not [ time, kind, data ]" ] );
+				} );
+			} );
+
+		} );
+	}
+
+}

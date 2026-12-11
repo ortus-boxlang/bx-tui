@@ -1,0 +1,151 @@
+/**
+ * Makes the apps of the examples for a recording and records them. It lives in tools/ and not in the module because it
+ * needs the example folders. bin/bxtui-record-examples.bxs is the command line over it; see docs/guides/recorder.md.
+ *
+ * Every example is made on the memory engine at the size its tour asks for, in the test environment where the example has
+ * one (so nothing is written outside the temp folder), and then played by TourPlayer.
+ *
+ *   var cast = Showcase::cast( "counter" );          // the text of examples/counter/tour.txt played as an asciicast
+ *   Showcase::record( "counter", "docs/assets/recordings" );   // writes counter.cast there
+ *
+ * To add an example, give its folder a tour.txt, put its name in names() and add a case to make() that builds its app.
+ */
+class {
+
+	/**
+	 * The examples that are recorded.
+	 *
+	 * @return An array of names, in the order of docs/guides/examples.md.
+	 */
+	static function names() {
+		return [ "counter", "todo", "dashboard", "wizard", "terminal", "chat", "settings" ];
+	}
+
+	/**
+	 * The folder of the repository, found from this file.
+	 *
+	 * @return An absolute path with forward slashes and no end slash.
+	 */
+	static function root() {
+		var here = replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" );
+		return getCanonicalPath( here & ".." );
+	}
+
+	/**
+	 * The path of the tour of an example.
+	 *
+	 * @name The example name.
+	 *
+	 * @return The path of examples/NAME/tour.txt.
+	 */
+	static function tourPath( required string name ) {
+		return Showcase::root() & "/examples/" & arguments.name & "/tour.txt";
+	}
+
+	/**
+	 * Makes one of the classes of the examples that have no Example class. MatchBox only creates classes it has seen when the file was compiled.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return An instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.settings.config.Tui": return new examples.settings.config.Tui();
+			case "examples.settings.models.Settings": return new examples.settings.models.Settings();
+			case "examples.settings.handlers.Settings": return new examples.settings.handlers.Settings();
+			case "examples.chat.config.Tui": return new examples.chat.config.Tui();
+			case "examples.chat.models.Chat": return new examples.chat.models.Chat();
+			case "examples.chat.models.Assistant": return new examples.chat.models.Assistant();
+			case "examples.chat.handlers.Chat": return new examples.chat.handlers.Chat();
+			case "examples.terminal.config.Tui": return new examples.terminal.config.Tui();
+			case "examples.terminal.models.Panes": return new examples.terminal.models.Panes();
+			case "examples.terminal.handlers.Panes": return new examples.terminal.handlers.Panes();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Makes the app of an example on a memory screen. The first screen is not drawn yet.
+	 *
+	 * @name   The example name.
+	 * @width  The width of the screen.
+	 * @height The height of the screen.
+	 *
+	 * @return An App.
+	 */
+	static function make( required string name, required numeric width, required numeric height ) {
+		var all = { engine : "memory", width : arguments.width, height : arguments.height };
+		switch ( arguments.name ) {
+			case "counter":
+				all.environment = "test";
+				return examples.counter.Example::make( all );
+			case "todo":
+				// each run starts without saved files; the example saves into a folder of the temp folder
+				var folder = getTempDirectory() & "bxtui-todo-example";
+				if ( directoryExists( folder ) ) {
+					directoryDelete( folder, true );
+				}
+				all.environment = "test";
+				return examples.todo.Example::make( all );
+			case "wizard":
+				// a log in memory with a fixed clock, so the debug overlay shows the same lines on every run
+				all.environment = "test";
+				all.logFile     = "";
+				all.clock       = () => "2026-01-01T00:00:00.000";
+				return examples.wizard.Example::make( all );
+			case "dashboard":
+				// the tour sets the interval and starts the timer
+				all.environment = "test";
+				return examples.dashboard.Example::make( all );
+			case "settings":
+			case "chat":
+			case "terminal":
+				all.factory   = Showcase::factory;
+				all.directory = Showcase::root() & "/examples/" & arguments.name;
+				var app = new bxModules.bxtui.mvc.App( "examples." & arguments.name, all );
+				if ( arguments.name == "terminal" ) {
+					// panes replay their recordings: no program runs, so the frames are the same each time
+					var panes = app.store().model( "panes" );
+					panes.setReplay( true );
+					panes.chunks( 1 );
+				}
+				return app;
+		}
+		throw( type = "UnknownExample", message = "No example named [" & arguments.name & "]. Known: " & Showcase::names().toList( ", " ) & "." );
+	}
+
+	/**
+	 * Plays the tour of an example and gives the cast.
+	 *
+	 * @name The example name.
+	 *
+	 * @return The text of an asciicast v2 file.
+	 */
+	static function cast( required string name ) {
+		var tour = bxModules.bxtui.terminal.Tour::load( Showcase::tourPath( arguments.name ) );
+		if ( !len( tour.title ) ) {
+			tour.title = arguments.name;
+		}
+		var player = new bxModules.bxtui.terminal.TourPlayer( Showcase::make( arguments.name, tour.cols, tour.rows ), tour );
+		return player.cast();
+	}
+
+	/**
+	 * Records an example into a folder.
+	 *
+	 * @name   The example name.
+	 * @folder The folder, made when it is missing.
+	 *
+	 * @return The path of the .cast file.
+	 */
+	static function record( required string name, required string folder ) {
+		if ( !directoryExists( arguments.folder ) ) {
+			directoryCreate( arguments.folder, true );
+		}
+		var path = arguments.folder & "/" & arguments.name & ".cast";
+		fileWrite( path, Showcase::cast( arguments.name ), "utf-8" );
+		return path;
+	}
+
+}

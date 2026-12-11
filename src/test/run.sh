@@ -5,6 +5,7 @@
 #   src/test/run.sh            TestBox specs on BoxLang, then the parity scripts on MatchBox when it is installed
 #   src/test/run.sh specs      only the TestBox specs
 #   src/test/run.sh parity     only the parity scripts, on BoxLang and on MatchBox
+#   src/test/run.sh tools      only the self test of bin/cast2gif.py (needs python3 with Pillow, skipped without)
 #   src/test/run.sh templates  only the .bxm templates, compared with their golden screens
 #   src/test/run.sh pty        (with MATCHBOX and MATCHBOX_TUI=1 also MatchBox with the tui feature) only the pseudo-terminal smoke test of the TamboUI engine (Linux and macOS, needs python3)
 #
@@ -95,6 +96,16 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "pty" ]; then
 		fi
 	else
 		echo "== pty smoke skipped (needs python3 on Linux or macOS)"
+	fi
+fi
+
+if [ "$MODE" = "all" ] || [ "$MODE" = "tools" ]; then
+	# The GIF renderer is Python: its self test runs where python3 and Pillow are installed
+	if command -v python3 >/dev/null 2>&1 && python3 -I -c "import PIL" >/dev/null 2>&1; then
+		echo "== cast2gif self test"
+		python3 -I "$ROOT/bin/cast2gif.py" --selftest || STATUS=1
+	else
+		echo "== cast2gif self test skipped (needs python3 with Pillow)"
 	fi
 fi
 
