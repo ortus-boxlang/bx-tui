@@ -1,0 +1,144 @@
+/**
+ * The source of the Python 3 program that StreamPty starts with ProcessBuilder. It opens the pseudo-terminal like
+ * PtyHelper does, but talks through its standard streams instead of a spool folder, so there is no polling delay:
+ *
+ *   stdout   the bytes the child writes, as they come
+ *   stderr   one line "pid N" when the child has started
+ *   stdin    lines from StreamPty: "D" plus base64 text to write to the child, "R rows cols" to resize, "K n" to send signal n
+ *   exit     the exit code of the helper is the exit code of the child, 128 plus the signal when it was killed
+ *
+ * The arguments are columns, rows, working folder (or -) and the command with its arguments. When stdin reaches its end
+ * (the owner closed it, or died) the helper kills the child and ends, so nothing is left behind.
+ *
+ * @see StreamPty
+ * @see PtyHelper
+ */
+class {
+
+	/**
+	 * The program text. It holds no double quote and no hash character, so it is safe in a BoxLang string.
+	 *
+	 * @return The Python source.
+	 */
+	static function source() {
+		return "import os, sys, select, fcntl, termios, struct, signal, base64, time
+
+def winsize(fd, rows, cols):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+
+def code_of(status):
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSIGNALED(status):
+        return 128 + os.WTERMSIG(status)
+    return 1
+
+def emit(data):
+    view = memoryview(data)
+    while len(view):
+        n = os.write(1, view)
+        view = view[n:]
+
+def main():
+    cols, rows, cwd = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
+    cmd = sys.argv[4:]
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    env = dict(os.environ)
+    env['TERM'] = 'xterm-256color'
+    env['COLUMNS'] = str(cols)
+    env['LINES'] = str(rows)
+    master, slave = os.openpty()
+    winsize(slave, rows, cols)
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.setsid()
+            fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+            for n in (0, 1, 2):
+                os.dup2(slave, n)
+            if slave > 2:
+                os.close(slave)
+            os.close(master)
+            if cwd != '-':
+                os.chdir(cwd)
+            os.execvpe(cmd[0], cmd, env)
+        except BaseException:
+            pass
+        os._exit(127)
+    os.close(slave)
+    sys.stderr.write('pid %d\n' % pid)
+    sys.stderr.flush()
+    pending = b''
+    stdin_open = True
+    eof = False
+    code = None
+    while code is None:
+        watch = []
+        if not eof:
+            watch.append(master)
+        if stdin_open:
+            watch.append(0)
+        ready = select.select(watch, [], [], 0.05)[0] if watch else []
+        if not watch:
+            time.sleep(0.02)
+        if master in ready:
+            try:
+                data = os.read(master, 65536)
+            except OSError:
+                data = b''
+            if data:
+                emit(data)
+            else:
+                eof = True
+        if 0 in ready:
+            data = os.read(0, 65536)
+            if not data:
+                stdin_open = False
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except OSError:
+                    pass
+            else:
+                pending += data
+                while b'\n' in pending:
+                    line, pending = pending.split(b'\n', 1)
+                    kind, body = line[:1], line[1:]
+                    if kind == b'D':
+                        try:
+                            os.write(master, base64.b64decode(body))
+                        except OSError:
+                            pass
+                    elif kind == b'R':
+                        r, c = body.decode().split()
+                        winsize(master, int(r), int(c))
+                    elif kind == b'K':
+                        try:
+                            os.kill(pid, int(body.decode() or '15'))
+                        except OSError:
+                            pass
+        done = os.waitpid(pid, os.WNOHANG)
+        if done[0]:
+            code = code_of(done[1])
+    while not eof:
+        ready = select.select([master], [], [], 0.05)[0]
+        if not ready:
+            break
+        try:
+            data = os.read(master, 65536)
+        except OSError:
+            data = b''
+        if not data:
+            break
+        emit(data)
+    sys.exit(code)
+
+try:
+    main()
+except BaseException as error:
+    if isinstance(error, SystemExit):
+        raise
+    sys.exit(127)
+";
+	}
+
+}

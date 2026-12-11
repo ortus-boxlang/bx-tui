@@ -48,77 +48,86 @@ class extends="testbox.system.BaseSpec" {
 				expect( Pty::available() ).toBe( Pty::unavailableReason() == "" );
 			} );
 
-			describe( "with a real child", () => {
+			var contract = ( how ) => {
+				describe( "with a real child over the " & how & " transport", () => {
 
-				it( "gives the child the terminal size and reads its UTF-8 output", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "stty size; printf 'caf\303\251\n'" ], { cols : 50, rows : 12 } );
-					var seen = waitFor( child, "caf" );
-					expect( find( "12 50", seen ) > 0 ).toBeTrue();
-					expect( find( "café", seen ) > 0 ).toBeTrue();
-					child.close();
+					it( "gives the child the terminal size and reads its UTF-8 output", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "sh", [ "-c", "stty size; printf 'caf\303\251\n'" ], { transport : how, cols : 50, rows : 12 } );
+						var seen = waitFor( child, "caf" );
+						expect( find( "12 50", seen ) > 0 ).toBeTrue();
+						expect( find( "café", seen ) > 0 ).toBeTrue();
+						child.close();
+					} );
+
+					it( "sends input to the child and reports its exit code", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "sh", [ "-c", "read line; echo got:$line; exit 4" ], { transport : how } );
+						expect( child.alive() ).toBeTrue();
+						child.write( "hello" & char( 10 ) );
+						var seen = waitFor( child, "got:hello" );
+						expect( find( "got:hello", seen ) > 0 ).toBeTrue();
+						waitExit( child );
+						expect( child.alive() ).toBeFalse();
+						expect( child.exitCode() ).toBe( 4 );
+						expect( child.pid() ).toBeGT( 0 );
+						child.close();
+						child.close();
+					} );
+
+					it( "tells the child about a resize", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "sh", [ "-c", "trap 'stty size' WINCH; echo ready; while true; do sleep 0.05; done" ], { transport : how, cols : 40, rows : 10 } );
+						waitFor( child, "ready" );
+						child.resize( 33, 7 );
+						var seen = waitFor( child, "7 33" );
+						expect( find( "7 33", seen ) > 0 ).toBeTrue();
+						expect( child.size() ).toBe( { cols : 33, rows : 7 } );
+						child.close();
+						expect( child.alive() ).toBeFalse();
+					} );
+
+					it( "reports 128 plus the signal for a killed child", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "sh", [ "-c", "kill -9 $$" ], { transport : how } );
+						waitExit( child );
+						expect( child.exitCode() ).toBe( 137 );
+						child.close();
+					} );
+
+					it( "passes the working folder and the environment", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "sh", [ "-c", "echo $BXTUI_X; pwd" ], { transport : how, cwd : "/tmp", env : { BXTUI_X : "set" } } );
+						var seen = waitFor( child, "/tmp" );
+						expect( find( "set", seen ) > 0 ).toBeTrue();
+						child.close();
+					} );
+
+					it( "ends with 127 for a program that does not exist", () => {
+						if ( !Pty::available() ) { return; }
+						var child = Pty::open( "no-such-program-bxtui", [], { transport : how } );
+						waitExit( child );
+						expect( child.exitCode() ).toBe( 127 );
+						child.close();
+					} );
+
+					it( "removes the spool folder when closed", () => {
+						if ( !Pty::available() || how != "files" ) { return; }
+						var child = Pty::open( "sh", [ "-c", "sleep 5" ], { transport : how } );
+						var folder = child.folder();
+						expect( directoryExists( folder ) ).toBeTrue();
+						child.close();
+						expect( directoryExists( folder ) ).toBeFalse();
+					} );
+
 				} );
-
-				it( "sends input to the child and reports its exit code", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "read line; echo got:$line; exit 4" ] );
-					expect( child.alive() ).toBeTrue();
-					child.write( "hello" & char( 10 ) );
-					var seen = waitFor( child, "got:hello" );
-					expect( find( "got:hello", seen ) > 0 ).toBeTrue();
-					waitExit( child );
-					expect( child.alive() ).toBeFalse();
-					expect( child.exitCode() ).toBe( 4 );
-					expect( child.pid() ).toBeGT( 0 );
-					child.close();
-					child.close();
-				} );
-
-				it( "tells the child about a resize", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "trap 'stty size' WINCH; echo ready; while true; do sleep 0.05; done" ], { cols : 40, rows : 10 } );
-					waitFor( child, "ready" );
-					child.resize( 33, 7 );
-					var seen = waitFor( child, "7 33" );
-					expect( find( "7 33", seen ) > 0 ).toBeTrue();
-					expect( child.size() ).toBe( { cols : 33, rows : 7 } );
-					child.close();
-					expect( child.alive() ).toBeFalse();
-				} );
-
-				it( "reports 128 plus the signal for a killed child", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "kill -9 $$" ] );
-					waitExit( child );
-					expect( child.exitCode() ).toBe( 137 );
-					child.close();
-				} );
-
-				it( "passes the working folder and the environment", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "echo $BXTUI_X; pwd" ], { cwd : "/tmp", env : { BXTUI_X : "set" } } );
-					var seen = waitFor( child, "/tmp" );
-					expect( find( "set", seen ) > 0 ).toBeTrue();
-					child.close();
-				} );
-
-				it( "ends with 127 for a program that does not exist", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "no-such-program-bxtui", [] );
-					waitExit( child );
-					expect( child.exitCode() ).toBe( 127 );
-					child.close();
-				} );
-
-				it( "removes the spool folder when closed", () => {
-					if ( !Pty::available() ) { return; }
-					var child = Pty::open( "sh", [ "-c", "sleep 5" ] );
-					var folder = child.folder();
-					expect( directoryExists( folder ) ).toBeTrue();
-					child.close();
-					expect( directoryExists( folder ) ).toBeFalse();
-				} );
-
+			};
+			contract( "files" );
+			if ( structKeyExists( server, "java" ) ) {
+				contract( "stream" );
+			}
+			it( "opens the streaming transport on the JVM and the files transport elsewhere", () => {
+				expect( Pty::transport() ).toBe( structKeyExists( server, "java" ) ? "stream" : "files" );
 			} );
 
 		} );

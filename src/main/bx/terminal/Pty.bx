@@ -15,7 +15,10 @@
  *   size()                 a struct { cols, rows }
  *   close()                stop the child and free everything. Safe to call twice
  *
- * Neither BoxLang nor MatchBox has a pty API, so a real pty needs python3 on Linux or macOS. See docs/m9.md.
+ * Neither BoxLang nor MatchBox has a pty API, so a real pty needs python3 on Linux or macOS. There are two transports:
+ * StreamPty (the JVM: the helper runs under ProcessBuilder and the pipes carry the bytes, no polling delay) and HelperPty
+ * (any runtime: the helper runs detached and numbered files in a spool folder carry the bytes). open() picks StreamPty on
+ * the JVM and HelperPty on MatchBox. Windows has no live pty on either. See docs/m9.md and docs/deferred.md.
  *
  * Example:
  *
@@ -66,7 +69,8 @@ class {
 	 *
 	 * @command The program to run, found on the PATH.
 	 * @args    Its arguments, an array of strings.
-	 * @options A struct: cols (default 80), rows (default 24), cwd (working folder), env (struct of extra variables).
+	 * @options A struct: cols (default 80), rows (default 24), cwd (working folder), env (struct of extra variables),
+	 *          transport ("auto", "stream" or "files"; auto streams on the JVM and uses files on MatchBox).
 	 *
 	 * @throws PtyUnavailable When no pty can be opened here. The message says why.
 	 *
@@ -77,7 +81,28 @@ class {
 		if ( reason != "" ) {
 			throw( type = "PtyUnavailable", message = reason );
 		}
+		var wanted = lCase( arguments.options.transport ?: "auto" );
+		if ( wanted != "files" && structKeyExists( server, "java" ) ) {
+			try {
+				return new bxModules.bxtui.terminal.StreamPty( arguments.command, arguments.args, arguments.options );
+			} catch ( any problem ) {
+				if ( wanted == "stream" ) {
+					throw( type = "PtyUnavailable", message = "The streaming transport could not start: " & problem.message );
+				}
+			}
+		} else if ( wanted == "stream" ) {
+			throw( type = "PtyUnavailable", message = "The streaming transport needs the JVM." );
+		}
 		return new bxModules.bxtui.terminal.HelperPty( arguments.command, arguments.args, arguments.options );
+	}
+
+	/**
+	 * Which transport open() uses here with the default option.
+	 *
+	 * @return "stream" on the JVM, "files" on MatchBox.
+	 */
+	static function transport() {
+		return structKeyExists( server, "java" ) ? "stream" : "files";
 	}
 
 }

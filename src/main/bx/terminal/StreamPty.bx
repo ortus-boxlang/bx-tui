@@ -1,0 +1,256 @@
+/**
+ * A Pty for the JVM that streams. It starts the Python helper of PtyStreamHelper with java.lang.ProcessBuilder and talks to
+ * it through the process pipes, so output is read as soon as it arrives and input is written at once. There are no spool
+ * files and no polling delay. The same Pty contract as HelperPty, ScriptedPty and RecordingPty.
+ *
+ * Reading never blocks: it takes what InputStream.available() reports and decodes it as UTF-8 with an incremental decoder,
+ * so a character split between two reads comes out whole and bad bytes become U+FFFD. Needs the JVM (MatchBox keeps
+ * HelperPty). Closing the process input makes the helper kill the child, so a crashed owner leaves nothing running.
+ *
+ * @see Pty
+ * @see HelperPty
+ * @see PtyStreamHelper
+ */
+class {
+
+	/** The most text one read() returns, so a chatty child cannot stall a frame. */
+	property name="readCap" type="numeric";
+
+	/** The java.lang.Process of the helper. */
+	property name="process";
+
+	/** The helper's standard output: what the child wrote. */
+	property name="fromChild";
+
+	/** The helper's standard input: our messages. */
+	property name="toChild";
+
+	/** The helper's standard error: the pid line. */
+	property name="errors";
+
+	/** The incremental UTF-8 decoder. */
+	property name="decoder";
+
+	/** Bytes read and not decoded yet (a character cut in two), a java.nio.ByteBuffer in write mode. */
+	property name="held";
+
+	/** Columns. */
+	property name="cols" type="numeric";
+
+	/** Rows. */
+	property name="rows" type="numeric";
+
+	/** The child's process id once the helper reported it, else 0. */
+	property name="childPid" type="numeric";
+
+	/** Text of the stderr line that is being read. */
+	property name="errorText" type="string";
+
+	/** True after close(). */
+	property name="closed" type="boolean";
+
+	/**
+	 * Start the helper and the child.
+	 *
+	 * @command The program to run.
+	 * @args    Its arguments.
+	 * @options cols, rows, cwd and env. See Pty::open().
+	 *
+	 * @return This Pty.
+	 */
+	function init( required string command, array args = [], struct options = {} ) {
+		variables.readCap   = 65536;
+		variables.cols      = max( 1, arguments.options.cols ?: 80 );
+		variables.rows      = max( 1, arguments.options.rows ?: 24 );
+		variables.childPid  = 0;
+		variables.errorText = "";
+		variables.closed    = false;
+		var line = createObject( "java", "java.util.ArrayList" );
+		line.add( "python3" );
+		line.add( "-I" );
+		line.add( "-c" );
+		line.add( bxModules.bxtui.terminal.PtyStreamHelper::source() );
+		line.add( toString( variables.cols ) );
+		line.add( toString( variables.rows ) );
+		line.add( len( arguments.options.cwd ?: "" ) > 0 ? arguments.options.cwd : "-" );
+		line.add( arguments.command );
+		for ( var arg in arguments.args ) {
+			line.add( toString( arg ) );
+		}
+		var builder = createObject( "java", "java.lang.ProcessBuilder" ).init( line );
+		for ( var name in arguments.options.env ?: {} ) {
+			builder.environment().put( name, toString( arguments.options.env[ name ] ) );
+		}
+		variables.process   = builder.start();
+		variables.fromChild = variables.process.getInputStream();
+		variables.toChild   = variables.process.getOutputStream();
+		variables.errors    = variables.process.getErrorStream();
+		var charset = createObject( "java", "java.nio.charset.StandardCharsets" ).UTF_8;
+		variables.decoder = charset.newDecoder()
+			.onMalformedInput( createObject( "java", "java.nio.charset.CodingErrorAction" ).REPLACE )
+			.onUnmappableCharacter( createObject( "java", "java.nio.charset.CodingErrorAction" ).REPLACE );
+		variables.held = createObject( "java", "java.nio.ByteBuffer" ).allocate( variables.readCap + 8 );
+		return this;
+	}
+
+	/**
+	 * The text that arrived since the last read, at most readCap characters. Never blocks.
+	 *
+	 * @return The text, or an empty string.
+	 */
+	function read() {
+		if ( variables.closed ) {
+			return "";
+		}
+		var waiting = variables.fromChild.available();
+		if ( waiting <= 0 ) {
+			return "";
+		}
+		var room = variables.held.remaining();
+		var bytes = variables.fromChild.readNBytes( min( waiting, room ) );
+		variables.held.put( bytes );
+		variables.held.flip();
+		var chars = createObject( "java", "java.nio.CharBuffer" ).allocate( variables.readCap + 8 );
+		variables.decoder.decode( variables.held, chars, false );
+		variables.held.compact();
+		chars.flip();
+		return chars.toString();
+	}
+
+	/**
+	 * Send text to the child, as if typed.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Pty.
+	 */
+	function write( required string text ) {
+		var encoder = createObject( "java", "java.util.Base64" ).getEncoder();
+		var charset = createObject( "java", "java.nio.charset.StandardCharsets" ).UTF_8;
+		send( "D" & encoder.encodeToString( arguments.text.getBytes( charset ) ) );
+		return this;
+	}
+
+	/**
+	 * Change the terminal size. The child gets SIGWINCH.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 *
+	 * @return This Pty.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		variables.cols = max( 1, int( arguments.cols ) );
+		variables.rows = max( 1, int( arguments.rows ) );
+		send( "R" & variables.rows & " " & variables.cols );
+		return this;
+	}
+
+	/**
+	 * Whether the child is still running or has output that was not read yet.
+	 *
+	 * @return True or false.
+	 */
+	function alive() {
+		if ( variables.closed ) {
+			return false;
+		}
+		return variables.process.isAlive() || variables.fromChild.available() > 0 || variables.held.position() > 0;
+	}
+
+	/**
+	 * The exit code of the child.
+	 *
+	 * @return The code, 128 plus the signal when it was killed, or null while it runs.
+	 */
+	function exitCode() {
+		if ( alive() ) {
+			return javacast( "null", 0 );
+		}
+		return variables.process.exitValue();
+	}
+
+	/**
+	 * The child's process id.
+	 *
+	 * @return The id, 0 until the helper has reported it.
+	 */
+	function pid() {
+		if ( variables.childPid == 0 && !variables.closed ) {
+			while ( variables.errors.available() > 0 && variables.childPid == 0 ) {
+				var one = variables.errors.read();
+				if ( one == 10 ) {
+					if ( left( variables.errorText, 4 ) == "pid " ) {
+						variables.childPid = int( val( mid( variables.errorText, 5, len( variables.errorText ) ) ) );
+					}
+					variables.errorText = "";
+				} else if ( one >= 0 ) {
+					variables.errorText &= char( one );
+				}
+			}
+		}
+		return variables.childPid;
+	}
+
+	/**
+	 * The terminal size.
+	 *
+	 * @return A struct { cols, rows }.
+	 */
+	function size() { return { cols : variables.cols, rows : variables.rows }; }
+
+	/**
+	 * Send a signal to the child, for example 2 for an interrupt.
+	 *
+	 * @signal The signal number.
+	 *
+	 * @return This Pty.
+	 */
+	function signal( required numeric signal ) {
+		send( "K" & int( arguments.signal ) );
+		return this;
+	}
+
+	/**
+	 * Stop the child and free the process. Safe to call twice.
+	 */
+	function close() {
+		if ( variables.closed ) {
+			return;
+		}
+		variables.closed = true;
+		try {
+			variables.toChild.close();
+			variables.process.waitFor( 400, createObject( "java", "java.util.concurrent.TimeUnit" ).MILLISECONDS );
+		} catch ( any error ) {
+			// the pipe may already be gone
+		}
+		if ( variables.process.isAlive() ) {
+			variables.process.destroyForcibly();
+		}
+		try {
+			variables.fromChild.close();
+			variables.errors.close();
+		} catch ( any error ) {
+			// nothing left to free
+		}
+	}
+
+	/**
+	 * Write one message line to the helper.
+	 *
+	 * @message The message: a type letter followed by its body.
+	 */
+	private function send( required string message ) {
+		if ( variables.closed ) {
+			return;
+		}
+		try {
+			variables.toChild.write( ( arguments.message & char( 10 ) ).getBytes( createObject( "java", "java.nio.charset.StandardCharsets" ).UTF_8 ) );
+			variables.toChild.flush();
+		} catch ( any error ) {
+			// the helper has ended: the child is gone and nothing needs the message
+		}
+	}
+
+}
