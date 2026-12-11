@@ -1,0 +1,112 @@
+/**
+ * The actions of the todo example: a form in a window to add tasks, a list that is checked off, a confirm prompt before
+ * a delete, and save and load.
+ */
+class {
+
+	/**
+	 * Remembers which task the list cursor is on. The list answers with the id of the task.
+	 *
+	 * @context The call context.
+	 */
+	function cursor( context ) {
+		context.model( "todos" ).setCursor( context.event().value );
+	}
+
+	/**
+	 * Checks or unchecks the task under the cursor. The list answers an activate with enter or a double press.
+	 *
+	 * @context The call context.
+	 */
+	function toggle( context ) {
+		var id = context.event().value ?: context.model( "todos" ).cursor();
+		context.model( "todos" ).toggle( id );
+	}
+
+	/**
+	 * Hides or shows the finished tasks.
+	 *
+	 * @context The call context.
+	 */
+	function hide( context ) {
+		var todos = context.model( "todos" );
+		todos.setHideDone( !todos.hideDone() );
+	}
+
+	/**
+	 * Opens a window with a form: a title, a priority and a submit button. The form checks the title before it submits.
+	 *
+	 * @context The call context.
+	 */
+	function add( context ) {
+		var make = bxModules.bxtui.core.Elements::make;
+		context.openWindow( {
+			id      : "newtask",
+			kind    : "popover",
+			title   : "New task",
+			width   : 52,
+			height  : 8,
+			content : make( "form", { id : "newtask", submit : "Add task", labelwidth : 12, onsubmit : "todo.create" }, [
+				make( "input", { id : "title", name : "title", label : "Title", required : true, minlength : 3, placeholder : "what needs doing" } ),
+				make( "select", { id : "priority", name : "priority", label : "Priority", options : [ "low", "normal", "high" ], value : "normal", height : 1 } )
+			] )
+		} );
+	}
+
+	/**
+	 * Adds the task of the form and closes the window.
+	 *
+	 * @context The call context.
+	 */
+	function create( context ) {
+		var values = context.event().value;
+		var todos  = context.model( "todos" );
+		var id     = todos.add( values.title, values.priority ?: "normal" );
+		todos.setCursor( id );
+		context.closeWindow();
+		context.toast( "Added: " & values.title, "info" );
+	}
+
+	/**
+	 * Asks before it deletes the task under the cursor.
+	 *
+	 * @context The call context.
+	 */
+	function remove( context ) {
+		var todos = context.model( "todos" );
+		var task  = todos.find( todos.cursor() );
+		if ( task.isEmpty() ) {
+			context.toast( "Pick a task first", "warn" );
+			return;
+		}
+		context.confirm( "Delete """ & task.title & """?", ( ctx ) => {
+			ctx.model( "todos" ).remove( task.id );
+			ctx.toast( "Deleted", "info" );
+		} );
+	}
+
+	/**
+	 * Saves the tasks and the app keys and theme in the folder of the settings, or the config folder of the app.
+	 *
+	 * @context The call context.
+	 */
+	function save( context ) {
+		var folder = context.getSetting( "folder" );
+		var file   = context.model( "todos" ).save( len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( "todo" ) );
+		context.save( folder );
+		context.toast( "Saved " & listLast( file, "/" ), "info" );
+	}
+
+	/**
+	 * Loads what save wrote. Nothing changes when there is no file.
+	 *
+	 * @context The call context.
+	 */
+	function load( context ) {
+		var folder = context.getSetting( "folder" );
+		var found  = context.model( "todos" ).load( len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( "todo" ) );
+		context.load( folder );
+		context.toast( found ? "Loaded the saved tasks" : "Nothing saved yet", found ? "info" : "warn" );
+	}
+
+}

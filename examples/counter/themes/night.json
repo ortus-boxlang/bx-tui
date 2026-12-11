@@ -1,0 +1,17 @@
+{
+	"name": "night",
+	"extends": "default",
+	"tokens": {
+		"primary": { "fg": "#7aa2f7", "bold": true },
+		"success": "#9ece6a",
+		"warning": "#e0af68",
+		"danger": "#f7768e",
+		"muted": "#565f89",
+		"border": "#3b4261",
+		"border.focus": "#7aa2f7",
+		"title": { "fg": "#c0caf5", "bold": true },
+		"button": { "fg": "#c0caf5", "bg": "#292e42" },
+		"button.focus": { "fg": "#1a1b26", "bg": "#7aa2f7", "bold": true },
+		"selected": { "fg": "#1a1b26", "bg": "#bb9af7" }
+	}
+}

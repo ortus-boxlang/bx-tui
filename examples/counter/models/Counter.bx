@@ -1,0 +1,105 @@
+/**
+ * The counter model: the count, the step, and what the count was after each change. A change to any of it marks the
+ * store dirty, so the next frame draws again.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts at zero with a step of one.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.count   = 0;
+		variables.step    = 1;
+		variables.history = [ 0 ];
+		variables.notes   = [];
+		return this;
+	}
+
+	/**
+	 * The current count.
+	 */
+	function count() { return variables.count; }
+
+	/**
+	 * How much one key press adds or takes off.
+	 */
+	function step() { return variables.step; }
+
+	/**
+	 * The count after each change, oldest first. The last 40 are kept.
+	 */
+	function history() { return variables.history; }
+
+	/**
+	 * One line for each change, oldest first. The last 100 are kept.
+	 */
+	function notes() { return variables.notes; }
+
+	/**
+	 * Adds the step times a direction to the count.
+	 *
+	 * @direction 1 to count up, -1 to count down.
+	 *
+	 * @return The new count.
+	 */
+	function move( required numeric direction ) {
+		variables.count += variables.step * arguments.direction;
+		variables.history.append( variables.count );
+		variables.notes.append( ( arguments.direction > 0 ? "+" : "-" ) & variables.step & " gives " & variables.count );
+		if ( variables.notes.len() > 100 ) {
+			variables.notes.deleteAt( 1 );
+		}
+		if ( variables.history.len() > 40 ) {
+			variables.history.deleteAt( 1 );
+		}
+		return variables.count;
+	}
+
+	/**
+	 * Moves to the next step: 1, then 5, then 10, then 1 again.
+	 */
+	function cycleStep() {
+		variables.step = variables.step == 1 ? 5 : ( variables.step == 5 ? 10 : 1 );
+	}
+
+	/**
+	 * Back to zero, with a new history.
+	 */
+	function reset() {
+		variables.count   = 0;
+		variables.history = [ 0 ];
+		variables.notes.append( "reset" );
+	}
+
+	/**
+	 * The count as three rows of seven segment digits, each three columns wide, so the view can show it large.
+	 *
+	 * @return An array of three strings.
+	 */
+	function big() {
+		var font = {
+			"0" : [ " _ ", "| |", "|_|" ],
+			"1" : [ "   ", "  |", "  |" ],
+			"2" : [ " _ ", " _|", "|_ " ],
+			"3" : [ " _ ", " _|", " _|" ],
+			"4" : [ "   ", "|_|", "  |" ],
+			"5" : [ " _ ", "|_ ", " _|" ],
+			"6" : [ " _ ", "|_ ", "|_|" ],
+			"7" : [ " _ ", "  |", "  |" ],
+			"8" : [ " _ ", "|_|", "|_|" ],
+			"9" : [ " _ ", "|_|", " _|" ],
+			"-" : [ "   ", " _ ", "   " ]
+		};
+		var rows = [ "", "", "" ];
+		for ( var character in listToArray( toString( variables.count ), "" ) ) {
+			for ( var n = 1; n <= 3; n++ ) {
+				rows[ n ] &= font[ character ][ n ] & " ";
+			}
+		}
+		return rows;
+	}
+
+}

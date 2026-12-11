@@ -1,0 +1,23 @@
+╭─ Todo ───────────────────────────────────────────────────────────────╮
+│╭─ Tasks ─────────────────────────────────╮ ╭─ Details ──────────────╮│
+││   [x] Read the bx-tui guides            │ │ Run the examples on    ││
+││ > [x] Run the examples on MatchBox  !   │ │ MatchBox               ││
+││   [ ] Write a first app                 │ │ priority  high         ││
+││                                         │ │ status    done         ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+││                                         │ │                        ││
+│╰─────────────────────────────────────────╯ ╰────────────────────────╯│
+│[==========================================                     ]  67%│
+│[ ] Hide finished   1 open, 2 done                                    │
+│[ New ]           [ Delete ]        [ Save ]          [ Load ]        │
+│enter check  n new  d delete  h hide  s save  l load  q quit          │
+╰──────────────────────────────────────────────────────────────────────╯
+-- drained, tasks 3, done 2, cursor 2, hide false, windows 0, saved false

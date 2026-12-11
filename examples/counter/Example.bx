@@ -1,0 +1,36 @@
+/**
+ * Starts the counter example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * at compile time, gets its class names from one place.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.counter.config.Tui": return new examples.counter.config.Tui();
+			case "examples.counter.models.Counter": return new examples.counter.models.Counter();
+			case "examples.counter.handlers.Counter": return new examples.counter.handlers.Counter();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Makes the app.
+	 *
+	 * @options More options for the App: engine, width, height, tui.
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		return new bxModules.bxtui.mvc.App( "examples.counter", all );
+	}
+
+}

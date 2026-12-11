@@ -106,6 +106,14 @@ class {
 		variables.keyRegistry     = new bxModules.bxtui.mvc.Keymap();
 		registerBuiltInActions();
 		registerHandlerActions();
+		for ( var actionName in structKeyArray( variables.loaded.labels ) ) {
+			var labelled = variables.loaded.labels[ actionName ];
+			if ( isStruct( labelled ) ) {
+				variables.registry.describe( actionName, labelled.label ?: actionName, labelled.group ?: "" );
+			} else {
+				variables.registry.describe( actionName, labelled );
+			}
+		}
 		variables.keyRegistry.bind( "ctrl+p", "app.palette" );
 		variables.debugShown = false;
 		if ( variables.session.options().debug ?: false ) {

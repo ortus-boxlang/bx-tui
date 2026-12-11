@@ -1,0 +1,29 @@
+<bx:script>
+counter = models.counter;
+big     = counter.big();
+goal    = settings.goal;
+</bx:script>
+<bx:row height="7" gap="1">
+	<bx:card id="count" title="Count" border="rounded">
+		<bx:label text="#big[ 1 ]#" align="center" style="primary" height="1" />
+		<bx:label text="#big[ 2 ]#" align="center" style="primary" height="1" />
+		<bx:label text="#big[ 3 ]#" align="center" style="primary" height="1" />
+		<bx:label text="step #counter.step()#" align="center" style="muted" height="1" />
+	</bx:card>
+	<bx:card id="goal" title="Goal #goal#" border="rounded">
+		<bx:progress value="#max( 0, min( counter.count(), goal ) )#" max="#goal#" height="1" style="success" />
+		<bx:label text="#iif( counter.count() gte goal, de( 'Goal reached' ), de( ( goal - counter.count() ) & ' to go' ) )#" height="1" />
+		<bx:label text="next milestone #( int( counter.count() / settings.milestone ) + 1 ) * settings.milestone#" style="muted" height="1" />
+		<bx:badge text="#iif( counter.count() lt 0, de( 'below zero' ), de( 'ok' ) )#" kind="#iif( counter.count() lt 0, de( 'warning' ), de( 'success' ) )#" height="1" />
+	</bx:card>
+</bx:row>
+<bx:card id="history" title="History" border="rounded">
+	<bx:sparkline values="#counter.history()#" height="1" />
+	<bx:logview lines="#counter.notes()#" />
+</bx:card>
+<bx:row height="1" gap="2">
+	<bx:button id="down" label="- Down" x-on:click="counter.decrement" />
+	<bx:button id="up" label="+ Up" x-on:click="counter.increment" />
+	<bx:button id="step" label="Step" x-on:click="counter.step" />
+	<bx:button id="reset" label="Reset" x-on:click="counter.reset" />
+</bx:row>

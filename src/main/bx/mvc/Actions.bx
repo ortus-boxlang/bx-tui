@@ -43,6 +43,25 @@ class {
 	}
 
 	/**
+	 * Changes the label, and optionally the group, of an action that is already registered. An unknown name is ignored,
+	 * so a config can label actions of handlers that were removed.
+	 *
+	 * @name  The action name.
+	 * @label The text the palette shows.
+	 * @group The new group. Empty keeps the old one.
+	 */
+	function describe( required string name, required string label, string group = "" ) {
+		var key = lCase( arguments.name );
+		if ( variables.items.keyExists( key ) ) {
+			variables.items[ key ].label = arguments.label;
+			if ( len( arguments.group ) ) {
+				variables.items[ key ].group = arguments.group;
+			}
+		}
+		return this;
+	}
+
+	/**
 	 * Removes an action. One that is not there is ignored.
 	 *
 	 * @name The action name.

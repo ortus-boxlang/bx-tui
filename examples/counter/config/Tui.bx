@@ -1,0 +1,38 @@
+/**
+ * The configuration of the counter example: settings, the theme, the keys and the labels the command palette shows.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap and palette labels.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings : { title : "Counter", layout : "frame", goal : 25, milestone : 10 },
+			theme    : "night",
+			keymap   : {
+				"up"     : "counter.increment",
+				"+"      : "counter.increment",
+				"down"   : "counter.decrement",
+				"-"      : "counter.decrement",
+				"s"      : "counter.step",
+				"r"      : "counter.reset",
+				"?"      : "counter.help",
+				"t"      : "counter.theme",
+				"q"      : "app.quit"
+			},
+			labels   : {
+				"counter.increment" : "Count up",
+				"counter.decrement" : "Count down",
+				"counter.step"      : "Change the step (1, 5, 10)",
+				"counter.reset"     : "Reset to zero",
+				"counter.help"      : "Show the keys",
+				"counter.theme"     : "Switch theme",
+				"counter.closeHelp" : "Close the top window"
+			}
+		};
+	}
+
+}

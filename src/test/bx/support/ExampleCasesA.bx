@@ -1,0 +1,223 @@
+/**
+ * Runs the examples counter, todo, dashboard and wizard on the memory engine and records their screens. Each case is a
+ * list of steps: a key such as "tab" or "ctrl+p", "type text" (one key for each character), "press 3 9" (a mouse press at
+ * column and row) or "tick 3" (the dashboard's fake data moves on three times). The screen after the last step is compared
+ * with a golden file in src/test/resources/golden/examples/<name>, on every runtime. UPDATE_GOLDEN=1 rewrites them.
+ */
+class {
+
+	/**
+	 * The names of the examples this class knows.
+	 *
+	 * @return An array of names.
+	 */
+	static function names() {
+		return [ "counter", "todo", "dashboard", "wizard" ];
+	}
+
+	/**
+	 * The size of the memory screen of an example.
+	 *
+	 * @name The example name.
+	 *
+	 * @return A struct { width, height }.
+	 */
+	static function size( required string name ) {
+		switch ( arguments.name ) {
+			case "counter": return { width : 72, height : 22 };
+			case "todo": return { width : 72, height : 22 };
+			case "dashboard": return { width : 100, height : 30 };
+			case "wizard": return { width : 80, height : 24 };
+		}
+		throw( type = "UnknownExample", message = arguments.name );
+	}
+
+	/**
+	 * The cases of an example.
+	 *
+	 * @name The example name.
+	 *
+	 * @return An array of structs { name, steps }.
+	 */
+	static function cases( required string name ) {
+		switch ( arguments.name ) {
+			case "counter":
+				return [
+					{ name : "start", steps : [] },
+					{ name : "count-up", steps : [ "up", "up", "up" ] },
+					{ name : "big-numbers", steps : [ "s", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up", "up" ] },
+					{ name : "milestone-toast", steps : [ "s", "s", "up" ] },
+					{ name : "negative", steps : [ "down", "down" ] },
+					{ name : "palette", steps : [ "ctrl+p" ] },
+					{ name : "palette-filter", steps : [ "ctrl+p", "type res" ] },
+					{ name : "palette-run", steps : [ "ctrl+p", "type count up", "enter", "ctrl+p", "type count up", "enter" ] },
+					{ name : "help-window", steps : [ "?" ] },
+					{ name : "help-closed", steps : [ "?", "escape" ] },
+					{ name : "reset-confirm", steps : [ "up", "up", "r" ] },
+					{ name : "reset-yes", steps : [ "up", "up", "r", "y" ] },
+					{ name : "reset-no", steps : [ "up", "up", "r", "n" ] },
+					{ name : "theme", steps : [ "t" ] },
+					{ name : "buttons", steps : [ "press 22 19", "press 22 19", "press 40 19", "press 22 19", "press 3 19" ] },
+					{ name : "button-reset", steps : [ "press 22 19", "press 58 19" ] },
+					{ name : "quit", steps : [ "q" ] }
+				];
+			case "todo":
+				return [
+					{ name : "start", steps : [] },
+					{ name : "cursor-down", steps : [ "down" ] },
+					{ name : "check", steps : [ "down", "enter" ] },
+					{ name : "uncheck", steps : [ "enter" ] },
+					{ name : "hide-done", steps : [ "h" ] },
+					{ name : "hide-checkbox", steps : [ "tab", "space" ] },
+					{ name : "new-form", steps : [ "n" ] },
+					{ name : "form-typed", steps : [ "n", "type write a spec" ] },
+					{ name : "form-invalid", steps : [ "n", "type a", "tab", "tab", "enter" ] },
+					{ name : "form-priority", steps : [ "n", "type ship it", "tab", "enter", "down", "down", "enter" ] },
+					{ name : "form-added", steps : [ "n", "type write a spec", "tab", "tab", "enter" ] },
+					{ name : "delete-confirm", steps : [ "down", "d" ] },
+					{ name : "delete-yes", steps : [ "down", "d", "y" ] },
+					{ name : "delete-no", steps : [ "down", "d", "n" ] },
+					{ name : "save-load", steps : [ "enter", "s", "enter", "l" ] },
+					{ name : "load-nothing", steps : [ "l" ] },
+					{ name : "palette", steps : [ "ctrl+p", "type task" ] },
+					{ name : "buttons", steps : [ "press 3 19", "type buy milk", "tab", "tab", "enter", "press 20 19" ] },
+					{ name : "quit", steps : [ "q" ] }
+				];
+		}
+		return [];
+	}
+
+	/**
+	 * Makes the app of an example on a memory screen.
+	 *
+	 * @name    The example name.
+	 * @options More options for the App.
+	 *
+	 * @return An App.
+	 */
+	static function make( required string name, struct options = {} ) {
+		var all = ExampleCasesA::size( arguments.name );
+		structAppend( all, arguments.options, true );
+		switch ( arguments.name ) {
+			case "counter": return examples.counter.Example::make( all );
+			case "todo":
+				// each run starts without saved files, and the todo app saves to a folder in the temp folder
+				var folder = getTempDirectory() & "bxtui-todo-example";
+				if ( directoryExists( folder ) ) {
+					directoryDelete( folder, true );
+				}
+				all.environment = "test";
+				return examples.todo.Example::make( all );
+		}
+		throw( type = "UnknownExample", message = arguments.name );
+	}
+
+	/**
+	 * What the app ended with, one line, written under the screen so a golden shows the model too.
+	 *
+	 * @name The example name.
+	 * @app  The App after the run.
+	 *
+	 * @return The text.
+	 */
+	static function summary( required string name, required app ) {
+		switch ( arguments.name ) {
+			case "counter":
+				var counter = arguments.app.store().model( "counter" );
+				return "count " & counter.count() & ", step " & counter.step() & ", theme " & arguments.app.themeName() & ", windows " & arguments.app.windows().list().len();
+			case "todo":
+				var todos = arguments.app.store().model( "todos" );
+				return "tasks " & todos.items().len() & ", done " & todos.doneCount() & ", cursor " & todos.cursor() & ", hide " & todos.hideDone() & ", windows " & arguments.app.windows().list().len() & ", saved " & fileExists( getTempDirectory() & "bxtui-todo-example/todos.json" );
+		}
+		return "";
+	}
+
+	/**
+	 * Run a case and give what it shows.
+	 *
+	 * @name     The example name.
+	 * @caseName The case name.
+	 *
+	 * @return The text compared with the golden file: the screen and how the run ended.
+	 */
+	static function record( required string name, required string caseName ) {
+		var run = ExampleCasesA::cases( arguments.name ).filter( ( c ) => c.name == caseName )[ 1 ];
+		var app = ExampleCasesA::make( arguments.name );
+		ExampleCasesA::feed( app, run.steps );
+		var result = app.run( "main" );
+		return app.terminal().engine().toText( true ) & char( 10 ) & "-- " & result.reason & ", " & ExampleCasesA::summary( arguments.name, app ) & char( 10 );
+	}
+
+	/**
+	 * Queue the steps of a case on the engine of an app.
+	 *
+	 * @app   The App.
+	 * @steps The steps.
+	 */
+	static function feed( required app, required array steps ) {
+		for ( var step in arguments.steps ) {
+			var words = listToArray( step, " " );
+			if ( words[ 1 ] == "press" ) {
+				arguments.app.terminal().engine().send( bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" ) );
+			} else if ( words[ 1 ] == "type" ) {
+				for ( var character in listToArray( mid( step, 6, len( step ) - 5 ), "" ) ) {
+					arguments.app.terminal().engine().send( character == " " ? "space" : character );
+				}
+			} else {
+				arguments.app.terminal().engine().send( step );
+			}
+		}
+	}
+
+	/**
+	 * The path of a golden file.
+	 *
+	 * @name     The example name.
+	 * @caseName The case name.
+	 */
+	static function path( required string name, required string caseName ) {
+		return getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/examples/" & arguments.name & "/" & arguments.caseName & ".txt";
+	}
+
+	/**
+	 * The golden text of a case.
+	 *
+	 * @name     The example name.
+	 * @caseName The case name.
+	 */
+	static function golden( required string name, required string caseName ) {
+		return fileRead( ExampleCasesA::path( arguments.name, arguments.caseName ) );
+	}
+
+	/**
+	 * Store the golden text of a case.
+	 *
+	 * @name     The example name.
+	 * @caseName The case name.
+	 * @text     The text.
+	 */
+	static function update( required string name, required string caseName, required string text ) {
+		var folder = getDirectoryFromPath( ExampleCasesA::path( arguments.name, "x" ) );
+		if ( !directoryExists( folder ) ) {
+			directoryCreate( folder, true );
+		}
+		fileWrite( ExampleCasesA::path( arguments.name, arguments.caseName ), arguments.text );
+	}
+
+	/**
+	 * Checks one case against its golden file, or rewrites the file when UPDATE_GOLDEN is 1.
+	 *
+	 * @name     The example name.
+	 * @caseName The case name.
+	 *
+	 * @return An empty string when it matches, otherwise the screen that was drawn.
+	 */
+	static function check( required string name, required string caseName ) {
+		var shown = ExampleCasesA::record( arguments.name, arguments.caseName );
+		if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+			ExampleCasesA::update( arguments.name, arguments.caseName, shown );
+		}
+		return shown == ExampleCasesA::golden( arguments.name, arguments.caseName ) ? "" : shown;
+	}
+
+}

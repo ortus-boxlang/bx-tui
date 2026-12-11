@@ -225,6 +225,24 @@ class {
 	}
 
 	/**
+	 * Saves the key bindings and the theme name of the app. See App.save().
+	 *
+	 * @folder The folder. Defaults to the config folder of the app.
+	 *
+	 * @return The path of the file.
+	 */
+	function save( string folder = "" ) { return variables.owner.save( arguments.folder ); }
+
+	/**
+	 * Loads the saved key bindings and theme name. See App.load().
+	 *
+	 * @folder The folder. Defaults to the config folder of the app.
+	 *
+	 * @return True when a file was read.
+	 */
+	function load( string folder = "" ) { return variables.owner.load( arguments.folder ); }
+
+	/**
 	 * Opens the command palette.
 	 */
 	function palette() { return variables.owner.openPalette(); }
