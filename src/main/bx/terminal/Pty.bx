@@ -1,0 +1,83 @@
+/**
+ * A child process running in a pseudo-terminal. This class is the front door: it tells whether a real pty can be opened
+ * on this machine and opens one. What it returns follows the Pty contract below, which HelperPty, ScriptedPty and
+ * RecordingPty all keep (MatchBox cannot resolve interfaces by module path yet, so they follow it without writing
+ * implements, and the specs check that every method exists).
+ *
+ * The contract:
+ *
+ *   read()                 text that arrived since the last read. An empty string when there is none. Never blocks.
+ *   write( text )          send text to the child, as if typed
+ *   resize( cols, rows )   tell the child the terminal changed size (it gets SIGWINCH)
+ *   alive()                false once the child has exited and all its output has been read
+ *   exitCode()             the exit code, 128 plus the signal when it was killed, null while alive
+ *   pid()                  the child's process id, 0 when unknown
+ *   size()                 a struct { cols, rows }
+ *   close()                stop the child and free everything. Safe to call twice
+ *
+ * Neither BoxLang nor MatchBox has a pty API, so a real pty needs python3 on Linux or macOS. See docs/m9.md.
+ *
+ * Example:
+ *
+ *   if ( Pty::available() ) {
+ *     pty = Pty::open( "sh", [ "-c", "echo hi" ] );
+ *     // later, from a tick or a loop
+ *     text = pty.read();
+ *   }
+ *
+ * @see HelperPty
+ * @see ScriptedPty
+ * @see RecordingPty
+ */
+class {
+
+	/**
+	 * Whether a real pseudo-terminal can be opened here: Linux or macOS with python3 on the path.
+	 *
+	 * @return True or false.
+	 */
+	static function available() {
+		return Pty::unavailableReason() == "";
+	}
+
+	/**
+	 * Why a real pseudo-terminal cannot be opened here.
+	 *
+	 * @return The reason, or an empty string when one can.
+	 */
+	static function unavailableReason() {
+		var os = lCase( server.os.name ?: "" );
+		if ( os.find( "windows" ) > 0 ) {
+			return "A pseudo-terminal is not supported on Windows yet.";
+		}
+		try {
+			var probe = systemExecute( "python3", [ "-I", "-c", "import pty, fcntl, termios" ] );
+			if ( ( probe.exitCode ?: 1 ) != 0 ) {
+				return "python3 has no pty module.";
+			}
+		} catch ( any error ) {
+			return "python3 was not found on the path.";
+		}
+		return "";
+	}
+
+	/**
+	 * Run a command in a new pseudo-terminal.
+	 *
+	 * @command The program to run, found on the PATH.
+	 * @args    Its arguments, an array of strings.
+	 * @options A struct: cols (default 80), rows (default 24), cwd (working folder), env (struct of extra variables).
+	 *
+	 * @throws PtyUnavailable When no pty can be opened here. The message says why.
+	 *
+	 * @return A Pty.
+	 */
+	static function open( required string command, array args = [], struct options = {} ) {
+		var reason = Pty::unavailableReason();
+		if ( reason != "" ) {
+			throw( type = "PtyUnavailable", message = reason );
+		}
+		return new bxModules.bxtui.terminal.HelperPty( arguments.command, arguments.args, arguments.options );
+	}
+
+}

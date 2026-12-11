@@ -19,6 +19,7 @@ summary: The terminal UI module for BoxLang on the JVM and on MatchBox.
 | Styling | `Color`, `Style`, `Ansi` | [Styling](guides/styling.md) |
 | Text and cells | `Text`, `Cell` | [Text and cells](guides/text-and-cells.md) |
 | Drawing | `Buffer` | [Buffer](guides/buffer.md) |
+| Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
 
 ## The rule
 

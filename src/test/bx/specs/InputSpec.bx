@@ -1,0 +1,139 @@
+import bxModules.bxtui.terminal.Input;
+import bxModules.bxtui.core.Event;
+
+/**
+ * Specs for Input: the bytes sent to a child for keys, the mouse and a paste.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/input.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/** The escape character. */
+	private function esc() { return char( 27 ); }
+
+	/**
+	 * The bytes of a key.
+	 *
+	 * @shortcut The key as a shortcut string.
+	 * @modes    The emulator modes.
+	 */
+	private function k( required string shortcut, struct modes = {} ) {
+		return Input::key( Event::key( arguments.shortcut ), arguments.modes );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Input", () => {
+
+			describe( "keys", () => {
+				it( "sends text keys as they are, with shift as upper case", () => {
+					expect( k( "a" ) ).toBe( "a" );
+					expect( k( "A" ) ).toBe( "A" );
+					expect( k( "space" ) ).toBe( " " );
+				} );
+
+				it( "sends enter, tab, escape and backspace", () => {
+					expect( k( "enter" ) ).toBe( char( 13 ) );
+					expect( k( "tab" ) ).toBe( char( 9 ) );
+					expect( k( "shift+tab" ) ).toBe( esc() & "[Z" );
+					expect( k( "escape" ) ).toBe( esc() );
+					expect( k( "backspace" ) ).toBe( char( 127 ) );
+				} );
+
+				it( "sends control characters", () => {
+					expect( k( "ctrl+c" ) ).toBe( char( 3 ) );
+					expect( k( "ctrl+a" ) ).toBe( char( 1 ) );
+					expect( k( "ctrl+[" ) ).toBe( esc() );
+					expect( k( "ctrl+space" ) ).toBe( char( 0 ) );
+				} );
+
+				it( "prefixes escape for alt", () => {
+					expect( k( "alt+x" ) ).toBe( esc() & "x" );
+				} );
+
+				it( "sends arrows, with the application form when the child asked", () => {
+					expect( k( "up" ) ).toBe( esc() & "[A" );
+					expect( k( "up", { appCursor : true } ) ).toBe( esc() & "OA" );
+					expect( k( "home" ) ).toBe( esc() & "[H" );
+					expect( k( "end" ) ).toBe( esc() & "[F" );
+				} );
+
+				it( "adds the modifier level to arrows and function keys", () => {
+					expect( k( "ctrl+left" ) ).toBe( esc() & "[1;5D" );
+					expect( k( "shift+alt+up" ) ).toBe( esc() & "[1;4A" );
+					expect( k( "ctrl+f5" ) ).toBe( esc() & "[15;5~" );
+					expect( k( "shift+f1" ) ).toBe( esc() & "[1;2P" );
+				} );
+
+				it( "sends the editing keys and function keys", () => {
+					expect( k( "delete" ) ).toBe( esc() & "[3~" );
+					expect( k( "insert" ) ).toBe( esc() & "[2~" );
+					expect( k( "pageup" ) ).toBe( esc() & "[5~" );
+					expect( k( "pagedown" ) ).toBe( esc() & "[6~" );
+					expect( k( "f1" ) ).toBe( esc() & "OP" );
+					expect( k( "f4" ) ).toBe( esc() & "OS" );
+					expect( k( "f5" ) ).toBe( esc() & "[15~" );
+					expect( k( "f12" ) ).toBe( esc() & "[24~" );
+				} );
+
+				it( "sends nothing for a key a terminal has no code for", () => {
+					expect( k( "f24" ) ).toBe( "" );
+				} );
+			} );
+
+			describe( "mouse", () => {
+				it( "sends nothing when the child did not ask for the mouse", () => {
+					expect( Input::mouse( Event::mouse( "press", 3, 4, "left" ), {} ) ).toBe( "" );
+				} );
+
+				it( "reports press and release in the SGR format", () => {
+					var modes = { mouse : "click", mouseSgr : true };
+					expect( Input::mouse( Event::mouse( "press", 3, 4, "left" ), modes ) ).toBe( esc() & "[<0;4;5M" );
+					expect( Input::mouse( Event::mouse( "release", 3, 4, "left" ), modes ) ).toBe( esc() & "[<0;4;5m" );
+				} );
+
+				it( "reports in the classic format when SGR is off", () => {
+					var modes = { mouse : "click" };
+					expect( Input::mouse( Event::mouse( "press", 3, 4, "left" ), modes ) ).toBe( esc() & "[M" & char( 32 ) & char( 36 ) & char( 37 ) );
+					expect( Input::mouse( Event::mouse( "release", 3, 4, "left" ), modes ) ).toBe( esc() & "[M" & char( 35 ) & char( 36 ) & char( 37 ) );
+					expect( Input::mouse( Event::mouse( "press", 300, 0, "left" ), modes ) ).toBe( "" );
+				} );
+
+				it( "reports the wheel", () => {
+					var modes = { mouse : "click", mouseSgr : true };
+					expect( Input::mouse( Event::mouse( "scrollup", 0, 0 ), modes ) ).toBe( esc() & "[<64;1;1M" );
+					expect( Input::mouse( Event::mouse( "scrolldown", 0, 0 ), modes ) ).toBe( esc() & "[<65;1;1M" );
+				} );
+
+				it( "reports drag and motion only in the modes that ask for them", () => {
+					var drag = Event::mouse( "drag", 1, 1, "left" );
+					var move = Event::mouse( "move", 1, 1 );
+					expect( Input::mouse( drag, { mouse : "click", mouseSgr : true } ) ).toBe( "" );
+					expect( Input::mouse( drag, { mouse : "drag", mouseSgr : true } ) ).toBe( esc() & "[<32;2;2M" );
+					expect( Input::mouse( move, { mouse : "drag", mouseSgr : true } ) ).toBe( "" );
+					expect( Input::mouse( move, { mouse : "any", mouseSgr : true } ) ).toBe( esc() & "[<35;2;2M" );
+				} );
+
+				it( "adds modifiers and the button", () => {
+					var modes = { mouse : "click", mouseSgr : true };
+					expect( Input::mouse( Event::mouse( "press", 0, 0, "right", [ "ctrl" ] ), modes ) ).toBe( esc() & "[<18;1;1M" );
+					expect( Input::mouse( Event::mouse( "press", 0, 0, "middle" ), modes ) ).toBe( esc() & "[<1;1;1M" );
+				} );
+			} );
+
+			describe( "paste", () => {
+				it( "sends the text as it is", () => {
+					expect( Input::paste( "hi" ) ).toBe( "hi" );
+				} );
+
+				it( "wraps the text when bracketed paste is on", () => {
+					expect( Input::paste( "hi", { bracketedPaste : true } ) ).toBe( esc() & "[200~hi" & esc() & "[201~" );
+				} );
+			} );
+
+		} );
+	}
+
+}

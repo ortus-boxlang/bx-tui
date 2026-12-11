@@ -1,0 +1,98 @@
+== region 20x6
+cursor 0,1 back 0 alive true
+sent [] size 20x6
+header
+
+
+
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+
+
+
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+
+
+line 1
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+
+line 1
+line 2
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 1
+line 2
+line 3
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 2
+line 3
+line 4
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 3
+line 4
+line 5
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 4
+line 5
+line 6
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 5
+line 6
+line 7
+
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 20x6
+header
+line 6
+line 7
+line 8
+
+> tick => none
+cursor 6,5 back 0 alive true
+sent [] size 20x6
+header
+line 6
+line 7
+line 8
+
+footer
+> tick => none
+cursor 6,5 back 0 alive true
+sent [] size 20x6
+header
+line 6
+line 7
+line 8
+
+footer

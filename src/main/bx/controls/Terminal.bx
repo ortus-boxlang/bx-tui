@@ -1,0 +1,235 @@
+/**
+ * A terminal pane: shows a child process that runs in a pseudo-terminal. The control reads the output of a Pty, feeds
+ * it to an Emulator, and draws the emulator's grid. It sends keys and the mouse back to the child as the bytes a
+ * terminal sends, and it resizes the Emulator and the Pty to the area it is drawn in, so the program inside follows the
+ * layout.
+ *
+ * Attributes (the first of pty, recording and command that is given decides the source):
+ *   pty         a Pty object, for example Pty::open( "sh" ) or a ScriptedPty
+ *   recording   a Recording: it replays through a ScriptedPty that stays open, so the pane shows the session without a process
+ *   command     a program to run in a new Pty on the first draw, with args (an array) and cwd or env (structs) as options
+ *   scrollback  lines kept for the scrollback view, 1000 by default
+ *   cursor      draw the cursor while the pane has the focus, true by default
+ *   chunks      how many reads one frame or tick may take, 8 by default. Goldens use 1 to step through a recording
+ *
+ * Output is read on every tick. An app that never ticks still gets it, because until the first tick the control reads on
+ * every draw instead.
+ *
+ * Keys: every key goes to the child. Shift+page up and shift+page down scroll back through the lines that left the
+ * screen, and any other key returns to the live screen. Tab is taken by focus movement before a control sees it, so use
+ * shift+tab or a click to leave the pane.
+ *
+ * Mouse: when the child asked for the mouse (modes ?1000, ?1002, ?1003, with ?1006 for the SGR format) the events go
+ * to it. Otherwise the wheel scrolls back, and on the alternate screen it sends arrow keys, like xterm.
+ *
+ * Actions: "input" (value is the text sent) and "mouse" (value is the report sent), target is the element id.
+ *
+ * Once the child has ended the pane shows " [exited N] " on its last row and ignores keys and the mouse.
+ *
+ * State, for apps and specs: emulator, pty, back (lines scrolled back), exited (true once the child ended) and
+ * exitCode. The app closes the pty when it is done, with state.pty.close().
+ *
+ * @see Pty
+ * @see Emulator
+ * @see Recorder
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "terminal".
+	 */
+	function name() { return "terminal"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = arguments.scene.state( arguments.element );
+		ready( arguments.element, state, arguments.area );
+		if ( state.emulator.width() != arguments.area.width() || state.emulator.height() != arguments.area.height() ) {
+			state.emulator.resize( arguments.area.width(), arguments.area.height() );
+			state.pty.resize( arguments.area.width(), arguments.area.height() );
+		}
+		if ( !state.ticked ) {
+			pump( state );
+		}
+		var frame = arguments.scene.frame();
+		var back = min( state.back, state.emulator.scrollbackSize() );
+		state.back = back;
+		var grid = state.emulator.screen( back );
+		for ( var y = 0; y < grid.height(); y++ ) {
+			for ( var x = 0; x < grid.width(); x++ ) {
+				var cell = grid.get( x, y );
+				// a wide cell draws its own continuation, which cannot be set alone
+				if ( !cell.isContinuation() && frame.inBounds( arguments.area.x() + x, arguments.area.y() + y ) ) {
+					frame.set( arguments.area.x() + x, arguments.area.y() + y, cell );
+				}
+			}
+		}
+		var shown = bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "cursor", true );
+		var cursor = state.emulator.cursor();
+		if ( shown && cursor.visible && back == 0 && arguments.scene.isFocused( arguments.element ) && cursor.x < grid.width() && cursor.y < grid.height() && !grid.get( cursor.x, cursor.y ).isContinuation() ) {
+			var at = grid.get( cursor.x, cursor.y );
+			var spot = new bxModules.bxtui.core.Style().reverse();
+			frame.set( arguments.area.x() + cursor.x, arguments.area.y() + cursor.y, at.withStyle( at.style().merge( spot ) ) );
+		}
+		if ( state.exited ) {
+			var note = " [exited " & ( state.exitCode ?: 0 ) & "] ";
+			arguments.scene.put( arguments.area, 0, arguments.area.height() - 1, note, new bxModules.bxtui.core.Style().reverse().dim() );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		if ( !arguments.state.keyExists( "emulator" ) || arguments.state.exited ) {
+			return javacast( "null", 0 );
+		}
+		var name = arguments.event.keyName();
+		if ( arguments.event.has( "shift" ) && ( name == "pageup" || name == "pagedown" ) ) {
+			var page = max( 1, arguments.state.emulator.height() - 1 );
+			arguments.state.back = max( 0, min( arguments.state.emulator.scrollbackSize(), arguments.state.back + ( name == "pageup" ? page : -page ) ) );
+			return javacast( "null", 0 );
+		}
+		arguments.state.back = 0;
+		var bytes = bxModules.bxtui.terminal.Input::key( arguments.event, arguments.state.emulator.modes() );
+		if ( bytes == "" ) {
+			return javacast( "null", 0 );
+		}
+		arguments.state.pty.write( bytes );
+		return bxModules.bxtui.core.Ui::action( "input", bytes, arguments.element.id );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( !arguments.state.keyExists( "emulator" ) || arguments.state.exited ) {
+			return javacast( "null", 0 );
+		}
+		var modes = arguments.state.emulator.modes();
+		var type = arguments.event.mouseType();
+		if ( modes.mouse != "none" ) {
+			var relative = bxModules.bxtui.core.Event::mouse(
+				type, arguments.event.x() - arguments.area.x(), arguments.event.y() - arguments.area.y(), arguments.event.button(), arguments.event.modifiers()
+			);
+			var report = bxModules.bxtui.terminal.Input::mouse( relative, modes );
+			if ( report != "" ) {
+				arguments.state.pty.write( report );
+				return bxModules.bxtui.core.Ui::action( "mouse", report, arguments.element.id );
+			}
+			return javacast( "null", 0 );
+		}
+		if ( type == "scrollup" || type == "scrolldown" ) {
+			if ( modes.alt ) {
+				var arrow = bxModules.bxtui.terminal.Input::key( bxModules.bxtui.core.Event::key( type == "scrollup" ? "up" : "down" ), modes );
+				arguments.state.pty.write( arrow & arrow & arrow );
+				return bxModules.bxtui.core.Ui::action( "input", arrow & arrow & arrow, arguments.element.id );
+			}
+			arguments.state.back = max( 0, min( arguments.state.emulator.scrollbackSize(), arguments.state.back + ( type == "scrollup" ? 3 : -3 ) ) );
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Advance time by one tick: read what the child wrote.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {
+		if ( arguments.state.keyExists( "emulator" ) ) {
+			arguments.state.ticked = true;
+			pump( arguments.state );
+		}
+	}
+
+	// ---- Internals
+
+	/**
+	 * Create the emulator and the pty the first time, from the attributes.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @area    The Rect, for the first size.
+	 */
+	private function ready( required element, required struct state, required area ) {
+		if ( arguments.state.keyExists( "emulator" ) ) {
+			return;
+		}
+		var attributes = arguments.element.attributes;
+		var cols = max( 1, arguments.area.width() );
+		var rows = max( 1, arguments.area.height() );
+		if ( attributes.keyExists( "pty" ) ) {
+			arguments.state.pty = attributes.pty;
+		} else if ( attributes.keyExists( "recording" ) ) {
+			arguments.state.pty = attributes.recording.replay( { keepOpen : true } );
+		} else if ( attributes.keyExists( "command" ) ) {
+			arguments.state.pty = bxModules.bxtui.terminal.Pty::open(
+				attributes.command, attributes.args ?: [], { cols : cols, rows : rows, cwd : attributes.cwd ?: "", env : attributes.env ?: {} }
+			);
+		} else {
+			throw( type = "InvalidArgument", message = "The terminal [#arguments.element.id#] needs a pty, a recording or a command." );
+		}
+		var start = arguments.state.pty.size();
+		arguments.state.emulator = new bxModules.bxtui.terminal.Emulator( start.cols, start.rows, attributes.scrollback ?: 1000 );
+		arguments.state.back = 0;
+		arguments.state.ticked = false;
+		arguments.state.chunks = max( 1, int( val( attributes.chunks ?: 8 ) ) );
+		arguments.state.exited = false;
+	}
+
+	/**
+	 * Read the child's output into the emulator, answer its requests, and notice when it ends. At most a few chunks, so a
+	 * busy child cannot stall a frame.
+	 *
+	 * @state The state struct.
+	 */
+	private function pump( required struct state ) {
+		for ( var round = 1; round <= arguments.state.chunks; round++ ) {
+			var text = arguments.state.pty.read();
+			if ( text == "" ) {
+				break;
+			}
+			arguments.state.emulator.feed( text );
+		}
+		var reply = arguments.state.emulator.drain();
+		if ( reply != "" ) {
+			arguments.state.pty.write( reply );
+		}
+		if ( !arguments.state.exited && !arguments.state.pty.alive() ) {
+			arguments.state.exited = true;
+			arguments.state.exitCode = arguments.state.pty.exitCode() ?: 0;
+		}
+	}
+
+}

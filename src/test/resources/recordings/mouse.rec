@@ -1,0 +1,4 @@
+{"v":1,"cols":24,"rows":4}
+{"t":0,"k":"out","d":"mouse on\r\n\u001b[?1000h\u001b[?1006h\u001b[?2004h"}
+{"t":10,"k":"out","d":"ready\r\n"}
+{"t":20,"k":"exit","code":0}

@@ -1,0 +1,91 @@
+== editing 20x6
+cursor 6,0 back 0 alive true
+sent [] size 20x6
+abcdef
+
+
+
+
+> tick => none
+cursor 4,0 back 0 alive true
+sent [] size 20x6
+abcXef
+
+
+
+
+> tick => none
+cursor 2,0 back 0 alive true
+sent [] size 20x6
+INabcXef
+
+
+
+
+> tick => none
+cursor 4,0 back 0 alive true
+sent [] size 20x6
+INabef
+
+
+
+
+> tick => none
+cursor 6,3 back 0 alive true
+sent [] size 20x6
+INabef
+second
+third
+fourth
+
+> tick => none
+cursor 3,2 back 0 alive true
+sent [] size 20x6
+INabef
+second
+ins
+third
+fourth
+> tick => none
+cursor 0,1 back 0 alive true
+sent [] size 20x6
+INabef
+ins
+third
+fourth
+
+> tick => none
+cursor 0,0 back 0 alive true
+sent [] size 20x6
+   bef
+ins
+third
+fourth
+
+> tick => none
+cursor 5,5 back 0 alive true
+sent [] size 20x6
+ins
+third
+fourth
+
+01234567890123456789
+01234
+> tick => none
+cursor 19,4 back 0 alive true
+sent [] size 20x6
+ins
+third
+fourth
+
+tab34567stop2345moXe
+01234
+> tick => none
+cursor 19,4 back 0 alive true
+sent [] size 20x6
+ins
+third
+fourth
+
+tab34567stop2345moXe
+01234

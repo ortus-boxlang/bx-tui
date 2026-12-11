@@ -1,0 +1,120 @@
+== keys 30x6
+cursor 0,1 back 0 alive true
+sent [] size 30x6
+$ ls -l
+
+
+
+
+> tick => none
+cursor 0,2 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+
+
+
+> tick => none
+cursor 2,4 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> tick => none
+cursor 2,4 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key a => {name:input,target:term,value:a}
+cursor 2,4 back 0 alive true
+sent [a] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key shift+a => {name:input,target:term,value:A}
+cursor 2,4 back 0 alive true
+sent [aA] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key enter => {name:input,target:term,value:\r}
+cursor 2,4 back 0 alive true
+sent [aA\r] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key backspace => {name:input,target:term,value:\x7f}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key up => {name:input,target:term,value:\e[A}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key ctrl+c => {name:input,target:term,value:\x03}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key alt+x => {name:input,target:term,value:\ex}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03\ex] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key ctrl+i => {name:input,target:term,value:\t}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03\ex\t] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key f5 => {name:input,target:term,value:\e[15~}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03\ex\t\e[15~] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key delete => {name:input,target:term,value:\e[3~}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03\ex\t\e[15~\e[3~] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> key ctrl+left => {name:input,target:term,value:\e[1;5D}
+cursor 2,4 back 0 alive true
+sent [aA\r\x7f\e[A\x03\ex\t\e[15~\e[3~\e[1;5D] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$

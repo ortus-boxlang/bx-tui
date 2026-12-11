@@ -317,7 +317,7 @@ In debug mode views, components and themes are watched, redrawn on change, and s
 
 ## 16. Pseudo-terminal
 
-A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig.
+A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig. Built in M9, see [m9.md](m9.md) and the [terminal guide](guides/terminal.md): neither runtime opens a pty, so both start a Python 3 helper with `systemExecute` and talk to it through spool files.
 
 ## 17. Demos at release
 
@@ -343,6 +343,14 @@ bx-agents and BxRig migrate together in M10, after an inventory of their element
 | JVM | `@click`, `:rows`, `.prop` attribute names | BoxLang 1.21 (BoxLang#745) |
 | JVM | Queries and the `this` scope are not listenable | Arrays of structs, or `touch()` |
 | JVM | `arrayDeleteAt()` notification order | Report to BoxLang |
+| Both | No pseudo-terminal API (BoxLang has none, MatchBox and `matchbox-tui` neither) | Python 3 helper through `systemExecute` and spool files. Windows unsupported until ConPTY |
+| MatchBox | No process stream. `systemExecute` blocks until the process ends and `createObject( "java", "java.lang.ProcessBuilder" )` cannot be constructed (no `String[]`) | The helper is started detached, output is polled from files |
+| MatchBox | A struct with a numeric key (`tabs[ 8 ] = true`) panics the VM | Use string keys such as `"c8"` |
+| MatchBox | `a ?: b ? c : d` groups as `a ?: ( b ? c : d )`, BoxLang as `( a ?: b ) ? c : d` | Use a variable or parentheses |
+| MatchBox | `import pkg.*` does not resolve (`Cannot locate BoxLang source package`) | Import each class |
+| BoxLang | A `switch` on strings ignores case, so `case "m"` and `case "M"` are the same case. `==` on strings too | Switch on `ascii( char )` when case matters |
+| BoxLang | A class function named like a variable of the class (`escape`) breaks calls to it | Do not reuse a name for a function and a variable |
+| Both | A function named `session` or a variable with the name of an import, in any case (`pty` and `Pty`), is rejected or shadowed | Pick other names |
 
 ## 20. Milestones
 

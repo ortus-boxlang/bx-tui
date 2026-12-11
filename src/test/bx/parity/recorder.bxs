@@ -1,0 +1,66 @@
+// Recordings round trip, replay and survive a file the same way on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function expectError( callback, errorType, label ) {
+    var caught = "";
+    try { callback(); } catch ( any e ) { caught = e.type; }
+    expect( caught, errorType, label );
+}
+import bxModules.bxtui.terminal.Recorder;
+import bxModules.bxtui.terminal.ScriptedPty;
+e = char( 27 );
+
+session = new Recorder( 10, 3, 5 );
+session.output( "hi" & e & "[1mX" & char( 13 ) & char( 10 ) ).input( "ls" & char( 13 ) ).resize( 6, 2 ).output( "next" ).exit( 3 );
+text = session.recording().toText();
+expect( listToArray( text, char( 10 ) )[ 1 ], "{""v"":1,""cols"":10,""rows"":3}", "header" );
+expect( listToArray( text, char( 10 ) )[ 2 ], "{""t"":0,""k"":""out"",""d"":""hi\u001b[1mX\r\n""}", "output line" );
+expect( listToArray( text, char( 10 ) )[ 4 ], "{""t"":10,""k"":""size"",""cols"":6,""rows"":2}", "size line" );
+expect( listToArray( text, char( 10 ) )[ 6 ], "{""t"":20,""k"":""exit"",""code"":3}", "exit line" );
+
+back = Recorder::parse( text );
+expect( back.toText(), text, "round trip" );
+expect( back.size().cols & "x" & back.size().rows, "10x3", "size" );
+expect( back.outputs().len(), 2, "outputs" );
+expect( back.inputs()[ 1 ], "ls" & char( 13 ), "inputs" );
+expect( back.exitCode(), 3, "exit code" );
+expect( back.finalScreen(), "hiX" & char( 10 ) & "next", "final screen resizes" );
+expect( back.screens().len(), 2, "one screen per chunk" );
+
+file = getTempDirectory() & "/bxtui-rec-" & createUUID() & ".rec";
+session.save( file );
+expect( Recorder::load( file ).toText(), text, "file round trip" );
+fileDelete( file );
+
+play = back.replay();
+expect( play.read(), "hi" & e & "[1mX" & char( 13 ) & char( 10 ), "replay chunk 1" );
+expect( play.alive(), true, "alive between chunks" );
+expect( play.read(), "next", "replay chunk 2" );
+expect( play.alive(), false, "done" );
+expect( play.exitCode(), 3, "replay exit code" );
+expect( play.read(), "", "nothing after the end" );
+play = Recorder::fromChunks( 8, 2, [ "a" ] ).replay( { keepOpen : true } );
+play.read();
+expect( play.alive(), true, "keepOpen" );
+play.write( "x" ).resize( 4, 2 );
+expect( play.written(), "x", "written" );
+expect( play.size().cols, 4, "resized" );
+
+expectError( () => Recorder::parse( "" ), "InvalidRecording", "empty" );
+expectError( () => Recorder::parse( "not json" ), "InvalidRecording", "bad header" );
+expectError( () => Recorder::parse( "{""v"":2,""cols"":1,""rows"":1}" ), "InvalidRecording", "bad version" );
+expectError( () => Recorder::parse( "{""v"":1,""cols"":1,""rows"":1}" & char( 10 ) & "{""t"":0}" ), "InvalidRecording", "no kind" );
+
+wrapped = new Recorder( 10, 3, 10 );
+inner = new ScriptedPty( [ "x", "y" ], { exitCode : 7 } );
+tap = wrapped.wrap( inner );
+tap.read();
+tap.write( "k" );
+tap.resize( 5, 2 );
+tap.read();
+expect( inner.written(), "k", "wrapped write" );
+kinds = wrapped.recording().events().map( ( ev ) => ev.k ).toList();
+expect( kinds, "out,in,size,out,exit", "wrapped events" );
+expect( wrapped.recording().exitCode(), 7, "wrapped exit" );
+println( "recorder ok" );

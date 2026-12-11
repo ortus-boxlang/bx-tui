@@ -105,7 +105,8 @@ class {
 			{ class : "MultiSelect" }, { class : "TextInput", aliases : [ "input" ] },
 			{ class : "Table" }, { class : "Tabs" }, { class : "MenuBar" },
 			{ class : "Progress" }, { class : "Spinner" }, { class : "Gauge" }, { class : "Sparkline" }, { class : "Heat" },
-			{ class : "Badge" }, { class : "Toast" }, { class : "Tooltip" }
+			{ class : "Badge" }, { class : "Toast" }, { class : "Tooltip" },
+			{ class : "Terminal", aliases : [ "term" ] }
 		];
 	}
 

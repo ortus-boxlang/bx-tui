@@ -1,0 +1,166 @@
+/**
+ * The source of the helper program that opens a pseudo-terminal. Neither BoxLang nor MatchBox can open a pty, so
+ * HelperPty writes this Python 3 program to its spool folder and starts it detached. It uses only the standard library
+ * (os, pty system calls, select, fcntl, termios).
+ *
+ * The program takes: folder, columns, rows, working folder (or - for none) and the command with its arguments. It
+ * runs the command as a session leader with the pty as its terminal, then relays bytes through numbered files in the
+ * folder:
+ *
+ *   out.NNNNNN  text the child wrote (UTF-8), written by the helper, read and deleted by HelperPty
+ *   in.NNNNNN   one message from HelperPty: D plus text to write, R plus "rows cols" to resize, K plus a signal number
+ *   pid         the child's process id
+ *   exit        the exit code, written last. 128 plus the signal when the child was killed
+ *   close       created by HelperPty to stop the helper, which kills the child
+ *   alive       touched by HelperPty now and then. The helper stops after 120 seconds without a touch, so it never leaks
+ *   env.json    optional struct of extra environment variables
+ *
+ * Every file is written under a temporary name and renamed, so a reader never sees half a file.
+ *
+ * @see HelperPty
+ */
+class {
+
+	/**
+	 * The program text. It holds no double quote and no hash character, so it is safe in a BoxLang string.
+	 *
+	 * @return The Python source.
+	 */
+	static function source() {
+		return "import os, sys, select, fcntl, termios, struct, signal, codecs, json, time
+
+def put(path, text):
+    tmp = path + '.tmp'
+    with open(tmp, 'wb') as f:
+        f.write(text.encode('utf-8'))
+    os.rename(tmp, path)
+
+def winsize(fd, rows, cols):
+    fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack('HHHH', rows, cols, 0, 0))
+
+def code_of(status):
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    if os.WIFSIGNALED(status):
+        return 128 + os.WTERMSIG(status)
+    return 1
+
+def main():
+    d, cols, rows, cwd = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+    cmd = sys.argv[5:]
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    started = time.time()
+    env = dict(os.environ)
+    env['TERM'] = 'xterm-256color'
+    env['COLUMNS'] = str(cols)
+    env['LINES'] = str(rows)
+    try:
+        with open(os.path.join(d, 'env.json'), 'rb') as f:
+            env.update(json.loads(f.read().decode('utf-8')))
+    except Exception:
+        pass
+    master, slave = os.openpty()
+    winsize(slave, rows, cols)
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.setsid()
+            fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
+            for n in (0, 1, 2):
+                os.dup2(slave, n)
+            if slave > 2:
+                os.close(slave)
+            os.close(master)
+            if cwd != '-':
+                os.chdir(cwd)
+            os.execvpe(cmd[0], cmd, env)
+        except BaseException:
+            pass
+        os._exit(127)
+    os.close(slave)
+    put(os.path.join(d, 'pid'), str(pid))
+    dec = codecs.getincrementaldecoder('utf-8')('replace')
+    out_n = 0
+    in_n = 1
+    code = None
+    eof = False
+    def emit(data):
+        nonlocal out_n
+        text = dec.decode(data)
+        if text:
+            out_n += 1
+            put(os.path.join(d, 'out.%06d' % out_n), text)
+    while True:
+        if not eof:
+            ready = select.select([master], [], [], 0.015)[0]
+            if ready:
+                try:
+                    data = os.read(master, 65536)
+                except OSError:
+                    data = b''
+                if data:
+                    emit(data)
+                else:
+                    eof = True
+        else:
+            time.sleep(0.015)
+        while True:
+            path = os.path.join(d, 'in.%06d' % in_n)
+            if not os.path.exists(path):
+                break
+            with open(path, 'rb') as f:
+                raw = f.read()
+            os.remove(path)
+            in_n += 1
+            kind, body = raw[:1], raw[1:]
+            if kind == b'D':
+                try:
+                    os.write(master, body)
+                except OSError:
+                    pass
+            elif kind == b'R':
+                r, c = body.decode().split()
+                winsize(master, int(r), int(c))
+            elif kind == b'K':
+                try:
+                    os.kill(pid, int(body.decode() or '15'))
+                except OSError:
+                    pass
+        try:
+            stale = time.time() - os.path.getmtime(os.path.join(d, 'alive')) > 120
+        except OSError:
+            stale = time.time() - started > 120
+        if stale or os.path.exists(os.path.join(d, 'close')) or not os.path.isdir(d):
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except OSError:
+                pass
+        done = os.waitpid(pid, os.WNOHANG)
+        if done[0]:
+            code = code_of(done[1])
+            break
+    while not eof:
+        ready = select.select([master], [], [], 0.05)[0]
+        if not ready:
+            break
+        try:
+            data = os.read(master, 65536)
+        except OSError:
+            data = b''
+        if not data:
+            break
+        emit(data)
+    if os.path.isdir(d):
+        put(os.path.join(d, 'exit'), str(code))
+
+try:
+    main()
+except BaseException as error:
+    try:
+        put(os.path.join(sys.argv[1], 'exit'), '127')
+    except BaseException:
+        pass
+";
+	}
+
+}

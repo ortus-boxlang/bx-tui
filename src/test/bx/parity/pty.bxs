@@ -1,0 +1,61 @@
+// A real child in a real pseudo-terminal. It runs only where python3 and a Unix are present, like the helper needs.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+import bxModules.bxtui.terminal.Pty;
+
+function waitFor( session, needle, ms ) {
+    var seen = "";
+    var started = getTickCount();
+    while ( !find( needle, seen ) && getTickCount() - started < ms ) {
+        seen &= session.read();
+        sleep( 15 );
+    }
+    return seen;
+}
+
+if ( !Pty::available() ) {
+    println( "pty skipped: " & Pty::unavailableReason() );
+} else {
+    session = Pty::open( "sh", [ "-c", "stty size; printf 'caf\303\251\n'; read line; echo got:$line; exit 4" ], { cols : 50, rows : 12 } );
+    seen = waitFor( session, "caf", 5000 );
+    expect( find( "12 50", seen ) > 0, true, "the child sees the size" );
+    expect( find( "café", seen ) > 0, true, "UTF-8 output" );
+    expect( session.alive(), true, "alive while it waits" );
+    expect( session.pid() > 0, true, "pid" );
+    session.write( "hello" & char( 10 ) );
+    seen &= waitFor( session, "got:hello", 5000 );
+    expect( find( "got:hello", seen ) > 0, true, "input reaches the child" );
+    started = getTickCount();
+    while ( session.alive() && getTickCount() - started < 5000 ) { session.read(); sleep( 15 ); }
+    expect( session.alive(), false, "exited" );
+    expect( session.exitCode(), 4, "exit code" );
+    session.close();
+    session.close();
+
+    session = Pty::open( "sh", [ "-c", "trap 'stty size' WINCH; echo ready; while true; do sleep 0.05; done" ], { cols : 40, rows : 10 } );
+    seen = waitFor( session, "ready", 5000 );
+    session.resize( 33, 7 );
+    seen &= waitFor( session, "7 33", 5000 );
+    expect( find( "7 33", seen ) > 0, true, "resize reaches the child" );
+    session.close();
+    expect( session.alive(), false, "closed" );
+
+    session = Pty::open( "sh", [ "-c", "kill -9 $$" ] );
+    started = getTickCount();
+    while ( session.alive() && getTickCount() - started < 5000 ) { session.read(); sleep( 15 ); }
+    expect( session.exitCode(), 137, "killed by a signal" );
+    session.close();
+
+    session = Pty::open( "sh", [ "-c", "echo $BXTUI_X; pwd" ], { cwd : "/tmp", env : { BXTUI_X : "set" } } );
+    seen = waitFor( session, "/tmp", 5000 );
+    expect( find( "set", seen ) > 0 && find( "/tmp", seen ) > 0, true, "env and cwd" );
+    session.close();
+
+    session = Pty::open( "no-such-program-bxtui", [] );
+    started = getTickCount();
+    while ( session.alive() && getTickCount() - started < 5000 ) { session.read(); sleep( 15 ); }
+    expect( session.exitCode(), 127, "a missing program ends with 127" );
+    session.close();
+}
+println( "pty ok" );
