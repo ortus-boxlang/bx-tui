@@ -77,4 +77,22 @@ ask = new bxModules.bxtui.mvc.Prompts( s );
 s.engine().send( "down" ).send( "enter" );
 ask.select( "Color?", choices );
 expect( s.engine().toText( true ), "Color?" & char( 10 ) & "  red" & char( 10 ) & "> green" & char( 10 ) & "  blue", "select screen" );
+
+// several kinds of prompt in one session: a short prompt must not shrink the terminal for the next one
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "y" );
+expect( ask.confirm( "Sure?", false ), true, "confirm first" );
+expect( s.engine().size().height(), 6, "the terminal keeps its height" );
+s.engine().send( "a" ).send( "b" ).send( "enter" );
+expect( ask.text( "Name?" ), "ab", "text after confirm" );
+expect( ask.cancelled(), false, "text after confirm is answered" );
+s.engine().send( "down" ).send( "enter" );
+expect( ask.select( "Color?", choices ), "green", "select after text" );
+s.engine().send( "n" );
+expect( ask.confirm( "Again?" ), false, "confirm after select" );
+s.engine().send( "x" ).send( "enter" );
+expect( ask.password( "Secret?" ), "x", "password after confirm" );
+s.engine().send( "space" ).send( "enter" );
+expect( ask.multiselect( "Colors?", choices ).toList(), "red", "multiselect after password" );
 println( "prompts ok" );

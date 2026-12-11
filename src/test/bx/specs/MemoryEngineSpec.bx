@@ -93,6 +93,15 @@ class extends="testbox.system.BaseSpec" {
 				expect( engine.toText( true ) ).toBe( char( 10 ) & "ok" );
 			} );
 
+			it( "keeps the terminal size when an inline frame is shorter", () => {
+				var engine = new MemoryEngine( 30, 6 );
+				engine.enter( "inline" );
+				engine.present( new Buffer( 30, 1 ), [] );
+				expect( engine.size().toString() ).toBe( "Size(30x6)" );
+				expect( engine.capabilities().height ).toBe( 6 );
+				expect( engine.toText().len() ).toBe( 30 );
+			} );
+
 			it( "keeps the screen apart from copies it hands out", () => {
 				var engine = new MemoryEngine( 3, 1 );
 				var copy = engine.screen();

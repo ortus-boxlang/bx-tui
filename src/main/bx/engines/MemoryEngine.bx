@@ -25,6 +25,9 @@ class {
 	/** What the screen currently shows. */
 	property name="screen";
 
+	/** The size of the terminal. It follows the frames in fullscreen mode and stays put in inline mode, where a frame is only as tall as the prompt or app that draws it. */
+	property name="terminalSize";
+
 	/** The reported capabilities. */
 	property name="caps" type="struct";
 
@@ -61,6 +64,7 @@ class {
 		for ( var name in arguments.capabilities ) {
 			variables.caps[ lCase( name ) ] = arguments.capabilities[ name ];
 		}
+		variables.terminalSize = new bxModules.bxtui.core.Size( arguments.width, arguments.height );
 		variables.queue       = [];
 		variables.mode        = "";
 		variables.windowTitle = "";
@@ -82,17 +86,17 @@ class {
 	 */
 	function capabilities() {
 		var result = duplicate( variables.caps );
-		result.width  = variables.screen.width();
-		result.height = variables.screen.height();
+		result.width  = variables.terminalSize.width();
+		result.height = variables.terminalSize.height();
 		return result;
 	}
 
 	/**
-	 * The screen size.
+	 * The terminal size. In inline mode it is not the size of the last frame: an inline frame is only as tall as it needs.
 	 *
 	 * @return A Size.
 	 */
-	function size() { return variables.screen.size(); }
+	function size() { return variables.terminalSize; }
 
 	/**
 	 * Start a session.
@@ -137,6 +141,9 @@ class {
 			for ( var patch in arguments.patches ) {
 				variables.screen.set( patch.x, patch.y, patch.cell );
 			}
+		}
+		if ( variables.mode == "fullscreen" ) {
+			variables.terminalSize = variables.screen.size();
 		}
 		variables.frameCount++;
 	}
@@ -197,6 +204,7 @@ class {
 	 */
 	function resize( required numeric width, required numeric height ) {
 		variables.screen.resize( arguments.width, arguments.height );
+		variables.terminalSize = new bxModules.bxtui.core.Size( arguments.width, arguments.height );
 		variables.queue.append( bxModules.bxtui.core.Event::resize( arguments.width, arguments.height ) );
 		return this;
 	}
