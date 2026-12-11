@@ -11,48 +11,70 @@
  */
 class {
 
+	/** What the AppLoader read from the app folder: directory, settings, theme, keymap, models and handlers. */
 	property name="loaded" type="struct";
 
+	/** The Store with the models. */
 	property name="storeInstance";
 
+	/** The Events bus. */
 	property name="eventsInstance";
 
+	/** The Timers the run loop drives. */
 	property name="timersInstance";
 
+	/** The Themes registered for this app. */
 	property name="themesInstance";
 
+	/** The Tui session the app draws and reads input through. */
 	property name="session";
 
+	/** The name of the theme in use. */
 	property name="activeTheme" type="string";
 
+	/** The exit code requested by quit() or exit(). */
 	property name="quitCode" type="numeric";
 
+	/** True once a quit was requested, so the run loop stops. */
 	property name="quitting" type="boolean";
 
+	/** The notes kept by log() and debug(), each a struct { level, message }. */
 	property name="entries" type="array";
 
+	/** The Context handed to handlers and views. */
 	property name="contextInstance";
 
+	/** The Actions registry. */
 	property name="registry";
 
+	/** The Keymap with the key bindings. */
 	property name="keyRegistry";
 
+	/** The Windows manager. */
 	property name="windowManager";
 
+	/** The Palette while the command palette is open, otherwise null. */
 	property name="paletteState";
 
+	/** The id of the window the palette is shown in, or an empty string. */
 	property name="paletteWindow" type="string";
 
+	/** The ViewRenderer that builds the element tree of a view. */
 	property name="viewRenderer";
 
+	/** The views registered with view(), by name. */
 	property name="viewClosures" type="struct";
 
+	/** The name of the view the app is running. */
 	property name="viewName" type="string";
 
+	/** The Interaction of the view, which holds focus and control state between frames. */
 	property name="viewInteraction";
 
+	/** The name of the layout that wraps the view, or an empty string. */
 	property name="layoutName" type="string";
 
+	/** The last action a control gave, as a struct { name, value, target }. */
 	property name="lastAction" type="struct";
 
 	/** True while the debug overlay is drawn. */

@@ -15,7 +15,7 @@ boxlang bin/bxtui-record.bxs info session.rec
 matchbox --module build/module bin/bxtui-record.bxs info session.rec
 ```
 
-The module has to resolve as `bxModules.bxtui`: on BoxLang through a home with `modules/bxtui` pointing at `build/module` (see [Getting started](../getting-started.md)), on MatchBox with `--module build/module`. Exit code 0 is success, 1 a bad call or file, 2 no pseudo-terminal here, 3 the program ran past `--timeout`.
+The module has to resolve as `bxModules.bxtui`: on BoxLang through a home with `modules/bxtui` pointing at `build/module` (see [Getting started](../getting-started.md)), on MatchBox with `--module build/module`. On BoxLang the output encoding follows the locale: if accented or wide characters print as `?`, run with `LC_ALL=C.UTF-8`. Exit code 0 is success, 1 a bad call or file, 2 no pseudo-terminal here, 3 the program ran past `--timeout`.
 
 ## record
 

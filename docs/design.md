@@ -414,6 +414,11 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | Both | BoxLang file BIFs and `getCanonicalPath` resolve relative paths against the script folder, Java `File` against the working folder | Tests and the file picker use absolute paths |
 | Both | In specs `session` is a reserved scope, and a function declared inside `describe` cannot see sibling `var`s | Other names and closure variables |
 | BoxLang | A static called through a variable alias (`E = Event; E::key`) fails in a script | Call the class by its full name |
+| BoxLang 1.19 | The `boxlang` launcher splits script arguments at spaces, so `-- sh -c "read x; echo $x"` reaches `server.cli.args` in pieces | `bxtui-record` takes `--shell` (the rest joined and run with `sh -c`) and `\s` for a space in `--keys` |
+| BoxLang 1.19 | `server.cli.args` starts with the script path, MatchBox's does not; there is no `exit()` function and no `asc()` | `RecordTool::parse` drops a leading `.bxs` argument, the script calls `java.lang.System.exit` when `server.java` exists, and ctrl keys use `find( letter, alphabet )` |
+| MatchBox | A variable named `case` does not parse | Another name |
+| MatchBox | A class that makes `new Itself()` inside its own static function is a circular class reference | Put the code that makes the object in another class (`TuiKitChecks` makes `TuiKitCompat`) |
+| BoxLang | A local variable named `session` in a class function is the session scope when a spec runs | `tap` and other names |
 | bx-tui | sixel and kitty output is for the fullscreen mode only | Inline mode forces both flags false and draws half blocks |
 | bx-tui | tmux and screen drop graphics escapes without passthrough | Detection turns sixel off there; set `kitty` or `sixel` to true to force it |
 | bx-tui | The Image control assumes a cell box of 8 by 16 pixels | A terminal with other cells shows a stretched picture; no cell size query yet |

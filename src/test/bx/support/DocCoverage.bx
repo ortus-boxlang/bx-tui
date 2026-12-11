@@ -1,0 +1,114 @@
+/**
+ * Finds the classes, properties and functions of a source folder that have no DocBox comment. A declaration is documented when
+ * the closest line above it (blank lines skipped) ends a comment that starts with a double star. DocBoxSpec (BoxLang) and
+ * parity/docbox.bxs (MatchBox) both run it, so the rule is the same on both runtimes. The rule is in docs/guides/documenting.md.
+ *
+ * Example:
+ *
+ *   DocCoverage::missing( "src/main/bx" );   // [ "core/Rect.bx:12 function area" ]
+ */
+class {
+
+	/**
+	 * The undocumented declarations of every .bx file under a folder.
+	 *
+	 * @folder The folder, an absolute path.
+	 *
+	 * @return An array of "relative/path.bx:line kind name" strings, sorted. Empty when everything is documented.
+	 */
+	static function missing( required string folder ) {
+		var found = [];
+		var base = replace( arguments.folder, char( 92 ), "/", "all" );
+		var files = directoryList( arguments.folder, true, "path", "*.bx" );
+		files.sort( "text" );
+		for ( var file in files ) {
+			var path = replace( file, char( 92 ), "/", "all" );
+			var relative = mid( path, len( base ) + 2, len( path ) );
+			for ( var problem in DocCoverage::scan( fileRead( file, "utf-8" ) ) ) {
+				found.append( relative & ":" & problem );
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The undocumented declarations of one source text.
+	 *
+	 * @source The text of a .bx file.
+	 *
+	 * @return An array of "line kind name" strings.
+	 */
+	static function scan( required string source ) {
+		var found = [];
+		var lines = listToArray( replace( arguments.source, char( 13 ), "", "all" ), char( 10 ), true );
+		var classSeen = false;
+		for ( var n = 1; n <= lines.len(); n++ ) {
+			var text = trim( lines[ n ] );
+			var kind = "";
+			var name = "";
+			if ( !classSeen && reFind( "^((abstract|final) +)?(class|interface)( |\{|$)", text ) ) {
+				kind = "class";
+				name = "";
+				classSeen = true;
+			} else if ( reFind( "^property +", text ) ) {
+				kind = "property";
+				name = DocCoverage::attribute( text, "name" );
+			} else if ( reFind( "^((public|private|package|remote|static|final|abstract) +)*([A-Za-z_][A-Za-z0-9_.]* +)?function +[A-Za-z_][A-Za-z0-9_]* *\(", text ) ) {
+				kind = "function";
+				name = trim( reReplace( reReplace( text, "^.*function +", "" ), " *\(.*$", "" ) );
+			}
+			if ( kind != "" && !DocCoverage::documented( lines, n ) ) {
+				found.append( n & " " & kind & " " & name );
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Whether the declaration on a line has a doc comment right above it. Blank lines, annotation lines (starting with @) and inline
+	 * comments (starting with //) are skipped.
+	 *
+	 * @lines The lines of the file.
+	 * @line  The line of the declaration, counted from 1.
+	 *
+	 * @return True when a comment that starts with a double star ends just above.
+	 */
+	static function documented( required array lines, required numeric line ) {
+		var n = arguments.line - 1;
+		while ( n >= 1 && ( trim( arguments.lines[ n ] ) == "" || left( trim( arguments.lines[ n ] ), 2 ) == "//" || left( trim( arguments.lines[ n ] ), 1 ) == "@" ) ) {
+			n--;
+		}
+		if ( n < 1 || right( trim( arguments.lines[ n ] ), 2 ) != "*/" ) {
+			return false;
+		}
+		while ( n >= 1 ) {
+			if ( find( "/**", arguments.lines[ n ] ) > 0 ) {
+				return true;
+			}
+			if ( n < arguments.line - 1 && find( "/*", arguments.lines[ n ] ) > 0 ) {
+				return false;
+			}
+			n--;
+		}
+		return false;
+	}
+
+	/**
+	 * The value of an attribute written name="value" in a declaration.
+	 *
+	 * @text The declaration.
+	 * @key  The attribute name.
+	 *
+	 * @return The value, or an empty string.
+	 */
+	static function attribute( required string text, required string key ) {
+		var at = findNoCase( arguments.key & "=""", arguments.text );
+		if ( at == 0 ) {
+			return "";
+		}
+		var from = at + len( arguments.key ) + 2;
+		var to = find( """", arguments.text, from );
+		return to == 0 ? "" : mid( arguments.text, from, to - from );
+	}
+
+}
