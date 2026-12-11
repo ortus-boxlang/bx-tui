@@ -98,13 +98,13 @@ The times in the recording are real unless `--step` was given, so pick frame tim
 
 ## Recording the examples
 
-The recordings of the [examples](examples.md) (a `.cast` and a `.gif` each, in `docs/assets/recordings/`) are made without a terminal and without a pseudo-terminal. Three pieces do it:
+The recordings of the [examples](examples.md) (a `.cast`, a `.gif` and an `.mp4` each, in `docs/assets/recordings/`) are made without a terminal and without a pseudo-terminal. Three pieces do it:
 
 | Piece | Does |
 | --- | --- |
 | `examples/NAME/tour.txt` | The tour: a text file of keys, waits and typed text, about 15 to 40 seconds of use |
 | `Tour`, `TourPlayer` and `Cast` (module classes, `bxModules.bxtui.terminal`) | `TourPlayer` runs the tour against the real app on the memory engine with a made up clock (timers, toasts and chords move on by the time the tour says) and keeps a frame whenever the screen changes. `Cast` writes the frames as an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) file |
-| `bin/cast2gif.py` | A standalone Python 3 script with Pillow: a small terminal emulator draws the cast with DejaVu Sans Mono into an animated GIF |
+| `bin/cast2gif.py` | A standalone Python 3 script with Pillow: a small terminal emulator draws the cast with DejaVu Sans Mono into an animated GIF, or, when the output name ends in `.mp4`, into an H.264 video (yuv420p, even size, faststart, 10 frames a second, crf 24) through `ffmpeg` |
 
 Because the clock is made up and the app is the real one, the same tour gives the same `.cast` on every run, so a changed cast in a pull request means a changed example. The player and the driver run on BoxLang and on MatchBox (`matchbox --module build/module bin/bxtui-record-examples.bxs counter`; the debug build of MatchBox draws about a frame a second, so use BoxLang to record everything). The driver `tools/Showcase.bx`, which makes the example apps, needs the repository checkout. `bin/cast2gif.py` is the only part that needs Python.
 
@@ -112,11 +112,13 @@ Because the clock is made up and the app is the real one, the same tour gives th
 bin/record-examples.sh all                 # every cast and GIF
 bin/record-examples.sh counter chat        # two examples
 bin/record-examples.sh gif counter         # only the GIF of an existing cast
+bin/record-examples.sh mp4 counter         # only the MP4 of an existing cast
 boxlang bin/bxtui-record-examples.bxs todo --out /tmp/casts      # a cast without the GIF
 python3 -I bin/cast2gif.py demo.cast demo.gif --scale 0.8 --colors 48
+python3 -I bin/cast2gif.py demo.cast demo.mp4 --crf 28
 ```
 
-`bin/record-examples.sh` needs the module in `build/module` (see `src/test/run.sh`), `boxlang` and `python3` with Pillow. Playing a tour takes one to two minutes of real time, because every frame is drawn by the module. `cast2gif.py` takes under a second a cast. Any asciicast v2 file works as input, so the tool also turns casts that other recorders made into GIFs. `python3 -I bin/cast2gif.py --selftest` checks the emulator and the renderer, and `src/test/run.sh tools` runs it where Pillow is installed.
+`bin/record-examples.sh` needs the module in `build/module` (see `src/test/run.sh`), `boxlang` and `python3` with Pillow, and `ffmpeg` for the MP4s. Playing a tour takes one to two minutes of real time, because every frame is drawn by the module. `cast2gif.py` takes under a second a cast. Any asciicast v2 file works as input, so the tool also turns casts that other recorders made into GIFs. `python3 -I bin/cast2gif.py --selftest` checks the emulator and the renderer, and `src/test/run.sh tools` runs it where Pillow is installed.
 
 ### Tour files
 
@@ -138,7 +140,7 @@ One step on each line, `#` starts a comment:
 
 1. Write `examples/NAME/tour.txt`. Try it with `boxlang bin/bxtui-record-examples.bxs NAME --out /tmp/casts` and turn the cast into a GIF to look at it.
 2. In `tools/Showcase.bx` add the name to `names()` and a case to `make()` that builds the app on the memory engine at the size it is given (`engine : "memory"`, `width`, `height`, and the test environment when the example has one, so nothing is written outside the temp folder). An example with an `Example.make()` is one line.
-3. Run `bin/record-examples.sh NAME`, add the GIF to the readme of the example and to [Examples](examples.md), and add the name to `bin/record-examples.sh all`. `RecordingsSpec` and `TourSpec` then check the tour, the cast and the GIF size (under 1.5 MB).
+3. Run `bin/record-examples.sh NAME` (cast, GIF and MP4), add the GIF and the MP4 link to the readme of the example and to [Examples](examples.md), and add the name to `bin/record-examples.sh all`. `RecordingsSpec` and `TourSpec` then check the tour, the cast, the GIF size (under 1.5 MB) and the MP4 (under 2 MB).
 
 A new example such as `btop` is added the same way; its tour is the only file the author has to write.
 

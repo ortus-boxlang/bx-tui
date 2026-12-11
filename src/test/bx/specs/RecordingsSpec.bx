@@ -2,7 +2,7 @@ import bxModules.bxtui.terminal.Cast;
 
 /**
  * Specs for the recordings of the examples in docs/assets/recordings: every example has a tour, a cast that is valid
- * asciicast v2 with times that never go back, and a GIF that is small enough.
+ * asciicast v2 with times that never go back, and a GIF under 1.5 MB and an MP4 under 2 MB.
  */
 class extends="testbox.system.BaseSpec" {
 
@@ -16,6 +16,7 @@ class extends="testbox.system.BaseSpec" {
 				var example = name;
 				var castFile    = folder & "/" & example & ".cast";
 				var gif     = folder & "/" & example & ".gif";
+				var mp4     = folder & "/" & example & ".mp4";
 				it( example & " has a valid cast", () => {
 					expect( fileExists( castFile ) ).toBeTrue( castFile & " is missing: run bin/record-examples.sh " & example );
 					var text = fileRead( castFile, "utf-8" );
@@ -28,6 +29,11 @@ class extends="testbox.system.BaseSpec" {
 					expect( fileExists( gif ) ).toBeTrue( gif & " is missing: run bin/record-examples.sh " & example );
 					expect( getFileInfo( gif ).size ).toBeLT( 1572864 );
 					expect( fileRead( gif, "iso-8859-1" ).left( 6 ) ).toBe( "GIF89a" );
+				} );
+				it( example & " has an MP4 under 2 MB that starts with an ftyp box", () => {
+					expect( fileExists( mp4 ) ).toBeTrue( mp4 & " is missing: run bin/record-examples.sh mp4 " & example );
+					expect( getFileInfo( mp4 ).size ).toBeLT( 2097152 );
+					expect( fileRead( mp4, "iso-8859-1" ).mid( 5, 4 ) ).toBe( "ftyp" );
 				} );
 			}
 		} );

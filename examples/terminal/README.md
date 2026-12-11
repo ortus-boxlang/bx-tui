@@ -4,7 +4,7 @@ Terminal panes inside an app: a real `sh` and `cat` running in pseudo-terminals,
 
 ![The terminal example running](../../docs/assets/recordings/terminal.gif)
 
-The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh terminal`; the asciicast is [`terminal.cast`](../../docs/assets/recordings/terminal.cast).
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh terminal`; the video is [`terminal.mp4`](../../docs/assets/recordings/terminal.mp4) and the asciicast is [`terminal.cast`](../../docs/assets/recordings/terminal.cast).
 
 ## Run
 

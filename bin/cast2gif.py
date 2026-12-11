@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""cast2gif: turn an asciicast v2 file into a small animated GIF.
+"""cast2gif: turn an asciicast v2 file into a small animated GIF or an MP4.
 
     python3 -I bin/cast2gif.py demo.cast demo.gif
     python3 -I bin/cast2gif.py demo.cast demo.gif --font-size 16 --max-idle 1.5 --colors 96
+    python3 -I bin/cast2gif.py demo.cast demo.mp4          (H.264, yuv420p, faststart; needs ffmpeg)
     python3 -I bin/cast2gif.py --selftest
 
 It has a small terminal emulator (SGR colours with 16, 256 and true colour, bold, dim, underline, reverse, cursor moves,
@@ -481,6 +482,48 @@ def make_gif(cast_path, gif_path, size=16, max_idle=1.5, colors=64, scale=1.0, f
     return len(quant)
 
 
+def make_mp4(cast_path, mp4_path, size=16, max_idle=1.5, scale=1.0, crf=24, font=None, bold=None, quiet=False):
+    """Renders the cast like make_gif but into an H.264 MP4 (yuv420p, even size, faststart) at a constant 10 frames a second.
+
+    The pictures are piped to ffmpeg as PNG, each one repeated for as many tenths of a second as it stays on the screen, so
+    no frame files are written. Needs ffmpeg on the PATH."""
+    import io
+    import shutil
+    import subprocess
+    from PIL import Image
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise SystemExit("ffmpeg is needed for MP4 output and was not found on the PATH")
+    header, events = read_cast(cast_path)
+    frames = timeline(screens(header, events), max_idle)
+    painter = Painter(header["width"], header["height"], size, find_font("DejaVuSansMono.ttf", font), find_font("DejaVuSansMono-Bold.ttf", bold))
+    width, height = int(painter.width * scale), int(painter.height * scale)
+    command = [
+        ffmpeg, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", "10", "-i", "-",
+        "-vf", "scale=%d:%d:flags=lanczos,pad=ceil(iw/2)*2:ceil(ih/2)*2:color=#%02x%02x%02x,format=yuv420p" % ((width, height) + DEFAULT_BG),
+        "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-r", "10", mp4_path,
+    ]
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE)
+    total = 0
+    try:
+        for snap, span in frames:
+            buf = io.BytesIO()
+            painter.paint(snap).save(buf, "PNG")
+            data = buf.getvalue()
+            count = max(1, int(round(span * 10)))
+            total += count
+            for _ in range(count):
+                proc.stdin.write(data)
+        proc.stdin.close()
+    except BrokenPipeError:
+        pass
+    if proc.wait() != 0:
+        raise SystemExit("ffmpeg failed")
+    if not quiet:
+        print("%s: %d frames, %.1f s, %d bytes" % (mp4_path, total, total / 10.0, os.path.getsize(mp4_path)))
+    return total
+
+
 # -- self test ---------------------------------------------------------------------------------------------------
 
 
@@ -510,6 +553,13 @@ def selftest():
     make_gif(cast, gif, quiet=True)
     with open(gif, "rb") as handle:
         assert handle.read(6) == b"GIF89a", "gif header"
+    import shutil
+    if shutil.which("ffmpeg"):
+        mp4 = os.path.join(folder, "t.mp4")
+        make_mp4(cast, mp4, quiet=True)
+        with open(mp4, "rb") as handle:
+            assert handle.read(8)[4:] == b"ftyp", "mp4 header"
+        os.remove(mp4)
     os.remove(cast)
     os.remove(gif)
     os.rmdir(folder)
@@ -519,11 +569,12 @@ def selftest():
 def main(argv):
     parser = argparse.ArgumentParser(description="Turn an asciicast v2 file into an animated GIF.")
     parser.add_argument("cast", nargs="?")
-    parser.add_argument("gif", nargs="?")
+    parser.add_argument("gif", nargs="?", help="the output: a .gif, or a .mp4 (H.264, needs ffmpeg)")
     parser.add_argument("--font-size", type=float, default=16, help="font size in pixels; the cell width is rounded to whole pixels (default 16 gives 10 by 20)")
     parser.add_argument("--max-idle", type=float, default=1.5, help="longest time one screen stays, in seconds")
     parser.add_argument("--colors", type=int, default=64, help="colours in the palette")
     parser.add_argument("--scale", type=float, default=1.0, help="scale the pictures, for example 0.8")
+    parser.add_argument("--crf", type=int, default=24, help="quality of an MP4 output, lower is better (default 24)")
     parser.add_argument("--font")
     parser.add_argument("--font-bold")
     parser.add_argument("--selftest", action="store_true")
@@ -533,7 +584,10 @@ def main(argv):
         return 0
     if not args.cast or not args.gif:
         parser.error("give a cast and a gif")
-    make_gif(args.cast, args.gif, args.font_size, args.max_idle, args.colors, args.scale, args.font, args.font_bold)
+    if args.gif.lower().endswith(".mp4"):
+        make_mp4(args.cast, args.gif, args.font_size, args.max_idle, args.scale, args.crf, args.font, args.font_bold)
+    else:
+        make_gif(args.cast, args.gif, args.font_size, args.max_idle, args.colors, args.scale, args.font, args.font_bold)
     return 0
 
 

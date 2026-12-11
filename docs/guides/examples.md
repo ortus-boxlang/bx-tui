@@ -46,17 +46,17 @@ Every example has the same shape, the [app folder](conventions.md):
 
 ## See them run
 
-Each example has a recording: an animated GIF and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time. See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
+Each example has a recording: an animated GIF, an MP4 video (H.264, plays in browsers and QuickTime) and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time. See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
 
-| Example | GIF | Cast |
-| --- | --- | --- |
-| `counter` | ![counter example](../assets/recordings/counter.gif) | [counter.cast](../assets/recordings/counter.cast) |
-| `todo` | ![todo example](../assets/recordings/todo.gif) | [todo.cast](../assets/recordings/todo.cast) |
-| `dashboard` | ![dashboard example](../assets/recordings/dashboard.gif) | [dashboard.cast](../assets/recordings/dashboard.cast) |
-| `wizard` | ![wizard example](../assets/recordings/wizard.gif) | [wizard.cast](../assets/recordings/wizard.cast) |
-| `terminal` | ![terminal example](../assets/recordings/terminal.gif) | [terminal.cast](../assets/recordings/terminal.cast) |
-| `chat` | ![chat example](../assets/recordings/chat.gif) | [chat.cast](../assets/recordings/chat.cast) |
-| `settings` | ![settings example](../assets/recordings/settings.gif) | [settings.cast](../assets/recordings/settings.cast) |
+| Example | GIF | MP4 | Cast |
+| --- | --- | --- | --- |
+| `counter` | ![counter example](../assets/recordings/counter.gif) | [counter.mp4](../assets/recordings/counter.mp4) | [counter.cast](../assets/recordings/counter.cast) |
+| `todo` | ![todo example](../assets/recordings/todo.gif) | [todo.mp4](../assets/recordings/todo.mp4) | [todo.cast](../assets/recordings/todo.cast) |
+| `dashboard` | ![dashboard example](../assets/recordings/dashboard.gif) | [dashboard.mp4](../assets/recordings/dashboard.mp4) | [dashboard.cast](../assets/recordings/dashboard.cast) |
+| `wizard` | ![wizard example](../assets/recordings/wizard.gif) | [wizard.mp4](../assets/recordings/wizard.mp4) | [wizard.cast](../assets/recordings/wizard.cast) |
+| `terminal` | ![terminal example](../assets/recordings/terminal.gif) | [terminal.mp4](../assets/recordings/terminal.mp4) | [terminal.cast](../assets/recordings/terminal.cast) |
+| `chat` | ![chat example](../assets/recordings/chat.gif) | [chat.mp4](../assets/recordings/chat.mp4) | [chat.cast](../assets/recordings/chat.cast) |
+| `settings` | ![settings example](../assets/recordings/settings.gif) | [settings.mp4](../assets/recordings/settings.mp4) | [settings.cast](../assets/recordings/settings.cast) |
 
 ## They are tested
 

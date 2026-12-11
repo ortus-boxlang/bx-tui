@@ -4,7 +4,7 @@ Live fake machine metrics: gauges, sparklines, progress bars, a table, a data gr
 
 ![The dashboard example running](../../docs/assets/recordings/dashboard.gif)
 
-The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh dashboard`; the asciicast is [`dashboard.cast`](../../docs/assets/recordings/dashboard.cast).
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh dashboard`; the video is [`dashboard.mp4`](../../docs/assets/recordings/dashboard.mp4) and the asciicast is [`dashboard.cast`](../../docs/assets/recordings/dashboard.cast).
 
 ## Run
 

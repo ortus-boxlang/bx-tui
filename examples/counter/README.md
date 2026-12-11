@@ -4,7 +4,7 @@ The smallest app that uses the whole model: a store with one model, actions, a k
 
 ![The counter example running](../../docs/assets/recordings/counter.gif)
 
-The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh counter`; the asciicast is [`counter.cast`](../../docs/assets/recordings/counter.cast).
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh counter`; the video is [`counter.mp4`](../../docs/assets/recordings/counter.mp4) and the asciicast is [`counter.cast`](../../docs/assets/recordings/counter.cast).
 
 ```text
 ╭─ Counter ────────────────────────────────────────────────────────────╮

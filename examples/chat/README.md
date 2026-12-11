@@ -4,7 +4,7 @@ A chat terminal like the one in BxAgents: a scrolling transcript with Markdown a
 
 ![The chat example running](../../docs/assets/recordings/chat.gif)
 
-The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh chat`; the asciicast is [`chat.cast`](../../docs/assets/recordings/chat.cast).
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh chat`; the video is [`chat.mp4`](../../docs/assets/recordings/chat.mp4) and the asciicast is [`chat.cast`](../../docs/assets/recordings/chat.cast).
 
 ## Run
 

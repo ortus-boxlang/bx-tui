@@ -4,7 +4,7 @@ A task list with a form, a list with check marks, a confirm prompt and persisten
 
 ![The todo example running](../../docs/assets/recordings/todo.gif)
 
-The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh todo`; the asciicast is [`todo.cast`](../../docs/assets/recordings/todo.cast).
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh todo`; the video is [`todo.mp4`](../../docs/assets/recordings/todo.mp4) and the asciicast is [`todo.cast`](../../docs/assets/recordings/todo.cast).
 
 ## Run
 
