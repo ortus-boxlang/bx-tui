@@ -1,0 +1,62 @@
+import bxModules.bxtui.core.Ui;
+
+/**
+ * Specs for the text helpers of Ui that the TuiKit migration relies on: ellipsize(), bytes() and hints().
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/helpers.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Ui", () => {
+
+			describe( "ellipsize()", () => {
+				it( "keeps a text that fits", () => {
+					expect( Ui::ellipsize( "abc", 3 ) ).toBe( "abc" );
+				} );
+
+				it( "cuts a long text and ends it with an ellipsis inside the width", () => {
+					expect( Ui::ellipsize( "abcdefgh", 5 ) ).toBe( "abcd…" );
+					expect( Ui::ellipsize( "abcdefgh", 1 ) ).toBe( "…" );
+				} );
+
+				it( "gives nothing for no room", () => {
+					expect( Ui::ellipsize( "abc", 0 ) ).toBe( "" );
+					expect( Ui::ellipsize( "abc", -2 ) ).toBe( "" );
+				} );
+
+				it( "counts wide characters as two columns", () => {
+					expect( Ui::ellipsize( "日本語日本語", 5 ) ).toBe( "日本…" );
+				} );
+			} );
+
+			describe( "bytes()", () => {
+				it( "writes sizes the way people read them", () => {
+					expect( Ui::bytes( 900 ) ).toBe( "900 B" );
+					expect( Ui::bytes( 1024 ) ).toBe( "1 KB" );
+					expect( Ui::bytes( 1536 ) ).toBe( "1.5 KB" );
+					expect( Ui::bytes( 12 * 1048576 ) ).toBe( "12 MB" );
+					expect( Ui::bytes( 1.4 * 1073741824 ) ).toBe( "1.4 GB" );
+					expect( Ui::bytes( 3 * 1073741824 * 1024 ) ).toBe( "3072 GB" );
+				} );
+			} );
+
+			describe( "hints()", () => {
+				it( "writes the pairs and pads to the width", () => {
+					var bar = Ui::hints( [ [ "q", "quit" ], [ "/", "filter" ] ], 30 );
+					expect( bar ).toBe( " q quit   / filter   " & repeatString( " ", 9 ) );
+					expect( len( bar ) ).toBe( 30 );
+				} );
+
+				it( "leaves out the pairs that do not fit", () => {
+					expect( Ui::hints( [ [ "q", "quit" ], [ "/", "filter" ] ], 12 ) ).toBe( " q quit     " );
+				} );
+			} );
+
+		} );
+	}
+
+}

@@ -154,6 +154,57 @@ class {
 	function value() { return variables.value; }
 
 	/**
+	 * The red, green and blue parts of a true color.
+	 *
+	 * @throws InvalidColor When the color is not a true color (a named or indexed color has no fixed parts).
+	 *
+	 * @return An array [ red, green, blue ] of whole numbers from 0 to 255.
+	 */
+	function channels() {
+		if ( variables.kind != "rgb" ) {
+			throw( type = "InvalidColor", message = "Only a true color has red, green and blue parts, this one is [#this.toString()#]" );
+		}
+		return [ variables.value.red, variables.value.green, variables.value.blue ];
+	}
+
+	/**
+	 * A true color as a lower case hex string with a leading hash, such as #00ff78.
+	 *
+	 * @throws InvalidColor When the color is not a true color.
+	 *
+	 * @return The six digit hex string.
+	 */
+	function toHex() {
+		var parts = channels();
+		var text = "##";
+		for ( var part in parts ) {
+			text &= right( "0" & formatBaseN( part, 16 ), 2 );
+		}
+		return lCase( text );
+	}
+
+	/**
+	 * A color between this one and another, for fades and gradients. Each part is rounded down, like the TuiKit mix of BxOS.
+	 *
+	 * @other  The color at an amount of 1, a true color.
+	 * @amount How far to go from this color to the other, held to 0 through 1.
+	 *
+	 * @throws InvalidColor When either color is not a true color.
+	 *
+	 * @return A true color.
+	 */
+	function mix( required other, required numeric amount ) {
+		var from = channels();
+		var to = arguments.other.channels();
+		var k = min( 1, max( 0, arguments.amount ) );
+		return Color::rgb(
+			int( from[ 1 ] + ( to[ 1 ] - from[ 1 ] ) * k ),
+			int( from[ 2 ] + ( to[ 2 ] - from[ 2 ] ) * k ),
+			int( from[ 3 ] + ( to[ 3 ] - from[ 3 ] ) * k )
+		);
+	}
+
+	/**
 	 * Whether this is the no color value.
 	 *
 	 * @return True when kind() is none.

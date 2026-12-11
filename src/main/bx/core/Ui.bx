@@ -34,6 +34,70 @@ class {
 	}
 
 	/**
+	 * Cut a text to a number of columns and end it with an ellipsis when it was cut. The ellipsis counts in the width.
+	 *
+	 * @text  The text.
+	 * @width The columns. One column leaves just the ellipsis, zero or less leaves nothing.
+	 *
+	 * @return The text when it fits, otherwise the cut text and a trailing ellipsis.
+	 */
+	static function ellipsize( required string text, required numeric width ) {
+		if ( arguments.width <= 0 ) {
+			return "";
+		}
+		if ( bxModules.bxtui.core.Text::width( arguments.text ) <= arguments.width ) {
+			return arguments.text;
+		}
+		return Ui::clip( arguments.text, arguments.width - 1 ) & "…";
+	}
+
+	/**
+	 * A size in bytes as people read it: 900 B, 12 KB, 1.4 GB. One decimal, and a trailing .0 is dropped.
+	 *
+	 * @count The bytes.
+	 *
+	 * @return The text.
+	 */
+	static function bytes( required numeric count ) {
+		if ( arguments.count < 1024 ) {
+			return arguments.count & " B";
+		}
+		var units = [ "KB", "MB", "GB" ];
+		var value = arguments.count / 1024;
+		var unit = 1;
+		while ( value >= 1024 && unit < 3 ) {
+			value = value / 1024;
+			unit++;
+		}
+		var shown = numberFormat( value, "0.0" );
+		if ( right( shown, 2 ) == ".0" ) {
+			shown = left( shown, len( shown ) - 2 );
+		}
+		return shown & " " & units[ unit ];
+	}
+
+	/**
+	 * The text of a row of key hints, as in the bottom bar of an app: a space, then each pair as the key, a space, the
+	 * words and three spaces. Pairs that do not fit are left out. The result is padded to the width.
+	 *
+	 * @pairs An array of [ key, words ] arrays.
+	 * @width The columns of the bar.
+	 *
+	 * @return The text, exactly width columns wide.
+	 */
+	static function hints( required array pairs, required numeric width ) {
+		var line = " ";
+		for ( var pair in arguments.pairs ) {
+			var piece = pair[ 1 ] & " " & pair[ 2 ] & "   ";
+			if ( bxModules.bxtui.core.Text::width( line ) + bxModules.bxtui.core.Text::width( pair[ 1 ] & pair[ 2 ] ) + 3 > arguments.width ) {
+				break;
+			}
+			line &= piece;
+		}
+		return Ui::fit( line, arguments.width );
+	}
+
+	/**
 	 * The first characters of a text. Unlike left(), a count of 0 gives an empty string.
 	 *
 	 * @text  The text.

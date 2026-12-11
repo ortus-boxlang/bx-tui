@@ -1,0 +1,210 @@
+import bxModules.bxtui.terminal.RecordTool;
+import bxModules.bxtui.terminal.Recorder;
+import bxModules.bxtui.terminal.Pty;
+
+/**
+ * Specs for RecordTool, the logic of bin/bxtui-record.bxs: parsing, the three commands and the keys script.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/recordtool.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/** The escape character. */
+	private function esc() { return char( 27 ); }
+
+	/**
+	 * Write a small recording to a temporary file: red text, then a clear, then more text.
+	 *
+	 * @return The path.
+	 */
+	private function sampleFile() {
+		var log = new Recorder( 12, 3, 100 );
+		log.output( esc() & "[31mred" & esc() & "[0m ok" ).input( "x" ).output( char( 13 ) & char( 10 ) & "é" ).exit( 5 );
+		var file = getTempDirectory() & "/bxtui-tool-" & createUUID() & ".rec";
+		log.save( file );
+		return file;
+	}
+
+	/**
+	 * Run the tool and collect what it printed.
+	 *
+	 * @args The arguments.
+	 *
+	 * @return A struct { code, lines, text }.
+	 */
+	private function call( required array args ) {
+		var lines = [];
+		var code = RecordTool::run( arguments.args, ( text ) => lines.append( text ) );
+		return { code : code, lines : lines, text : lines.toList( char( 10 ) ) };
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "RecordTool", () => {
+
+			describe( "parse()", () => {
+				it( "splits the command, the flags, the files and the program", () => {
+					var parsed = RecordTool::parse( [ "record", "--out", "a.rec", "--cols", "50", "--", "sh", "-c", "ls -l" ] );
+					expect( parsed.command ).toBe( "record" );
+					expect( parsed.flags.out ).toBe( "a.rec" );
+					expect( parsed.flags.cols ).toBe( "50" );
+					expect( parsed.program ).toBe( [ "sh", "-c", "ls -l" ] );
+					expect( parsed.error ).toBe( "" );
+				} );
+
+				it( "drops the script path BoxLang passes first", () => {
+					var parsed = RecordTool::parse( [ "/x/bin/bxtui-record.bxs", "info", "a.rec" ] );
+					expect( parsed.command ).toBe( "info" );
+					expect( parsed.positionals ).toBe( [ "a.rec" ] );
+				} );
+
+				it( "takes the rest after --shell as one command line", () => {
+					var parsed = RecordTool::parse( [ "record", "--out", "a", "--shell", "echo", "a", "b" ] );
+					expect( parsed.program ).toBe( [ "sh", "-c", "echo a b" ] );
+				} );
+
+				it( "reports a missing command, an unknown option and a missing value", () => {
+					expect( RecordTool::parse( [] ).error ).toInclude( "No command" );
+					expect( RecordTool::parse( [ "info", "--bogus", "1" ] ).error ).toInclude( "--bogus" );
+					expect( RecordTool::parse( [ "frames", "a", "--at" ] ).error ).toInclude( "needs a value" );
+				} );
+			} );
+
+			describe( "unescape(), keyText() and steps()", () => {
+				it( "turns escapes into characters", () => {
+					expect( RecordTool::unescape( "a\rb\nc\td\ee\sf\\g\x41" ) ).toBe( "a" & char( 13 ) & "b" & char( 10 ) & "c" & char( 9 ) & "d" & esc() & "e f" & char( 92 ) & "gA" );
+					expect( RecordTool::unescape( "end\" ) ).toBe( "end\" );
+				} );
+
+				it( "names keys", () => {
+					expect( RecordTool::keyText( "enter" ) ).toBe( char( 13 ) );
+					expect( RecordTool::keyText( "up" ) ).toBe( esc() & "[A" );
+					expect( RecordTool::keyText( "ctrl+c" ) ).toBe( char( 3 ) );
+					expect( () => RecordTool::keyText( "hyper" ) ).toThrow( "InvalidKey" );
+				} );
+
+				it( "reads a script with waits, keys and comments", () => {
+					var steps = RecordTool::steps( "## start" & char( 10 ) & "wait 200" & char( 10 ) & "keys hi\r" & char( 10 ) & "wait 50" & char( 10 ) & "key ctrl+d" );
+					expect( steps ).toHaveLength( 2 );
+					expect( steps[ 1 ].at ).toBe( 200 );
+					expect( steps[ 1 ].text ).toBe( "hi" & char( 13 ) );
+					expect( steps[ 2 ].at ).toBe( 250 );
+					expect( steps[ 2 ].text ).toBe( char( 4 ) );
+				} );
+
+				it( "throws InvalidScript for a line it does not know", () => {
+					expect( () => RecordTool::steps( "jump 3" ) ).toThrow( "InvalidScript" );
+					expect( () => RecordTool::steps( "wait soon" ) ).toThrow( "InvalidScript" );
+				} );
+			} );
+
+			describe( "info", () => {
+				it( "prints the size, the length, the counts, the exit code and the final screen", () => {
+					var file = sampleFile();
+					var result = call( [ "info", file ] );
+					expect( result.code ).toBe( 0 );
+					expect( result.lines[ 1 ] ).toBe( "size: 12x3" );
+					expect( result.lines[ 2 ] ).toBe( "length: 300 ms" );
+					expect( result.lines[ 3 ] ).toBe( "events: 4" );
+					expect( result.lines[ 4 ] ).toBe( "chunks: 2" );
+					expect( result.lines[ 5 ] ).toBe( "inputs: 1" );
+					expect( result.lines[ 6 ] ).toBe( "exit: 5" );
+					expect( result.lines[ 8 ] ).toBe( "red ok" & char( 10 ) & "é" );
+					fileDelete( file );
+				} );
+
+				it( "fails with a message for a missing or bad file", () => {
+					expect( call( [ "info", "/nonexistent/x.rec" ] ).code ).toBe( 1 );
+					expect( call( [ "info" ] ).text ).toInclude( "needs a recording file" );
+					var bad = getTempDirectory() & "/bxtui-bad-" & createUUID() & ".rec";
+					fileWrite( bad, "nope", "utf-8" );
+					expect( call( [ "info", bad ] ).text ).toInclude( "is not a recording" );
+					fileDelete( bad );
+				} );
+			} );
+
+			describe( "frames", () => {
+				it( "prints the screen at each time as text", () => {
+					var file = sampleFile();
+					var result = call( [ "frames", file, "--at", "0,100,100000" ] );
+					expect( result.code ).toBe( 0 );
+					expect( result.lines ).toBe( [ "-- 0 ms --", "red ok", "-- 100 ms --", "red ok", "-- 100000 ms --", "red ok" & char( 10 ) & "é" ] );
+					fileDelete( file );
+				} );
+
+				it( "prints the final screen when no time is given", () => {
+					var file = sampleFile();
+					expect( call( [ "frames", file ] ).lines[ 1 ] ).toBe( "-- 300 ms --" );
+					fileDelete( file );
+				} );
+
+				it( "prints ANSI with the colors of the cells", () => {
+					var file = sampleFile();
+					var result = call( [ "frames", file, "--at", "0", "--format", "ansi" ] );
+					expect( result.lines[ 2 ] ).toInclude( esc() & "[" );
+					expect( result.lines[ 2 ] ).toInclude( "red" );
+					fileDelete( file );
+				} );
+
+				it( "prints one JSON line with a cell grid", () => {
+					var file = sampleFile();
+					var result = call( [ "frames", file, "--at", "0", "--format", "json" ] );
+					var frame = jsonDeserialize( result.lines[ 1 ] );
+					expect( frame.cols ).toBe( 12 );
+					expect( frame.rows ).toBe( 3 );
+					expect( frame.cells ).toHaveLength( 3 );
+					expect( frame.cells[ 1 ] ).toHaveLength( 12 );
+					expect( frame.cells[ 1 ][ 1 ][ 1 ] ).toBe( "r" );
+					expect( frame.cells[ 1 ][ 1 ][ 2 ] ).toBe( "red" );
+					expect( frame.cells[ 1 ][ 5 ][ 2 ] ).toBe( "" );
+					expect( frame.cursor ).toHaveLength( 3 );
+					fileDelete( file );
+				} );
+
+				it( "rejects a bad format and a bad time", () => {
+					var file = sampleFile();
+					expect( call( [ "frames", file, "--format", "gif" ] ).code ).toBe( 1 );
+					expect( call( [ "frames", file, "--at", "1,soon" ] ).code ).toBe( 1 );
+					fileDelete( file );
+				} );
+			} );
+
+			describe( "record", () => {
+				it( "needs --out and a program", () => {
+					expect( call( [ "record", "--", "ls" ] ).text ).toInclude( "needs --out" );
+					expect( call( [ "record", "--out", "x.rec" ] ).text ).toInclude( "needs the program" );
+				} );
+
+				it( "records a program in a pseudo-terminal with keys from a script", () => {
+					if ( !Pty::available() ) {
+						return;
+					}
+					var file = getTempDirectory() & "/bxtui-rec-tool-" & createUUID() & ".rec";
+					var result = call( [ "record", "--out", file, "--cols", "30", "--rows", "4", "--keys", "hi\r", "--delay", "200", "--shell", "read x; echo got:$x; exit 4" ] );
+					expect( result.code ).toBe( 0 );
+					var recording = Recorder::load( file );
+					expect( recording.size().cols ).toBe( 30 );
+					expect( recording.inputs() ).toBe( [ "hi" & char( 13 ) ] );
+					expect( recording.exitCode() ).toBe( 4 );
+					expect( recording.finalScreen() ).toInclude( "got:hi" );
+					fileDelete( file );
+				} );
+
+				it( "stops a program that runs past the timeout", () => {
+					if ( !Pty::available() ) {
+						return;
+					}
+					var file = getTempDirectory() & "/bxtui-rec-tool-" & createUUID() & ".rec";
+					var result = call( [ "record", "--out", file, "--timeout", "300", "--", "sleep", "30" ] );
+					expect( result.code ).toBe( 3 );
+					expect( fileExists( file ) ).toBeTrue();
+					fileDelete( file );
+				} );
+			} );
+
+		} );
+	}
+
+}

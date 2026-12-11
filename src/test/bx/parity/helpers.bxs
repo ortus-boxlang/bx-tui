@@ -1,0 +1,27 @@
+// The Color and Ui helpers of the TuiKit migration behave the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Ui;
+
+black = Color::hex( "##000000" );
+white = Color::hex( "##ffffff" );
+expect( Color::hex( "##00ff78" ).channels().toList(), "0,255,120", "channels" );
+expect( Color::rgb( 1, 2, 3 ).toHex(), "##010203", "toHex" );
+expect( black.mix( white, 0.5 ).toHex(), "##7f7f7f", "mix half" );
+expect( black.mix( white, 7 ).toHex(), "##ffffff", "mix clamps" );
+caught = "";
+try { Color::named( "red" ).toHex(); } catch ( any e ) { caught = e.type; }
+expect( caught, "InvalidColor", "named has no parts" );
+
+expect( Ui::ellipsize( "abcdefgh", 5 ), "abcd…", "ellipsize" );
+expect( Ui::ellipsize( "abcdefgh", 1 ), "…", "ellipsize one column" );
+expect( Ui::ellipsize( "abc", 0 ), "", "ellipsize none" );
+expect( Ui::ellipsize( "abc", 3 ), "abc", "ellipsize fits" );
+expect( Ui::bytes( 900 ), "900 B", "bytes b" );
+expect( Ui::bytes( 1536 ), "1.5 KB", "bytes kb" );
+expect( Ui::bytes( 12 * 1048576 ), "12 MB", "bytes mb" );
+expect( Ui::hints( [ [ "q", "quit" ], [ "/", "filter" ] ], 12 ), " q quit     ", "hints fit" );
+expect( len( Ui::hints( [ [ "q", "quit" ] ], 30 ) ), 30, "hints width" );
+println( "helpers ok" );

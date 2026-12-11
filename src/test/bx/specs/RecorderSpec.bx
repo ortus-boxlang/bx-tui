@@ -53,6 +53,15 @@ class extends="testbox.system.BaseSpec" {
 				expect( recording.exitCode() ).toBe( 3 );
 			} );
 
+			it( "knows its length and replays up to a time", () => {
+				var recording = sample().recording();
+				expect( recording.duration() ).toBe( 20 );
+				expect( recording.emulatorAt( 0 ).rowText( 0 ) ).toBe( "hiX       " );
+				expect( recording.emulatorAt( 0 ).width() ).toBe( 10 );
+				expect( recording.emulatorAt( 10 ).width() ).toBe( 6 );
+				expect( new Recorder( 5, 2 ).recording().duration() ).toBe( 0 );
+			} );
+
 			it( "builds a recording from chunks", () => {
 				var recording = Recorder::fromChunks( 8, 2, [ "a", "b" ] );
 				expect( recording.finalScreen() ).toBe( "ab" );

@@ -1,0 +1,59 @@
+// The recorder tool (bin/bxtui-record.bxs) behaves the same on BoxLang and MatchBox: parsing, escapes, info, frames and a real record.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+import bxModules.bxtui.terminal.RecordTool;
+import bxModules.bxtui.terminal.Recorder;
+import bxModules.bxtui.terminal.Pty;
+e = char( 27 );
+
+function call( args ) {
+    var lines = [];
+    var code = RecordTool::run( args, ( text ) => lines.append( text ) );
+    return { code : code, lines : lines };
+}
+
+parsed = RecordTool::parse( [ "record", "--out", "a.rec", "--cols", "50", "--", "sh", "-c", "ls -l" ] );
+expect( parsed.command, "record", "command" );
+expect( parsed.flags.out, "a.rec", "flag" );
+expect( parsed.program.toList( "|" ), "sh|-c|ls -l", "program" );
+expect( RecordTool::parse( [ "record", "--out", "a", "--shell", "echo", "a", "b" ] ).program[ 3 ], "echo a b", "shell" );
+expect( RecordTool::parse( [ "x", "--bogus", "1" ] ).error != "", true, "unknown option" );
+expect( RecordTool::unescape( "a\rb\ee\sf\x41" ), "a" & char( 13 ) & "b" & e & "e fA", "unescape" );
+expect( RecordTool::keyText( "ctrl+c" ), char( 3 ), "ctrl key" );
+expect( RecordTool::keyText( "up" ), e & "[A", "up key" );
+steps = RecordTool::steps( "wait 200" & char( 10 ) & "keys hi\r" & char( 10 ) & "wait 50" & char( 10 ) & "key enter" );
+expect( steps.len(), 2, "steps" );
+expect( steps[ 2 ].at, 250, "step time" );
+
+log = new Recorder( 12, 3, 100 );
+log.output( e & "[31mred" & e & "[0m ok" ).input( "x" ).output( char( 13 ) & char( 10 ) & "é" ).exit( 5 );
+file = getTempDirectory() & "/bxtui-tool-" & createUUID() & ".rec";
+log.save( file );
+
+info = call( [ "info", file ] );
+expect( info.code, 0, "info code" );
+expect( info.lines.toList( "|" ), "size: 12x3|length: 300 ms|events: 4|chunks: 2|inputs: 1|exit: 5|final screen:|red ok" & char( 10 ) & "é", "info" );
+frames = call( [ "frames", file, "--at", "0,100000" ] );
+expect( frames.lines.toList( "|" ), "-- 0 ms --|red ok|-- 100000 ms --|red ok" & char( 10 ) & "é", "frames text" );
+json = call( [ "frames", file, "--at", "0", "--format", "json" ] ).lines[ 1 ];
+expect( left( json, 60 ), "{""t"":0,""cols"":12,""rows"":3,""cursor"":[6,0,true],""cells"":[[[""r""", "frames json head" );
+expect( find( """r"",""red"","""",""""]", json ) > 0, true, "frames json first cell" );
+expect( find( e & "[", call( [ "frames", file, "--at", "0", "--format", "ansi" ] ).lines[ 2 ] ) > 0, true, "frames ansi" );
+expect( call( [ "frames", file, "--format", "gif" ] ).code, 1, "bad format" );
+expect( call( [ "info", "/nonexistent/x.rec" ] ).code, 1, "missing file" );
+fileDelete( file );
+
+if ( Pty::available() ) {
+    out = getTempDirectory() & "/bxtui-rec-tool-" & createUUID() & ".rec";
+    result = call( [ "record", "--out", out, "--cols", "30", "--rows", "4", "--keys", "hi\r", "--delay", "200", "--shell", "read x; echo got:$x; exit 4" ] );
+    expect( result.code, 0, "record code" );
+    recording = Recorder::load( out );
+    expect( recording.inputs()[ 1 ], "hi" & char( 13 ), "recorded input" );
+    expect( recording.exitCode(), 4, "recorded exit" );
+    expect( find( "got:hi", recording.finalScreen() ) > 0, true, "recorded screen" );
+    fileDelete( out );
+} else {
+    println( "record skipped: " & Pty::unavailableReason() );
+}
+println( "recordtool ok" );
