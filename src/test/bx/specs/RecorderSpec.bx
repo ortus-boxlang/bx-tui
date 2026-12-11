@@ -1,0 +1,127 @@
+import bxModules.bxtui.terminal.Recorder;
+import bxModules.bxtui.terminal.ScriptedPty;
+
+/**
+ * Specs for Recorder, Recording, RecordingPty and ScriptedPty.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/log.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/** The escape character. */
+	private function esc() { return char( 27 ); }
+
+	/**
+	 * A small session: two outputs, one input, a resize and an exit.
+	 */
+	private function sample() {
+		var log = new Recorder( 10, 3, 5 );
+		log.output( "hi" & esc() & "[1mX" & char( 13 ) & char( 10 ) ).input( "ls" & char( 13 ) ).resize( 6, 2 ).output( "next" ).exit( 3 );
+		return log;
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Recorder", () => {
+
+			it( "writes a header and one JSON line for each event", () => {
+				var lines = listToArray( sample().recording().toText(), char( 10 ) );
+				expect( lines.len() ).toBe( 6 );
+				expect( lines[ 1 ] ).toBe( '{"v":1,"cols":10,"rows":3}' );
+				expect( lines[ 2 ] ).toBe( '{"t":0,"k":"out","d":"hi\u001b[1mX\r\n"}' );
+				expect( lines[ 3 ] ).toBe( '{"t":5,"k":"in","d":"ls\r"}' );
+				expect( lines[ 4 ] ).toBe( '{"t":10,"k":"size","cols":6,"rows":2}' );
+				expect( lines[ 6 ] ).toBe( '{"t":20,"k":"exit","code":3}' );
+			} );
+
+			it( "round trips through text and through a file", () => {
+				var text = sample().recording().toText();
+				expect( Recorder::parse( text ).toText() ).toBe( text );
+				var file = getTempDirectory() & "/bxtui-rec-" & createUUID() & ".rec";
+				sample().save( file );
+				expect( Recorder::load( file ).toText() ).toBe( text );
+				fileDelete( file );
+			} );
+
+			it( "reads back what was recorded", () => {
+				var recording = Recorder::parse( sample().recording().toText() );
+				expect( recording.size().cols ).toBe( 10 );
+				expect( recording.outputs().len() ).toBe( 2 );
+				expect( recording.inputs() ).toBe( [ "ls" & char( 13 ) ] );
+				expect( recording.exitCode() ).toBe( 3 );
+			} );
+
+			it( "builds a recording from chunks", () => {
+				var recording = Recorder::fromChunks( 8, 2, [ "a", "b" ] );
+				expect( recording.finalScreen() ).toBe( "ab" );
+				expect( recording.screens() ).toBe( [ "a", "ab" ] );
+			} );
+
+			it( "replays into the emulator and follows resizes", () => {
+				expect( sample().recording().finalScreen() ).toBe( "hiX" & char( 10 ) & "next" );
+			} );
+
+			it( "rejects text that is not a recording", () => {
+				expect( () => Recorder::parse( "" ) ).toThrow( "InvalidRecording" );
+				expect( () => Recorder::parse( "not json" ) ).toThrow( "InvalidRecording" );
+				expect( () => Recorder::parse( '{"v":2,"cols":1,"rows":1}' ) ).toThrow( "InvalidRecording" );
+				expect( () => Recorder::parse( '{"v":1,"cols":1,"rows":1}' & char( 10 ) & '{"t":0}' ) ).toThrow( "InvalidRecording" );
+			} );
+
+			it( "writes control characters the same way on every runtime", () => {
+				var log = new Recorder( 4, 2, 1 );
+				log.output( char( 1 ) & char( 31 ) & char( 9 ) & '"' & char( 92 ) );
+				expect( listToArray( log.recording().toText(), char( 10 ) )[ 2 ] ).toBe( '{"t":0,"k":"out","d":"\u0001\u001f\t\"\\"}' );
+			} );
+
+			it( "records what passes through a wrapped Pty", () => {
+				var log = new Recorder( 10, 3, 10 );
+				var inner = new ScriptedPty( [ "x", "y" ], { exitCode : 7 } );
+				var tap = log.wrap( inner );
+				tap.read();
+				tap.write( "k" );
+				tap.resize( 5, 2 );
+				tap.read();
+				expect( inner.written() ).toBe( "k" );
+				expect( inner.resized() ).toBe( [ { cols : 5, rows : 2 } ] );
+				expect( log.recording().events().map( ( ev ) => ev.k ) ).toBe( [ "out", "in", "size", "out", "exit" ] );
+				expect( log.recording().exitCode() ).toBe( 7 );
+			} );
+
+		} );
+
+		describe( "ScriptedPty", () => {
+
+			it( "plays one chunk for each read and then ends", () => {
+				var pty = Recorder::parse( sample().recording().toText() ).replay();
+				expect( pty.read() ).toBe( "hi" & esc() & "[1mX" & char( 13 ) & char( 10 ) );
+				expect( pty.alive() ).toBeTrue();
+				expect( pty.exitCode() ).toBeNull();
+				expect( pty.read() ).toBe( "next" );
+				expect( pty.alive() ).toBeFalse();
+				expect( pty.exitCode() ).toBe( 3 );
+				expect( pty.read() ).toBe( "" );
+			} );
+
+			it( "stays alive after the last chunk with keepOpen", () => {
+				var pty = new ScriptedPty( [ "a" ], { keepOpen : true } );
+				pty.read();
+				expect( pty.alive() ).toBeTrue();
+				pty.close();
+				expect( pty.alive() ).toBeFalse();
+			} );
+
+			it( "keeps what was written and the sizes asked for", () => {
+				var pty = new ScriptedPty( [], { cols : 10, rows : 4 } );
+				pty.write( "a" ).write( "b" ).resize( 20, 8 );
+				expect( pty.written() ).toBe( "ab" );
+				expect( pty.size() ).toBe( { cols : 20, rows : 8 } );
+				expect( pty.pid() ).toBe( 0 );
+			} );
+
+		} );
+	}
+
+}

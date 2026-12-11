@@ -1,0 +1,5 @@
+{"v":1,"cols":30,"rows":6}
+{"t":0,"k":"out","d":"$ ls -l\r\n"}
+{"t":10,"k":"out","d":"\u001b[34mdocs\u001b[0m  \u001b[1msrc\u001b[0m  readme.md\r\n"}
+{"t":20,"k":"out","d":"$ echo done\r\ndone\r\n$ "}
+{"t":30,"k":"exit","code":0}

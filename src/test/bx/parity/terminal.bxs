@@ -1,0 +1,12 @@
+// The terminal control: every case replays a recorded byte stream and matches its golden record. UPDATE_GOLDEN=1 rewrites them.
+import src.test.bx.support.TerminalCases;
+
+for ( name in TerminalCases::names() ) {
+    shown = TerminalCases::record( name );
+    if ( TerminalCases::updating() ) {
+        TerminalCases::update( name, shown );
+    } else if ( shown != TerminalCases::golden( name ) ) {
+        throw( "failed: terminal case [" & name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+println( "terminal ok" );

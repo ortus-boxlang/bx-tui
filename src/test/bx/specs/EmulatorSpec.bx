@@ -1,0 +1,441 @@
+import bxModules.bxtui.terminal.Emulator;
+import bxModules.bxtui.core.Color;
+
+/**
+ * Specs for Emulator: the VT100 and ANSI parser and the screens it keeps.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same checks through src/test/bx/parity/emulator.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/** The escape character. */
+	private function esc() { return char( 27 ); }
+
+	/**
+	 * A new emulator, with text fed in.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 * @text What to feed. Leave out for none.
+	 */
+	private function make( numeric cols = 10, numeric rows = 4, string text = "" ) {
+		var emu = new Emulator( arguments.cols, arguments.rows );
+		return emu.feed( arguments.text );
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Emulator", () => {
+
+			describe( "printing", () => {
+				it( "writes text and wraps at the right edge", () => {
+					var emu = make( 5, 3, "abcdefg" );
+					expect( emu.rowText( 0 ) ).toBe( "abcde" );
+					expect( emu.rowText( 1 ) ).toBe( "fg   " );
+					expect( emu.cursor().x ).toBe( 2 );
+					expect( emu.cursor().y ).toBe( 1 );
+				} );
+
+				it( "waits to wrap until the next character", () => {
+					var emu = make( 5, 3, "abcde" );
+					expect( emu.cursor().x ).toBe( 4 );
+					expect( emu.cursor().y ).toBe( 0 );
+					emu.feed( esc() & "[Dx" );
+					expect( emu.rowText( 0 ) ).toBe( "abcxe" );
+				} );
+
+				it( "does not wrap with autowrap off", () => {
+					var emu = make( 5, 3, esc() & "[?7labcdefg" );
+					expect( emu.rowText( 0 ) ).toBe( "abcdg" );
+					expect( emu.rowText( 1 ) ).toBe( "     " );
+				} );
+
+				it( "handles carriage return, line feed, backspace and tab", () => {
+					var emu = make( 20, 3, "ab" & char( 13 ) & char( 10 ) & "c" & char( 8 ) & "d" & char( 9 ) & "t" );
+					expect( emu.rowText( 0 ) ).toBe( "ab" & repeatString( " ", 18 ) );
+					expect( emu.rowText( 1 ) ).toBe( "d       t           " );
+				} );
+
+				it( "keeps a line feed in the same column", () => {
+					var emu = make( 10, 3, "ab" & char( 10 ) & "c" );
+					expect( emu.rowText( 1 ) ).toBe( "  c       " );
+				} );
+
+				it( "puts a wide character in two cells", () => {
+					var emu = make( 6, 2, "a世b" );
+					expect( emu.cellAt( 1, 0 ).isWide() ).toBeTrue();
+					expect( emu.cellAt( 2, 0 ).isContinuation() ).toBeTrue();
+					expect( emu.cellAt( 3, 0 ).symbol() ).toBe( "b" );
+					expect( emu.cursor().x ).toBe( 4 );
+				} );
+
+				it( "moves a wide character to the next line when it does not fit", () => {
+					var emu = make( 4, 2, "abc世" );
+					expect( emu.rowText( 0 ) ).toBe( "abc " );
+					expect( emu.cellAt( 0, 1 ).symbol() ).toBe( "世" );
+				} );
+
+				it( "blanks the other half when a wide character is overwritten", () => {
+					var emu = make( 6, 2, "世" & esc() & "[1;2Hx" );
+					expect( emu.cellAt( 0, 0 ).symbol() ).toBe( " " );
+					expect( emu.cellAt( 1, 0 ).symbol() ).toBe( "x" );
+				} );
+
+				it( "joins a combining mark to the character before it", () => {
+					var emu = make( 6, 2, "e" & char( 769 ) & "x" );
+					expect( emu.cellAt( 0, 0 ).symbol() ).toBe( "e" & char( 769 ) );
+					expect( emu.cellAt( 1, 0 ).symbol() ).toBe( "x" );
+				} );
+
+				it( "draws line drawing characters from the special graphics set", () => {
+					var emu = make( 6, 2, esc() & "(0lqk" & esc() & "(Bq" );
+					expect( emu.rowText( 0 ) ).toBe( "┌─┐q  " );
+				} );
+
+				it( "repeats the last character with REP", () => {
+					var emu = make( 8, 2, "x" & esc() & "[3b" );
+					expect( emu.rowText( 0 ) ).toBe( "xxxx    " );
+				} );
+			} );
+
+			describe( "cursor movement", () => {
+				it( "moves with CUP, CUU, CUD, CUF, CUB, CHA and VPA", () => {
+					var emu = make( 10, 5, esc() & "[3;4H" );
+					expect( emu.cursor().x ).toBe( 3 );
+					expect( emu.cursor().y ).toBe( 2 );
+					emu.feed( esc() & "[A" & esc() & "[2C" );
+					expect( emu.cursor().x ).toBe( 5 );
+					expect( emu.cursor().y ).toBe( 1 );
+					emu.feed( esc() & "[2B" & esc() & "[3D" );
+					expect( emu.cursor().x ).toBe( 2 );
+					expect( emu.cursor().y ).toBe( 3 );
+					emu.feed( esc() & "[7G" & esc() & "[2d" );
+					expect( emu.cursor().x ).toBe( 6 );
+					expect( emu.cursor().y ).toBe( 1 );
+				} );
+
+				it( "clamps at the edges", () => {
+					var emu = make( 10, 5, esc() & "[99;99H" );
+					expect( emu.cursor().x ).toBe( 9 );
+					expect( emu.cursor().y ).toBe( 4 );
+					emu.feed( esc() & "[99A" & esc() & "[99D" );
+					expect( emu.cursor().x ).toBe( 0 );
+					expect( emu.cursor().y ).toBe( 0 );
+				} );
+
+				it( "saves and restores the cursor and the pen", () => {
+					var emu = make( 10, 5, esc() & "[2;3H" & esc() & "[31m" & esc() & "7" & esc() & "[5;5H" & esc() & "[0m" & esc() & "8x" );
+					expect( emu.cellAt( 2, 1 ).symbol() ).toBe( "x" );
+					expect( emu.cellAt( 2, 1 ).style().getForeground().equals( Color::named( "red" ) ) ).toBeTrue();
+				} );
+
+				it( "moves with NEL, IND and RI", () => {
+					var emu = make( 10, 3, "ab" & esc() & "E" & "c" & esc() & "D" & "d" );
+					expect( emu.rowText( 1 ) ).toBe( "c         " );
+					expect( emu.rowText( 2 ) ).toBe( " d        " );
+					emu.feed( esc() & "[H" & esc() & "M" & "z" );
+					expect( emu.rowText( 0 ) ).toBe( "z         " );
+					expect( emu.rowText( 1 ) ).toBe( "ab        " );
+				} );
+
+				it( "hides and shows the cursor", () => {
+					var emu = make( 10, 3, esc() & "[?25l" );
+					expect( emu.cursor().visible ).toBeFalse();
+					emu.feed( esc() & "[?25h" );
+					expect( emu.cursor().visible ).toBeTrue();
+				} );
+			} );
+
+			describe( "erase and edit", () => {
+				it( "erases in the line", () => {
+					var emu = make( 6, 2, "abcdef" & esc() & "[1;3H" & esc() & "[K" );
+					expect( emu.rowText( 0 ) ).toBe( "ab    " );
+					emu.feed( "xyz" & esc() & "[1;3H" & esc() & "[1K" );
+					expect( emu.rowText( 0 ) ).toBe( "   yz " );
+					emu.feed( esc() & "[2K" );
+					expect( emu.rowText( 0 ) ).toBe( "      " );
+				} );
+
+				it( "erases in the display", () => {
+					var emu = make( 4, 3, "aaaa" & "bbbb" & "cccc" & esc() & "[2;2H" & esc() & "[J" );
+					expect( emu.rowText( 0 ) ).toBe( "aaaa" );
+					expect( emu.rowText( 1 ) ).toBe( "b   " );
+					expect( emu.rowText( 2 ) ).toBe( "    " );
+					emu.feed( esc() & "[1J" );
+					expect( emu.rowText( 0 ) ).toBe( "    " );
+					expect( emu.rowText( 1 ) ).toBe( "    " );
+				} );
+
+				it( "erases everything with ED 2 and keeps the cursor", () => {
+					var emu = make( 4, 2, "abcd" & "ef" & esc() & "[2J" );
+					expect( emu.rowText( 0 ) ).toBe( "    " );
+					expect( emu.cursor().x ).toBe( 2 );
+				} );
+
+				it( "inserts, deletes and erases characters", () => {
+					var emu = make( 8, 2, "abcdefgh" & esc() & "[1;3H" & esc() & "[2@" );
+					expect( emu.rowText( 0 ) ).toBe( "ab  cdef" );
+					emu.feed( esc() & "[2P" );
+					expect( emu.rowText( 0 ) ).toBe( "abcdef  " );
+					emu.feed( esc() & "[3X" );
+					expect( emu.rowText( 0 ) ).toBe( "ab   f  " );
+				} );
+
+				it( "inserts and deletes lines", () => {
+					var emu = make( 4, 4, "aaaa" & "bbbb" & "cccc" & esc() & "[2;1H" & esc() & "[L" );
+					expect( emu.rowText( 1 ) ).toBe( "    " );
+					expect( emu.rowText( 2 ) ).toBe( "bbbb" );
+					emu.feed( esc() & "[2M" );
+					expect( emu.rowText( 1 ) ).toBe( "cccc" );
+					expect( emu.rowText( 2 ) ).toBe( "    " );
+				} );
+			} );
+
+			describe( "scrolling", () => {
+				it( "scrolls and keeps the lines that left the top", () => {
+					var emu = make( 4, 2, "one" & char( 13 ) & char( 10 ) & "two" & char( 13 ) & char( 10 ) & "tre" );
+					expect( emu.rowText( 0 ) ).toBe( "two " );
+					expect( emu.rowText( 1 ) ).toBe( "tre " );
+					expect( emu.scrollback() ).toBe( [ "one" ] );
+					expect( emu.scrollbackSize() ).toBe( 1 );
+				} );
+
+				it( "shows scrollback lines through screen( back )", () => {
+					var emu = make( 4, 2, "one" & char( 13 ) & char( 10 ) & "two" & char( 13 ) & char( 10 ) & "tre" );
+					expect( emu.screen( 1 ).rowText( 0 ) ).toBe( "one " );
+					expect( emu.screen( 1 ).rowText( 1 ) ).toBe( "two " );
+					expect( emu.screen( 99 ).rowText( 0 ) ).toBe( "one " );
+				} );
+
+				it( "limits the scrollback", () => {
+					var emu = new Emulator( 4, 2, 2 );
+					emu.feed( "1" & char( 10 ) & "2" & char( 10 ) & "3" & char( 10 ) & "4" & char( 10 ) & "5" );
+					expect( emu.scrollback() ).toBe( [ "2", "3" ] );
+				} );
+
+				it( "scrolls inside a region and leaves the lines around it", () => {
+					var emu = make( 4, 5, "head" & esc() & "[2;4r" & esc() & "[4;1H" & "a" & char( 10 ) & "b" & char( 10 ) & "c" );
+					expect( emu.rowText( 0 ) ).toBe( "head" );
+					expect( emu.region().top ).toBe( 1 );
+					expect( emu.region().bottom ).toBe( 3 );
+					expect( emu.rowText( 1 ) ).toBe( "a   " );
+					expect( emu.rowText( 2 ) ).toBe( " b  " );
+					expect( emu.rowText( 3 ) ).toBe( "  c " );
+					expect( emu.scrollbackSize() ).toBe( 0 );
+				} );
+
+				it( "scrolls with SU and SD", () => {
+					var emu = make( 4, 3, "aaaa" & "bbbb" & "cccc" & esc() & "[S" );
+					expect( emu.rowText( 0 ) ).toBe( "bbbb" );
+					expect( emu.rowText( 2 ) ).toBe( "    " );
+					emu.feed( esc() & "[T" );
+					expect( emu.rowText( 0 ) ).toBe( "    " );
+					expect( emu.rowText( 1 ) ).toBe( "bbbb" );
+				} );
+
+				it( "scrolls down at the top of the region with RI", () => {
+					var emu = make( 4, 4, "aaaa" & "bbbb" & "cccc" & esc() & "[2;3r" & esc() & "[2;1H" & esc() & "M" );
+					expect( emu.rowText( 1 ) ).toBe( "    " );
+					expect( emu.rowText( 2 ) ).toBe( "bbbb" );
+				} );
+
+				it( "ignores a bad region", () => {
+					var emu = make( 4, 4, esc() & "[3;2r" );
+					expect( emu.region().top ).toBe( 0 );
+					expect( emu.region().bottom ).toBe( 3 );
+				} );
+			} );
+
+			describe( "style", () => {
+				it( "sets named, bright, palette and true colors", () => {
+					var emu = make( 10, 2, esc() & "[31ma" & esc() & "[94mb" & esc() & "[38;5;208mc" & esc() & "[38;2;1;2;3md" & esc() & "[42me" );
+					expect( emu.cellAt( 0, 0 ).style().getForeground().equals( Color::named( "red" ) ) ).toBeTrue();
+					expect( emu.cellAt( 1, 0 ).style().getForeground().equals( Color::named( "bright-blue" ) ) ).toBeTrue();
+					expect( emu.cellAt( 2, 0 ).style().getForeground().equals( Color::index( 208 ) ) ).toBeTrue();
+					expect( emu.cellAt( 3, 0 ).style().getForeground().equals( Color::rgb( 1, 2, 3 ) ) ).toBeTrue();
+					expect( emu.cellAt( 4, 0 ).style().getBackground().equals( Color::named( "green" ) ) ).toBeTrue();
+				} );
+
+				it( "reads the colon form of extended colors", () => {
+					var emu = make( 10, 2, esc() & "[38:2::9:8:7ma" & esc() & "[48:5:21mb" );
+					expect( emu.cellAt( 0, 0 ).style().getForeground().equals( Color::rgb( 9, 8, 7 ) ) ).toBeTrue();
+					expect( emu.cellAt( 1, 0 ).style().getBackground().equals( Color::index( 21 ) ) ).toBeTrue();
+				} );
+
+				it( "sets and clears the attributes", () => {
+					var emu = make( 10, 2, esc() & "[1;3;4;7;9ma" & esc() & "[22;23;24;27;29mb" & esc() & "[2mc" & esc() & "[0md" );
+					var a = emu.cellAt( 0, 0 ).style();
+					expect( a.flag( "bold" ) && a.flag( "italic" ) && a.flag( "underline" ) && a.flag( "reverse" ) && a.flag( "strike" ) ).toBeTrue();
+					var b = emu.cellAt( 1, 0 ).style();
+					expect( b.flag( "bold" ) || b.flag( "italic" ) || b.flag( "underline" ) || b.flag( "reverse" ) || b.flag( "strike" ) ).toBeFalse();
+					expect( emu.cellAt( 2, 0 ).style().flag( "dim" ) ).toBeTrue();
+					expect( emu.cellAt( 3, 0 ).style().isEmpty() ).toBeTrue();
+				} );
+
+				it( "resets one color with 39 and 49", () => {
+					var emu = make( 10, 2, esc() & "[31;42ma" & esc() & "[39mb" & esc() & "[49mc" );
+					expect( emu.cellAt( 1, 0 ).style().hasForeground() ).toBeFalse();
+					expect( emu.cellAt( 1, 0 ).style().hasBackground() ).toBeTrue();
+					expect( emu.cellAt( 2, 0 ).style().isEmpty() ).toBeTrue();
+				} );
+
+				it( "erases with the background color of the pen", () => {
+					var emu = make( 4, 2, esc() & "[44m" & esc() & "[K" );
+					expect( emu.cellAt( 3, 0 ).style().getBackground().equals( Color::named( "blue" ) ) ).toBeTrue();
+				} );
+			} );
+
+			describe( "alternate screen", () => {
+				it( "switches and restores the main screen and the cursor", () => {
+					var emu = make( 8, 3, "main" & esc() & "[?1049h" & esc() & "[Halt" );
+					expect( emu.modes().alt ).toBeTrue();
+					expect( emu.rowText( 0 ) ).toBe( "alt     " );
+					emu.feed( esc() & "[?1049l" );
+					expect( emu.modes().alt ).toBeFalse();
+					expect( emu.rowText( 0 ) ).toBe( "main    " );
+					expect( emu.cursor().x ).toBe( 4 );
+				} );
+
+				it( "starts the alternate screen clean every time", () => {
+					var emu = make( 8, 3, esc() & "[?1049h" & "dirty" & esc() & "[?1049l" & esc() & "[?1049h" );
+					expect( emu.rowText( 0 ) ).toBe( "        " );
+				} );
+
+				it( "keeps no scrollback on the alternate screen", () => {
+					var emu = make( 4, 2, esc() & "[?1049h" & "a" & char( 10 ) & "b" & char( 10 ) & "c" );
+					expect( emu.scrollbackSize() ).toBe( 0 );
+				} );
+			} );
+
+			describe( "modes and replies", () => {
+				it( "tracks input modes", () => {
+					var emu = make( 8, 3, esc() & "[?1h" & esc() & "[?2004h" & esc() & "[?1000h" & esc() & "[?1006h" );
+					var modes = emu.modes();
+					expect( modes.appCursor ).toBeTrue();
+					expect( modes.bracketedPaste ).toBeTrue();
+					expect( modes.mouse ).toBe( "click" );
+					expect( modes.mouseSgr ).toBeTrue();
+					emu.feed( esc() & "[?1003h" );
+					expect( emu.modes().mouse ).toBe( "any" );
+					emu.feed( esc() & "[?1003l" & esc() & "[?1l" );
+					expect( emu.modes().mouse ).toBe( "none" );
+					expect( emu.modes().appCursor ).toBeFalse();
+				} );
+
+				it( "answers cursor position, status and attribute requests", () => {
+					var emu = make( 10, 5, esc() & "[3;4H" & esc() & "[6n" & esc() & "[5n" & esc() & "[c" );
+					expect( emu.drain() ).toBe( esc() & "[3;4R" & esc() & "[0n" & esc() & "[?1;2c" );
+					expect( emu.drain() ).toBe( "" );
+				} );
+
+				it( "keeps the title from OSC 0 and 2, ended by BEL or ST", () => {
+					var emu = make( 10, 3, esc() & "]0;first" & char( 7 ) );
+					expect( emu.title() ).toBe( "first" );
+					emu.feed( esc() & "]2;second" & esc() & char( 92 ) );
+					expect( emu.title() ).toBe( "second" );
+					emu.feed( esc() & "]8;;http://x" & char( 7 ) & "ok" );
+					expect( emu.title() ).toBe( "second" );
+					expect( emu.rowText( 0 ) ).toBe( "ok        " );
+				} );
+
+				it( "counts the bell without printing it", () => {
+					var emu = make( 10, 3, "a" & char( 7 ) & "b" );
+					expect( emu.bells() ).toBe( 1 );
+					expect( emu.rowText( 0 ) ).toBe( "ab        " );
+				} );
+
+				it( "resets with RIS", () => {
+					var emu = make( 10, 3, "text" & esc() & "[31m" & esc() & "[?1h" & esc() & "c" );
+					expect( emu.rowText( 0 ) ).toBe( "          " );
+					expect( emu.modes().appCursor ).toBeFalse();
+					expect( emu.cursor().x ).toBe( 0 );
+				} );
+			} );
+
+			describe( "robustness", () => {
+				it( "keeps its place when a sequence is split across feeds", () => {
+					var emu = make( 10, 3, "a" & esc() );
+					emu.feed( "[3" );
+					emu.feed( "1mb" );
+					expect( emu.cellAt( 1, 0 ).style().getForeground().equals( Color::named( "red" ) ) ).toBeTrue();
+					expect( emu.rowText( 0 ) ).toBe( "ab        " );
+				} );
+
+				it( "drops sequences it does not know and goes on", () => {
+					var emu = make( 10, 3, esc() & "[?9999h" & esc() & "[99;99;99z" & esc() & "%G" & esc() & "[>4;2mok" );
+					expect( emu.rowText( 0 ) ).toBe( "ok        " );
+				} );
+
+				it( "survives garbage", () => {
+					var emu = make( 7, 3 );
+					var junk = [ esc(), esc() & "[", esc() & "[999999999999999;;;;m", esc() & "]" & repeatString( "x", 6000 ), esc() & "P" & "q", char( 24 ), esc() & "[", "z", esc() & char( 0 ) ];
+					for ( var piece in junk ) {
+						emu.feed( piece );
+					}
+					emu.feed( esc() & "[0m" & esc() & "[H" & "fine" );
+					expect( left( emu.rowText( 0 ), 4 ) ).toBe( "fine" );
+				} );
+
+				it( "executes a control character in the middle of a sequence", () => {
+					var emu = make( 10, 3, esc() & "[3" & char( 13 ) & "1mabc" );
+					expect( emu.rowText( 0 ) ).toBe( "abc       " );
+					expect( emu.cellAt( 0, 0 ).style().getForeground().equals( Color::named( "red" ) ) ).toBeTrue();
+				} );
+			} );
+
+			describe( "resize", () => {
+				it( "keeps the top left and clips", () => {
+					var emu = make( 6, 3, "abcdef" & "ghijkl" & "mnopqr" );
+					emu.resize( 4, 2 );
+					expect( emu.width() ).toBe( 4 );
+					expect( emu.height() ).toBe( 2 );
+					expect( emu.rowText( 0 ) ).toBe( "ghij" );
+					expect( emu.scrollback() ).toBe( [ "abcdef" ] );
+				} );
+
+				it( "pads when it grows and resets the region", () => {
+					var emu = make( 4, 3, "abcd" & esc() & "[2;3r" );
+					emu.resize( 6, 5 );
+					expect( emu.rowText( 0 ) ).toBe( "abcd  " );
+					expect( emu.rowText( 4 ) ).toBe( "      " );
+					expect( emu.region().top ).toBe( 0 );
+					expect( emu.region().bottom ).toBe( 4 );
+					expect( emu.screen().width() ).toBe( 6 );
+				} );
+
+				it( "keeps the cursor inside", () => {
+					var emu = make( 10, 5, esc() & "[5;10H" );
+					emu.resize( 4, 3 );
+					expect( emu.cursor().x ).toBe( 3 );
+					expect( emu.cursor().y ).toBe( 2 );
+				} );
+
+				it( "blanks a wide character cut by the new edge", () => {
+					var emu = make( 6, 2, "ab世" );
+					emu.resize( 3, 2 );
+					expect( emu.cellAt( 2, 0 ).symbol() ).toBe( " " );
+				} );
+
+				it( "does nothing for the same size", () => {
+					var emu = make( 6, 2, "ab" );
+					emu.resize( 6, 2 );
+					expect( emu.rowText( 0 ) ).toBe( "ab    " );
+				} );
+			} );
+
+			describe( "screen", () => {
+				it( "returns a copy", () => {
+					var emu = make( 4, 2, "ab" );
+					var copy = emu.screen();
+					copy.write( 0, 0, "zz" );
+					expect( emu.rowText( 0 ) ).toBe( "ab  " );
+					expect( emu.screen().toText() ).toBe( "ab  " & char( 10 ) & "    " );
+				} );
+			} );
+
+		} );
+	}
+
+}

@@ -1,0 +1,168 @@
+/**
+ * A Pty that runs no process. It plays back chunks of output that were recorded or written by hand, one chunk for each
+ * read(), and keeps everything the app writes so a test can look at it. Golden screens and specs use it, so they need no
+ * python and no child.
+ *
+ * The child is "alive" while chunks are left, and "exits" with the code given once the last chunk was read. Pass
+ * keepOpen to have it stay alive after the last chunk, like a shell waiting for input.
+ *
+ * Example:
+ *
+ *   pty = new ScriptedPty( [ "$ ", "hello" & char( 13 ) & char( 10 ) ], { cols : 40, rows : 10 } );
+ *   pty.read();            // "$ "
+ *   pty.write( "ls" );
+ *   pty.written();         // "ls"
+ *
+ * @see Pty
+ * @see Recording
+ */
+class {
+
+	/** The chunks left to play. */
+	property name="chunks" type="array";
+
+	/** Everything the app wrote. */
+	property name="sent" type="string";
+
+	/** Columns. */
+	property name="cols" type="numeric";
+
+	/** Rows. */
+	property name="rows" type="numeric";
+
+	/** Whether the child stays alive after the last chunk. */
+	property name="keepOpen" type="boolean";
+
+	/** The exit code once the chunks ran out. */
+	property name="finalCode" type="numeric";
+
+	/** The sizes the app asked for, as an array of { cols, rows }. */
+	property name="resizes" type="array";
+
+	/** True after close(). */
+	property name="closed" type="boolean";
+
+	/**
+	 * Create a scripted Pty.
+	 *
+	 * @chunks  An array of strings, played one for each read().
+	 * @options cols (80), rows (24), exitCode (0) and keepOpen (false).
+	 *
+	 * @return The new ScriptedPty.
+	 */
+	function init( array chunks = [], struct options = {} ) {
+		variables.chunks = [];
+		for ( var chunk in arguments.chunks ) {
+			variables.chunks.append( chunk );
+		}
+		variables.sent = "";
+		variables.cols = arguments.options.cols ?: 80;
+		variables.rows = arguments.options.rows ?: 24;
+		variables.keepOpen = arguments.options.keepOpen ?: false;
+		variables.finalCode = arguments.options.exitCode ?: 0;
+		variables.resizes = [];
+		variables.closed = false;
+		return this;
+	}
+
+	/**
+	 * Add a chunk to play after the others.
+	 *
+	 * @chunk The text.
+	 *
+	 * @return This Pty.
+	 */
+	function push( required string chunk ) {
+		variables.chunks.append( arguments.chunk );
+		return this;
+	}
+
+	/**
+	 * The next chunk.
+	 *
+	 * @return The text, or an empty string when none is left.
+	 */
+	function read() {
+		if ( variables.closed || variables.chunks.len() == 0 ) {
+			return "";
+		}
+		var chunk = variables.chunks[ 1 ];
+		variables.chunks.deleteAt( 1 );
+		return chunk;
+	}
+
+	/**
+	 * Keep what the app sent.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Pty.
+	 */
+	function write( required string text ) {
+		variables.sent &= arguments.text;
+		return this;
+	}
+
+	/**
+	 * Keep the size the app asked for.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 *
+	 * @return This Pty.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		variables.cols = arguments.cols;
+		variables.rows = arguments.rows;
+		variables.resizes.append( { cols : arguments.cols, rows : arguments.rows } );
+		return this;
+	}
+
+	/**
+	 * Whether chunks are left or the child was kept open.
+	 *
+	 * @return True or false.
+	 */
+	function alive() { return !variables.closed && ( variables.keepOpen || variables.chunks.len() > 0 ); }
+
+	/**
+	 * The exit code.
+	 *
+	 * @return The code, or null while alive.
+	 */
+	function exitCode() { return alive() ? javacast( "null", 0 ) : variables.finalCode; }
+
+	/**
+	 * The process id.
+	 *
+	 * @return Always 0: there is no process.
+	 */
+	function pid() { return 0; }
+
+	/**
+	 * The size.
+	 *
+	 * @return A struct { cols, rows }.
+	 */
+	function size() { return { cols : variables.cols, rows : variables.rows }; }
+
+	/**
+	 * Everything the app wrote with write().
+	 *
+	 * @return The text.
+	 */
+	function written() { return variables.sent; }
+
+	/**
+	 * The sizes the app asked for with resize(), in order.
+	 *
+	 * @return An array of structs { cols, rows }.
+	 */
+	function resized() { return variables.resizes; }
+
+	/**
+	 * Stop playing.
+	 */
+	function close() { variables.closed = true; }
+
+}

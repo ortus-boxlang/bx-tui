@@ -1,0 +1,54 @@
+== colors 40x6
+cursor 0,1 back 0 alive true
+sent [] size 40x6
+01234567
+
+
+
+
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n                                        \n                                        \n                                        \n                                        \n                                        
+> tick => none
+cursor 0,2 back 0 alive true
+sent [] size 40x6
+01234567
+01234567
+
+
+
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n\e[0;90m0\e[0;91m1\e[0;92m2\e[0;93m3\e[0;94m4\e[0;95m5\e[0;96m6\e[0;97m7\e[0m                                \n\e[0;7m \e[0m                                       \n                                        \n                                        \n                                        
+> tick => none
+cursor 0,3 back 0 alive true
+sent [] size 40x6
+01234567
+01234567
+ORBG
+
+
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n\e[0;90m0\e[0;91m1\e[0;92m2\e[0;93m3\e[0;94m4\e[0;95m5\e[0;96m6\e[0;97m7\e[0m                                \n\e[0;38;5;208mO\e[0;38;2;255;100;0mR\e[0;97;44mB\e[0;48;5;22mG\e[0m                                    \n\e[0;7m \e[0m                                       \n                                        \n                                        
+> tick => none
+cursor 0,4 back 0 alive true
+sent [] size 40x6
+01234567
+01234567
+ORBG
+bold dim ital ul rev strike
+
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n\e[0;90m0\e[0;91m1\e[0;92m2\e[0;93m3\e[0;94m4\e[0;95m5\e[0;96m6\e[0;97m7\e[0m                                \n\e[0;38;5;208mO\e[0;38;2;255;100;0mR\e[0;97;44mB\e[0;48;5;22mG\e[0m                                    \n\e[0;1mbold\e[0m \e[0;2mdim\e[0m \e[0;3mital\e[0m \e[0;4mul\e[0m \e[0;7mrev\e[0m \e[0;9mstrike\e[0m             \n\e[0;7m \e[0m                                       \n                                        
+> tick => none
+cursor 0,5 back 0 alive true
+sent [] size 40x6
+01234567
+01234567
+ORBG
+bold dim ital ul rev strike
+mixxyz end
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n\e[0;90m0\e[0;91m1\e[0;92m2\e[0;93m3\e[0;94m4\e[0;95m5\e[0;96m6\e[0;97m7\e[0m                                \n\e[0;38;5;208mO\e[0;38;2;255;100;0mR\e[0;97;44mB\e[0;48;5;22mG\e[0m                                    \n\e[0;1mbold\e[0m \e[0;2mdim\e[0m \e[0;3mital\e[0m \e[0;4mul\e[0m \e[0;7mrev\e[0m \e[0;9mstrike\e[0m             \n\e[0;1;4;31mmix\e[0;4;31mx\e[0;31my\e[0mz end                              \n\e[0;7m \e[0m                                       
+> tick => none
+cursor 0,5 back 0 alive true
+sent [] size 40x6
+01234567
+01234567
+ORBG
+bold dim ital ul rev strike
+mixxyz end
+\e[0;30m0\e[0;31m1\e[0;32m2\e[0;33m3\e[0;34m4\e[0;35m5\e[0;36m6\e[0;37m7\e[0m                                \n\e[0;90m0\e[0;91m1\e[0;92m2\e[0;93m3\e[0;94m4\e[0;95m5\e[0;96m6\e[0;97m7\e[0m                                \n\e[0;38;5;208mO\e[0;38;2;255;100;0mR\e[0;97;44mB\e[0;48;5;22mG\e[0m                                    \n\e[0;1mbold\e[0m \e[0;2mdim\e[0m \e[0;3mital\e[0m \e[0;4mul\e[0m \e[0;7mrev\e[0m \e[0;9mstrike\e[0m             \n\e[0;1;4;31mmix\e[0;4;31mx\e[0;31my\e[0mz end                              \n\e[0;7m \e[0m                                       

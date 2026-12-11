@@ -1,0 +1,21 @@
+// Records the scripts in src/test/pty/scripts in a real pseudo-terminal and saves them in src/test/resources/recordings.
+// Run it on BoxLang from the repository root when a script changes: boxlang src/test/pty/record.bxs
+// The recordings are fixed 10 ms apart so the files do not depend on timing, only on the chunks the child produced.
+import bxModules.bxtui.terminal.Pty;
+import bxModules.bxtui.terminal.Recorder;
+
+root = getCurrentTemplatePath().reReplace( "[/\\]src[/\\]test[/\\]pty[/\\][^/\\]+$", "" );
+sizes = { basic : [ 30, 6 ], colors : [ 40, 6 ], region : [ 20, 6 ], altscreen : [ 30, 6 ], unicode : [ 20, 5 ], editing : [ 20, 6 ], mouse : [ 24, 4 ], scrollback : [ 16, 4 ], report : [ 24, 5 ] };
+for ( name in sizes.keyArray().sort( "text" ) ) {
+    rec = new Recorder( sizes[ name ][ 1 ], sizes[ name ][ 2 ], 10 );
+    session = rec.wrap( Pty::open( "sh", [ root & "/src/test/pty/scripts/" & name & ".sh" ], { cols : sizes[ name ][ 1 ], rows : sizes[ name ][ 2 ] } ) );
+    started = getTickCount();
+    while ( session.alive() && getTickCount() - started < 10000 ) {
+        session.read();
+        sleep( 10 );
+    }
+    session.read();
+    session.close();
+    rec.save( root & "/src/test/resources/recordings/" & name & ".rec" );
+    println( "recorded " & name & ": " & rec.recording().outputs().len() & " chunks, exit " & ( rec.recording().exitCode() ?: "?" ) );
+}

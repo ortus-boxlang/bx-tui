@@ -1,0 +1,242 @@
+/**
+ * A Pty that runs the child through a small Python 3 helper and talks to it through a spool folder of numbered files.
+ * The helper opens the pseudo-terminal, which neither runtime can do itself. The same code runs on BoxLang and on
+ * MatchBox because it only needs systemExecute and the file functions. See PtyHelper for the file protocol.
+ *
+ * Latency is the polling interval of the caller (a frame or a tick) plus about 15 ms in the helper.
+ *
+ * @see Pty
+ * @see PtyHelper
+ */
+class {
+
+	/** The most text one read() returns, so a chatty child cannot stall a frame. */
+	property name="readCap" type="numeric";
+
+	/** The spool folder. */
+	property name="folder" type="string";
+
+	/** Columns. */
+	property name="cols" type="numeric";
+
+	/** Rows. */
+	property name="rows" type="numeric";
+
+	/** The next output file to read, a number. */
+	property name="outNumber" type="numeric";
+
+	/** The number of the last input file written. */
+	property name="inNumber" type="numeric";
+
+	/** The exit code once known, else null. */
+	property name="code";
+
+	/** The child's process id once the helper wrote it, else 0. */
+	property name="childPid" type="numeric";
+
+	/** getTickCount() when the helper was started. */
+	property name="startedAt" type="numeric";
+
+	/** getTickCount() of the last touch of the alive file. */
+	property name="touchedAt" type="numeric";
+
+	/** True after close(). */
+	property name="closed" type="boolean";
+
+	/**
+	 * Start the helper and the child.
+	 *
+	 * @command The program to run.
+	 * @args    Its arguments.
+	 * @options cols, rows, cwd and env. See Pty::open().
+	 *
+	 * @return This Pty.
+	 */
+	function init( required string command, array args = [], struct options = {} ) {
+		variables.readCap = 65536;
+		variables.cols = max( 1, arguments.options.cols ?: 80 );
+		variables.rows = max( 1, arguments.options.rows ?: 24 );
+		variables.outNumber = 1;
+		variables.inNumber = 0;
+		variables.code = javacast( "null", 0 );
+		variables.childPid = 0;
+		variables.closed = false;
+		variables.folder = getTempDirectory() & "/bxtui-pty-" & createUUID();
+		directoryCreate( variables.folder, true, true );
+		fileWrite( variables.folder & "/helper.py", bxModules.bxtui.terminal.PtyHelper::source(), "utf-8" );
+		if ( !structIsEmpty( arguments.options.env ?: {} ) ) {
+			fileWrite( variables.folder & "/env.json", jsonSerialize( arguments.options.env ), "utf-8" );
+		}
+		variables.startedAt = getTickCount();
+		touch( true );
+		var launch = [
+			"-c", "python3 -I ""$@"" >/dev/null 2>&1 </dev/null &", "sh", variables.folder & "/helper.py", variables.folder,
+			variables.cols, variables.rows, len( arguments.options.cwd ?: "" ) > 0 ? arguments.options.cwd : "-", arguments.command
+		];
+		for ( var arg in arguments.args ) {
+			launch.append( arg );
+		}
+		systemExecute( "sh", launch );
+		return this;
+	}
+
+	/**
+	 * The text that arrived since the last read, at most readCap characters. Never blocks.
+	 *
+	 * @return The text, or an empty string.
+	 */
+	function read() {
+		if ( variables.closed ) {
+			return "";
+		}
+		touch( false );
+		var ended = !isNull( variables.code ) ? false : fileExists( variables.folder & "/exit" );
+		var text = "";
+		while ( len( text ) < variables.readCap ) {
+			var path = variables.folder & "/out." & numberFormat( variables.outNumber, "000000" );
+			if ( !fileExists( path ) ) {
+				break;
+			}
+			text &= fileRead( path, "utf-8" );
+			fileDelete( path );
+			variables.outNumber++;
+		}
+		if ( isNull( variables.code ) ) {
+			if ( ended && !fileExists( variables.folder & "/out." & numberFormat( variables.outNumber, "000000" ) ) ) {
+				variables.code = int( val( trim( fileRead( variables.folder & "/exit", "utf-8" ) ) ) );
+			} else if ( !ended && getTickCount() - variables.startedAt > 5000 && !fileExists( variables.folder & "/pid" ) ) {
+				variables.code = -1;
+			}
+		}
+		return text;
+	}
+
+	/**
+	 * Send text to the child, as if typed.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Pty.
+	 */
+	function write( required string text ) {
+		send( "D" & arguments.text );
+		return this;
+	}
+
+	/**
+	 * Change the terminal size. The child gets SIGWINCH.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 *
+	 * @return This Pty.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		variables.cols = max( 1, int( arguments.cols ) );
+		variables.rows = max( 1, int( arguments.rows ) );
+		send( "R" & variables.rows & " " & variables.cols );
+		return this;
+	}
+
+	/**
+	 * Whether the child is still running or has output that was not read yet.
+	 *
+	 * @return True or false.
+	 */
+	function alive() { return isNull( variables.code ) && !variables.closed; }
+
+	/**
+	 * The exit code of the child.
+	 *
+	 * @return The code, 128 plus the signal when it was killed, or null while it runs.
+	 */
+	function exitCode() { return isNull( variables.code ) ? javacast( "null", 0 ) : variables.code; }
+
+	/**
+	 * The child's process id.
+	 *
+	 * @return The id, 0 until the helper has started it.
+	 */
+	function pid() {
+		if ( variables.childPid == 0 && !variables.closed && fileExists( variables.folder & "/pid" ) ) {
+			variables.childPid = int( val( trim( fileRead( variables.folder & "/pid", "utf-8" ) ) ) );
+		}
+		return variables.childPid;
+	}
+
+	/**
+	 * The terminal size.
+	 *
+	 * @return A struct { cols, rows }.
+	 */
+	function size() { return { cols : variables.cols, rows : variables.rows }; }
+
+	/**
+	 * The spool folder, for tests and for debugging a helper.
+	 *
+	 * @return The path.
+	 */
+	function folder() { return variables.folder; }
+
+	/**
+	 * Send a signal to the child, for example 2 for an interrupt.
+	 *
+	 * @signal The signal number.
+	 *
+	 * @return This Pty.
+	 */
+	function signal( required numeric signal ) {
+		send( "K" & int( arguments.signal ) );
+		return this;
+	}
+
+	/**
+	 * Stop the child and remove the spool folder. Safe to call twice.
+	 */
+	function close() {
+		if ( variables.closed ) {
+			return;
+		}
+		variables.closed = true;
+		fileWrite( variables.folder & "/close", "1", "utf-8" );
+		var until = getTickCount() + 400;
+		while ( !fileExists( variables.folder & "/exit" ) && getTickCount() < until ) {
+			sleep( 10 );
+		}
+		try {
+			directoryDelete( variables.folder, true );
+		} catch ( any error ) {
+			// the helper may still be removing its last file
+		}
+	}
+
+	// ---- Internals
+
+	/**
+	 * Write one message for the helper, under a temporary name and then renamed.
+	 *
+	 * @message The message, a type letter followed by its body.
+	 */
+	private function send( required string message ) {
+		if ( variables.closed ) {
+			return;
+		}
+		variables.inNumber++;
+		var path = variables.folder & "/in." & numberFormat( variables.inNumber, "000000" );
+		fileWrite( path & ".tmp", arguments.message, "utf-8" );
+		fileMove( path & ".tmp", path );
+	}
+
+	/**
+	 * Tell the helper its owner is still there. At most once a second.
+	 *
+	 * @force Touch even when it was done recently.
+	 */
+	private function touch( required boolean force ) {
+		if ( arguments.force || getTickCount() - ( variables.touchedAt ?: 0 ) > 1000 ) {
+			variables.touchedAt = getTickCount();
+			fileWrite( variables.folder & "/alive", "1", "utf-8" );
+		}
+	}
+
+}

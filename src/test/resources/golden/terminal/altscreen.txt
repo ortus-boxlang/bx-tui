@@ -1,0 +1,32 @@
+== altscreen 30x6
+cursor 8,1 back 0 alive true
+sent [] size 30x6
+main screen
+prompt$
+
+
+
+> tick => none
+cursor 9,4 back 0 alive true
+sent [] size 30x6
+ALT SCREEN
+
+  ┌─────┐
+  │ edit│
+  └─────┘
+> tick => none
+cursor 0,2 back 0 alive true
+sent [] size 30x6
+main screen
+prompt$ back
+
+
+
+> tick => none
+cursor 0,2 back 0 alive true
+sent [] size 30x6
+main screen
+prompt$ back
+
+
+

@@ -1,0 +1,48 @@
+== mouse 24x4
+cursor 0,1 back 0 alive true
+sent [] size 24x4
+mouse on
+
+
+> scrollup 2 1 => {name:mouse,target:term,value:\e[<64;3;2M}
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M] size 24x4
+mouse on
+ready
+
+> tick => none
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M] size 24x4
+mouse on
+ready
+
+> tick => none
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M] size 24x4
+mouse on
+ready
+
+> press 3 1 => {name:mouse,target:term,value:\e[<0;4;2M}
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M\e[<0;4;2M] size 24x4
+mouse on
+ready
+
+> release 3 1 => {name:mouse,target:term,value:\e[<0;4;2m}
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M\e[<0;4;2M\e[<0;4;2m] size 24x4
+mouse on
+ready
+
+> scrollup 4 2 => {name:mouse,target:term,value:\e[<64;5;3M}
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M\e[<0;4;2M\e[<0;4;2m\e[<64;5;3M] size 24x4
+mouse on
+ready
+
+> scrolldown 4 2 => {name:mouse,target:term,value:\e[<65;5;3M}
+cursor 0,2 back 0 alive true
+sent [\e[<64;3;2M\e[<0;4;2M\e[<0;4;2m\e[<64;5;3M\e[<65;5;3M] size 24x4
+mouse on
+ready
+

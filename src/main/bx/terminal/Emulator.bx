@@ -1,0 +1,1457 @@
+/**
+ * A VT100 and ANSI terminal emulator. Feed it the text a program wrote to its terminal and it keeps the screen as a grid
+ * of Cells: cursor movement, colors and styles, erase and edit, scroll regions, scrollback, the alternate screen,
+ * modes, replies to the program, and resize. It never throws on input: a sequence it does not know is dropped and the
+ * parser goes back to plain text.
+ *
+ * The emulator knows nothing about processes or controls. Anything that makes escape sequences can feed it, which is how
+ * the golden screens of the terminal control are made from recorded text.
+ *
+ * Example:
+ *
+ *   emu = new Emulator( 20, 4 );
+ *   emu.feed( "hello" & char( 27 ) & "[1;31m red" & char( 27 ) & "[0m" );
+ *   emu.rowText( 0 );          // "hello red"
+ *   emu.screen().toText();     // the whole grid as text
+ *
+ * @see Pty
+ * @see Recorder
+ */
+class {
+
+	/** Columns. */
+	property name="cols" type="numeric";
+
+	/** Rows. */
+	property name="rows" type="numeric";
+
+	/** How many lines of scrollback are kept. */
+	property name="scrollLimit" type="numeric";
+
+	/**
+	 * Create an emulator with a blank screen.
+	 *
+	 * @cols        The columns.
+	 * @rows        The rows.
+	 * @scrollLimit The lines of scrollback to keep. 0 keeps none.
+	 *
+	 * @return The new Emulator.
+	 */
+	function init( required numeric cols, required numeric rows, numeric scrollLimit = 1000 ) {
+		variables.cols = max( 1, int( arguments.cols ) );
+		variables.rows = max( 1, int( arguments.rows ) );
+		variables.scrollLimit = max( 0, arguments.scrollLimit );
+		variables.blank = bxModules.bxtui.core.Cell::blank();
+		variables.specialGraphics = {
+			"`" : "◆", "a" : "▒", "f" : "°", "g" : "±", "j" : "┘", "k" : "┐", "l" : "┌", "m" : "└", "n" : "┼",
+			"o" : "⎺", "p" : "⎻", "q" : "─", "r" : "⎼", "s" : "⎽", "t" : "├", "u" : "┤", "v" : "┴", "w" : "┬",
+			"x" : "│", "y" : "≤", "z" : "≥", "{" : "π", "|" : "≠", "}" : "£", "~" : "·"
+		};
+		variables.escape = char( 27 );
+		reset();
+		return this;
+	}
+
+	/**
+	 * Back to the power on state: blank screen, cursor home, default pen and modes, main screen. The size and the
+	 * scrollback limit stay. The scrollback is cleared.
+	 *
+	 * @return This Emulator.
+	 */
+	function reset() {
+		variables.grids = { main : newGrid(), alt : newGrid() };
+		variables.screenName = "main";
+		variables.history = [];
+		variables.cx = 0;
+		variables.cy = 0;
+		variables.wrapPending = false;
+		variables.top = 0;
+		variables.bottom = variables.rows - 1;
+		variables.penState = { fg : "", bg : "", bold : false, dim : false, italic : false, underline : false, reverse : false, strike : false };
+		variables.pen = new bxModules.bxtui.core.Style();
+		variables.saved = { x : 0, y : 0, pen : variables.penState, wrap : false, g0 : "B", g1 : "B", shifted : false };
+		variables.altSaved = { x : 0, y : 0 };
+		variables.charsets = { g0 : "B", g1 : "B", shifted : false };
+		variables.modes = {
+			appCursor : false, appKeypad : false, bracketedPaste : false, mouse : "none", mouseSgr : false,
+			autowrap : true, focusEvents : false, insert : false
+		};
+		variables.cursorVisible = true;
+		variables.windowTitle = "";
+		variables.replies = "";
+		variables.bells = 0;
+		variables.lastPrinted = "";
+		variables.tabs = {};
+		for ( var column = 8; column < variables.cols; column += 8 ) {
+			variables.tabs[ "c" & column ] = true;
+		}
+		variables.mode = "ground";
+		variables.seq = "";
+		variables.stringKind = "";
+		variables.pendingHigh = "";
+		return this;
+	}
+
+	// ---- Feeding
+
+	/**
+	 * Interpret some output of the program. The text may end anywhere, even in the middle of an escape sequence: the
+	 * parser keeps its place until the next call.
+	 *
+	 * @text The text, as decoded from the program's UTF-8 output.
+	 *
+	 * @return This Emulator.
+	 */
+	function feed( required string text ) {
+		var data = variables.pendingHigh & arguments.text;
+		variables.pendingHigh = "";
+		var length = len( data );
+		var i = 1;
+		while ( i <= length ) {
+			var unit = mid( data, i, 1 );
+			var code = ascii( unit );
+			i++;
+			// an astral character arrives as a surrogate pair
+			if ( code >= 55296 && code <= 56319 ) {
+				if ( i > length ) {
+					variables.pendingHigh = unit;
+					break;
+				}
+				var low = mid( data, i, 1 );
+				var lowCode = ascii( low );
+				if ( lowCode >= 56320 && lowCode <= 57343 ) {
+					code = 65536 + ( ( code - 55296 ) * 1024 ) + ( lowCode - 56320 );
+					unit &= low;
+					i++;
+				}
+			}
+			step( unit, code );
+		}
+		return this;
+	}
+
+	// ---- Reading
+
+	/**
+	 * The columns.
+	 *
+	 * @return The number of columns.
+	 */
+	function width() { return variables.cols; }
+
+	/**
+	 * The rows.
+	 *
+	 * @return The number of rows.
+	 */
+	function height() { return variables.rows; }
+
+	/**
+	 * The screen as a new Buffer. It is a copy, so drawing it does not change the emulator.
+	 *
+	 * @back How many lines of scrollback to scroll back. 0 shows the live screen. Ignored on the alternate screen.
+	 *
+	 * @return A Buffer of the size of the emulator.
+	 */
+	function screen( numeric back = 0 ) {
+		var buffer = new bxModules.bxtui.core.Buffer( variables.cols, variables.rows );
+		var lines = [];
+		var shift = variables.screenName == "main" ? min( max( 0, arguments.back ), variables.history.len() ) : 0;
+		var live = grid();
+		if ( shift > 0 ) {
+			var first = variables.history.len() - shift + 1;
+			for ( var n = first; n <= variables.history.len() && lines.len() < variables.rows; n++ ) {
+				lines.append( fitRow( variables.history[ n ], variables.cols ) );
+			}
+		}
+		for ( var n = 1; lines.len() < variables.rows; n++ ) {
+			lines.append( live[ n ] );
+		}
+		var flat = [];
+		for ( var line in lines ) {
+			for ( var cell in line ) {
+				flat.append( cell );
+			}
+		}
+		buffer.load( flat );
+		return buffer;
+	}
+
+	/**
+	 * The plain text of one row of the live screen, trailing spaces kept.
+	 *
+	 * @y The row, counted from 0.
+	 *
+	 * @return The text.
+	 */
+	function rowText( required numeric y ) {
+		var text = "";
+		for ( var cell in grid()[ arguments.y + 1 ] ) {
+			text &= cell.symbol();
+		}
+		return text;
+	}
+
+	/**
+	 * The cell at a position of the live screen.
+	 *
+	 * @x The column, counted from 0.
+	 * @y The row, counted from 0.
+	 *
+	 * @return The Cell.
+	 */
+	function cellAt( required numeric x, required numeric y ) {
+		return grid()[ arguments.y + 1 ][ arguments.x + 1 ];
+	}
+
+	/**
+	 * The cursor.
+	 *
+	 * @return A struct { x, y, visible } with x and y counted from 0.
+	 */
+	function cursor() { return { x : variables.cx, y : variables.cy, visible : variables.cursorVisible }; }
+
+	/**
+	 * The window title set by the program with OSC 0 or 2.
+	 *
+	 * @return The title, empty until set.
+	 */
+	function title() { return variables.windowTitle; }
+
+	/**
+	 * Modes the program switched on. The terminal control reads these to encode keys and the mouse.
+	 *
+	 * @return A struct with alt, appCursor, appKeypad, bracketedPaste, mouse (none, click, drag or any), mouseSgr,
+	 *         autowrap and focusEvents.
+	 */
+	function modes() {
+		var copy = duplicate( variables.modes );
+		copy.alt = variables.screenName == "alt";
+		return copy;
+	}
+
+	/**
+	 * The text the emulator wants sent back to the program (answers to cursor position and attribute requests). Reading
+	 * it empties it.
+	 *
+	 * @return The text, empty when there is none.
+	 */
+	function drain() {
+		var out = variables.replies;
+		variables.replies = "";
+		return out;
+	}
+
+	/**
+	 * The lines that scrolled off the top of the main screen, as text, oldest first.
+	 *
+	 * @return An array of strings, trailing spaces trimmed.
+	 */
+	function scrollback() {
+		return variables.history.map( ( line ) => rtrim( line.map( ( cell ) => cell.symbol() ).toList( "" ) ) );
+	}
+
+	/**
+	 * The number of lines of scrollback.
+	 *
+	 * @return The count.
+	 */
+	function scrollbackSize() { return variables.history.len(); }
+
+	/**
+	 * How many times the program rang the bell since the emulator was created.
+	 *
+	 * @return The count.
+	 */
+	function bells() { return variables.bells; }
+
+	/**
+	 * The scroll region.
+	 *
+	 * @return A struct { top, bottom } counted from 0.
+	 */
+	function region() { return { top : variables.top, bottom : variables.bottom }; }
+
+	// ---- Resizing
+
+	/**
+	 * Change the size. The top left stays: rows and columns are cut off at the right and bottom, or filled with blanks.
+	 * When the cursor would fall off the bottom the top lines move into the scrollback. The scroll region is reset.
+	 *
+	 * @cols The new columns.
+	 * @rows The new rows.
+	 *
+	 * @return This Emulator.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		var newCols = max( 1, int( arguments.cols ) );
+		var newRows = max( 1, int( arguments.rows ) );
+		if ( newCols == variables.cols && newRows == variables.rows ) {
+			return this;
+		}
+		for ( var name in [ "main", "alt" ] ) {
+			var rowsList = variables.grids[ name ];
+			if ( name == "main" ) {
+				while ( variables.cy >= newRows ) {
+					pushHistory( rowsList[ 1 ] );
+					rowsList.deleteAt( 1 );
+					variables.cy--;
+				}
+			} else {
+				while ( rowsList.len() > newRows && variables.cy >= newRows ) {
+					rowsList.deleteAt( 1 );
+				}
+			}
+			while ( rowsList.len() > newRows ) {
+				rowsList.deleteAt( rowsList.len() );
+			}
+			while ( rowsList.len() < newRows ) {
+				rowsList.append( blankRow( newCols ) );
+			}
+			for ( var y = 1; y <= rowsList.len(); y++ ) {
+				rowsList[ y ] = fitRow( rowsList[ y ], newCols );
+			}
+		}
+		variables.cols = newCols;
+		variables.rows = newRows;
+		variables.top = 0;
+		variables.bottom = newRows - 1;
+		variables.cx = min( variables.cx, newCols - 1 );
+		variables.cy = min( variables.cy, newRows - 1 );
+		variables.wrapPending = false;
+		variables.tabs = {};
+		for ( var column = 8; column < newCols; column += 8 ) {
+			variables.tabs[ "c" & column ] = true;
+		}
+		return this;
+	}
+
+	// ---- The parser
+
+	/**
+	 * Take one character through the parser.
+	 *
+	 * @unit The character, or a surrogate pair.
+	 * @code Its code point.
+	 */
+	private function step( required string unit, required numeric code ) {
+		switch ( variables.mode ) {
+			case "ground":
+				if ( arguments.code < 32 || arguments.code == 127 ) {
+					control( arguments.code );
+				} else if ( arguments.code < 128 ) {
+					printable( arguments.unit, 1 );
+				} else if ( arguments.code >= 128 && arguments.code < 160 ) {
+					// C1 controls are not used with UTF-8
+				} else {
+					printable( arguments.unit, bxModules.bxtui.core.Text::charWidth( arguments.code ) );
+				}
+				return;
+			case "esc":
+				onEscape( arguments.unit, arguments.code );
+				return;
+			case "escInter":
+				onEscapeInter( arguments.unit );
+				return;
+			case "csi":
+				if ( arguments.code == 27 ) {
+					variables.mode = "esc";
+				} else if ( arguments.code == 24 || arguments.code == 26 ) {
+					variables.mode = "ground";
+				} else if ( arguments.code < 32 ) {
+					control( arguments.code );
+				} else if ( arguments.code >= 64 && arguments.code <= 126 ) {
+					variables.mode = "ground";
+					dispatchCsi( variables.seq, arguments.unit );
+				} else if ( arguments.code < 127 ) {
+					if ( len( variables.seq ) < 256 ) {
+						variables.seq &= arguments.unit;
+					}
+				} else {
+					variables.mode = "ground";
+				}
+				return;
+			case "osc":
+				if ( arguments.code == 7 ) {
+					finishString();
+				} else if ( arguments.code == 27 ) {
+					variables.mode = "stringEsc";
+				} else if ( arguments.code == 24 || arguments.code == 26 ) {
+					variables.mode = "ground";
+				} else if ( len( variables.seq ) < 4096 ) {
+					variables.seq &= arguments.unit;
+				}
+				return;
+			case "skip":
+				if ( arguments.code == 27 ) {
+					variables.mode = "stringEsc";
+				} else if ( arguments.code == 24 || arguments.code == 26 ) {
+					variables.mode = "ground";
+				}
+				return;
+			case "stringEsc":
+				if ( arguments.code == 92 ) {
+					finishString();
+				} else {
+					// ESC inside a string starts a new sequence
+					variables.mode = "esc";
+					onEscape( arguments.unit, arguments.code );
+				}
+				return;
+		}
+	}
+
+	/**
+	 * Run a control character.
+	 *
+	 * @code The code, below 32 or 127.
+	 */
+	private function control( required numeric code ) {
+		switch ( arguments.code ) {
+			case 7:
+				variables.bells++;
+				break;
+			case 8:
+				if ( variables.cx > 0 ) {
+					variables.cx--;
+				}
+				variables.wrapPending = false;
+				break;
+			case 9:
+				var next = variables.cx + 1;
+				while ( next < variables.cols - 1 && !variables.tabs.keyExists( "c" & next ) ) {
+					next++;
+				}
+				variables.cx = min( next, variables.cols - 1 );
+				variables.wrapPending = false;
+				break;
+			case 10:
+			case 11:
+			case 12:
+				lineFeed();
+				break;
+			case 13:
+				variables.cx = 0;
+				variables.wrapPending = false;
+				break;
+			case 14:
+				variables.charsets.shifted = true;
+				break;
+			case 15:
+				variables.charsets.shifted = false;
+				break;
+			case 27:
+				variables.mode = "esc";
+				break;
+		}
+	}
+
+	/**
+	 * Run the character after ESC.
+	 *
+	 * @unit The character.
+	 * @code Its code point.
+	 */
+	private function onEscape( required string unit, required numeric code ) {
+		variables.mode = "ground";
+		if ( arguments.code == 27 ) {
+			variables.mode = "esc";
+			return;
+		}
+		switch ( arguments.unit ) {
+			case "[":
+				variables.mode = "csi";
+				variables.seq = "";
+				break;
+			case "]":
+				variables.mode = "osc";
+				variables.seq = "";
+				variables.stringKind = "osc";
+				break;
+			case "P":
+			case "_":
+			case "^":
+			case "X":
+				variables.mode = "skip";
+				variables.stringKind = "skip";
+				break;
+			case "(":
+			case ")":
+			case "*":
+			case "+":
+			case "##":
+			case "%":
+			case " ":
+				variables.mode = "escInter";
+				variables.seq = arguments.unit;
+				break;
+			case "7":
+				saveCursor();
+				break;
+			case "8":
+				restoreCursor();
+				break;
+			case "D":
+				lineFeed();
+				break;
+			case "E":
+				variables.cx = 0;
+				lineFeed();
+				break;
+			case "M":
+				reverseIndex();
+				break;
+			case "H":
+				variables.tabs[ "c" & variables.cx ] = true;
+				break;
+			case "c":
+				reset();
+				break;
+			case "=":
+				variables.modes.appKeypad = true;
+				break;
+			case ">":
+				variables.modes.appKeypad = false;
+				break;
+			default:
+				if ( arguments.code < 32 ) {
+					control( arguments.code );
+					variables.mode = "esc";
+				}
+		}
+	}
+
+	/**
+	 * Run the last character of a two character escape such as ESC ( 0.
+	 *
+	 * @unit The final character.
+	 */
+	private function onEscapeInter( required string unit ) {
+		var kind = variables.seq;
+		variables.mode = "ground";
+		variables.seq = "";
+		if ( kind == "(" ) {
+			variables.charsets.g0 = arguments.unit == "0" ? "0" : "B";
+		} else if ( kind == ")" ) {
+			variables.charsets.g1 = arguments.unit == "0" ? "0" : "B";
+		} else if ( kind == "##" && arguments.unit == "8" ) {
+			var fill = new bxModules.bxtui.core.Cell( "E", variables.pen, 1 );
+			for ( var y = 1; y <= variables.rows; y++ ) {
+				for ( var x = 1; x <= variables.cols; x++ ) {
+					grid()[ y ][ x ] = fill;
+				}
+			}
+		}
+	}
+
+	/**
+	 * The end of an OSC, DCS, APC or PM string.
+	 */
+	private function finishString() {
+		if ( variables.stringKind == "osc" ) {
+			var text = variables.seq;
+			var semi = find( ";", text );
+			var kind = semi > 0 ? left( text, semi - 1 ) : text;
+			if ( semi > 0 && ( kind == "0" || kind == "2" ) ) {
+				variables.windowTitle = mid( text, semi + 1, len( text ) - semi );
+			}
+		}
+		variables.mode = "ground";
+		variables.seq = "";
+		variables.stringKind = "";
+	}
+
+	// ---- Printing
+
+	/**
+	 * Put one character at the cursor, wrapping when the line is full.
+	 *
+	 * @symbol The character.
+	 * @width  Its width in columns: 0 for a combining mark, 1 or 2.
+	 */
+	private function printable( required string symbol, required numeric width ) {
+		var glyph = arguments.symbol;
+		if ( variables.charsets.shifted ? variables.charsets.g1 == "0" : variables.charsets.g0 == "0" ) {
+			if ( variables.specialGraphics.keyExists( glyph ) ) {
+				glyph = variables.specialGraphics[ glyph ];
+			}
+		}
+		var columns = arguments.width;
+		if ( columns == 0 ) {
+			var at = variables.wrapPending ? variables.cx : variables.cx - 1;
+			if ( at >= 0 ) {
+				var line = grid()[ variables.cy + 1 ];
+				while ( at > 0 && line[ at + 1 ].isContinuation() ) {
+					at--;
+				}
+				var base = line[ at + 1 ];
+				line[ at + 1 ] = new bxModules.bxtui.core.Cell( base.symbol() & glyph, base.style(), base.width() );
+			}
+			return;
+		}
+		if ( variables.wrapPending ) {
+			if ( variables.modes.autowrap ) {
+				variables.cx = 0;
+				lineFeed();
+			}
+			variables.wrapPending = false;
+		}
+		if ( columns == 2 && variables.cx == variables.cols - 1 ) {
+			if ( variables.cols < 2 ) {
+				return;
+			}
+			if ( variables.modes.autowrap ) {
+				putCell( variables.cx, variables.cy, blankCell() );
+				variables.cx = 0;
+				lineFeed();
+			} else {
+				variables.cx = variables.cols - 2;
+			}
+		}
+		if ( variables.modes.insert ) {
+			insertChars( columns );
+		}
+		var row = grid()[ variables.cy + 1 ];
+		clearWideAround( row, variables.cx, columns );
+		row[ variables.cx + 1 ] = new bxModules.bxtui.core.Cell( glyph, variables.pen, columns );
+		if ( columns == 2 ) {
+			row[ variables.cx + 2 ] = bxModules.bxtui.core.Cell::continuation( variables.pen );
+		}
+		variables.lastPrinted = glyph;
+		variables.cx += columns;
+		if ( variables.cx >= variables.cols ) {
+			variables.cx = variables.cols - 1;
+			variables.wrapPending = true;
+		}
+	}
+
+	/**
+	 * Blank the other half of any wide character the next write would cut.
+	 *
+	 * @row   The row.
+	 * @x     The column the write starts at.
+	 * @width The columns it covers.
+	 */
+	private function clearWideAround( required row, required numeric x, required numeric width ) {
+		if ( arguments.row[ arguments.x + 1 ].isContinuation() && arguments.x > 0 ) {
+			arguments.row[ arguments.x ] = blankCell();
+		}
+		var last = arguments.x + arguments.width - 1;
+		if ( last < variables.cols - 1 && arguments.row[ last + 1 ].isWide() ) {
+			arguments.row[ last + 2 ] = blankCell();
+		}
+		if ( arguments.row[ arguments.x + 1 ].isWide() && arguments.width == 1 && arguments.x < variables.cols - 1 ) {
+			arguments.row[ arguments.x + 2 ] = blankCell();
+		}
+	}
+
+	/**
+	 * Store a cell without any wide character bookkeeping.
+	 *
+	 * @x    The column.
+	 * @y    The row.
+	 * @cell The Cell.
+	 */
+	private function putCell( required numeric x, required numeric y, required cell ) {
+		grid()[ arguments.y + 1 ][ arguments.x + 1 ] = arguments.cell;
+	}
+
+	// ---- Movement and scrolling
+
+	/**
+	 * Move down one line, scrolling the region when the cursor is on its last line.
+	 */
+	private function lineFeed() {
+		variables.wrapPending = false;
+		if ( variables.cy == variables.bottom ) {
+			scrollUp( 1 );
+		} else if ( variables.cy < variables.rows - 1 ) {
+			variables.cy++;
+		}
+	}
+
+	/**
+	 * Move up one line, scrolling the region down when the cursor is on its first line.
+	 */
+	private function reverseIndex() {
+		variables.wrapPending = false;
+		if ( variables.cy == variables.top ) {
+			scrollDown( 1 );
+		} else if ( variables.cy > 0 ) {
+			variables.cy--;
+		}
+	}
+
+	/**
+	 * Scroll the region up. Lines that leave the top of a full main screen go to the scrollback.
+	 *
+	 * @n The number of lines.
+	 */
+	private function scrollUp( required numeric n ) {
+		var rowsList = grid();
+		var count = min( arguments.n, variables.bottom - variables.top + 1 );
+		for ( var k = 1; k <= count; k++ ) {
+			var gone = rowsList[ variables.top + 1 ];
+			rowsList.deleteAt( variables.top + 1 );
+			rowsList.insertAt( variables.bottom + 1, eraseRow() );
+			if ( variables.screenName == "main" && variables.top == 0 && variables.bottom == variables.rows - 1 ) {
+				pushHistory( gone );
+			}
+		}
+	}
+
+	/**
+	 * Scroll the region down.
+	 *
+	 * @n The number of lines.
+	 */
+	private function scrollDown( required numeric n ) {
+		var rowsList = grid();
+		var count = min( arguments.n, variables.bottom - variables.top + 1 );
+		for ( var k = 1; k <= count; k++ ) {
+			rowsList.deleteAt( variables.bottom + 1 );
+			rowsList.insertAt( variables.top + 1, eraseRow() );
+		}
+	}
+
+	/**
+	 * Keep a line that scrolled off the top.
+	 *
+	 * @line The row of cells.
+	 */
+	private function pushHistory( required line ) {
+		if ( variables.scrollLimit == 0 ) {
+			return;
+		}
+		variables.history.append( arguments.line );
+		if ( variables.history.len() > variables.scrollLimit ) {
+			variables.history.deleteAt( 1 );
+		}
+	}
+
+	/**
+	 * Save the cursor, pen and character sets (DECSC).
+	 */
+	private function saveCursor() {
+		variables.saved = {
+			x : variables.cx, y : variables.cy, pen : duplicate( variables.penState ), wrap : variables.wrapPending,
+			g0 : variables.charsets.g0, g1 : variables.charsets.g1, shifted : variables.charsets.shifted
+		};
+	}
+
+	/**
+	 * Restore what saveCursor kept (DECRC).
+	 */
+	private function restoreCursor() {
+		variables.cx = min( variables.saved.x, variables.cols - 1 );
+		variables.cy = min( variables.saved.y, variables.rows - 1 );
+		variables.wrapPending = variables.saved.wrap;
+		variables.penState = duplicate( variables.saved.pen );
+		variables.charsets.g0 = variables.saved.g0;
+		variables.charsets.g1 = variables.saved.g1;
+		variables.charsets.shifted = variables.saved.shifted;
+		buildPen();
+	}
+
+	// ---- CSI
+
+	/**
+	 * Run a control sequence.
+	 *
+	 * @body  The characters between CSI and the final one: an optional marker, parameters and intermediates.
+	 * @last The final character.
+	 */
+	private function dispatchCsi( required string body, required string last ) {
+		var marker = "";
+		var text = arguments.body;
+		if ( len( text ) > 0 && find( left( text, 1 ), "?>=<" ) > 0 ) {
+			marker = left( text, 1 );
+			text = len( text ) > 1 ? right( text, len( text ) - 1 ) : "";
+		}
+		var inter = "";
+		var cut = 0;
+		for ( var k = 1; k <= len( text ); k++ ) {
+			if ( find( mid( text, k, 1 ), " !""##$%&'()*+,-./" ) > 0 ) {
+				cut = k;
+				break;
+			}
+		}
+		if ( cut > 0 ) {
+			inter = right( text, len( text ) - cut + 1 );
+			text = cut > 1 ? left( text, cut - 1 ) : "";
+		}
+		var tokens = len( text ) == 0 ? [] : listToArray( text, ";", true );
+		var last = arguments.last;
+		if ( marker == "?" ) {
+			if ( ascii( last ) == 104 || ascii( last ) == 108 ) {
+				for ( var token in tokens ) {
+					setPrivateMode( int( val( token ) ), ascii( last ) == 104 );
+				}
+			}
+			return;
+		}
+		if ( marker == ">" ) {
+			if ( ascii( last ) == 99 ) {
+				variables.replies &= variables.escape & "[>0;0;0c";
+			}
+			return;
+		}
+		if ( marker != "" ) {
+			return;
+		}
+		if ( inter == "!" ) {
+			if ( ascii( last ) == 112 ) {
+				softReset();
+			}
+			return;
+		}
+		if ( inter != "" ) {
+			return;
+		}
+		var n1 = number( tokens, 1, 1 );
+		switch ( ascii( last ) ) {   // numeric, because a string switch ignores case: m and M are different commands
+			case 65:
+				variables.cy = max( variables.cy >= variables.top ? variables.top : 0, variables.cy - n1 );
+				variables.wrapPending = false;
+				break;
+			case 66:
+				variables.cy = min( variables.cy <= variables.bottom ? variables.bottom : variables.rows - 1, variables.cy + n1 );
+				variables.wrapPending = false;
+				break;
+			case 67:
+			case 97:
+				variables.cx = min( variables.cols - 1, variables.cx + n1 );
+				variables.wrapPending = false;
+				break;
+			case 68:
+				variables.cx = max( 0, variables.cx - n1 );
+				variables.wrapPending = false;
+				break;
+			case 69:
+				variables.cy = min( variables.rows - 1, variables.cy + n1 );
+				variables.cx = 0;
+				variables.wrapPending = false;
+				break;
+			case 70:
+				variables.cy = max( 0, variables.cy - n1 );
+				variables.cx = 0;
+				variables.wrapPending = false;
+				break;
+			case 71:
+			case 96:
+				variables.cx = min( variables.cols - 1, n1 - 1 );
+				variables.wrapPending = false;
+				break;
+			case 72:
+			case 102:
+				variables.cy = min( variables.rows - 1, n1 - 1 );
+				variables.cx = min( variables.cols - 1, number( tokens, 2, 1 ) - 1 );
+				variables.wrapPending = false;
+				break;
+			case 100:
+				variables.cy = min( variables.rows - 1, n1 - 1 );
+				variables.wrapPending = false;
+				break;
+			case 74:
+				eraseDisplay( number( tokens, 1, 0 ) );
+				break;
+			case 75:
+				eraseLine( number( tokens, 1, 0 ) );
+				break;
+			case 76:
+				insertLines( n1 );
+				break;
+			case 77:
+				deleteLines( n1 );
+				break;
+			case 80:
+				deleteChars( n1 );
+				break;
+			case 64:
+				insertChars( n1 );
+				break;
+			case 88:
+				eraseChars( n1 );
+				break;
+			case 83:
+				scrollUp( n1 );
+				break;
+			case 84:
+				scrollDown( n1 );
+				break;
+			case 98:
+				for ( var k = 1; k <= min( n1, 4096 ) && variables.lastPrinted != ""; k++ ) {
+					printable( variables.lastPrinted, bxModules.bxtui.core.Text::width( variables.lastPrinted ) );
+				}
+				break;
+			case 103:
+				if ( number( tokens, 1, 0 ) == 3 ) {
+					variables.tabs = {};
+				} else {
+					structDelete( variables.tabs, "c" & variables.cx );
+				}
+				break;
+			case 109:
+				applySgr( tokens );
+				break;
+			case 114:
+				var topRow = number( tokens, 1, 1 );
+				var bottomRow = number( tokens, 2, variables.rows );
+				if ( topRow < bottomRow && bottomRow <= variables.rows ) {
+					variables.top = topRow - 1;
+					variables.bottom = bottomRow - 1;
+					variables.cx = 0;
+					variables.cy = 0;
+					variables.wrapPending = false;
+				}
+				break;
+			case 115:
+				saveCursor();
+				break;
+			case 117:
+				restoreCursor();
+				break;
+			case 104:
+			case 108:
+				if ( number( tokens, 1, 0 ) == 4 ) {
+					variables.modes.insert = ascii( last ) == 104;
+				}
+				break;
+			case 110:
+				if ( number( tokens, 1, 0 ) == 5 ) {
+					variables.replies &= variables.escape & "[0n";
+				} else if ( number( tokens, 1, 0 ) == 6 ) {
+					variables.replies &= variables.escape & "[" & ( variables.cy + 1 ) & ";" & ( variables.cx + 1 ) & "R";
+				}
+				break;
+			case 99:
+				if ( number( tokens, 1, 0 ) == 0 ) {
+					variables.replies &= variables.escape & "[?1;2c";
+				}
+				break;
+		}
+	}
+
+	/**
+	 * A numeric parameter. A missing, empty or zero parameter gives the default.
+	 *
+	 * @tokens  The parameters as text.
+	 * @index   Which one, from 1.
+	 * @fallback The value when it is missing or empty.
+	 *
+	 * @return A whole number.
+	 */
+	private function number( required array tokens, required numeric index, required numeric fallback ) {
+		if ( arguments.index > arguments.tokens.len() ) {
+			return arguments.fallback;
+		}
+		var raw = arguments.tokens[ arguments.index ];
+		var colon = find( ":", raw );
+		if ( colon > 0 ) {
+			raw = colon > 1 ? left( raw, colon - 1 ) : "";
+		}
+		if ( len( trim( raw ) ) == 0 ) {
+			return arguments.fallback;
+		}
+		var value = int( val( raw ) );
+		return value == 0 && arguments.fallback > 0 ? arguments.fallback : value;
+	}
+
+	/**
+	 * Switch a DEC private mode.
+	 *
+	 * @mode The mode number.
+	 * @on   True for set (h), false for reset (l).
+	 */
+	private function setPrivateMode( required numeric mode, required boolean on ) {
+		switch ( arguments.mode ) {
+			case 1:
+				variables.modes.appCursor = arguments.on;
+				break;
+			case 7:
+				variables.modes.autowrap = arguments.on;
+				break;
+			case 25:
+				variables.cursorVisible = arguments.on;
+				break;
+			case 9:
+			case 1000:
+				variables.modes.mouse = arguments.on ? "click" : "none";
+				break;
+			case 1002:
+				variables.modes.mouse = arguments.on ? "drag" : "none";
+				break;
+			case 1003:
+				variables.modes.mouse = arguments.on ? "any" : "none";
+				break;
+			case 1006:
+				variables.modes.mouseSgr = arguments.on;
+				break;
+			case 1004:
+				variables.modes.focusEvents = arguments.on;
+				break;
+			case 2004:
+				variables.modes.bracketedPaste = arguments.on;
+				break;
+			case 47:
+			case 1047:
+				switchScreen( arguments.on, false, arguments.mode == 1047 && !arguments.on );
+				break;
+			case 1049:
+				switchScreen( arguments.on, true, arguments.on );
+				break;
+		}
+	}
+
+	/**
+	 * Go to or leave the alternate screen.
+	 *
+	 * @toAlt  True to enter it.
+	 * @cursor Save the cursor on entry and restore it on exit (mode 1049).
+	 * @clear  Clear the alternate screen.
+	 */
+	private function switchScreen( required boolean toAlt, required boolean cursor, required boolean clear ) {
+		var target = arguments.toAlt ? "alt" : "main";
+		if ( target == variables.screenName ) {
+			return;
+		}
+		if ( arguments.toAlt && arguments.cursor ) {
+			saveCursor();
+		}
+		variables.screenName = target;
+		if ( arguments.clear && ( arguments.toAlt || target == "alt" ) ) {
+			variables.grids.alt = newGrid();
+		}
+		if ( !arguments.toAlt && arguments.cursor ) {
+			restoreCursor();
+		}
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * DECSTR: soft reset. Modes, pen and region go back, the screen stays.
+	 */
+	private function softReset() {
+		variables.penState = { fg : "", bg : "", bold : false, dim : false, italic : false, underline : false, reverse : false, strike : false };
+		buildPen();
+		variables.top = 0;
+		variables.bottom = variables.rows - 1;
+		variables.modes.autowrap = true;
+		variables.modes.appCursor = false;
+		variables.modes.insert = false;
+		variables.cursorVisible = true;
+		variables.charsets = { g0 : "B", g1 : "B", shifted : false };
+		variables.wrapPending = false;
+	}
+
+	// ---- Erase and edit
+
+	/**
+	 * Erase in the display (ED).
+	 *
+	 * @how 0 from the cursor to the end, 1 from the start to the cursor, 2 everything, 3 everything and the scrollback.
+	 */
+	private function eraseDisplay( required numeric how ) {
+		var rowsList = grid();
+		switch ( arguments.how ) {
+			case 0:
+				eraseRange( variables.cy, variables.cx, variables.cols - 1 );
+				for ( var y = variables.cy + 1; y < variables.rows; y++ ) {
+					rowsList[ y + 1 ] = eraseRow();
+				}
+				break;
+			case 1:
+				for ( var y = 0; y < variables.cy; y++ ) {
+					rowsList[ y + 1 ] = eraseRow();
+				}
+				eraseRange( variables.cy, 0, variables.cx );
+				break;
+			case 2:
+			case 3:
+				if ( arguments.how == 3 ) {
+					variables.history = [];
+				}
+				for ( var y = 0; y < variables.rows; y++ ) {
+					rowsList[ y + 1 ] = eraseRow();
+				}
+				break;
+		}
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Erase in the line (EL).
+	 *
+	 * @how 0 from the cursor to the end, 1 from the start to the cursor, 2 the whole line.
+	 */
+	private function eraseLine( required numeric how ) {
+		switch ( arguments.how ) {
+			case 0:
+				eraseRange( variables.cy, variables.cx, variables.cols - 1 );
+				break;
+			case 1:
+				eraseRange( variables.cy, 0, variables.cx );
+				break;
+			case 2:
+				eraseRange( variables.cy, 0, variables.cols - 1 );
+				break;
+		}
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Blank some columns of one row. A wide character cut by the edge is blanked whole.
+	 *
+	 * @y    The row.
+	 * @from The first column.
+	 * @to   The last column.
+	 */
+	private function eraseRange( required numeric y, required numeric from, required numeric to ) {
+		var row = grid()[ arguments.y + 1 ];
+		var first = arguments.from;
+		var last = min( arguments.to, variables.cols - 1 );
+		if ( first > 0 && row[ first + 1 ].isContinuation() ) {
+			row[ first ] = blankCell();
+		}
+		if ( last < variables.cols - 1 && row[ last + 1 ].isWide() ) {
+			row[ last + 2 ] = blankCell();
+		}
+		var fill = blankCell();
+		for ( var x = first; x <= last; x++ ) {
+			row[ x + 1 ] = fill;
+		}
+	}
+
+	/**
+	 * Erase characters from the cursor without moving the rest (ECH).
+	 *
+	 * @n How many.
+	 */
+	private function eraseChars( required numeric n ) {
+		eraseRange( variables.cy, variables.cx, variables.cx + arguments.n - 1 );
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Insert blank characters at the cursor and push the rest of the line right (ICH).
+	 *
+	 * @n How many.
+	 */
+	private function insertChars( required numeric n ) {
+		var row = grid()[ variables.cy + 1 ];
+		var count = min( arguments.n, variables.cols - variables.cx );
+		for ( var k = 1; k <= count; k++ ) {
+			row.deleteAt( variables.cols );
+			row.insertAt( variables.cx + 1, blankCell() );
+		}
+		fixRowEdges( row );
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Delete characters at the cursor and pull the rest of the line left (DCH).
+	 *
+	 * @n How many.
+	 */
+	private function deleteChars( required numeric n ) {
+		var row = grid()[ variables.cy + 1 ];
+		var count = min( arguments.n, variables.cols - variables.cx );
+		for ( var k = 1; k <= count; k++ ) {
+			row.deleteAt( variables.cx + 1 );
+			row.append( blankCell() );
+		}
+		fixRowEdges( row );
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Insert blank lines at the cursor row inside the region (IL).
+	 *
+	 * @n How many.
+	 */
+	private function insertLines( required numeric n ) {
+		if ( variables.cy < variables.top || variables.cy > variables.bottom ) {
+			return;
+		}
+		var rowsList = grid();
+		var count = min( arguments.n, variables.bottom - variables.cy + 1 );
+		for ( var k = 1; k <= count; k++ ) {
+			rowsList.deleteAt( variables.bottom + 1 );
+			rowsList.insertAt( variables.cy + 1, eraseRow() );
+		}
+		variables.cx = 0;
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Delete lines at the cursor row inside the region (DL).
+	 *
+	 * @n How many.
+	 */
+	private function deleteLines( required numeric n ) {
+		if ( variables.cy < variables.top || variables.cy > variables.bottom ) {
+			return;
+		}
+		var rowsList = grid();
+		var count = min( arguments.n, variables.bottom - variables.cy + 1 );
+		for ( var k = 1; k <= count; k++ ) {
+			rowsList.deleteAt( variables.cy + 1 );
+			rowsList.insertAt( variables.bottom + 1, eraseRow() );
+		}
+		variables.cx = 0;
+		variables.wrapPending = false;
+	}
+
+	/**
+	 * Blank a wide character left without its other half after a shift.
+	 *
+	 * @row The row of cells.
+	 */
+	private function fixRowEdges( required row ) {
+		if ( arguments.row[ 1 ].isContinuation() ) {
+			arguments.row[ 1 ] = blankCell();
+		}
+		if ( arguments.row[ arguments.row.len() ].isWide() ) {
+			arguments.row[ arguments.row.len() ] = blankCell();
+		}
+		for ( var x = 2; x < arguments.row.len(); x++ ) {
+			if ( arguments.row[ x ].isWide() && !arguments.row[ x + 1 ].isContinuation() ) {
+				arguments.row[ x ] = blankCell();
+			} else if ( arguments.row[ x ].isContinuation() && !arguments.row[ x - 1 ].isWide() ) {
+				arguments.row[ x ] = blankCell();
+			}
+		}
+	}
+
+	// ---- Style
+
+	/**
+	 * Apply the parameters of an SGR sequence to the pen.
+	 *
+	 * @tokens The parameters as text. None means reset.
+	 */
+	private function applySgr( required array tokens ) {
+		var list = arguments.tokens;
+		if ( list.len() == 0 ) {
+			list = [ "0" ];
+		}
+		var i = 1;
+		while ( i <= list.len() ) {
+			var token = list[ i ];
+			var n = len( trim( token ) ) == 0 ? 0 : int( val( token ) );
+			if ( find( ":", token ) > 0 ) {
+				var parts = listToArray( token, ":", true );
+				n = int( val( parts[ 1 ] ) );
+				if ( ( n == 38 || n == 48 ) && parts.len() >= 3 ) {
+					var shade = "";
+					if ( int( val( parts[ 2 ] ) ) == 5 ) {
+						shade = paletteColor( int( val( parts[ 3 ] ) ) );
+					} else if ( int( val( parts[ 2 ] ) ) == 2 && parts.len() >= 5 ) {
+						var at = parts.len() - 2;
+						shade = rgbColor( val( parts[ at ] ), val( parts[ at + 1 ] ), val( parts[ at + 2 ] ) );
+					}
+					if ( shade != "" ) {
+						variables.penState[ n == 38 ? "fg" : "bg" ] = shade;
+					}
+				} else if ( n == 4 ) {
+					variables.penState.underline = int( val( parts[ 2 ] ) ) != 0;
+				}
+				i++;
+				continue;
+			}
+			switch ( n ) {
+				case 0:
+					variables.penState = { fg : "", bg : "", bold : false, dim : false, italic : false, underline : false, reverse : false, strike : false };
+					break;
+				case 1: variables.penState.bold = true; break;
+				case 2: variables.penState.dim = true; break;
+				case 3: variables.penState.italic = true; break;
+				case 4: variables.penState.underline = true; break;
+				case 7: variables.penState.reverse = true; break;
+				case 9: variables.penState.strike = true; break;
+				case 21: variables.penState.underline = true; break;
+				case 22:
+					variables.penState.bold = false;
+					variables.penState.dim = false;
+					break;
+				case 23: variables.penState.italic = false; break;
+				case 24: variables.penState.underline = false; break;
+				case 27: variables.penState.reverse = false; break;
+				case 29: variables.penState.strike = false; break;
+				case 39: variables.penState.fg = ""; break;
+				case 49: variables.penState.bg = ""; break;
+				case 38:
+				case 48:
+					var key = n == 38 ? "fg" : "bg";
+					var kind = i + 1 <= list.len() ? int( val( list[ i + 1 ] ) ) : 0;
+					if ( kind == 5 && i + 2 <= list.len() ) {
+						variables.penState[ key ] = paletteColor( int( val( list[ i + 2 ] ) ) );
+						i += 2;
+					} else if ( kind == 2 && i + 4 <= list.len() ) {
+						variables.penState[ key ] = rgbColor( val( list[ i + 2 ] ), val( list[ i + 3 ] ), val( list[ i + 4 ] ) );
+						i += 4;
+					} else {
+						i = list.len();
+					}
+					break;
+				default:
+					if ( n >= 30 && n <= 37 ) {
+						variables.penState.fg = "n" & ( n - 30 );
+					} else if ( n >= 40 && n <= 47 ) {
+						variables.penState.bg = "n" & ( n - 40 );
+					} else if ( n >= 90 && n <= 97 ) {
+						variables.penState.fg = "n" & ( n - 90 + 8 );
+					} else if ( n >= 100 && n <= 107 ) {
+						variables.penState.bg = "n" & ( n - 100 + 8 );
+					}
+			}
+			i++;
+		}
+		buildPen();
+	}
+
+	/**
+	 * The code of a 256 color palette entry. The first 16 are the named colors.
+	 *
+	 * @index The palette index.
+	 *
+	 * @return A code understood by buildPen.
+	 */
+	private function paletteColor( required numeric index ) {
+		return "n" & min( 255, max( 0, arguments.index ) );
+	}
+
+	/**
+	 * The code of a true color.
+	 *
+	 * @red   0 to 255.
+	 * @green 0 to 255.
+	 * @blue  0 to 255.
+	 *
+	 * @return A code understood by buildPen.
+	 */
+	private function rgbColor( required numeric red, required numeric green, required numeric blue ) {
+		return "r" & min( 255, max( 0, int( arguments.red ) ) ) & "," & min( 255, max( 0, int( arguments.green ) ) ) & "," & min( 255, max( 0, int( arguments.blue ) ) );
+	}
+
+	/**
+	 * Make the Style the cells are drawn with from the pen settings.
+	 */
+	private function buildPen() {
+		var style = new bxModules.bxtui.core.Style();
+		var pen = variables.penState;
+		if ( pen.fg != "" ) {
+			style = style.foreground( colorOf( pen.fg ) );
+		}
+		if ( pen.bg != "" ) {
+			style = style.background( colorOf( pen.bg ) );
+		}
+		if ( pen.bold ) { style = style.bold(); }
+		if ( pen.dim ) { style = style.dim(); }
+		if ( pen.italic ) { style = style.italic(); }
+		if ( pen.underline ) { style = style.underline(); }
+		if ( pen.reverse ) { style = style.reverse(); }
+		if ( pen.strike ) { style = style.strike(); }
+		variables.pen = style;
+	}
+
+	/**
+	 * A Color from a pen code: n0 to n15 are named colors, n16 to n255 palette indexes, r1,2,3 true color.
+	 *
+	 * @code The pen code.
+	 *
+	 * @return The Color.
+	 */
+	private function colorOf( required string code ) {
+		if ( left( arguments.code, 1 ) == "r" ) {
+			var parts = listToArray( right( arguments.code, len( arguments.code ) - 1 ), "," );
+			return bxModules.bxtui.core.Color::rgb( parts[ 1 ], parts[ 2 ], parts[ 3 ] );
+		}
+		var index = int( val( right( arguments.code, len( arguments.code ) - 1 ) ) );
+		if ( index < 16 ) {
+			return bxModules.bxtui.core.Color::named( bxModules.bxtui.core.Color::names()[ index + 1 ] );
+		}
+		return bxModules.bxtui.core.Color::index( index );
+	}
+
+	// ---- Grids
+
+	/**
+	 * The cells of the active screen.
+	 *
+	 * @return An array of rows, each an array of Cells.
+	 */
+	private function grid() { return variables.grids[ variables.screenName ]; }
+
+	/**
+	 * A new blank grid of the current size.
+	 *
+	 * @return An array of rows.
+	 */
+	private function newGrid() {
+		var list = [];
+		for ( var y = 1; y <= variables.rows; y++ ) {
+			list.append( blankRow( variables.cols ) );
+		}
+		return list;
+	}
+
+	/**
+	 * A row of blank cells.
+	 *
+	 * @cols The width.
+	 *
+	 * @return An array of Cells.
+	 */
+	private function blankRow( required numeric cols ) {
+		var row = [];
+		for ( var x = 1; x <= arguments.cols; x++ ) {
+			row.append( variables.blank );
+		}
+		return row;
+	}
+
+	/**
+	 * A row filled with the erase cell: blank, with the pen background.
+	 *
+	 * @return An array of Cells.
+	 */
+	private function eraseRow() {
+		var fill = blankCell();
+		var row = [];
+		for ( var x = 1; x <= variables.cols; x++ ) {
+			row.append( fill );
+		}
+		return row;
+	}
+
+	/**
+	 * The cell that erasing leaves: a space that keeps the background color of the pen.
+	 *
+	 * @return A Cell.
+	 */
+	private function blankCell() {
+		if ( variables.penState.bg == "" ) {
+			return variables.blank;
+		}
+		return new bxModules.bxtui.core.Cell( " ", new bxModules.bxtui.core.Style().background( colorOf( variables.penState.bg ) ), 1 );
+	}
+
+	/**
+	 * A row cut or padded to a width. A wide character cut in half is blanked.
+	 *
+	 * @row  The row of cells.
+	 * @cols The new width.
+	 *
+	 * @return The new row.
+	 */
+	private function fitRow( required row, required numeric cols ) {
+		var next = [];
+		for ( var x = 1; x <= arguments.cols; x++ ) {
+			next.append( x <= arguments.row.len() ? arguments.row[ x ] : variables.blank );
+		}
+		fixRowEdges( next );
+		return next;
+	}
+
+}

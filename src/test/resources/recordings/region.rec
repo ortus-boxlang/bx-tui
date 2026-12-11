@@ -1,0 +1,13 @@
+{"v":1,"cols":20,"rows":6}
+{"t":0,"k":"out","d":"\u001b[2J\u001b[Hheader\r\n"}
+{"t":10,"k":"out","d":"\u001b[2;5r\u001b[5;1H"}
+{"t":20,"k":"out","d":"line 1\r\n"}
+{"t":30,"k":"out","d":"line 2\r\n"}
+{"t":40,"k":"out","d":"line 3\r\n"}
+{"t":50,"k":"out","d":"line 4\r\n"}
+{"t":60,"k":"out","d":"line 5\r\n"}
+{"t":70,"k":"out","d":"line 6\r\n"}
+{"t":80,"k":"out","d":"line 7\r\n"}
+{"t":90,"k":"out","d":"line 8\r\n"}
+{"t":100,"k":"out","d":"\u001b[r\u001b[6;1Hfooter"}
+{"t":110,"k":"exit","code":0}

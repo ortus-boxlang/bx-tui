@@ -1,0 +1,32 @@
+== basic 30x6
+cursor 0,1 back 0 alive true
+sent [] size 30x6
+$ ls -l
+
+
+
+
+> tick => none
+cursor 0,2 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+
+
+
+> tick => none
+cursor 2,4 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$
+> tick => none
+cursor 2,4 back 0 alive true
+sent [] size 30x6
+$ ls -l
+docs  src  readme.md
+$ echo done
+done
+$

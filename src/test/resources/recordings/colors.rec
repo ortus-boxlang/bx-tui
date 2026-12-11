@@ -1,0 +1,7 @@
+{"v":1,"cols":40,"rows":6}
+{"t":0,"k":"out","d":"\u001b[30m0\u001b[0m\u001b[31m1\u001b[0m\u001b[32m2\u001b[0m\u001b[33m3\u001b[0m\u001b[34m4\u001b[0m\u001b[35m5\u001b[0m\u001b[36m6\u001b[0m\u001b[37m7\u001b[0m\r\n"}
+{"t":10,"k":"out","d":"\u001b[90m0\u001b[0m\u001b[91m1\u001b[0m\u001b[92m2\u001b[0m\u001b[93m3\u001b[0m\u001b[94m4\u001b[0m\u001b[95m5\u001b[0m\u001b[96m6\u001b[0m\u001b[97m7\u001b[0m\r\n"}
+{"t":20,"k":"out","d":"\u001b[38;5;208mO\u001b[0m\u001b[38;2;255;100;0mR\u001b[0m\u001b[44;97mB\u001b[0m\u001b[48;5;22mG\u001b[0m\r\n"}
+{"t":30,"k":"out","d":"\u001b[1mbold\u001b[0m \u001b[2mdim\u001b[0m \u001b[3mital\u001b[0m \u001b[4mul\u001b[0m \u001b[7mrev\u001b[0m \u001b[9mstrike\u001b[0m\r\n"}
+{"t":40,"k":"out","d":"\u001b[1;4;31mmix\u001b[22mx\u001b[24my\u001b[39mz\u001b[0m end\r\n"}
+{"t":50,"k":"exit","code":0}
