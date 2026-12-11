@@ -46,7 +46,11 @@ class extends="testbox.system.BaseSpec" {
 			if ( bxModules.bxtui.terminal.Pty::available() ) {
 				it( "runs a live shell in a pane", () => {
 					var app = ExamplesB::make( "terminal" );
-					var text = ExamplesB::play( app, [ "wait 400", "type echo live-pane", "enter", "wait 600", "wait 600" ] );
+					var text = ExamplesB::play( app, [ "wait 400", "type echo live-pane", "enter" ] );
+					// the shell answers after its own start up: poll up to 15 seconds for the typed line and the output (a slow runner needs more than a fixed wait)
+					for ( var tries = 1; tries <= 30 && arrayLen( reMatch( "live-pane", text ) ) < 2; tries++ ) {
+						text = ExamplesB::play( app, [ "wait 500" ] );
+					}
 					for ( var id in [ "sh", "cat" ] ) {
 						app.interaction().stateOf( id ).pty.close();
 					}
