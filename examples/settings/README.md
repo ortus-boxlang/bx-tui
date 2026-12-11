@@ -2,6 +2,10 @@
 
 A control center in the style of the BxOS one: pages in tabs, toggles, lists, selects, a theme switcher built on theme files and confirm windows.
 
+![The settings example running](../../docs/assets/recordings/settings.gif)
+
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh settings`; the video is [`settings.mp4`](../../docs/assets/recordings/settings.mp4) and the asciicast is [`settings.cast`](../../docs/assets/recordings/settings.cast).
+
 ## Run
 
 ```text

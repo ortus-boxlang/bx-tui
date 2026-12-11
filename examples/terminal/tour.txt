@@ -1,0 +1,18 @@
+# The tour of the terminal example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/terminal.cast.
+# The panes replay the recordings of the example, one chunk of each every 450 ms of made up time, so the output is the same each time.
+title bx-tui terminal example
+size 100 30
+live on 450
+wait 6500
+pace 600
+key f2
+wait 3000
+key tab
+wait 2000
+key shift+pageup
+wait 1500
+key shift+pagedown
+wait 1500
+key tab
+key f2
+wait 2500

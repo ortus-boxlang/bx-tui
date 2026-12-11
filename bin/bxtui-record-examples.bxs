@@ -1,0 +1,37 @@
+// bxtui-record-examples: play the tour of an example (examples/NAME/tour.txt) and write an asciicast v2 file.
+//
+//   boxlang bin/bxtui-record-examples.bxs counter
+//   boxlang bin/bxtui-record-examples.bxs all --out docs/assets/recordings
+//
+// Without --out the files go to docs/assets/recordings of the repository. A relative --out is relative to the repository
+// root. The GIFs are made from the casts by bin/cast2gif.py; bin/record-examples.sh does both. See docs/guides/recorder.md.
+import tools.Showcase;
+
+names = [];
+folder = Showcase::root() & "/docs/assets/recordings";
+n = 1;
+args = server.cli.args;
+while ( n <= args.len() ) {
+    if ( right( args[ n ], 4 ) == ".bxs" ) {
+        // BoxLang passes the script path first, MatchBox does not
+    } else if ( args[ n ] == "--out" && n < args.len() ) {
+        n++;
+        folder = args[ n ];
+        if ( left( folder, 1 ) != "/" && mid( folder, 2, 1 ) != ":" ) {
+            folder = Showcase::root() & "/" & folder;
+        }
+    } else {
+        names.append( args[ n ] );
+    }
+    n++;
+}
+if ( names.len() == 1 && names[ 1 ] == "all" ) {
+    names = Showcase::names();
+}
+if ( names.len() == 0 ) {
+    println( "usage: bxtui-record-examples.bxs NAME|all [--out FOLDER]  (NAME is one of " & Showcase::names().toList( ", " ) & ")" );
+} else {
+    for ( name in names ) {
+        println( "wrote " & Showcase::record( name, folder ) );
+    }
+}

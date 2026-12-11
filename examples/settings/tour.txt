@@ -1,0 +1,33 @@
+# The tour of the settings example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/settings.cast.
+# The pages are changed with the arrow key first, then with the mouse on the tab titles.
+title bx-tui settings example
+size 80 24
+set toast 2500
+wait 1500
+pace 450
+# the Appearance page: choose a theme from the list
+key right
+wait 1200
+key tab down down down
+wait 2000
+# Network and Storage by mouse; clearing the cache asks first
+press 27 2
+wait 1500
+press 37 2
+wait 1500
+key tab tab enter
+wait 1500
+key escape
+wait 800
+press 46 2
+wait 1500
+# reset everything: a confirm window, then the first page again
+key ctrl+r
+wait 1500
+key y
+wait 1500
+# toggles on the first page
+key tab tab space
+wait 500
+key tab space
+wait 2000

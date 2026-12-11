@@ -1,0 +1,44 @@
+# The tour of the dashboard example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/dashboard.cast.
+# The timer runs on the made up clock of the player: one update each second.
+title bx-tui dashboard example
+size 100 30
+set interval 1000
+set toast 2500
+action dashboard.start
+wait 4500
+pace 450
+# pause and resume the updates
+key p
+wait 1800
+key p
+wait 1800
+# the process table: focus, move, sort, filter
+key right
+wait 1500
+key tab
+key down down
+wait 500
+key right right
+key s
+wait 1200
+key s
+wait 1200
+key /
+type node
+wait 400
+key enter
+wait 2000
+# the log, then clear it
+key tab
+key right
+wait 3500
+key x
+wait 2500
+key left left
+wait 1500
+# the palette
+key ctrl+p
+type fetch
+wait 600
+key enter
+wait 2500

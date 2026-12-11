@@ -2,6 +2,10 @@
 
 Terminal panes inside an app: a real `sh` and `cat` running in pseudo-terminals, drawn with the emulator, side by side or stacked. Where no live program can run, the same panes replay recordings.
 
+![The terminal example running](../../docs/assets/recordings/terminal.gif)
+
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh terminal`; the video is [`terminal.mp4`](../../docs/assets/recordings/terminal.mp4) and the asciicast is [`terminal.cast`](../../docs/assets/recordings/terminal.cast).
+
 ## Run
 
 ```text

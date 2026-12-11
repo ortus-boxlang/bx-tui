@@ -1,16 +1,16 @@
 name: Pull Requests
 
+# Only pull requests run these checks. A push trigger as well ran every check twice for a branch with an open pull request.
 on:
-  push:
-    branches-ignore:
-      - "main"
-      - "master"
-      - "development"
-      - "releases/v*"
   pull_request:
     branches:
       - "releases/v*"
       - development
+
+# A new push to the pull request branch cancels the run it replaces
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   tests:

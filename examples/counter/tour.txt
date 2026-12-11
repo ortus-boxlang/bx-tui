@@ -1,0 +1,38 @@
+# The tour of the counter example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/counter.cast.
+title bx-tui counter example
+size 72 22
+set toast 2500
+wait 1500
+# count up with the keys
+pace 350
+key up up up
+wait 500
+# step 5 crosses the milestone of 10 and shows a toast
+key s
+key up up
+wait 1800
+# a mouse press on the Up button
+press 22 19
+wait 600
+# the command palette: filter, then run
+key ctrl+p
+type step
+wait 700
+key enter
+wait 500
+key up
+key up
+wait 1200
+# the keys window and a theme switch
+key ?
+wait 2000
+key escape
+key t
+wait 1500
+key t
+wait 600
+# reset asks first
+key r
+wait 1200
+key y
+wait 2000

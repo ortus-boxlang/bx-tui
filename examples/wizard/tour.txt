@@ -1,0 +1,41 @@
+# The tour of the wizard example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/wizard.cast.
+title bx-tui wizard example
+size 80 24
+set toast 2500
+wait 1500
+# the debug overlay shows the log of the app
+key f12
+wait 1500
+key f12
+wait 500
+pace 400
+# the wizard: a bad name is refused
+key w
+wait 700
+type Bad Name
+key enter
+wait 1800
+key escape
+wait 800
+# the second go: a good name, features, options, summary
+key w
+wait 500
+type demo-app
+key enter
+wait 1200
+key down
+key space
+wait 700
+key tab tab enter
+wait 1200
+key enter
+wait 1500
+key enter
+wait 1200
+key f5
+wait 1800
+# forget the project
+key r
+wait 1200
+key y
+wait 2000
