@@ -34,6 +34,8 @@
 - [Actions and keys](https://ortus-boxlang.github.io/bx-tui/guides/actions.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/actions/index.html))
 - [Milestone M6](https://ortus-boxlang.github.io/bx-tui/m6.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/m6/index.html))
 - [Windows](https://ortus-boxlang.github.io/bx-tui/guides/windows.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/windows/index.html))
+- [Milestone M8](https://ortus-boxlang.github.io/bx-tui/m8.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/m8/index.html))
+- [Polyfill controls](https://ortus-boxlang.github.io/bx-tui/guides/polyfill.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/polyfill/index.html))
 - [Ansi](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html))
 - [bifs](https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.html))
 - [Buffer](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Buffer/index.html))
