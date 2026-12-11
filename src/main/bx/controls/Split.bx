@@ -38,7 +38,7 @@ class {
 		}
 		var state = scene.state( element );
 		if ( !state.keyExists( "ratio" ) ) {
-			state.ratio = element.attributes.ratio ?: 50;
+			state.ratio = bxModules.bxtui.core.Ui::number( element.attributes, "ratio", 50 );
 		}
 		var side = lCase( element.attributes.direction ?: "row" ) == "row";
 		var total = ( side ? area.width() : area.height() ) - 1;
@@ -68,7 +68,7 @@ class {
 	 */
 	function key( required element, required event, required struct state ) {
 		if ( !state.keyExists( "ratio" ) ) {
-			state.ratio = element.attributes.ratio ?: 50;
+			state.ratio = bxModules.bxtui.core.Ui::number( element.attributes, "ratio", 50 );
 		}
 		var side = lCase( element.attributes.direction ?: "row" ) == "row";
 		var backKey = side ? "left" : "up";
@@ -92,7 +92,7 @@ class {
 	 */
 	function mouse( required element, required event, required area, required struct state ) {
 		if ( !state.keyExists( "ratio" ) ) {
-			state.ratio = element.attributes.ratio ?: 50;
+			state.ratio = bxModules.bxtui.core.Ui::number( element.attributes, "ratio", 50 );
 		}
 		var side = lCase( element.attributes.direction ?: "row" ) == "row";
 		var total = ( side ? area.width() : area.height() ) - 1;

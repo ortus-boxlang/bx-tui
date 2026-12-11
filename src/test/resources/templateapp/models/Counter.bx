@@ -1,0 +1,36 @@
+/**
+ * The counter model of the template app: one number and a log of what happened to it.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts the count at zero.
+	 */
+	function init() {
+		super.init();
+		variables.count = 0;
+		variables.log   = [];
+		return this;
+	}
+
+	/**
+	 * The current count.
+	 */
+	function count() { return variables.count; }
+
+	/**
+	 * The things that happened, oldest first.
+	 */
+	function history() { return variables.log; }
+
+	/**
+	 * Adds an amount to the count and records it.
+	 *
+	 * @amount How much to add. May be negative.
+	 */
+	function add( required numeric amount ) {
+		variables.count += arguments.amount;
+		variables.log.append( "add " & arguments.amount );
+	}
+
+}

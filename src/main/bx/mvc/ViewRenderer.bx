@@ -1,0 +1,287 @@
+/**
+ * Runs the templates of an app and gives back the elements they build. A view, a component and a layout are all
+ * .bxm files in the folders views/, components/ and layouts/ of the app.
+ *
+ * A template is not run as written. ViewCompiler turns it into a plain template, which is written to a cache folder
+ * under the temp folder and included by a path relative to this class, which both BoxLang and MatchBox accept. While it
+ * runs, request.bxtui holds the view scope (store, models, context ...), the root collector that top level tags add to,
+ * and the elements a <bx:slot /> tag shows.
+ *
+ *   renderer = new ViewRenderer( app, "/path/to/app" );
+ *   elements = renderer.render( "views", "main", renderer.scope() );
+ *
+ * @see ViewCompiler
+ * @see Elements
+ */
+class {
+
+	/** The App, for the store, the context and the settings. */
+	property name="owner";
+
+	/** The folder of the app on disk. */
+	property name="base" type="string";
+
+	/** The folder the compiled templates are written to. */
+	property name="cacheFolder" type="string";
+
+	/** What was compiled: file to { stamp, path }. */
+	property name="compiledFiles" type="struct";
+
+	/** The component instances, by name and id. */
+	property name="instances" type="struct";
+
+	/** The names of the view scope. */
+	property name="scopeNames" type="array";
+
+	/**
+	 * Create a renderer.
+	 *
+	 * @app       The App. Optional: without it the scope has only what render() is given.
+	 * @directory The folder of the app.
+	 *
+	 * @return The renderer.
+	 */
+	function init( any app, required string directory ) {
+		variables.owner         = isNull( arguments.app ) ? javacast( "null", 0 ) : arguments.app;
+		variables.base          = slashes( arguments.directory );
+		variables.cacheFolder   = slashes( getTempDirectory() ) & "bxtui-views-" & hash( variables.base ) & "/";
+		variables.compiledFiles = {};
+		variables.instances     = {};
+		variables.scopeNames    = [ "store", "models", "context", "settings", "environment", "properties", "component", "state" ];
+		return this;
+	}
+
+	/**
+	 * The file of a template, or an empty string when there is none.
+	 *
+	 * @kind views, components or layouts.
+	 * @name The template name, such as main or forms/login.
+	 *
+	 * @return The path on disk.
+	 */
+	function locate( required string kind, required string name ) {
+		var file = variables.base & "/" & arguments.kind & "/" & replace( arguments.name, ".", "/", "all" ) & ".bxm";
+		return fileExists( file ) ? file : "";
+	}
+
+	/**
+	 * The names of the templates of a kind, sorted.
+	 *
+	 * @kind views, components or layouts.
+	 *
+	 * @return An array of names.
+	 */
+	function names( required string kind ) {
+		var folder = variables.base & "/" & arguments.kind;
+		if ( !directoryExists( folder ) ) {
+			return [];
+		}
+		var found = [];
+		for ( var file in directoryList( folder, false, "name", "*.bxm" ) ) {
+			found.append( reReplace( file, "\.bxm$", "" ) );
+		}
+		return found.sort( "text" );
+	}
+
+	/**
+	 * The scope templates see: the store state, the models, the context and the settings of the app.
+	 *
+	 * @return A struct.
+	 */
+	function scope() {
+		if ( isNull( variables.owner ) ) {
+			return { store : {}, models : {}, context : {}, settings : {}, environment : "", properties : {}, component : {}, state : {} };
+		}
+		var models = {};
+		for ( var name in variables.owner.store().names() ) {
+			models[ name ] = variables.owner.store().model( name );
+		}
+		return {
+			store       : variables.owner.store().state,
+			models      : models,
+			context     : variables.owner.context(),
+			settings    : variables.owner.settings(),
+			environment : variables.owner.environment(),
+			properties  : {},
+			component   : {},
+			state       : {}
+		};
+	}
+
+	/**
+	 * Run a template and give the elements its tags built.
+	 *
+	 * @kind  views, components or layouts.
+	 * @name  The template name.
+	 * @scope The view scope. See scope().
+	 * @slot  The elements a <bx:slot /> tag in the template shows.
+	 *
+	 * @return An array of elements.
+	 *
+	 * @throws ViewNotFound When there is no such template.
+	 */
+	function render( required string kind, required string name, required struct scope, array slot = [] ) {
+		var file = locate( arguments.kind, arguments.name );
+		if ( file == "" ) {
+			throw( type = "ViewNotFound", message = "No template [#arguments.name#] in #variables.base#/#arguments.kind#. Found: #names( arguments.kind ).toList( ', ' )#." );
+		}
+		return run( compiled( file ), arguments.scope, arguments.slot );
+	}
+
+	/**
+	 * Render a component with its properties. Its state is kept between frames for the same name and id.
+	 *
+	 * @name       The component name, a file in components/.
+	 * @properties The attributes of the tag.
+	 * @children   The elements in the body of the tag, shown by <bx:slot /> in the component.
+	 *
+	 * @return An array of elements.
+	 */
+	function component( required string name, required struct properties, array children = [] ) {
+		var key = lCase( arguments.name ) & ":" & ( arguments.properties.id ?: "" );
+		if ( !variables.instances.keyExists( key ) ) {
+			variables.instances[ key ] = isNull( variables.owner )
+				? new bxModules.bxtui.mvc.Component( arguments.properties )
+				: new bxModules.bxtui.mvc.Component( arguments.properties, javacast( "null", 0 ), variables.owner );
+		}
+		var instance = variables.instances[ key ];
+		var scope    = duplicate( request.bxtui.scope );
+		scope.properties = arguments.properties;
+		scope.component  = instance;
+		scope.state      = instance.state();
+		instance.mount();
+		return render( "components", arguments.name, scope, arguments.children );
+	}
+
+	/**
+	 * Put the elements of a view in a layout. The layout template shows them where it has a <bx:slot /> tag.
+	 *
+	 * @name     The layout name, a file in layouts/.
+	 * @content  The elements of the view.
+	 * @scope    The view scope.
+	 *
+	 * @return An array of elements.
+	 */
+	function layout( required string name, required array content, required struct scope ) {
+		return render( "layouts", arguments.name, arguments.scope, arguments.content );
+	}
+
+	/**
+	 * Forget what was compiled, so the next render reads the files again.
+	 */
+	function reset() {
+		variables.compiledFiles = {};
+	}
+
+	/**
+	 * The files of the templates that were used, for the hot reload to watch.
+	 *
+	 * @return An array of paths.
+	 */
+	function files() {
+		return structKeyArray( variables.compiledFiles ).sort( "text" );
+	}
+
+	/**
+	 * A path with forward slashes.
+	 *
+	 * @path A path.
+	 *
+	 * @return The path.
+	 */
+	private function slashes( required string path ) {
+		return replace( arguments.path, char( 92 ), "/", "all" );
+	}
+
+	/**
+	 * Compile a template file if it changed and give the path to include, relative to this class.
+	 *
+	 * @file The template on disk.
+	 *
+	 * @return A relative path.
+	 */
+	private function compiled( required string file ) {
+		var stamp = stampOf( arguments.file );
+		if ( variables.compiledFiles.keyExists( arguments.file ) && variables.compiledFiles[ arguments.file ].stamp == stamp ) {
+			return variables.compiledFiles[ arguments.file ].path;
+		}
+		var text   = bxModules.bxtui.core.ViewCompiler::compile( fileRead( arguments.file ), variables.scopeNames );
+		var target = variables.cacheFolder & hash( text ) & ".bxm";
+		if ( !directoryExists( variables.cacheFolder ) ) {
+			directoryCreate( variables.cacheFolder, true );
+		}
+		if ( !fileExists( target ) ) {
+			fileWrite( target, text );
+		}
+		var path = relative( slashes( getDirectoryFromPath( getCurrentTemplatePath() ) ), target );
+		variables.compiledFiles[ arguments.file ] = { stamp : stamp, path : path };
+		return path;
+	}
+
+	/**
+	 * A value that changes when a file is saved: its modified time, which both runtimes give in a directory listing.
+	 *
+	 * @file The file.
+	 *
+	 * @return Text.
+	 */
+	function stampOf( required string file ) {
+		var folder = slashes( getDirectoryFromPath( arguments.file ) );
+		var found  = directoryList( folder, false, "query", listLast( slashes( arguments.file ), "/" ) );
+		return found.recordCount ? toString( found.dateLastModified[ 1 ] ) & "|" & found.size[ 1 ] : "";
+	}
+
+	/**
+	 * The path from a folder to a file, with ../ where the file is outside the folder.
+	 *
+	 * @from The folder, ending in a slash.
+	 * @to   The file.
+	 *
+	 * @return A relative path.
+	 */
+	private function relative( required string from, required string to ) {
+		var a = listToArray( arguments.from, "/" );
+		var b = listToArray( arguments.to, "/" );
+		var same = 0;
+		while ( same < arrayLen( a ) && same < arrayLen( b ) - 1 && a[ same + 1 ] == b[ same + 1 ] ) {
+			same++;
+		}
+		var parts = [];
+		for ( var n = same + 1; n <= arrayLen( a ); n++ ) {
+			parts.append( ".." );
+		}
+		for ( var n = same + 1; n <= arrayLen( b ); n++ ) {
+			parts.append( b[ n ] );
+		}
+		return parts.toList( "/" );
+	}
+
+	/**
+	 * Include a compiled template with a scope and collect what its tags build.
+	 *
+	 * @bxtuiPath The relative path of the template.
+	 * @scope     The view scope.
+	 * @slot      The elements a slot tag shows.
+	 *
+	 * @return An array of elements.
+	 */
+	private function run( required string bxtuiPath, required struct scope, required array slot ) {
+		var saved = request.keyExists( "bxtui" ) ? request.bxtui : javacast( "null", 0 );
+		// tags that enclose this render (a component is rendered while its <bx:use> runs) must not collect what it builds
+		request.bxtui = { scope : arguments.scope, root : [], slot : arguments.slot, renderer : this, depth : listLen( getBaseTagList() ) };
+		var bxtuiRelative = arguments.bxtuiPath;
+		var made = [];
+		try {
+			include bxtuiRelative;
+		} finally {
+			made = request.bxtui.root;
+			if ( isNull( saved ) ) {
+				structDelete( request, "bxtui" );
+			} else {
+				request.bxtui = saved;
+			}
+		}
+		return made;
+	}
+
+}

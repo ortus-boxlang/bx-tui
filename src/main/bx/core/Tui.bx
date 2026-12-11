@@ -29,14 +29,23 @@ class {
 	 *
 	 * @engine   The engine to use.
 	 * @settings The resolved options: debug, engine, mode, theme, color, unicode and keymap.
+	 * @log      The DebugLog. Optional, defaults to a disabled one.
 	 *
 	 * @return The new Tui.
 	 */
-	function init( required engine, required struct settings ) {
+	function init( required engine, required struct settings, log ) {
 		variables.engineInstance = arguments.engine;
 		variables.settings       = arguments.settings;
+		variables.debugLog       = isNull( arguments.log ) ? bxModules.bxtui.core.DebugLog::disabled() : arguments.log;
 		return this;
 	}
+
+	/**
+	 * The debug log. A disabled log when debug is off, so callers never check for null.
+	 *
+	 * @return A DebugLog.
+	 */
+	function log() { return variables.debugLog; }
 
 	/**
 	 * The engine in use.
@@ -83,7 +92,10 @@ class {
 		var previous = new bxModules.bxtui.core.Buffer( 0, 0 );
 		var frames   = 0;
 		var reason   = "";
+		var log = variables.debugLog;
 		engine.enter( variables.settings.mode );
+		var caps = engine.capabilities();
+		log.info( "run start", { engine : variables.settings.engine, mode : variables.settings.mode, width : engine.size().width(), height : engine.size().height(), color : caps.color } );
 		try {
 			while ( reason == "" ) {
 				var size  = engine.size();
@@ -91,9 +103,11 @@ class {
 				var rows  = variables.settings.mode == "inline" ? min( size.height(), variables.settings.height ?: size.height() ) : size.height();
 				var frame = new bxModules.bxtui.core.Buffer( size.width(), rows );
 				arguments.view( frame );
-				engine.present( frame, previous.diff( frame ) );
+				var changes = previous.diff( frame );
+				engine.present( frame, changes );
 				previous = frame;
 				frames++;
+				log.trace( "frame", { number : frames, changed : arrayLen( changes ) } );
 
 				var event = engine.poll( 50 );
 				if ( isNull( event ) ) {
@@ -102,14 +116,19 @@ class {
 					}
 					continue;
 				}
+				log.debug( "event", { event : event.toString() } );
 				if ( event.type() == "key" && event.keyName() == "c" && event.has( "ctrl" ) ) {
 					reason = "quit";
 				} else if ( !isNull( arguments.onEvent ) && arguments.onEvent( event ) == "quit" ) {
 					reason = "quit";
 				}
 			}
+		} catch ( any problem ) {
+			log.failure( "run", problem );
+			rethrow;
 		} finally {
 			engine.leave();
+			log.info( "run end", { frames : frames, reason : reason } );
 		}
 		return { frames : frames, reason : reason };
 	}

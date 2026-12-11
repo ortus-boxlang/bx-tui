@@ -35,7 +35,7 @@ class {
 		var state = scene.state( element );
 		var options = optionsOf( element );
 		if ( !state.keyExists( "checked" ) ) {
-			state.checked = duplicate( element.attributes.value ?: [] );
+			state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 		}if ( !state.keyExists( "cursor" ) ) {
 			state.cursor = 1;
 		}
@@ -58,7 +58,7 @@ class {
 	function key( required element, required event, required struct state ) {
 		var options = optionsOf( element );
 		if ( !state.keyExists( "checked" ) ) {
-			state.checked = duplicate( element.attributes.value ?: [] );
+			state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 		}if ( !state.keyExists( "cursor" ) ) {
 			state.cursor = 1;
 		}
@@ -85,7 +85,7 @@ class {
 			var row = event.y() - area.y() + 1;
 			if ( row >= 1 && row <= arrayLen( options ) ) {
 				if ( !state.keyExists( "checked" ) ) {
-					state.checked = duplicate( element.attributes.value ?: [] );
+					state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 				}
 				state.cursor = row;
 				return toggle( element, state, options, row );

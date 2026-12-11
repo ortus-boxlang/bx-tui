@@ -1,0 +1,252 @@
+/**
+ * Inline prompts: ask one question, wait for the answer and give it back as a value. They are plain functions, so a script
+ * can use them without an app, a store or windows.
+ *
+ *   ask = new Prompts( tui( mode = "inline" ) );
+ *   name  = ask.text( "Your name?", { default : "Ann", validate : ( v ) => len( v ) ? "" : "A name is needed." } );
+ *   pass  = ask.password( "Password?" );
+ *   ok    = ask.confirm( "Continue?", true );
+ *   color = ask.select( "Pick one", [ "red", "green", "blue" ] );
+ *   many  = ask.multiselect( "Pick some", [ "red", "green", "blue" ] );
+ *
+ * Enter answers, Escape or Ctrl+C cancels. A cancelled prompt gives back its default value (null when it has none) and
+ * cancelled() is true until the next prompt. On the memory engine, which has no user, input that was sent before the
+ * call is read, and a prompt that runs out of input is cancelled.
+ *
+ * Options of every prompt: default, and for text and password also placeholder and validate, a function( value ) that
+ * gives back an empty string when the value is fine and a message when it is not. The message shows under the field and
+ * the prompt stays open.
+ *
+ * @see Interaction
+ * @see Tui
+ */
+class {
+
+	/** The Tui session to draw on. */
+	property name="session";
+
+	/** Whether the last prompt was cancelled. */
+	property name="wasCancelled" type="boolean";
+
+	/**
+	 * Create the prompts.
+	 *
+	 * @session A Tui session from tui(). Its mode is used as it is: make it with mode = "inline" to keep the scrollback.
+	 *
+	 * @return The prompts.
+	 */
+	function init( required session ) {
+		variables.session      = arguments.session;
+		variables.wasCancelled = false;
+		return this;
+	}
+
+	/**
+	 * Whether the last prompt ended without an answer.
+	 *
+	 * @return True or false.
+	 */
+	function cancelled() { return variables.wasCancelled; }
+
+	/**
+	 * Ask for a line of text.
+	 *
+	 * @message The question.
+	 * @options default, placeholder, validate.
+	 *
+	 * @return The text, or the default when cancelled.
+	 */
+	function text( required string message, struct options = {} ) {
+		return field( arguments.message, arguments.options, false );
+	}
+
+	/**
+	 * Ask for a secret. The typed characters show as stars.
+	 *
+	 * @message The question.
+	 * @options default, placeholder, validate.
+	 *
+	 * @return The text, or the default when cancelled.
+	 */
+	function password( required string message, struct options = {} ) {
+		return field( arguments.message, arguments.options, true );
+	}
+
+	/**
+	 * Ask a yes or no question. y, n and Enter (the default) answer.
+	 *
+	 * @message The question.
+	 * @default The answer for Enter. True when left out.
+	 *
+	 * @return True or false.
+	 */
+	function confirm( required string message, boolean default = true ) {
+		var yes = arguments.default;
+		var hint = yes ? "[Y/n]" : "[y/N]";
+		var tree = bxModules.bxtui.core.Elements::make( "column", {}, [
+			bxModules.bxtui.core.Elements::make( "label", { text : arguments.message & " " & hint, height : 1 } )
+		] );
+		var answer = ask( 1, () => tree, ( action ) => javacast( "null", 0 ), ( event ) => {
+			switch ( event.keyName() ) {
+				case "y": return { done : true, value : true };
+				case "n": return { done : true, value : false };
+				case "enter": return { done : true, value : yes };
+			}
+			return { done : false };
+		} );
+		return answer.cancelled ? arguments.default : answer.value;
+	}
+
+	/**
+	 * Ask to choose one of several options. Up and down move, Enter chooses.
+	 *
+	 * @message The question.
+	 * @choices An array of values, or of structs { value, label }.
+	 * @options default, the value that starts selected.
+	 *
+	 * @return The chosen value, or the default (null without one) when cancelled.
+	 */
+	function select( required string message, required array choices, struct options = {} ) {
+		var shown = min( arrayLen( arguments.choices ), 8 );
+		var tree = bxModules.bxtui.core.Elements::make( "column", {}, [
+			bxModules.bxtui.core.Elements::make( "label", { text : arguments.message, height : 1 } ),
+			bxModules.bxtui.core.Elements::make( "listbox", { id : "answer", options : arguments.choices, height : shown } )
+		] );
+		var start = arguments.options.default ?: javacast( "null", 0 );
+		var answer = ask( shown + 1, () => tree, ( action ) => action.name == "activate" ? { done : true, value : action.value } : { done : false }, javacast( "null", 0 ), ( ui ) => {
+			if ( !isNull( start ) ) {
+				ui.stateOf( "answer" ).index = bxModules.bxtui.mvc.Prompts::position( choices, start );
+			}
+		} );
+		return answer.cancelled ? ( arguments.options.default ?: javacast( "null", 0 ) ) : answer.value;
+	}
+
+	/**
+	 * Ask to choose any number of options. Up and down move, Space checks, Enter finishes.
+	 *
+	 * @message The question.
+	 * @choices An array of values, or of structs { value, label }.
+	 * @options default, an array of the values that start checked.
+	 *
+	 * @return An array of the checked values, or the default (an empty array without one) when cancelled.
+	 */
+	function multiselect( required string message, required array choices, struct options = {} ) {
+		var shown = min( arrayLen( arguments.choices ), 8 );
+		var tree = bxModules.bxtui.core.Elements::make( "column", {}, [
+			bxModules.bxtui.core.Elements::make( "label", { text : arguments.message & " (space checks, enter finishes)", height : 1 } ),
+			bxModules.bxtui.core.Elements::make( "multiselect", { id : "answer", options : arguments.choices, value : arguments.options.default ?: [], height : shown } )
+		] );
+		var checked = duplicate( arguments.options.default ?: [] );
+		var answer = ask( shown + 1, () => tree, ( action ) => {
+			if ( action.name == "change" ) {
+				checked = action.value;
+			}
+			return action.name == "activate" ? { done : true, value : checked } : { done : false };
+		} );
+		return answer.cancelled ? ( arguments.options.default ?: [] ) : answer.value;
+	}
+
+	/**
+	 * The position of a value in a list of choices, counted from 1, or 1.
+	 *
+	 * @choices The choices.
+	 * @value   The value.
+	 */
+	static function position( required array choices, required value ) {
+		for ( var n = 1; n <= arrayLen( arguments.choices ); n++ ) {
+			var item = arguments.choices[ n ];
+			if ( toString( isStruct( item ) ? ( item.value ?: item.label ) : item ) == toString( arguments.value ) ) {
+				return n;
+			}
+		}
+		return 1;
+	}
+
+	/**
+	 * A text field prompt, with or without star masking.
+	 *
+	 * @message  The question.
+	 * @options  default, placeholder, validate.
+	 * @masked   Whether to show stars.
+	 */
+	private function field( required string message, required struct options, required boolean masked ) {
+		var problem  = "";
+		var current  = arguments.options.default ?: "";
+		var validate = arguments.options.validate ?: javacast( "null", 0 );
+		var question = arguments.message;
+		var attrs    = { id : "answer", value : current, placeholder : arguments.options.placeholder ?: "", password : arguments.masked, height : 1 };
+		var tree = () => bxModules.bxtui.core.Elements::make( "column", {}, [
+			bxModules.bxtui.core.Elements::make( "label", { text : question, height : 1 } ),
+			bxModules.bxtui.core.Elements::make( "textinput", attrs ),
+			bxModules.bxtui.core.Elements::make( "label", { text : problem, style : "danger", height : 1 } )
+		] );
+		var answer = ask( 3, tree, ( action ) => {
+			if ( action.name != "submit" ) {
+				problem = "";
+				return { done : false };
+			}
+			problem = isNull( validate ) ? "" : validate( action.value );
+			return len( problem ) ? { done : false } : { done : true, value : action.value };
+		} );
+		return answer.cancelled ? ( arguments.options.default ?: javacast( "null", 0 ) ) : answer.value;
+	}
+
+	/**
+	 * Run one prompt: draw its tree, give it the events and wait for an answer.
+	 *
+	 * @rows     How many rows the prompt needs.
+	 * @build    A function that gives the element tree for a frame.
+	 * @onAction A function( action ) that gives { done, value } for what a control answered.
+	 * @onKey    A function( event ) that gives { done, value } for a key, used by prompts that have no control. Optional.
+	 * @setup    A function( interaction ) that prepares the controls once. Optional.
+	 *
+	 * @return A struct { cancelled, value }.
+	 */
+	private function ask( required numeric rows, required build, required onAction, any onKey, any setup ) {
+		var ui       = new bxModules.bxtui.core.Interaction( arguments.build(), new bxModules.bxtui.core.Themes().get( variables.session.options().theme ) );
+		var outcome  = { cancelled : true, value : javacast( "null", 0 ) };
+		var settings = variables.session.options();
+		settings.mode   = "inline";
+		settings.height = arguments.rows;
+		var sub = new bxModules.bxtui.core.Tui( variables.session.engine(), settings, variables.session.log() );
+		var makeTree  = arguments.build;
+		var answerFn  = arguments.onAction;
+		var keyFn     = arguments.onKey ?: javacast( "null", 0 );
+		var setupFn   = arguments.setup ?: javacast( "null", 0 );
+		var prepared  = false;
+		sub.run(
+			( frame ) => {
+				ui.setRoot( makeTree() ).draw( frame );
+				if ( !prepared && !isNull( setupFn ) ) {
+					setupFn( ui );
+				}
+				prepared = true;
+			},
+			( event ) => {
+				if ( event.type() != "key" ) {
+					return "";
+				}
+				if ( event.keyName() == "escape" ) {
+					return "quit";
+				}
+				var result = javacast( "null", 0 );
+				if ( !isNull( keyFn ) ) {
+					result = keyFn( event );
+				} else {
+					var action = ui.handle( event );
+					if ( !isNull( action ) ) {
+						result = answerFn( action );
+					}
+				}
+				if ( !isNull( result ) && result.done ) {
+					outcome = { cancelled : false, value : result.value };
+					return "quit";
+				}
+				return "";
+			}
+		);
+		variables.wasCancelled = outcome.cancelled;
+		return outcome;
+	}
+
+}

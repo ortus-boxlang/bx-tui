@@ -19,7 +19,9 @@ class {
 	/**
 	 * Start an app session.
 	 *
-	 * @debug   Reserved for tui.log and hot reload. It is stored in the options and has no effect yet.
+	 * @debug   True turns on debug mode: the tui.log file, the f12 log overlay and hot reload of views.
+	 * @logLevel With debug, the log level: error, info, debug or trace. Defaults to info.
+	 * @logFile With debug, the log file. Defaults to tui.log.
 	 * @engine  "auto", "memory", "tamboui" or "ratatui".
 	 * @mode    "fullscreen" (the alternate screen) or "inline" (the scrollback).
 	 * @theme   The starting theme name. Stored in the options.
@@ -43,8 +45,13 @@ class {
 		any unicode = "auto",
 		any keymap = {},
 		numeric width = 80,
-		numeric height = 24
+		numeric height = 24,
+		string logLevel = "info",
+		string logFile = "tui.log"
 	) {
+		var log = arguments.debug
+			? new bxModules.bxtui.core.DebugLog( arguments.logFile, arguments.logLevel )
+			: bxModules.bxtui.core.DebugLog::disabled();
 		var interactive = false;
 		if ( structKeyExists( server, "java" ) ) {
 			interactive = createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" ).isInteractive();
@@ -70,7 +77,7 @@ class {
 				unicode : real.capabilities().unicode,
 				keymap  : arguments.keymap,
 				height  : arguments.height
-			} );
+			}, log );
 		}
 
 		if ( engineName == "ratatui" ) {
@@ -84,7 +91,7 @@ class {
 				unicode : native.capabilities().unicode,
 				keymap  : arguments.keymap,
 				height  : arguments.height
-			} );
+			}, log );
 		}
 
 		var chosenColor = lCase( arguments.color );
@@ -106,7 +113,7 @@ class {
 			color   : chosenColor,
 			unicode : chosenUnicode,
 			keymap  : arguments.keymap
-		} );
+		}, log );
 	}
 
 }

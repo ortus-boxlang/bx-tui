@@ -1,0 +1,17 @@
++- Template -------------------------------+
+|+- Count -----------++- Profile ---------+|
+||3                  ||name:              ||
+||                   ||                   ||
+||<high>             ||                   ||
+|+-------------------++-------------------+|
+|  Name                              State |
+|------------------------------------------|
+|> alpha                             up    |
+|  beta                              down  |
+|[ Add ]        [ Less ]      [ Edit profil|
+|                                          |
+|i + d - r reset - q quit - tab moves      |
+|                                          |
+|                                          |
++------------------------------------------+
+-- drained, count 3, name [], saved false, colors []

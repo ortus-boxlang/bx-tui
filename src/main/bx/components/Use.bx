@@ -1,0 +1,38 @@
+/**
+ * The <bx:use> tag: puts a component of the app in a view. The component attribute names a template in components/.
+ * The other attributes are its properties, and the body is what its <bx:slot /> shows.
+ *
+ *   <bx:use component="card" id="cpu" title="CPU"><bx:gauge value="42" /></bx:use>
+ *
+ * The component sees its properties as properties and its own reactive state as state. The state is kept between
+ * frames for the same component name and id, so give an id when a view uses one component more than once.
+ *
+ * @see ViewRenderer
+ */
+@AllowsBody(true)
+class {
+
+	/**
+	 * Run the tag.
+	 *
+	 * @context        The component context.
+	 * @attributes     The tag attributes: component and the properties.
+	 * @body           The tag body.
+	 * @executionState The execution state of this tag.
+	 */
+	function invoke( context, attributes, body, executionState ) {
+		if ( !bxModules.bxtui.core.Elements::rendering() ) {
+			throw( type = "InvalidContext", message = "The use tag works in a view that an app renders." );
+		}
+		bxModules.bxtui.core.Elements::open( executionState );
+		processBody( context, body, newBuffer() );
+		var properties = bxModules.bxtui.core.Elements::normalize( attributes );
+		var name       = properties.component ?: "";
+		structDelete( properties, "component" );
+		var found = request.bxtui.renderer.component( name, properties, bxModules.bxtui.core.Elements::children( executionState ) );
+		for ( var element in found ) {
+			bxModules.bxtui.core.Elements::attach( context, element );
+		}
+	}
+
+}

@@ -242,6 +242,12 @@ class {
 	function runAction( required string name ) { variables.owner.runAction( arguments.name ); }
 
 	/**
+	 * The action that a control answered with and that led to this call: { name, value, target }. It is how a handler
+	 * learns the value of an input or the row that was chosen.
+	 */
+	function event() { return variables.owner.lastEvent(); }
+
+	/**
 	 * Write a line to the app log. It goes to memory, never to the terminal, and App.logLines() reads it.
 	 *
 	 * @message The text.

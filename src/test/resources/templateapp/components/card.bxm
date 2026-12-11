@@ -1,0 +1,3 @@
+<bx:panel title="#properties.title#" height="#properties.height ?: 4#">
+	<bx:slot />
+</bx:panel>

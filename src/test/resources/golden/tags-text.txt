@@ -1,0 +1,14 @@
++- Text -------------------------------+
+|a label                               |
+|ok failed                             |
+|A paragraph wraps at spaces to the    |
+|width of its area.                    |
+|                                      |
+|boot ok                               |
+|worker up                             |
+|disk 91 percent                       |
+|<new>                                 |
+|                                      |
+|                                      |
+|                                      |
++--------------------------------------+

@@ -1,0 +1,262 @@
+/**
+ * The debug log: one class writes tui.log, and nothing is ever printed to the terminal. A message has a level, and the
+ * log keeps only the messages at or below its own level:
+ *
+ *   off    nothing is written
+ *   error  failures with their stack traces
+ *   info   the engine and its capabilities, actions, run start and end
+ *   debug  input events, state changes with their source, window and focus changes, dirty reasons
+ *   trace  frame timings and every redraw
+ *
+ * Secrets are redacted before anything is written: in a struct, a key that has KEY, TOKEN, SECRET or PASSWORD in its name
+ * gets the value ***, and in a text a word such as api_key=abc or password: abc gets its value replaced.
+ *
+ * Example:
+ *
+ *   log = new DebugLog( "tui.log", "debug" );
+ *   log.info( "started", { engine : "memory", apiKey : "abc" } );   // the key is written as ***
+ *   log.entries();                                                     // the last lines, for the debug overlay
+ *
+ * @see Tui
+ */
+class {
+
+	/** The path of the log file, or an empty string for a log that is only kept in memory. */
+	property name="file" type="string";
+
+	/** The level: off, error, info, debug or trace. */
+	property name="levelName" type="string";
+
+	/** The lines written so far, newest last, up to the keep limit. */
+	property name="lines" type="array";
+
+	/** How many lines are kept in memory. */
+	property name="keep" type="numeric";
+
+	/** A function that gives the time stamp text. Tests give a fixed one. */
+	property name="clock";
+
+	/**
+	 * Create a log.
+	 *
+	 * @file    The log file. Lines are appended. Leave empty to keep lines in memory only.
+	 * @level   off, error, info, debug or trace.
+	 * @options keep (lines kept in memory, 200) and clock (a function that gives the time stamp text).
+	 *
+	 * @return The log.
+	 *
+	 * @throws InvalidArgument When the level is not one of the words.
+	 */
+	function init( string file = "", string level = "info", struct options = {} ) {
+		variables.file  = arguments.file;
+		variables.lines = [];
+		variables.keep  = arguments.options.keep ?: 200;
+		variables.clock = arguments.options.keyExists( "clock" ) ? arguments.options.clock : () => now().format( "yyyy-MM-dd'T'HH:mm:ss.SSS" );
+		setLevel( arguments.level );
+		return this;
+	}
+
+	/**
+	 * A log that writes nothing.
+	 *
+	 * @return A log with the level off.
+	 */
+	static function disabled() {
+		return new bxModules.bxtui.core.DebugLog( "", "off" );
+	}
+
+	/**
+	 * Change the level.
+	 *
+	 * @level off, error, info, debug or trace.
+	 *
+	 * @throws InvalidArgument When the level is not one of the words.
+	 */
+	function setLevel( required string level ) {
+		if ( !listFindNoCase( "off,error,info,debug,trace", arguments.level ) ) {
+			throw( type = "InvalidArgument", message = "Log level must be off, error, info, debug or trace, got [#arguments.level#]." );
+		}
+		variables.levelName = lCase( arguments.level );
+	}
+
+	/**
+	 * The level.
+	 *
+	 * @return off, error, info, debug or trace.
+	 */
+	function level() { return variables.levelName; }
+
+	/**
+	 * Whether a message of a level is written.
+	 *
+	 * @level The level of the message.
+	 *
+	 * @return True or false.
+	 */
+	function writes( required string level ) {
+		return rank( arguments.level ) <= rank( variables.levelName ) && rank( arguments.level ) > 0;
+	}
+
+	/**
+	 * Write a message.
+	 *
+	 * @level   error, info, debug or trace.
+	 * @message The text. Secrets in it are redacted.
+	 * @data    More facts, as a struct. Secrets in it are redacted.
+	 */
+	function write( required string level, required string message, struct data = {} ) {
+		if ( !writes( arguments.level ) ) {
+			return;
+		}
+		var line = variables.clock() & " [" & lCase( arguments.level ) & "] " & bxModules.bxtui.core.DebugLog::mask( arguments.message );
+		if ( !structIsEmpty( arguments.data ) ) {
+			line &= " " & jsonSerialize( bxModules.bxtui.core.DebugLog::redact( arguments.data ) );
+		}
+		variables.lines.append( line );
+		if ( arrayLen( variables.lines ) > variables.keep ) {
+			variables.lines.deleteAt( 1 );
+		}
+		if ( len( variables.file ) ) {
+			fileAppend( variables.file, line & char( 10 ) );
+		}
+	}
+
+	/**
+	 * Write an error. The stack trace of a caught error is part of the data.
+	 *
+	 * @message The text.
+	 * @data    More facts.
+	 */
+	function error( required string message, struct data = {} ) { write( "error", arguments.message, arguments.data ); }
+
+	/**
+	 * Write an information message.
+	 *
+	 * @message The text.
+	 * @data    More facts.
+	 */
+	function info( required string message, struct data = {} ) { write( "info", arguments.message, arguments.data ); }
+
+	/**
+	 * Write a debug message.
+	 *
+	 * @message The text.
+	 * @data    More facts.
+	 */
+	function debug( required string message, struct data = {} ) { write( "debug", arguments.message, arguments.data ); }
+
+	/**
+	 * Write a trace message.
+	 *
+	 * @message The text.
+	 * @data    More facts.
+	 */
+	function trace( required string message, struct data = {} ) { write( "trace", arguments.message, arguments.data ); }
+
+	/**
+	 * Write a caught error with its message, type and stack trace.
+	 *
+	 * @where   What was running.
+	 * @problem The caught error.
+	 */
+	function failure( required string where, required problem ) {
+		write( "error", arguments.where & ": " & ( arguments.problem.message ?: "" ), {
+			type  : arguments.problem.type ?: "",
+			stack : toString( arguments.problem.stackTrace ?: "" )
+		} );
+	}
+
+	/**
+	 * The lines kept in memory, oldest first.
+	 *
+	 * @return A copy of the array.
+	 */
+	function entries() { return duplicate( variables.lines ); }
+
+	/**
+	 * The log file path, or an empty string.
+	 */
+	function path() { return variables.file; }
+
+	/**
+	 * The number of a level, where a higher number means more detail. Off and unknown words are 0.
+	 *
+	 * @level A level word.
+	 */
+	private function rank( required string level ) {
+		switch ( lCase( arguments.level ) ) {
+			case "error": return 1;
+			case "info": return 2;
+			case "debug": return 3;
+			case "trace": return 4;
+		}
+		return 0;
+	}
+
+	/**
+	 * Whether a name is the name of a secret: it has key, token, secret or password in it.
+	 *
+	 * @name A struct key or a word.
+	 *
+	 * @return True or false.
+	 */
+	static function secret( required string name ) {
+		var lower = lCase( arguments.name );
+		return find( "key", lower ) > 0 || find( "token", lower ) > 0 || find( "secret", lower ) > 0 || find( "password", lower ) > 0;
+	}
+
+	/**
+	 * A copy of a value with the values of secret names replaced by ***, deep in structs and arrays.
+	 *
+	 * @value Any value.
+	 *
+	 * @return The redacted copy.
+	 */
+	static function redact( required value ) {
+		if ( isStruct( arguments.value ) && !isObject( arguments.value ) ) {
+			var copy = {};
+			for ( var key in structKeyArray( arguments.value ) ) {
+				copy[ key ] = bxModules.bxtui.core.DebugLog::secret( key ) ? "***" : bxModules.bxtui.core.DebugLog::redact( arguments.value[ key ] );
+			}
+			return copy;
+		}
+		if ( isArray( arguments.value ) ) {
+			return arguments.value.map( ( item ) => bxModules.bxtui.core.DebugLog::redact( item ) );
+		}
+		if ( isSimpleValue( arguments.value ) ) {
+			return arguments.value;
+		}
+		return "<" & ( isObject( arguments.value ) ? "object" : "function" ) & ">";
+	}
+
+	/**
+	 * A text with the values of secret words replaced. In name=value and name:value the value goes, and in "name: value"
+	 * (a word that ends in a colon) the next word goes.
+	 *
+	 * @text The text.
+	 *
+	 * @return The text with *** for each secret value.
+	 */
+	static function mask( required string text ) {
+		var words = listToArray( arguments.text, " ", true );
+		var hide  = false;
+		for ( var n = 1; n <= arrayLen( words ); n++ ) {
+			var word = words[ n ];
+			if ( hide && len( word ) ) {
+				words[ n ] = "***";
+				hide = false;
+				continue;
+			}
+			var cut = reFind( "[=:]", word );
+			if ( cut > 0 && bxModules.bxtui.core.DebugLog::secret( left( word, cut - 1 ) ) ) {
+				if ( cut == len( word ) ) {
+					hide = true;
+				} else {
+					words[ n ] = left( word, cut ) & "***";
+				}
+			}
+		}
+		return words.toList( " " );
+	}
+
+}

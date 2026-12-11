@@ -1,0 +1,407 @@
+/**
+ * The closure API of views: the same elements as the component tags, built with function calls. A view closure
+ * receives one of these as ui and returns, or calls, the elements of the screen.
+ *
+ *   app.view( "load", ( ui ) => ui.panel( "Load", () => ui.gauge( 42, { label : "CPU" } ) ) )
+ *
+ *   ui.column( () => {
+ *       ui.label( "Name" );
+ *       ui.textinput( "", { id : "name", onchange : "form.name" } );
+ *       ui.button( "Save", { onclick : "form.save" } );
+ *   } )
+ *
+ * Every method takes up to three arguments in any order:
+ *
+ *   - a function: the body. It makes the children, by calling other ui methods or by returning an element or an array.
+ *   - a struct: the attributes, such as { fill : 1, id : "name", onclick : "form.save" }.
+ *   - anything else: the main attribute of the control (the title of a panel, the text of a label, the rows of a table).
+ *
+ * An event attribute is an action name or a function( action ). The call
+ * returns the element, so ui methods also work as plain values.
+ *
+ * @see Elements
+ */
+class {
+
+	/** The collectors of the bodies that are running, innermost last. */
+	property name="collectors" type="array";
+
+	/**
+	 * Create a builder with nothing collected.
+	 *
+	 * @return The builder.
+	 */
+	function init() {
+		variables.collectors = [];
+		return this;
+	}
+
+	/**
+	 * Run a view closure and give the element tree it makes.
+	 *
+	 * @view A function( ui ) that returns an element or an array of elements, or calls ui methods.
+	 *
+	 * @return One element. Several elements are put in a column, none make an empty column.
+	 */
+	function root( required view ) {
+		variables.collectors.append( [] );
+		var result    = arguments.view( this );
+		var collected = variables.collectors[ arrayLen( variables.collectors ) ];
+		variables.collectors.deleteAt( arrayLen( variables.collectors ) );
+		return bxModules.bxtui.core.ViewBuilder::single( collected, result ?: javacast( "null", 0 ) );
+	}
+
+	/**
+	 * One element from what a body made.
+	 *
+	 * @collected The elements the ui calls added.
+	 * @result    What the function returned, or null.
+	 *
+	 * @return One element.
+	 */
+	static function single( required array collected, any result ) {
+		var found = arrayLen( arguments.collected ) ? arguments.collected : bxModules.bxtui.core.ViewBuilder::elementsOf( arguments.result ?: javacast( "null", 0 ) );
+		if ( arrayLen( found ) == 1 ) {
+			return found[ 1 ];
+		}
+		return bxModules.bxtui.core.Elements::make( "column", {}, found );
+	}
+
+	/**
+	 * The elements in a value: an element, an array of elements, or nothing.
+	 *
+	 * @value Any value, or null.
+	 *
+	 * @return An array of elements.
+	 */
+	static function elementsOf( any value ) {
+		if ( isNull( arguments.value ) ) {
+			return [];
+		}
+		if ( bxModules.bxtui.core.ViewBuilder::isElement( arguments.value ) ) {
+			return [ arguments.value ];
+		}
+		if ( isArray( arguments.value ) ) {
+			return arguments.value.filter( ( item ) => bxModules.bxtui.core.ViewBuilder::isElement( item ) );
+		}
+		return [];
+	}
+
+	/**
+	 * Whether a value is an element struct.
+	 *
+	 * @value Any value.
+	 *
+	 * @return True or false.
+	 */
+	static function isElement( required value ) {
+		return isStruct( arguments.value ) && arguments.value.keyExists( "type" ) && arguments.value.keyExists( "children" ) && arguments.value.keyExists( "attributes" );
+	}
+
+	/**
+	 * Make an element from the arguments of a ui call and add it to the body that is running.
+	 *
+	 * @type    The element type.
+	 * @primary The attribute a plain value goes to, or "" when the control has none.
+	 * @args    The arguments scope of the call: numbered keys.
+	 *
+	 * @return The element.
+	 */
+	private function build( required string type, required string primary, required args ) {
+		var attributes = {};
+		var children   = [];
+		var body       = javacast( "null", 0 );
+		for ( var n = 1; n <= structCount( arguments.args ); n++ ) {
+			var item = arguments.args[ n ];
+			if ( isCustomFunction( item ) || isClosure( item ) ) {
+				body = item;
+			} else if ( isStruct( item ) ) {
+				structAppend( attributes, item, true );
+			} else if ( len( arguments.primary ) ) {
+				attributes[ arguments.primary ] = item;
+			}
+		}
+		if ( !isNull( body ) ) {
+			variables.collectors.append( [] );
+			var result    = body();
+			var collected = variables.collectors[ arrayLen( variables.collectors ) ];
+			variables.collectors.deleteAt( arrayLen( variables.collectors ) );
+			var made = arrayLen( collected ) ? collected : bxModules.bxtui.core.ViewBuilder::elementsOf( result ?: javacast( "null", 0 ) );
+			for ( var child in made ) {
+				children.append( child );
+			}
+		}
+		var element = bxModules.bxtui.core.Elements::make( arguments.type, attributes, children );
+		if ( arrayLen( variables.collectors ) ) {
+			variables.collectors[ arrayLen( variables.collectors ) ].append( element );
+		}
+		return element;
+	}
+
+	/**
+	 * The root box of a screen.
+	 *
+	 * @return The element.
+	 */
+	function window() { return build( "window", "title", arguments ); }
+
+	/**
+	 * A box with a title.
+	 *
+	 * @return The element.
+	 */
+	function panel() { return build( "panel", "title", arguments ); }
+
+	/**
+	 * A panel with padding at the sides.
+	 *
+	 * @return The element.
+	 */
+	function card() { return build( "card", "title", arguments ); }
+
+	/**
+	 * Children side by side.
+	 *
+	 * @return The element.
+	 */
+	function row() { return build( "row", "", arguments ); }
+
+	/**
+	 * Children top to bottom. Inside a table it describes a column (key, heading).
+	 *
+	 * @return The element.
+	 */
+	function column() { return build( "column", "", arguments ); }
+
+	/**
+	 * Children in equal cells. A number is the column count.
+	 *
+	 * @return The element.
+	 */
+	function grid() { return build( "grid", "columns", arguments ); }
+
+	/**
+	 * Children on top of each other.
+	 *
+	 * @return The element.
+	 */
+	function stack() { return build( "stack", "", arguments ); }
+
+	/**
+	 * Two children with a movable divider.
+	 *
+	 * @return The element.
+	 */
+	function split() { return build( "split", "", arguments ); }
+
+	/**
+	 * A scroll view.
+	 *
+	 * @return The element.
+	 */
+	function scroll() { return build( "scroll", "", arguments ); }
+
+	/**
+	 * Empty space.
+	 *
+	 * @return The element.
+	 */
+	function spacer() { return build( "spacer", "", arguments ); }
+
+	/**
+	 * A line. A string is its label.
+	 *
+	 * @return The element.
+	 */
+	function divider() { return build( "divider", "label", arguments ); }
+
+	/**
+	 * One line of text.
+	 *
+	 * @return The element.
+	 */
+	function label() { return build( "label", "text", arguments ); }
+
+	/**
+	 * Styled spans.
+	 *
+	 * @return The element.
+	 */
+	function text() { return build( "text", "text", arguments ); }
+
+	/**
+	 * Wrapped text.
+	 *
+	 * @return The element.
+	 */
+	function paragraph() { return build( "paragraph", "text", arguments ); }
+
+	/**
+	 * A log viewer. An array is the lines.
+	 *
+	 * @return The element.
+	 */
+	function logview() { return build( "log", "lines", arguments ); }
+
+	/**
+	 * A push button. A string is its label.
+	 *
+	 * @return The element.
+	 */
+	function button() { return build( "button", "label", arguments ); }
+
+	/**
+	 * A check box. A string is its label.
+	 *
+	 * @return The element.
+	 */
+	function checkbox() { return build( "checkbox", "label", arguments ); }
+
+	/**
+	 * Several check boxes. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function checkboxgroup() { return build( "checkboxgroup", "options", arguments ); }
+
+	/**
+	 * A choice of one. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function radiogroup() { return build( "radiogroup", "options", arguments ); }
+
+	/**
+	 * A switch. A string is its label.
+	 *
+	 * @return The element.
+	 */
+	function toggle() { return build( "toggle", "label", arguments ); }
+
+	/**
+	 * A row of choices. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function segmented() { return build( "segmented", "options", arguments ); }
+
+	/**
+	 * A drop down. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function select() { return build( "select", "options", arguments ); }
+
+	/**
+	 * A list with one selected. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function listbox() { return build( "listbox", "options", arguments ); }
+
+	/**
+	 * The same control as listbox.
+	 *
+	 * @return The element.
+	 */
+	function list() { return build( "list", "options", arguments ); }
+
+	/**
+	 * A list with several checked. An array is the options.
+	 *
+	 * @return The element.
+	 */
+	function multiselect() { return build( "multiselect", "options", arguments ); }
+
+	/**
+	 * A one line text field. A string is the starting value.
+	 *
+	 * @return The element.
+	 */
+	function textinput() { return build( "textinput", "value", arguments ); }
+
+	/**
+	 * The same control as textinput.
+	 *
+	 * @return The element.
+	 */
+	function input() { return build( "input", "value", arguments ); }
+
+	/**
+	 * A table. An array is the rows, the body holds the columns.
+	 *
+	 * @return The element.
+	 */
+	function table() { return build( "table", "rows", arguments ); }
+
+	/**
+	 * Tabs over panes. The body holds the panes, each with a title.
+	 *
+	 * @return The element.
+	 */
+	function tabs() { return build( "tabs", "", arguments ); }
+
+	/**
+	 * A menu bar. An array is the menus.
+	 *
+	 * @return The element.
+	 */
+	function menubar() { return build( "menubar", "menus", arguments ); }
+
+	/**
+	 * A progress bar. A number is the value.
+	 *
+	 * @return The element.
+	 */
+	function progress() { return build( "progress", "value", arguments ); }
+
+	/**
+	 * A spinner. A string is its text.
+	 *
+	 * @return The element.
+	 */
+	function spinner() { return build( "spinner", "text", arguments ); }
+
+	/**
+	 * A labelled meter. A number is the value.
+	 *
+	 * @return The element.
+	 */
+	function gauge() { return build( "gauge", "value", arguments ); }
+
+	/**
+	 * A small chart. An array is the values.
+	 *
+	 * @return The element.
+	 */
+	function sparkline() { return build( "sparkline", "values", arguments ); }
+
+	/**
+	 * A heat strip. An array is the values.
+	 *
+	 * @return The element.
+	 */
+	function heat() { return build( "heat", "values", arguments ); }
+
+	/**
+	 * A chip. A string is its text.
+	 *
+	 * @return The element.
+	 */
+	function badge() { return build( "badge", "text", arguments ); }
+
+	/**
+	 * A short message. A string is the message.
+	 *
+	 * @return The element.
+	 */
+	function toast() { return build( "toast", "message", arguments ); }
+
+	/**
+	 * Shows a tip over its child. A string is the tip.
+	 *
+	 * @return The element.
+	 */
+	function tooltip() { return build( "tooltip", "tip", arguments ); }
+
+}

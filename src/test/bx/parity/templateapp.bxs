@@ -1,0 +1,13 @@
+// The template app (views, a component, a layout, a window with a form) shows the same screens on every runtime.
+// UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.TemplateApp;
+
+for ( c in TemplateApp::cases() ) {
+    shown = TemplateApp::record( c.name );
+    if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+        TemplateApp::update( c.name, shown );
+    } else if ( shown != TemplateApp::golden( c.name ) ) {
+        throw( "failed: template app case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+println( "templateapp ok" );

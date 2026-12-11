@@ -70,14 +70,90 @@ class {
 	 */
 	function draw( required frame ) {
 		arguments.frame.clear();
+		return drawIn( arguments.frame, arguments.frame.area() );
+	}
+
+	/**
+	 * Draw the tree in an area of a Buffer and refresh the hit map and the focus. Nothing is cleared, so a window can
+	 * draw its content over a frame. Mouse events must carry the coordinates of that frame.
+	 *
+	 * @frame The Buffer.
+	 * @area  The Rect to draw in.
+	 *
+	 * @return This interaction.
+	 */
+	function drawIn( required frame, required area ) {
 		var scene = new bxModules.bxtui.core.Scene( arguments.frame, variables.themeObject, variables.controls, variables.states, variables.focusId );
-		scene.draw( variables.root, arguments.frame.area() );
+		scene.draw( variables.root, arguments.area );
 		variables.hitList = scene.hits();
 		var order = focusOrder();
 		if ( arrayLen( order ) && !arrayFind( order, variables.focusId ) ) {
 			variables.focusId = order[ 1 ];
 		}
 		return this;
+	}
+
+	/**
+	 * Replace the tree, for a view that is built again. The state and the focus of an element are kept by its id, so give
+	 * the elements that hold state (inputs, lists, tables) an id attribute when the shape of the tree can change.
+	 *
+	 * @root The new root element.
+	 *
+	 * @return This interaction.
+	 */
+	function setRoot( required root ) {
+		variables.root = bxModules.bxtui.core.Elements::assignIds( arguments.root );
+		return this;
+	}
+
+	/**
+	 * Use another Theme from the next draw on.
+	 *
+	 * @theme The Theme.
+	 *
+	 * @return This interaction.
+	 */
+	function setTheme( required theme ) {
+		variables.themeObject = arguments.theme;
+		return this;
+	}
+
+	/**
+	 * Whether the focused control takes typed text, so a letter must reach it before a key binding. That is a text input,
+	 * or any element with the capture attribute.
+	 *
+	 * @return True or false.
+	 */
+	function capturing() {
+		for ( var hit in variables.hitList ) {
+			if ( hit.element.id == variables.focusId ) {
+				return listFindNoCase( "textinput,input", hit.element.type ) > 0 || bxModules.bxtui.core.Ui::flag( hit.element.attributes, "capture" );
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether anything in the tree can take focus, as of the last draw.
+	 *
+	 * @return True or false.
+	 */
+	function focusable() { return arrayLen( focusOrder() ) > 0; }
+
+	/**
+	 * The element with an id, as of the last draw.
+	 *
+	 * @id The element id.
+	 *
+	 * @return The element, or null when it was not drawn.
+	 */
+	function elementOf( required string id ) {
+		for ( var n = arrayLen( variables.hitList ); n >= 1; n-- ) {
+			if ( variables.hitList[ n ].element.id == arguments.id ) {
+				return variables.hitList[ n ].element;
+			}
+		}
+		return javacast( "null", 0 );
 	}
 
 	/**

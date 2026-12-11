@@ -1,0 +1,10 @@
+Sign up
+[x] Account  [x] Plan  [>] Summary
+User name: ann
+Password: **
+Plan: free
+Send news: no
+
+
+
+[ Back ] [ Finish ] [ Cancel ]

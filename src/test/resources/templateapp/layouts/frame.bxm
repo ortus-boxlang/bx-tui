@@ -1,0 +1,4 @@
+<bx:window title="#settings.title#">
+	<bx:slot />
+	<bx:label text="i + d - r reset - q quit - tab moves" height="1" />
+</bx:window>

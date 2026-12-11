@@ -1,0 +1,112 @@
+import src.test.bx.support.TemplateApp;
+
+// A wizard on the memory engine: fields, validation, back and next, the summary, cancel, and a window in an app.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function steps() {
+    return [
+        { title : "Account", fields : [
+            { name : "user", label : "User name", type : "text", required : true },
+            { name : "pass", label : "Password", type : "password" } ] },
+        { title : "Plan", fields : [
+            { name : "plan", label : "Plan", type : "select", options : [ "free", "pro" ], default : "free" },
+            { name : "news", label : "Send news", type : "checkbox" } ],
+          validate : ( values ) => values.plan == "pro" && !len( values.pass ) ? "Pro needs a password." : "" }
+    ];
+}
+function session() { return tui( engine = "memory", mode = "inline", width = 50, height = 12 ); }
+
+// the step validation: the pro plan needs a password
+s = session();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+s.engine().send( "a" ).send( "n" ).send( "n" ).send( "enter" );
+s.engine().send( "down" ).send( "tab" ).send( "tab" ).send( "tab" ).send( "enter" );
+values = wizard.run( s );
+expect( isNull( values ), true, "the pro plan without a password stops at the step" );
+expect( wizard.message(), "Pro needs a password.", "step validation message" );
+expect( wizard.step(), 2, "still on the second step" );
+
+// a required field blocks Next
+s = session();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), {} );
+s.engine().send( "enter" );
+wizard.run( s );
+expect( wizard.message(), "User name is required.", "required field" );
+expect( wizard.step(), 1, "stays" );
+
+// back, the summary and finish
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+frame = new bxModules.bxtui.core.Buffer( 50, wizard.rows() );
+wizard.draw( frame );
+function press( key ) { wizard.handle( bxModules.bxtui.core.Event::key( key ) ); wizard.draw( frame ); }
+press( "a" ); press( "enter" );
+expect( wizard.step(), 2, "enter in a text field goes on" );
+press( "tab" ); press( "tab" );
+press( "enter" );
+expect( wizard.step(), 1, "the Back button goes back" );
+wizard.set( "pass", "pw" );
+wizard.next();
+wizard.next();
+expect( wizard.onSummary(), true, "summary" );
+text = frame.toText( true );
+wizard.draw( frame );
+text = frame.toText( true );
+expect( find( "User name: a", text ) > 0, true, "summary lists the user" );
+expect( find( "Password: **", text ) > 0, true, "summary hides the password" );
+expect( find( "Finish", text ) > 0, true, "finish button" );
+wizard.next();
+expect( wizard.status(), "done", "done" );
+expect( wizard.values().user, "a", "values" );
+expect( wizard.values().plan, "free", "default" );
+
+// cancel
+s = session();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), {} );
+s.engine().send( "x" ).send( "escape" );
+expect( isNull( wizard.run( s ) ), true, "cancel gives null" );
+expect( wizard.status(), "cancelled", "cancelled" );
+
+// the screen of the first step
+s = session();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+s.engine().send( "a" ).send( "b" );
+wizard.run( s );
+shown = s.engine().toText( true );
+expect( find( "Sign up", shown ) > 0, true, "title" );
+expect( find( "[>] Account  [ ] Plan  [ ] Summary", shown ) > 0, true, "step bar" );
+expect( find( "ab_", shown ) > 0, true, "typed text" );
+expect( find( "[ Next ]", shown ) > 0, true, "buttons" );
+
+// in a window of an app: the buttons and fields work through the window content, Finish gives the values and closes it
+app = TemplateApp::make();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+got = [];
+id = wizard.open( app, ( values ) => got.append( values ) );
+expect( app.windows().has( id ), true, "the window is open" );
+TemplateApp::feed( app, [ "a", "n", "n", "enter", "tab", "tab", "tab", "enter", "enter" ] );
+app.run( "main" );
+expect( arrayLen( got ), 1, "finish gave the values" );
+expect( got[ 1 ].user, "ann", "the typed name" );
+expect( app.windows().has( id ), false, "the window closed" );
+
+// goldens: the first step with text typed, and the summary
+function golden( name, shown ) {
+    var file = getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/" & name & ".txt";
+    if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) { fileWrite( file, shown & char( 10 ) ); }
+    expect( shown, reReplace( fileRead( file ), "\s+$", "" ), "golden " & name );
+}
+s = session();
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+s.engine().send( "a" ).send( "b" );
+wizard.run( s );
+golden( "wizard-step", reReplace( s.engine().toText( true ), "\s+$", "" ) );
+wizard = new bxModules.bxtui.mvc.Wizard( steps(), { title : "Sign up" } );
+wizard.set( "user", "ann" );
+wizard.set( "pass", "pw" );
+wizard.next();
+wizard.next();
+frame = new bxModules.bxtui.core.Buffer( 50, wizard.rows() );
+wizard.draw( frame );
+golden( "wizard-summary", reReplace( frame.toText( true ), "\s+$", "" ) );
+println( "wizard ok" );

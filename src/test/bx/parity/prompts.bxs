@@ -1,0 +1,80 @@
+// Inline prompts on the memory engine: each answer, a validation, a cancel, and what the screen shows.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+function session() { return tui( engine = "memory", mode = "inline", width = 30, height = 6 ); }
+
+// text
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "a" ).send( "n" ).send( "n" ).send( "enter" );
+expect( ask.text( "Your name?" ), "ann", "text answer" );
+expect( ask.cancelled(), false, "answered" );
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "enter" );
+expect( ask.text( "Your name?", { default : "Bob" } ), "Bob", "default is the start value" );
+s.engine().send( "escape" );
+expect( ask.text( "Your name?", { default : "Bob" } ), "Bob", "cancel gives the default" );
+expect( ask.cancelled(), true, "cancelled" );
+expect( isNull( ask.text( "Nothing sent?" ) ), true, "a prompt without input is cancelled and has no value" );
+
+// validation keeps the prompt open and shows the message
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "enter" ).send( "x" ).send( "enter" );
+need = ( v ) => len( v ) ? "" : "A value is needed.";
+expect( ask.text( "Code?", { validate : need } ), "x", "second try passes validation" );
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "enter" );
+ask.text( "Code?", { validate : need } );
+expect( find( "A value is needed.", s.engine().toText() ) > 0, true, "the message shows" );
+
+// password masks what is typed
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "s" ).send( "e" ).send( "c" );
+ask.password( "Secret?" );
+text = s.engine().toText();
+expect( find( "***", text ) > 0, true, "stars show" );
+expect( find( "sec", text ), 0, "the letters do not" );
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "s" ).send( "e" ).send( "enter" );
+expect( ask.password( "Secret?" ), "se", "password value" );
+
+// confirm
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "y" );
+expect( ask.confirm( "Sure?", false ), true, "y is yes" );
+s.engine().send( "n" );
+expect( ask.confirm( "Sure?" ), false, "n is no" );
+s.engine().send( "enter" );
+expect( ask.confirm( "Sure?", false ), false, "enter takes the default" );
+s.engine().send( "escape" );
+expect( ask.confirm( "Sure?", true ), true, "cancel gives the default" );
+
+// select and multiselect
+choices = [ "red", "green", "blue" ];
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "down" ).send( "down" ).send( "enter" );
+expect( ask.select( "Color?", choices ), "blue", "select moves and chooses" );
+s.engine().send( "enter" );
+expect( ask.select( "Color?", choices, { default : "green" } ), "green", "select starts on the default" );
+s.engine().send( "space" ).send( "down" ).send( "down" ).send( "space" ).send( "enter" );
+expect( ask.multiselect( "Colors?", choices ).toList(), "red,blue", "multiselect checks" );
+s.engine().send( "enter" );
+expect( ask.multiselect( "Colors?", choices, { default : [ "green" ] } ).toList(), "green", "multiselect keeps the default" );
+s.engine().send( "escape" );
+expect( arrayLen( ask.multiselect( "Colors?", choices ) ), 0, "cancel gives an empty array" );
+
+// the screen
+s = session();
+ask = new bxModules.bxtui.mvc.Prompts( s );
+s.engine().send( "down" ).send( "enter" );
+ask.select( "Color?", choices );
+expect( s.engine().toText( true ), "Color?" & char( 10 ) & "  red" & char( 10 ) & "> green" & char( 10 ) & "  blue", "select screen" );
+println( "prompts ok" );

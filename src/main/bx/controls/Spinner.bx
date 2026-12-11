@@ -33,7 +33,7 @@ class {
 	function draw( required element, required area, required scene ) {
 		var state = scene.state( element );
 		var frames = [ "|", "/", "-", "\" ];
-		var at = ( element.attributes.frame ?: state.frame ?: 0 ) % 4;
+		var at = int( bxModules.bxtui.core.Ui::number( element.attributes, "frame", state.frame ?: 0 ) ) % 4;
 		var text = element.attributes.text ?: "";
 		scene.put( area, 0, 0, text == "" ? frames[ at + 1 ] : frames[ at + 1 ] & " " & text, scene.theme().style( "primary" ) );
 	}

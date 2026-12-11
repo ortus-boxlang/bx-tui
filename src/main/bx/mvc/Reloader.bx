@@ -1,0 +1,112 @@
+/**
+ * Hot reload for views, layouts and components. It watches the template files the ViewRenderer has used and, when one
+ * changes on disk, marks the store dirty so the next frame rebuilds the view. The renderer compiles a template again
+ * because its stamp changed. State is kept: it lives in the store, the components and the control ids, not in the
+ * element tree.
+ *
+ * It does not use a thread or a timer of its own. The run loop calls advance( ms ) every frame, so it follows the loop
+ * clock and a test can move time by hand.
+ *
+ *   reloader = new Reloader( renderer, store, log, { interval : 500 } );
+ *   reloader.advance( 600 );   // true when a file changed
+ *
+ * @see ViewRenderer
+ * @see App
+ */
+class {
+
+	/** The ViewRenderer whose files are watched. */
+	property name="renderer";
+
+	/** The Store to mark dirty. */
+	property name="store";
+
+	/** The DebugLog. */
+	property name="log";
+
+	/** Milliseconds between two polls. */
+	property name="interval" type="numeric";
+
+	/** False makes advance() do nothing. */
+	property name="enabled" type="boolean";
+
+	/** Milliseconds since the last poll. */
+	property name="elapsed" type="numeric";
+
+	/** The stamp of each watched file when it was last seen. */
+	property name="stamps" type="struct";
+
+	/** How many reloads happened. */
+	property name="count" type="numeric";
+
+	/**
+	 * Create a reloader.
+	 *
+	 * @renderer The ViewRenderer.
+	 * @store    The Store.
+	 * @log      The DebugLog.
+	 * @options  interval (milliseconds between polls, 500) and enabled (true).
+	 *
+	 * @return The new Reloader.
+	 */
+	function init( required renderer, required store, required log, struct options = {} ) {
+		variables.renderer = arguments.renderer;
+		variables.store    = arguments.store;
+		variables.log      = arguments.log;
+		variables.interval = arguments.options.interval ?: 500;
+		variables.enabled  = arguments.options.enabled ?: true;
+		variables.elapsed  = 0;
+		variables.stamps   = {};
+		variables.count    = 0;
+		return this;
+	}
+
+	/**
+	 * Move the clock. Polls the files when the interval has passed.
+	 *
+	 * @ms Milliseconds since the last call.
+	 *
+	 * @return True when a file changed and a reload was asked for.
+	 */
+	function advance( required numeric ms ) {
+		if ( !variables.enabled ) {
+			return false;
+		}
+		variables.elapsed += arguments.ms;
+		if ( variables.elapsed < variables.interval ) {
+			return false;
+		}
+		variables.elapsed = 0;
+		return poll();
+	}
+
+	/**
+	 * Compare the stamps of the watched files with the ones seen before. The first sight of a file only records it.
+	 *
+	 * @return True when a known file changed or disappeared.
+	 */
+	function poll() {
+		var changed = [];
+		for ( var file in variables.renderer.files() ) {
+			var stamp = variables.renderer.stampOf( file );
+			if ( variables.stamps.keyExists( file ) && variables.stamps[ file ] != stamp ) {
+				changed.append( file );
+			}
+			variables.stamps[ file ] = stamp;
+		}
+		if ( !arrayLen( changed ) ) {
+			return false;
+		}
+		variables.count++;
+		variables.log.info( "reload", { files : changed.toList( "," ) } );
+		variables.store.markDirty();
+		return true;
+	}
+
+	/**
+	 * How many reloads happened.
+	 *
+	 * @return A number.
+	 */
+	function reloads() { return variables.count; }
+}

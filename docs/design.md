@@ -223,7 +223,7 @@ bx-tui is a module. Each control is a component class in its `components/` folde
 ```
 
 - Loops and conditions use `<bx:loop>` and `<bx:if>`.
-- **Attribute style: document both.** `x-on:click` and `x-bind:rows` work today on both runtimes. `@click` and `:rows` work on MatchBox now and on **BoxLang 1.21** (BoxLang#745). Examples show both until 1.21 ships.
+- **Attribute style: portable first.** `x-on:click` and `x-bind:rows` work on both runtimes. `@click` and `:rows` parse on MatchBox but not on BoxLang 1.19 (BoxLang#745, 1.21). `ViewCompiler` rewrites all of them before the template runs, so view templates may use either form; examples use `x-` and `#expr#`.
 - Tag names share one namespace with core and other modules. None of our names collide with the 49 core components. bx-ui-forms is a web module, so we keep the natural names.
 
 ### Closure API
@@ -340,7 +340,7 @@ bx-agents and BxRig migrate together in M10, after an inventory of their element
 | MatchBox | `$bx.meta` for classes has empty properties, annotations, documentation and path | Fill in if a model needs them |
 | MatchBox | Some BIFs missing (for example `structKeyList`) | Add as controls need them, each with a parity test |
 | MatchBox | Tree-shaking for prelude functions used only by `bx:include` files is unchecked | Test, then fix |
-| JVM | `@click`, `:rows`, `.prop` attribute names | BoxLang 1.21 (BoxLang#745) |
+| JVM | `@click`, `:rows`, `.prop` attribute names | Handled by `ViewCompiler`; native in BoxLang 1.21 (BoxLang#745) |
 | JVM | Queries and the `this` scope are not listenable | Arrays of structs, or `touch()` |
 | JVM | `arrayDeleteAt()` notification order | Report to BoxLang |
 | Both | No pseudo-terminal API (BoxLang has none, MatchBox and `matchbox-tui` neither) | Python 3 helper through `systemExecute` and spool files. Windows unsupported until ConPTY |
@@ -380,10 +380,29 @@ The extensions design is written before M5 starts. Windows OS CI runs from M2.
 
 ## 22. Known issues
 
-Found while building. Each has a workaround in the code. The M8 findings are in [m8.md](m8.md).
+Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings are also in [m8.md](m8.md).
 
 | Runtime | Issue | Workaround |
 | --- | --- | --- |
+| MatchBox | `x-bind:` and `:name` attributes give an empty value on a tag | `ViewCompiler` resolves the path or writes `name="#expr#"` |
+| MatchBox | An inline closure in `#( e ) => 1#` stays a raw string | Lambdas are hoisted to `<bx:script>` |
+| MatchBox | No `savecontent`, `silent` or `setting` component, so stray template text cannot be captured | `ViewCompiler` removes text between tags |
+| MatchBox | Included templates do not see the variables of the including class | The scope goes in `request.bxtui.scope` and the template starts with `<bx:set>` lines |
+| MatchBox | `bx:include` and `bx:savecontent` do not parse in script | Use `include path;` |
+| MatchBox | Array index with a numeric string fails (`a[ "2" ]`) | `Ui::number` returns `value + 0` |
+| MatchBox | `reReplace` has no `\1` backreferences | Token based code, no backreferences |
+| MatchBox | `getFileInfo().lastModified` is missing | `directoryList( dir, false, "query", name )` and `dateLastModified` |
+| MatchBox | `new Local()` without a dotted path fails; a method named by a variable cannot be called | Full dotted names, `invoke( obj, name, args )` |
+| MatchBox | `<bx:log>` is the built-in component even when a module has one | The log control tag is `<bx:logview>` |
+| MatchBox | The debug build draws about 0.9 s per frame at 44 by 16 | Slow tests only; the template app parity script takes about 1 minute |
+| BoxLang 1.19 | `:name` and `@name` do not parse in tags | `ViewCompiler` |
+| BoxLang 1.19 | `condition="a gt 1"` on `bx:if` fails | Use `condition="#a gt 1#"` |
+| BoxLang 1.19 | `isStruct( instance )` is true for a class instance | Test `isObject` first |
+| BoxLang 1.19 | A function reference to a static (`var f = Cls::fn`) loses the class, so self references fail | Use the full class path inside static functions |
+| BoxLang 1.19 | A class method named `find` clashes with the BIF; a variable named `lt` is an operator | Use `locate` and `tagAt` |
+| BoxLang 1.19 | `x ?: () => ...` in a class body does not parse | Ternary with `keyExists` |
+| BoxLang 1.19 | `getBaseTagList()` includes tags that enclose a nested render | The renderer records its `depth` |
+| Both | A named stdout shows non-ASCII box characters as `?` on BoxLang | Compare through `fileRead`, not stdout |
 | BoxLang | A private method named like a BIF (`offset`) is replaced by the BIF when called without a scope | Pick another name |
 | MatchBox | `array[ n ] ?: default` throws when `n` is past the end | Test `arrayLen` first |
 | MatchBox | Classes that call each other's statics are a circular reference | One direction only |

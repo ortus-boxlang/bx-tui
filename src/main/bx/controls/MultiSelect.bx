@@ -39,7 +39,7 @@ class {
 		}if ( !state.keyExists( "top" ) ) {
 			state.top = 1;
 		}if ( !state.keyExists( "checked" ) ) {
-			state.checked = duplicate( element.attributes.value ?: [] );
+			state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 		}
 		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.index, area.height() );
 		for ( var n = state.top; n <= arrayLen( options ) && n < state.top + area.height(); n++ ) {
@@ -64,7 +64,7 @@ class {
 		}if ( !state.keyExists( "top" ) ) {
 			state.top = 1;
 		}if ( !state.keyExists( "checked" ) ) {
-			state.checked = duplicate( element.attributes.value ?: [] );
+			state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 		}
 		var name = event.keyName();
 		if ( name == "space" ) {
@@ -98,7 +98,7 @@ class {
 		}if ( !state.keyExists( "top" ) ) {
 			state.top = 1;
 		}if ( !state.keyExists( "checked" ) ) {
-			state.checked = duplicate( element.attributes.value ?: [] );
+			state.checked = bxModules.bxtui.core.Ui::list( element.attributes, "value" );
 		}
 		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
 			state.top = max( 1, min( max( 1, arrayLen( options ) - area.height() + 1 ), state.top + ( event.mouseType() == "scrollup" ? -3 : 3 ) ) );

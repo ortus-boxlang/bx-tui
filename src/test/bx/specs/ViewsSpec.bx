@@ -1,0 +1,180 @@
+import src.test.bx.support.TemplateApp;
+
+/**
+ * Specs for the M7 view layer: tags, the ViewCompiler, the closure API, views in an app, prompts, the wizard, the debug
+ * log and hot reload.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "component tags", () => {
+			it( "has one tag class for every catalog name and alias", () => {
+				var folder = expandPath( "/bxModules/bxtui/components" );
+				var found  = directoryList( folder, false, "name", "*.bx" ).map( ( f ) => lCase( replace( f, ".bx", "" ) ) );
+				for ( var name in listToArray( bxModules.bxtui.core.Elements::tagNames() ).filter( ( n ) => n != "log" ) ) {
+					expect( found.contains( lCase( name ) ) ).toBeTrue( "tag class for " & name );
+				}
+			} );
+
+			it( "throws InvalidContext for a tag attached outside a view", () => {
+				expect( () => bxModules.bxtui.core.Elements::attach( {}, { type : "label" } ) ).toThrow( "InvalidContext" );
+			} );
+		} );
+
+		describe( "ViewCompiler", () => {
+			it( "keeps tags and script, drops text, and adds the scope variables", () => {
+				var out = new bxModules.bxtui.core.ViewCompiler().compile( "hello <bx:label text='a'/> world", [ "models" ] );
+				expect( out ).toInclude( "<bx:set models = request.bxtui.scope.models>" );
+				expect( out ).toInclude( "<bx:label" );
+				expect( out ).notToInclude( "hello" );
+				expect( out ).notToInclude( "world" );
+			} );
+
+			it( "rewrites event attributes and hoists lambda handlers", () => {
+				var out = new bxModules.bxtui.core.ViewCompiler().compile( '<bx:button x-on:click="( e ) => 1" x-on:focus="go" />', [] );
+				expect( out ).toInclude( "bxtuiFn1 = ( e ) => 1;" );
+				expect( out ).toInclude( 'onclick="##bxtuiFn1##"' );
+				expect( out ).toInclude( 'onfocus="go"' );
+			} );
+
+			it( "keeps a bound path and turns an expression into interpolation", () => {
+				var compiler = new bxModules.bxtui.core.ViewCompiler();
+				expect( compiler.compile( '<bx:label x-bind:text="models.a" />', [ "models" ] ) ).toInclude( 'x-bind:text="models.a"' );
+				expect( compiler.compile( '<bx:label x-bind:text="models.a() & 1" />', [ "models" ] ) ).toInclude( 'text="##models.a() & 1##"' );
+			} );
+		} );
+
+		describe( "closure API", () => {
+			it( "builds elements in any argument order", () => {
+				var root = new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => ui.panel( "Box", () => ui.label( "hi" ) ) );
+				expect( root.type ).toBe( "panel" );
+				expect( arrayLen( root.children ) ).toBe( 1 );
+				expect( root.children[ 1 ].attributes.text ).toBe( "hi" );
+			} );
+
+			it( "wraps several roots in a column", () => {
+				var root = new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => { ui.label( "a" ); ui.label( "b" ); } );
+				expect( root.type ).toBe( "column" );
+				expect( arrayLen( root.children ) ).toBe( 2 );
+			} );
+		} );
+
+		describe( "views in an app", () => {
+			it( "draws a closure view and rebuilds it when the store changes", () => {
+				var app = TemplateApp::make();
+				app.view( "hello", ( ui ) => ui.label( "n=" & app.store().model( "counter" ).count() ) );
+				app.terminal().engine().send( "i" );
+				app.run( "hello" );
+				expect( app.terminal().engine().toText() ).toInclude( "n=1" );
+			} );
+
+			it( "runs a template view with a layout and keeps component state", () => {
+				var app = TemplateApp::make();
+				TemplateApp::feed( app, [ "i", "i" ] );
+				app.run( "main" );
+				var text = app.terminal().engine().toText();
+				expect( text ).toInclude( "Count" );
+				expect( app.store().model( "counter" ).count() ).toBe( 2 );
+			} );
+
+			it( "passes the control action to the handler through context.event()", () => {
+				var app = TemplateApp::make();
+				TemplateApp::feed( app, [ "tab", "tab", "tab", "enter" ] );
+				app.run( "main" );
+				expect( app.lastEvent().name ).toBe( "click" );
+			} );
+		} );
+
+		describe( "prompts", () => {
+			it( "answers text, confirm and select, and cancels with the default", () => {
+				var s   = tui( engine = "memory", mode = "inline", width = 30, height = 6 );
+				var ask = new bxModules.bxtui.mvc.Prompts( s );
+				s.engine().send( "a" ).send( "b" ).send( "enter" );
+				expect( ask.text( "Name?" ) ).toBe( "ab" );
+				s.engine().send( "y" );
+				expect( ask.confirm( "Sure?", false ) ).toBeTrue();
+				s = tui( engine = "memory", mode = "inline", width = 30, height = 6 );
+				ask = new bxModules.bxtui.mvc.Prompts( s );
+				s.engine().send( "down" ).send( "enter" );
+				expect( ask.select( "Color?", [ "red", "green" ] ) ).toBe( "green" );
+				s.engine().send( "escape" );
+				expect( ask.text( "Name?", { default : "Bob" } ) ).toBe( "Bob" );
+				expect( ask.cancelled() ).toBeTrue();
+			} );
+
+			it( "masks a password", () => {
+				var s   = tui( engine = "memory", mode = "inline", width = 30, height = 6 );
+				var ask = new bxModules.bxtui.mvc.Prompts( s );
+				s.engine().send( "q" ).send( "z" );
+				ask.password( "Secret?" );
+				expect( s.engine().toText() ).toInclude( "**" );
+				expect( s.engine().toText() ).notToInclude( "qz" );
+			} );
+		} );
+
+		describe( "wizard", () => {
+			it( "blocks Next on a required field and reports it", () => {
+				var s = tui( engine = "memory", mode = "inline", width = 50, height = 12 );
+				var wizard = new bxModules.bxtui.mvc.Wizard( [ { title : "A", fields : [ { name : "user", label : "User name", type : "text", required : true } ] } ], {} );
+				s.engine().send( "enter" );
+				wizard.run( s );
+				expect( wizard.message() ).toBe( "User name is required." );
+				expect( wizard.step() ).toBe( 1 );
+			} );
+		} );
+
+		describe( "debug log", () => {
+			it( "filters by level and redacts secrets", () => {
+				var log = new bxModules.bxtui.core.DebugLog( "", "info", { clock : () => "T" } );
+				log.debug( "hidden" );
+				log.info( "login", { password : "hunter2", name : "n" } );
+				expect( arrayLen( log.entries() ) ).toBe( 1 );
+				expect( log.entries()[ 1 ] ).notToInclude( "hunter2" );
+				expect( find( repeatString( "*", 3 ), log.entries()[ 1 ] ) > 0 ).toBeTrue();
+			} );
+
+			it( "is off without debug and writes the file with debug", () => {
+				expect( tui( engine = "memory" ).log().level() ).toBe( "off" );
+				var file = getTempDirectory() & "bxtui-spec-" & createUUID() & ".log";
+				var app  = tui( engine = "memory", debug = true, logFile = file );
+				app.run( ( frame ) => frame.write( 0, 0, "x" ) );
+				expect( fileRead( file ) ).toInclude( "run start" );
+				fileDelete( file );
+			} );
+
+			it( "shows and hides the overlay with the toggle action", () => {
+				var file = getTempDirectory() & "bxtui-spec-" & createUUID() & ".log";
+				var app  = TemplateApp::make( { tui : tui( engine = "memory", width = 44, height = 16, debug = true, logFile = file ) } );
+				TemplateApp::feed( app, [ "f12" ] );
+				app.run( "main" );
+				expect( app.terminal().engine().toText() ).toInclude( "debug" );
+				fileDelete( file );
+			} );
+		} );
+
+		describe( "hot reload", () => {
+			it( "marks the store dirty when a watched file changed", () => {
+				var dir = getTempDirectory() & "bxtui-reload-" & createUUID();
+				directoryCreate( dir );
+				var file = dir & "/a.bxm";
+				fileWrite( file, "x" );
+				var fake = { files : [ file ], stamp : "1" };
+				var renderer = { files : () => fake.files, stampOf : ( f ) => fake.stamp };
+				var store = new bxModules.bxtui.mvc.Store();
+				store.clean();
+				var reloader = new bxModules.bxtui.mvc.Reloader( renderer, store, bxModules.bxtui.core.DebugLog::disabled(), { interval : 100 } );
+				expect( reloader.advance( 100 ) ).toBeFalse();
+				fake.stamp = "2";
+				expect( reloader.advance( 50 ) ).toBeFalse( "before the interval" );
+				expect( reloader.advance( 60 ) ).toBeTrue();
+				expect( store.dirty() ).toBeTrue();
+				expect( reloader.reloads() ).toBe( 1 );
+				directoryDelete( dir, true );
+			} );
+		} );
+	}
+
+}
