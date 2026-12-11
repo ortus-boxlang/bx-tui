@@ -1,0 +1,438 @@
+/**
+ * A wizard: a list of steps, each with a small form, a Back and a Next button, validation, and a summary before the end.
+ *
+ *   wizard = new Wizard( [
+ *       { title : "Account", fields : [
+ *           { name : "user", label : "User name", type : "text", required : true },
+ *           { name : "pass", label : "Password", type : "password" } ] },
+ *       { title : "Plan", fields : [
+ *           { name : "plan", label : "Plan", type : "select", options : [ "free", "pro" ], default : "free" },
+ *           { name : "news", label : "Send news", type : "checkbox" } ],
+ *         validate : ( values ) => values.plan == "free" || len( values.user ) ? "" : "Pro needs a user." }
+ *   ], { title : "Sign up" } );
+ *   values = wizard.run( tui( mode = "inline" ) );      // a struct, or null when cancelled
+ *
+ * A field has name, label, type (text, password, select, checkbox or multiselect), default, options (for select and
+ * multiselect), required and validate, a function( value, values ) that gives an empty string or a message. A step has
+ * title, fields and an optional validate( values ). After the last step a summary lists the answers, and Finish ends the wizard.
+ *
+ * Keys: Tab moves between fields and buttons, Enter in a text field goes on, Escape cancels. Mouse works on every control.
+ *
+ * The same object also serves a window: tree() is the content, handlers on its elements drive it.
+ *
+ *   wizard.open( app, ( values ) => ... )
+ *
+ * @see Interaction
+ */
+class {
+
+	/** The steps as given. */
+	property name="steps" type="array";
+
+	/** The options: title. */
+	property name="settings" type="struct";
+
+	/** The answers by field name. */
+	property name="answers" type="struct";
+
+	/** The number of the step shown, counted from 1. The summary is the one after the last step. */
+	property name="current" type="numeric";
+
+	/** The message of the last failed validation. */
+	property name="problem" type="string";
+
+	/** "running", "done" or "cancelled". */
+	property name="phase" type="string";
+
+	/** The Interaction that draws the tree and keeps the focus and state of the fields. */
+	property name="ui";
+
+	/** The function to call with the values when the wizard is done in a window. */
+	property name="finish";
+
+	/** The id of the window the wizard shows in, or an empty string. */
+	property name="windowId" type="string";
+
+	/**
+	 * Create a wizard.
+	 *
+	 * @steps    An array of steps { title, fields, validate }.
+	 * @settings title, the heading above the steps.
+	 *
+	 * @return The wizard.
+	 */
+	function init( required array steps, struct settings = {} ) {
+		variables.steps    = arguments.steps;
+		variables.settings = arguments.settings;
+		variables.answers  = {};
+		variables.current  = 1;
+		variables.problem  = "";
+		variables.phase    = "running";
+		variables.ui       = javacast( "null", 0 );
+		variables.finish   = javacast( "null", 0 );
+		variables.windowId = "";
+		for ( var step in variables.steps ) {
+			for ( var field in step.fields ?: [] ) {
+				variables.answers[ field.name ] = field.keyExists( "default" ) ? field.default : Wizard::blank( field );
+			}
+		}
+		return this;
+	}
+
+	/**
+	 * The empty answer of a field by its type.
+	 *
+	 * @field The field.
+	 */
+	static function blank( required field ) {
+		switch ( lCase( arguments.field.type ?: "text" ) ) {
+			case "checkbox": return false;
+			case "multiselect": return [];
+		}
+		return "";
+	}
+
+	/**
+	 * The answers so far.
+	 *
+	 * @return A copy of the struct of field name to value.
+	 */
+	function values() { return duplicate( variables.answers ); }
+
+	/**
+	 * The number of the step shown, counted from 1. The summary has the number of steps plus one.
+	 */
+	function step() { return variables.current; }
+
+	/**
+	 * "running", "done" or "cancelled".
+	 */
+	function status() { return variables.phase; }
+
+	/**
+	 * The message of the last failed check, or an empty string.
+	 */
+	function message() { return variables.problem; }
+
+	/**
+	 * Whether the summary is shown.
+	 */
+	function onSummary() { return variables.current > arrayLen( variables.steps ); }
+
+	/**
+	 * Set an answer, as a field does when it changes.
+	 *
+	 * @name  The field name.
+	 * @value The new value.
+	 */
+	function set( required string name, required value ) {
+		variables.answers[ arguments.name ] = arguments.value;
+		variables.problem = "";
+	}
+
+	/**
+	 * Go to the next step, or finish on the summary. The fields of the step are checked first.
+	 *
+	 * @return True when the wizard moved on.
+	 */
+	function next() {
+		if ( variables.phase != "running" ) {
+			return false;
+		}
+		if ( onSummary() ) {
+			variables.phase = "done";
+			if ( !isNull( variables.finish ) ) {
+				variables.finish( values() );
+			}
+			return true;
+		}
+		var failed = check( variables.steps[ variables.current ] );
+		variables.problem = failed;
+		if ( len( failed ) ) {
+			return false;
+		}
+		variables.current++;
+		return true;
+	}
+
+	/**
+	 * Go back one step. Nothing happens on the first.
+	 */
+	function back() {
+		if ( variables.phase == "running" && variables.current > 1 ) {
+			variables.current--;
+			variables.problem = "";
+		}
+	}
+
+	/**
+	 * End the wizard without an answer.
+	 */
+	function cancel() {
+		variables.phase = "cancelled";
+	}
+
+	/**
+	 * The element tree of the current step.
+	 *
+	 * @return One element, a column.
+	 */
+	function tree() {
+		var make     = bxModules.bxtui.core.Elements::make;
+		var self     = this;
+		var count    = arrayLen( variables.steps );
+		var summary  = onSummary();
+		var shown    = [];
+		var title    = variables.settings.title ?: "";
+		if ( len( title ) ) {
+			shown.append( make( "label", { text : title, style : "title", height : 1 } ) );
+		}
+		var marks = [];
+		for ( var n = 1; n <= count; n++ ) {
+			marks.append( ( n < variables.current ? "[x] " : ( n == variables.current ? "[>] " : "[ ] " ) ) & variables.steps[ n ].title );
+		}
+		marks.append( ( summary ? "[>] " : "[ ] " ) & "Summary" );
+		shown.append( make( "label", { text : marks.toList( "  " ), style : "muted", height : 1 } ) );
+		if ( summary ) {
+			for ( var step in variables.steps ) {
+				for ( var field in step.fields ?: [] ) {
+					shown.append( make( "label", { text : ( field.label ?: field.name ) & ": " & Wizard::show( field, variables.answers[ field.name ] ), height : 1 } ) );
+				}
+			}
+		} else {
+			for ( var field in variables.steps[ variables.current ].fields ?: [] ) {
+				for ( var part in fieldElements( field ) ) {
+					shown.append( part );
+				}
+			}
+		}
+		shown.append( make( "label", { text : variables.problem, style : "danger", height : 1 } ) );
+		shown.append( make( "spacer" ) );
+		var buttons = [];
+		if ( variables.current > 1 ) {
+			buttons.append( make( "button", { id : "wizardback", label : "Back", width : 8, onclick : () => self.back() } ) );
+		}
+		buttons.append( make( "button", { id : "wizardnext", label : summary ? "Finish" : "Next", width : 10, onclick : () => self.next() } ) );
+		buttons.append( make( "button", { id : "wizardcancel", label : "Cancel", width : 10, onclick : () => self.cancel() } ) );
+		shown.append( make( "row", { height : 1, gap : 1 }, buttons ) );
+		return make( "column", {}, shown );
+	}
+
+	/**
+	 * How many rows the wizard needs: the heading, the step bar, the tallest step, the message and the buttons.
+	 *
+	 * @return A number.
+	 */
+	function rows() {
+		var tallest = arrayLen( variables.steps );
+		for ( var step in variables.steps ) {
+			var height = 0;
+			for ( var field in step.fields ?: [] ) {
+				height += 1 + Wizard::height( field );
+			}
+			tallest = max( tallest, height );
+		}
+		return 2 + ( len( variables.settings.title ?: "" ) ? 1 : 0 ) + tallest + 2;
+	}
+
+	/**
+	 * Draw the wizard into a frame.
+	 *
+	 * @frame The Buffer.
+	 * @theme A Theme. The default theme when left out.
+	 */
+	function draw( required frame, any theme ) {
+		if ( isNull( variables.ui ) ) {
+			variables.ui = !isNull( arguments.theme ) ? new bxModules.bxtui.core.Interaction( tree(), arguments.theme ) : new bxModules.bxtui.core.Interaction( tree() );
+		}
+		variables.ui.setRoot( tree() ).draw( arguments.frame );
+	}
+
+	/**
+	 * Give one event to the wizard. Escape cancels, Enter in a text field goes on, everything else goes to the controls.
+	 * Draw once before the first event, because the controls must be on the screen to be reached.
+	 *
+	 * @event A key or mouse Event.
+	 *
+	 * @return The status after the event.
+	 */
+	function handle( required event ) {
+		if ( variables.phase != "running" || isNull( variables.ui ) ) {
+			return variables.phase;
+		}
+		if ( arguments.event.type() == "key" && arguments.event.keyName() == "escape" ) {
+			cancel();
+			return variables.phase;
+		}
+		var action = variables.ui.handle( arguments.event );
+		if ( !isNull( action ) ) {
+			dispatch( action, variables.ui );
+		}
+		return variables.phase;
+	}
+
+	/**
+	 * Run the handler an action leads to.
+	 *
+	 * @action      The action struct.
+	 * @interaction The Interaction that answered.
+	 */
+	function dispatch( required action, required interaction ) {
+		var element = arguments.interaction.elementOf( arguments.action.target );
+		if ( isNull( element ) ) {
+			return;
+		}
+		var handler = element.attributes[ "on" & arguments.action.name ] ?: javacast( "null", 0 );
+		if ( !isNull( handler ) ) {
+			handler( arguments.action );
+		}
+	}
+
+	/**
+	 * Run the wizard on a terminal session until it is done or cancelled.
+	 *
+	 * @session A Tui session from tui(). Make it with mode = "inline" to keep the scrollback.
+	 *
+	 * @return The values, or null when the wizard was cancelled or input ran out.
+	 */
+	function run( required session ) {
+		var settings = arguments.session.options();
+		settings.mode   = "inline";
+		settings.height = rows();
+		var sub  = new bxModules.bxtui.core.Tui( arguments.session.engine(), settings );
+		var self = this;
+		var theme = new bxModules.bxtui.core.Themes().get( settings.theme );
+		sub.run( ( frame ) => self.draw( frame, theme ), ( event ) => self.handle( event ) != "running" ? "quit" : "" );
+		return variables.phase == "done" ? values() : javacast( "null", 0 );
+	}
+
+	/**
+	 * Open the wizard in a modal window of an app. When it is done the function gets the values. Escape cancels.
+	 *
+	 * @app      The App.
+	 * @whenDone A function( values ) called when Finish is chosen. Optional.
+	 *
+	 * @return The window id.
+	 */
+	function open( required app, any whenDone ) {
+		var self = this;
+		var app  = arguments.app;
+		variables.finish = arguments.whenDone ?: javacast( "null", 0 );
+		var id = app.openWindow( {
+			kind    : "modal",
+			title   : variables.settings.title ?: "Wizard",
+			width   : min( 52, app.terminal().engine().size().width() - 2 ),
+			height  : min( rows() + 2, app.terminal().engine().size().height() ),
+			content : ( context ) => self.windowTree( app )
+		} );
+		app.actions().register( "wizard." & id & ".cancel", { label : "Cancel wizard", group : "Wizard", run : ( context ) => self.cancel() } );
+		app.bind( "escape", "wizard." & id & ".cancel", "window:" & id );
+		variables.windowId = id;
+		return id;
+	}
+
+	/**
+	 * The tree for a window. It also closes the window once the wizard has ended.
+	 *
+	 * @app The App.
+	 */
+	function windowTree( required app ) {
+		if ( variables.phase != "running" && len( variables.windowId ) && arguments.app.windows().has( variables.windowId ) ) {
+			var id = variables.windowId;
+			variables.windowId = "";
+			arguments.app.closeWindow( id );
+		}
+		return tree();
+	}
+
+	/**
+	 * Check the fields of a step and then the step itself.
+	 *
+	 * @step The step.
+	 *
+	 * @return A message, or an empty string.
+	 */
+	private function check( required step ) {
+		for ( var field in arguments.step.fields ?: [] ) {
+			var value = variables.answers[ field.name ];
+			var label = field.label ?: field.name;
+			if ( ( field.required ?: false ) && ( isArray( value ) ? arrayLen( value ) == 0 : !len( toString( value ) ) ) ) {
+				return label & " is required.";
+			}
+			if ( field.keyExists( "validate" ) ) {
+				var failed = field.validate( value, variables.answers );
+				if ( len( failed ) ) {
+					return failed;
+				}
+			}
+		}
+		if ( arguments.step.keyExists( "validate" ) ) {
+			return arguments.step.validate( variables.answers );
+		}
+		return "";
+	}
+
+	/**
+	 * The elements of one field: its label and its control.
+	 *
+	 * @field The field.
+	 *
+	 * @return An array of two elements.
+	 */
+	private function fieldElements( required field ) {
+		var make   = bxModules.bxtui.core.Elements::make;
+		var self   = this;
+		var name   = arguments.field.name;
+		var id     = "f" & name;
+		var type   = lCase( arguments.field.type ?: "text" );
+		var value  = variables.answers[ name ];
+		var change = ( action ) => self.set( name, action.value );
+		var label  = make( "label", { text : arguments.field.label ?: name, height : 1 } );
+		var control = javacast( "null", 0 );
+		switch ( type ) {
+			case "select":
+				control = make( "radiogroup", { id : id, options : arguments.field.options ?: [], value : value, height : Wizard::height( arguments.field ), onchange : change } );
+				break;
+			case "multiselect":
+				control = make( "checkboxgroup", { id : id, options : arguments.field.options ?: [], value : value, height : Wizard::height( arguments.field ), onchange : change } );
+				break;
+			case "checkbox":
+				control = make( "checkbox", { id : id, label : "", checked : value, height : 1, onchange : change } );
+				break;
+			default:
+				control = make( "textinput", { id : id, value : value, password : type == "password", height : 1, onchange : change, onsubmit : () => self.next() } );
+		}
+		return [ label, control ];
+	}
+
+	/**
+	 * How many rows the control of a field takes.
+	 *
+	 * @field The field.
+	 */
+	static function height( required field ) {
+		var type = lCase( arguments.field.type ?: "text" );
+		return listFind( "select,multiselect", type ) ? max( 1, arrayLen( arguments.field.options ?: [] ) ) : 1;
+	}
+
+	/**
+	 * An answer as text for the summary. A password shows as stars.
+	 *
+	 * @field The field.
+	 * @value The answer.
+	 */
+	static function show( required field, required value ) {
+		var type = lCase( arguments.field.type ?: "text" );
+		if ( type == "password" ) {
+			return repeatString( "*", len( arguments.value ) );
+		}
+		if ( isArray( arguments.value ) ) {
+			return arguments.value.toList( ", " );
+		}
+		if ( isBoolean( arguments.value ) && type == "checkbox" ) {
+			return arguments.value ? "yes" : "no";
+		}
+		return toString( arguments.value );
+	}
+
+}
