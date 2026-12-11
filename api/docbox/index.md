@@ -16,7 +16,7 @@ tags: [api, docbox]
 | [`engines`](engines/index.md) | 4 |
 | [`mvc`](mvc/index.md) | 18 |
 | [`polyfill`](polyfill/index.md) | 8 |
-| [`terminal`](terminal/index.md) | 12 |
+| [`terminal`](terminal/index.md) | 15 |
 
 ## Classes
 
@@ -201,6 +201,7 @@ tags: [api, docbox]
 - [`Markup`](polyfill/Markup.md)
 - [`Pixels`](polyfill/Pixels.md)
 - [`Tokenizer`](polyfill/Tokenizer.md)
+- [`Cast`](terminal/Cast.md)
 - [`Emulator`](terminal/Emulator.md)
 - [`HelperPty`](terminal/HelperPty.md)
 - [`Input`](terminal/Input.md)
@@ -213,3 +214,5 @@ tags: [api, docbox]
 - [`RecordingPty`](terminal/RecordingPty.md)
 - [`ScriptedPty`](terminal/ScriptedPty.md)
 - [`StreamPty`](terminal/StreamPty.md)
+- [`Tour`](terminal/Tour.md)
+- [`TourPlayer`](terminal/TourPlayer.md)
