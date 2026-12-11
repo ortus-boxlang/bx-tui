@@ -51,6 +51,60 @@ Cut text to a number of columns. Wide characters count two.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any ellipsize( required string text, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any ellipsize( required string text, required numeric width )`
+
+Cut a text to a number of columns and end it with an ellipsis when it was cut. The ellipsis counts in the width.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+| `width` | `numeric` | yes | &mdash; | The columns. One column leaves just the ellipsis, zero or less leaves nothing. |
+
+- **Returns** The text when it fits, otherwise the cut text and a trailing ellipsis.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any bytes( required numeric count )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any bytes( required numeric count )`
+
+A size in bytes as people read it: 900 B, 12 KB, 1.4 GB. One decimal, and a trailing .0 is dropped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `count` | `numeric` | yes | &mdash; | The bytes. |
+
+- **Returns** The text.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any hints( required array pairs, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any hints( required array pairs, required numeric width )`
+
+The text of a row of key hints, as in the bottom bar of an app: a space, then each pair as the key, a space, the
+words and three spaces. Pairs that do not fit are left out. The result is padded to the width.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pairs` | `array` | yes | &mdash; | An array of [ key, words ] arrays. |
+| `width` | `numeric` | yes | &mdash; | The columns of the bar. |
+
+- **Returns** The text, exactly width columns wide.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any head( required string text, required numeric count )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -402,6 +456,24 @@ An action struct.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any ellipsize( required string text, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any ellipsize( required string text, required numeric width )`
+
+Cut a text to a number of columns and end it with an ellipsis when it was cut. The ellipsis counts in the width.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+| `width` | `numeric` | yes | &mdash; | The columns. One column leaves just the ellipsis, zero or less leaves nothing. |
+
+- **Returns** The text when it fits, otherwise the cut text and a trailing ellipsis.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any move( required numeric index, required string key, required numeric size, numeric page = 5 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -417,6 +489,25 @@ Move a selection in a list of a given size, staying inside it.
 | `page` | `numeric` | no | `5` | How many items a page key moves. |
 
 - **Returns** The new position, or the same one when the key moves nothing.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any hints( required array pairs, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any hints( required array pairs, required numeric width )`
+
+The text of a row of key hints, as in the bottom bar of an app: a space, then each pair as the key, a space, the
+words and three spaces. Pairs that do not fit are left out. The result is padded to the width.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pairs` | `array` | yes | &mdash; | An array of [ key, words ] arrays. |
+| `width` | `numeric` | yes | &mdash; | The columns of the bar. |
+
+- **Returns** The text, exactly width columns wide.
 
 
 </div>
@@ -470,6 +561,23 @@ The character a key event types, or an empty string for a key that types nothing
 | `event` | `Any` | yes | &mdash; | A key Event. |
 
 - **Returns** One character, or "".
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any bytes( required numeric count )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any bytes( required numeric count )`
+
+A size in bytes as people read it: 900 B, 12 KB, 1.4 GB. One decimal, and a trailing .0 is dropped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `count` | `numeric` | yes | &mdash; | The bytes. |
+
+- **Returns** The text.
 
 
 </div>

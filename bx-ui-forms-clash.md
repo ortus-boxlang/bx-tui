@@ -1,5 +1,7 @@
 ---
 title: bx-ui-forms name clash
+order: 22
+summary: The result of installing bx-ui-forms next to bx-tui (M1 T11).
 ---
 
 # bx-ui-forms name clash (M1 T11)

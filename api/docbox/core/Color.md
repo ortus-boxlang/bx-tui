@@ -103,6 +103,53 @@ a struct { red, green, blue } for rgb, and an empty string for none.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any channels()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any channels()`
+
+The red, green and blue parts of a true color.
+
+- **Returns** An array [ red, green, blue ] of whole numbers from 0 to 255.
+- **@throws** InvalidColor When the color is not a true color (a named or indexed color has no fixed parts).
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any toHex()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any toHex()`
+
+A true color as a lower case hex string with a leading hash, such as #00ff78.
+
+- **Returns** The six digit hex string.
+- **@throws** InvalidColor When the color is not a true color.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any mix( required Any other, required numeric amount )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any mix( required Any other, required numeric amount )`
+
+A color between this one and another, for fades and gradients. Each part is rounded down, like the TuiKit mix of BxOS.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `other` | `Any` | yes | &mdash; | The color at an amount of 1, a true color. |
+| `amount` | `numeric` | yes | &mdash; | How far to go from this color to the other, held to 0 through 1. |
+
+- **Returns** A true color.
+- **@throws** InvalidColor When either color is not a true color.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any isNone()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

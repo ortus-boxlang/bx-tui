@@ -8,18 +8,19 @@ summary: The terminal UI module for BoxLang on the JVM and on MatchBox.
 
 `bx-tui` is the terminal UI module for BoxLang. One design and one API behave the same on the JVM and on native binaries built with [MatchBox](https://github.com/ortus-boxlang/matchbox).
 
-!!! note "Status: milestone M1"
-    The core types are built and tested: geometry, colors, styles, text measurement, cells, and the cell buffer with text, ANSI and diff output. Layout, input, the engines and the `tui()` function are next. See the [M1 plan](m1.md).
+bx-tui has the core types, the engines for a real terminal on the JVM and on MatchBox, an app framework (models, a store, handlers, actions, windows, prompts), controls and tags for views, polyfill controls, a terminal pane, seven example apps and tools. The plan is in the [design](design.md).
 
-## What exists today
+## What it has
 
 | Area | Types | Guide |
 |---|---|---|
-| Geometry | `Rect`, `Size` | [Geometry](guides/geometry.md) |
-| Styling | `Color`, `Style`, `Ansi` | [Styling](guides/styling.md) |
-| Text and cells | `Text`, `Cell` | [Text and cells](guides/text-and-cells.md) |
-| Drawing | `Buffer` | [Buffer](guides/buffer.md) |
+| Core | `Rect`, `Size`, `Color`, `Style`, `Text`, `Cell`, `Buffer`, `Layout` | [Geometry](guides/geometry.md), [Styling](guides/styling.md), [Buffer](guides/buffer.md), [Layout](guides/layout.md) |
+| Engines | `MemoryEngine`, `TamboEngine` (JVM), `RatatuiEngine` (MatchBox), `tui()` | [Engines](guides/engines.md), [Running an app](guides/running-an-app.md) |
+| Controls | Core, polyfill and tag controls, themes | [Element reference](guides/controls.md), [Polyfill controls](guides/polyfill.md), [Views](guides/views.md), [Themes](guides/themes.md) |
+| App framework | Models, store, actions, keymap, windows, prompts, wizard, debug mode | [Models](guides/mvc.md), [Actions](guides/actions.md), [Windows](guides/windows.md), [Prompts](guides/prompts.md), [Debugging](guides/debugging.md) |
 | Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
+| Examples | Seven apps for both runtimes | [Examples](guides/examples.md) |
+| Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](guides/recorder.md), [Migrating from TuiKit](guides/migrating.md) |
 | Deferred items | Theme files, tables, new controls, images, raw output, streaming pty | [Deferred items](deferred.md) |
 
 ## The rule
@@ -29,6 +30,8 @@ BoxLang on the JVM is the reference. When MatchBox behaves differently, MatchBox
 ## Where to go next
 
 - [Getting started](getting-started.md)
+- [Guides](guides/index.md)
+- [Examples](guides/examples.md)
 - [API reference](api/docbox/index.md)
 - [Design](design.md) and [extensions](extensions.md)
 - [Contributing](contributing.md)

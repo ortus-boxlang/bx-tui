@@ -1,0 +1,990 @@
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Emulator - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Emulator">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;ortus-boxlang.github.io&#x2f;bx-tui&#x2f;api&#x2f;docbox&#x2f;terminal&#x2f;Emulator&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="A VT100 and ANSI terminal emulator.">
+		<meta property="og:description" content="A VT100 and ANSI terminal emulator.">
+	
+
+	
+	
+
+	
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/theme/style.d8f8956e.css">
+
+	
+	
+
+	
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/bx-tui/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/bx-tui/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/bx-tui/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/bx-tui/assets/vendor/alpine/cdn.min.js" defer></script>
+</head>
+
+
+<body
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	<nav class="navbar navbar-expand-lg brand-navbar">
+		<div class="container-fluid navbar-row">
+			
+			<button
+				class="navbar-toggler"
+				type="button"
+				@click="navOpen = !navOpen"
+				:aria-expanded="navOpen.toString()"
+				aria-controls="bxsites-sidebar"
+				aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			
+			<a class="navbar-brand brand-mark" href="/bx-tui/">⚡ bx-tui</a>
+
+			
+			<div class="navbar-controls">
+				
+				
+					
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+
+				
+
+				
+				
+
+				
+				
+					<a
+						class="repo-link"
+						href="https://github.com/ortus-boxlang/bx-tui"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Repository"
+						title="Repository">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg>
+					</a>
+				
+
+				
+				<button
+					type="button"
+					class="theme-toggle"
+					@click="dark = !dark"
+					aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+			</div>
+			
+		</div>
+		
+	</nav>
+
+	
+	<div class="container-fluid">
+		
+		<div class="row" :class="{ 'bxsites-nav-collapsed' : !navOpen }">
+			
+			<aside class="col-lg-3 col-xl-2 sidebar" id="bxsites-sidebar" x-show="navOpen" x-cloak>
+				
+				
+				<ul class="nav flex-column"><li class="nav-item"><a class="nav-link" href="/bx-tui/index.html">Home</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/getting-started/index.html">Getting Started</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/guides/index.html">Guides</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle Guides section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/geometry/index.html">Geometry</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/styling/index.html">Styling</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/text-and-cells/index.html">Text and Cells</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/testing/index.html">Testing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/documenting/index.html">Documenting Code</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/events/index.html">Events and keys</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/ratatui/index.html">The ratatui engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/controls/index.html">Element reference</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/running-an-app/index.html">Running an app</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/components/index.html">Components</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/tamboui/index.html">TamboUI engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/mvc/index.html">Models, store and context</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/conventions/index.html">Conventions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/actions/index.html">Actions and keys</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/views/index.html">Views</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/polyfill/index.html">Polyfill controls</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/prompts/index.html">Prompts and wizard</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/debugging/index.html">Debugging</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/terminal/index.html">Terminal pane</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/migrating/index.html">Migrating from TuiKit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/recorder/index.html">The recorder tool</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/examples/index.html">Examples</a></li></ul></li><li class="nav-item"><a class="nav-link" href="/bx-tui/contributing/index.html">Contributing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/design/index.html">Design</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/extensions/index.html">Extensions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m1/index.html">Milestone M1</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m2/index.html">Milestone M2</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m3/index.html">Milestone M3</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m4/index.html">Milestone M4</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m5/index.html">Milestone M5</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m6/index.html">Milestone M6</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m7/index.html">Milestone M7</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m8/index.html">Milestone M8</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m9/index.html">Milestone M9</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/deferred/index.html">Deferred items</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m10/index.html">Milestone M10</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/bx-ui-forms-clash/index.html">bx-ui-forms name clash</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><span class="nav-link disabled">api</span><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle api section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/index.html">bx-tui API</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bx-tui API section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/bifs/index.html">bifs</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bifs section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/bifs/Tui/index.html">Tui</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/components/index.html">components</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle components section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Card/index.html">Card</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Checkboxgroup/index.html">Checkboxgroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Code/index.html">Code</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Datagrid/index.html">Datagrid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Datepicker/index.html">Datepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Filepicker/index.html">Filepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Formsubmit/index.html">Formsubmit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/List/index.html">List</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Listbox/index.html">Listbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Logview/index.html">Logview</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Maskedinput/index.html">Maskedinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Md/index.html">Md</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Menubar/index.html">Menubar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Multiselect/index.html">Multiselect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Numberinput/index.html">Numberinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Panel/index.html">Panel</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Radiogroup/index.html">Radiogroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Rangeslider/index.html">Rangeslider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Searchbox/index.html">Searchbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Slot/index.html">Slot</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Stepper/index.html">Stepper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Syntaxview/index.html">Syntaxview</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Term/index.html">Term</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Textarea/index.html">Textarea</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Textinput/index.html">Textinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Timepicker/index.html">Timepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Treetable/index.html">Treetable</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Use/index.html">Use</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Window/index.html">Window</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/controls/index.html">controls</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle controls section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Box/index.html">Box</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/CheckboxGroup/index.html">CheckboxGroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/DataGrid/index.html">DataGrid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/DatePicker/index.html">DatePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/FilePicker/index.html">FilePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/FormSubmit/index.html">FormSubmit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/ListBox/index.html">ListBox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Log/index.html">Log</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MaskedInput/index.html">MaskedInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MenuBar/index.html">MenuBar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MultiSelect/index.html">MultiSelect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/NumberInput/index.html">NumberInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/RadioGroup/index.html">RadioGroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/RangeSlider/index.html">RangeSlider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/SearchBox/index.html">SearchBox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/SyntaxView/index.html">SyntaxView</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TextArea/index.html">TextArea</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TextInput/index.html">TextInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TimePicker/index.html">TimePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TreeTable/index.html">TreeTable</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/core/index.html">core</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle core section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ansi/index.html">Ansi</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Cell/index.html">Cell</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Color/index.html">Color</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Constraint/index.html">Constraint</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Control/index.html">Control</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Controls/index.html">Controls</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/DebugLog/index.html">DebugLog</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Elements/index.html">Elements</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Engine/index.html">Engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Event/index.html">Event</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Interaction/index.html">Interaction</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Key/index.html">Key</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Painter/index.html">Painter</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Rect/index.html">Rect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Renderer/index.html">Renderer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Scene/index.html">Scene</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Size/index.html">Size</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Style/index.html">Style</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Theme/index.html">Theme</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Tui/index.html">Tui</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ui/index.html">Ui</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/ViewBuilder/index.html">ViewBuilder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/ViewCompiler/index.html">ViewCompiler</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/engines/index.html">engines</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle engines section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/Capabilities/index.html">Capabilities</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/MemoryEngine/index.html">MemoryEngine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/RatatuiEngine/index.html">RatatuiEngine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/TamboEngine/index.html">TamboEngine</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/mvc/index.html">mvc</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle mvc section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Actions/index.html">Actions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/App/index.html">App</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/AppLoader/index.html">AppLoader</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Component/index.html">Component</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Context/index.html">Context</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Events/index.html">Events</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Keymap/index.html">Keymap</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Model/index.html">Model</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Palette/index.html">Palette</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Prompts/index.html">Prompts</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Reactive/index.html">Reactive</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Reloader/index.html">Reloader</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Store/index.html">Store</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/ThemeFiles/index.html">ThemeFiles</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Timers/index.html">Timers</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/ViewRenderer/index.html">ViewRenderer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Wizard/index.html">Wizard</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/index.html">polyfill</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle polyfill section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Calendar/index.html">Calendar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Decoder/index.html">Decoder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Graphics/index.html">Graphics</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Inline/index.html">Inline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Kit/index.html">Kit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Markup/index.html">Markup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Pixels/index.html">Pixels</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Tokenizer/index.html">Tokenizer</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/terminal/index.html">terminal</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle terminal section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link active" href="/bx-tui/api/docbox/terminal/Emulator/index.html">Emulator</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/HelperPty/index.html">HelperPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Pty/index.html">Pty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/PtyHelper/index.html">PtyHelper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/PtyStreamHelper/index.html">PtyStreamHelper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Recorder/index.html">Recorder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Recording/index.html">Recording</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/RecordingPty/index.html">RecordingPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/RecordTool/index.html">RecordTool</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/ScriptedPty/index.html">ScriptedPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/StreamPty/index.html">StreamPty</a></li></ul></li></ul></li></ul></li></ul>
+				<a class="bxsites-powered-by" href="https://bxsites.io" target="_blank" rel="noopener noreferrer">
+					<img class="bxsites-powered-by__logo" src="/bx-tui/assets/bxsites-logo.svg" alt="" aria-hidden="true"> <span>Powered by BxSites</span>
+				</a>
+			</aside>
+
+			
+			<main class="col-lg-9 col-xl-10 content">
+					
+
+	
+	<article class="page-content">
+		
+		
+		
+		
+		
+		
+			<nav class="breadcrumb-nav mb-3" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/bx-tui/api/docbox/index.html">bx-tui API</a></li><li class="breadcrumb-item"><a href="/bx-tui/api/docbox/terminal/index.html">terminal</a></li><li class="breadcrumb-item active" aria-current="page">Emulator</li></ol></nav>
+		
+		
+		<h1 class="page-title" id="page-title">
+			<a href="#page-title" id="page-title" class="anchor"></a>
+			
+			Emulator
+		</h1>
+		
+		
+			<p class="page-summary">A VT100 and ANSI terminal emulator.</p>
+		
+		
+		
+			<div class="page-tags mb-3"><a class="page-tag" href="/bx-tui/tags/index.html#tag-api">api</a><a class="page-tag" href="/bx-tui/tags/index.html#tag-docbox">docbox</a></div>
+		
+		
+		
+		
+		
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init-required-numeric-cols-required-numeric-rows-numeric-scrolllimit--1000-">Any init&#x28; required numeric cols, required numeric rows, numeric scrollLimit &#x3d; 1000 &#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-reset">Any reset&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-feed-required-string-text-">Any feed&#x28; required string text &#x29;</a></li><li class="toc-level-3"><a href="#any-width">Any width&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-height">Any height&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-screen-numeric-back--0-">Any screen&#x28; numeric back &#x3d; 0 &#x29;</a></li><li class="toc-level-3"><a href="#any-rowtext-required-numeric-y-">Any rowText&#x28; required numeric y &#x29;</a></li><li class="toc-level-3"><a href="#any-cellat-required-numeric-x-required-numeric-y-">Any cellAt&#x28; required numeric x, required numeric y &#x29;</a></li><li class="toc-level-3"><a href="#any-cursor">Any cursor&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-title">Any title&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-modes">Any modes&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-drain">Any drain&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-scrollback">Any scrollback&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-scrollbacksize">Any scrollbackSize&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-bells">Any bells&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-region">Any region&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-resize-required-numeric-cols-required-numeric-rows-">Any resize&#x28; required numeric cols, required numeric rows &#x29;</a></li><li class="toc-level-2"><a href="#private-methods">Private methods</a></li><li class="toc-level-3"><a href="#any-step-required-string-unit-required-numeric-code-">Any step&#x28; required string unit, required numeric code &#x29;</a></li><li class="toc-level-3"><a href="#any-control-required-numeric-code-">Any control&#x28; required numeric code &#x29;</a></li><li class="toc-level-3"><a href="#any-onescape-required-string-unit-required-numeric-code-">Any onEscape&#x28; required string unit, required numeric code &#x29;</a></li><li class="toc-level-3"><a href="#any-onescapeinter-required-string-unit-">Any onEscapeInter&#x28; required string unit &#x29;</a></li><li class="toc-level-3"><a href="#any-finishstring">Any finishString&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-printable-required-string-symbol-required-numeric-width-">Any printable&#x28; required string symbol, required numeric width &#x29;</a></li><li class="toc-level-3"><a href="#any-clearwidearound-required-any-row-required-numeric-x-required-numeric-width-">Any clearWideAround&#x28; required Any row, required numeric x, required numeric width &#x29;</a></li><li class="toc-level-3"><a href="#any-putcell-required-numeric-x-required-numeric-y-required-any-cell-">Any putCell&#x28; required numeric x, required numeric y, required Any cell &#x29;</a></li><li class="toc-level-3"><a href="#any-linefeed">Any lineFeed&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-reverseindex">Any reverseIndex&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-scrollup-required-numeric-n-">Any scrollUp&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-scrolldown-required-numeric-n-">Any scrollDown&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-pushhistory-required-any-line-">Any pushHistory&#x28; required Any line &#x29;</a></li><li class="toc-level-3"><a href="#any-savecursor">Any saveCursor&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-restorecursor">Any restoreCursor&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-dispatchcsi-required-string-body-required-string-last-">Any dispatchCsi&#x28; required string body, required string last &#x29;</a></li><li class="toc-level-3"><a href="#any-number-required-array-tokens-required-numeric-index-required-numeric-fallback-">Any number&#x28; required array tokens, required numeric index, required numeric fallback &#x29;</a></li><li class="toc-level-3"><a href="#any-setprivatemode-required-numeric-mode-required-boolean-on-">Any setPrivateMode&#x28; required numeric mode, required boolean on &#x29;</a></li><li class="toc-level-3"><a href="#any-switchscreen-required-boolean-toalt-required-boolean-cursor-required-boolean-clear-">Any switchScreen&#x28; required boolean toAlt, required boolean cursor, required boolean clear &#x29;</a></li><li class="toc-level-3"><a href="#any-softreset">Any softReset&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-erasedisplay-required-numeric-how-">Any eraseDisplay&#x28; required numeric how &#x29;</a></li><li class="toc-level-3"><a href="#any-eraseline-required-numeric-how-">Any eraseLine&#x28; required numeric how &#x29;</a></li><li class="toc-level-3"><a href="#any-eraserange-required-numeric-y-required-numeric-from-required-numeric-to-">Any eraseRange&#x28; required numeric y, required numeric from, required numeric to &#x29;</a></li><li class="toc-level-3"><a href="#any-erasechars-required-numeric-n-">Any eraseChars&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-insertchars-required-numeric-n-">Any insertChars&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-deletechars-required-numeric-n-">Any deleteChars&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-insertlines-required-numeric-n-">Any insertLines&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-deletelines-required-numeric-n-">Any deleteLines&#x28; required numeric n &#x29;</a></li><li class="toc-level-3"><a href="#any-fixrowedges-required-any-row-">Any fixRowEdges&#x28; required Any row &#x29;</a></li><li class="toc-level-3"><a href="#any-applysgr-required-array-tokens-">Any applySgr&#x28; required array tokens &#x29;</a></li><li class="toc-level-3"><a href="#any-palettecolor-required-numeric-index-">Any paletteColor&#x28; required numeric index &#x29;</a></li><li class="toc-level-3"><a href="#any-rgbcolor-required-numeric-red-required-numeric-green-required-numeric-blue-">Any rgbColor&#x28; required numeric red, required numeric green, required numeric blue &#x29;</a></li><li class="toc-level-3"><a href="#any-buildpen">Any buildPen&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-colorof-required-string-code-">Any colorOf&#x28; required string code &#x29;</a></li><li class="toc-level-3"><a href="#any-grid">Any grid&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-newgrid">Any newGrid&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-blankrow-required-numeric-cols-">Any blankRow&#x28; required numeric cols &#x29;</a></li><li class="toc-level-3"><a href="#any-eraserow">Any eraseRow&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-blankcell">Any blankCell&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-fitrow-required-any-row-required-numeric-cols-">Any fitRow&#x28; required Any row, required numeric cols &#x29;</a></li></ul></nav>
+		
+		
+		
+
+		
+		<h1 id="emulator"><a href="#emulator" id="emulator" name="emulator" class="anchor"></a>Emulator</h1>
+<p><code>terminal.Emulator</code> · Class</p>
+<p>A VT100 and ANSI terminal emulator. Feed it the text a program wrote to its terminal and it keeps the screen as a grid
+of Cells: cursor movement, colors and styles, erase and edit, scroll regions, scrollback, the alternate screen,
+modes, replies to the program, and resize. It never throws on input: a sequence it does not know is dropped and the
+parser goes back to plain text.</p>
+<p>The emulator knows nothing about processes or controls. Anything that makes escape sequences can feed it, which is how
+the golden screens of the terminal control are made from recorded text.</p>
+<p>Example:</p>
+<p>emu = new Emulator( 20, 4 );
+emu.feed( &quot;hello&quot; &amp; char( 27 ) &amp; &quot;[1;31m red&quot; &amp; char( 27 ) &amp; &quot;[0m&quot; );
+emu.rowText( 0 );          // &quot;hello red&quot;
+emu.screen().toText();     // the whole grid as text</p>
+<h2 id="properties"><a href="#properties" id="properties" name="properties" class="anchor"></a>Properties</h2>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Property</th><th>Type</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cols</code></td><td><code>numeric</code></td><td>—</td><td>Columns.</td></tr>
+<tr><td><code>rows</code></td><td><code>numeric</code></td><td>—</td><td>Rows.</td></tr>
+<tr><td><code>scrollLimit</code></td><td><code>numeric</code></td><td>—</td><td>How many lines of scrollback are kept.</td></tr>
+</tbody>
+</table></div>
+<style>
+.bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
+.bx-filter-search { flex: 1 1 12rem; min-width: 8rem; padding: 0.4rem 0.75rem; border: 1px solid var(--bxsites-border); border-radius: 999px; background: var(--bxsites-bg); color: var(--bxsites-text); font-size: 0.9rem; }
+.bx-filter-chip { padding: 0.35rem 0.9rem; border: 1px solid var(--bxsites-border); border-radius: 999px; background: transparent; color: var(--bxsites-muted); font-size: 0.85rem; cursor: pointer; transition: all 0.15s ease; }
+.bx-filter-chip:hover { border-color: var(--bxsites-accent); color: var(--bxsites-text); }
+.bx-filter-chip.bx-filter-chip-on { background: var(--bxsites-accent); border-color: var(--bxsites-accent); color: var(--bxsites-bg); }
+</style>
+<div class="bx-filter" x-data="{ q: '', k: 'all' }">
+<div class="bx-filter-toolbar">
+<input type="search" class="bx-filter-search" x-model="q" placeholder="Search...">
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='all' }" @click="k='all'">All</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='constructor' }" @click="k='constructor'">Constructor</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='public' }" @click="k='public'">Public</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='private' }" @click="k='private'">Private</button>
+</div>
+<div x-show="(k==='all'||k==='constructor')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+<h2 id="constructor"><a href="#constructor" id="constructor" name="constructor" class="anchor"></a>Constructor</h2>
+<div class="bx-filter-item" data-n="Any init( required numeric cols, required numeric rows, numeric scrollLimit = 1000 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-init-required-numeric-cols-required-numeric-rows-numeric-scrolllimit--1000-"><a href="#any-init-required-numeric-cols-required-numeric-rows-numeric-scrolllimit--1000-" id="any-init-required-numeric-cols-required-numeric-rows-numeric-scrolllimit--1000-" name="any-init-required-numeric-cols-required-numeric-rows-numeric-scrolllimit--1000-" class="anchor"></a><code>Any init( required numeric cols, required numeric rows, numeric scrollLimit = 1000 )</code></h3>
+<p>Create an emulator with a blank screen.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cols</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The columns.</td></tr>
+<tr><td><code>rows</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The rows.</td></tr>
+<tr><td><code>scrollLimit</code></td><td><code>numeric</code></td><td>no</td><td><code>1000</code></td><td>The lines of scrollback to keep. 0 keeps none.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The new Emulator.</li>
+</ul>
+</div>
+</div>
+<div x-show="(k==='all'||k==='public')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+<h2 id="public-methods"><a href="#public-methods" id="public-methods" name="public-methods" class="anchor"></a>Public methods</h2>
+<div class="bx-filter-item" data-n="Any reset()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-reset"><a href="#any-reset" id="any-reset" name="any-reset" class="anchor"></a><code>Any reset()</code></h3>
+<p>Back to the power on state: blank screen, cursor home, default pen and modes, main screen. The size and the
+scrollback limit stay. The scrollback is cleared.</p>
+<ul>
+<li><strong>Returns</strong> This Emulator.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any feed( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-feed-required-string-text-"><a href="#any-feed-required-string-text-" id="any-feed-required-string-text-" name="any-feed-required-string-text-" class="anchor"></a><code>Any feed( required string text )</code></h3>
+<p>Interpret some output of the program. The text may end anywhere, even in the middle of an escape sequence: the
+parser keeps its place until the next call.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>text</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The text, as decoded from the program's UTF-8 output.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> This Emulator.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any width()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-width"><a href="#any-width" id="any-width" name="any-width" class="anchor"></a><code>Any width()</code></h3>
+<p>The columns.</p>
+<ul>
+<li><strong>Returns</strong> The number of columns.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any height()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-height"><a href="#any-height" id="any-height" name="any-height" class="anchor"></a><code>Any height()</code></h3>
+<p>The rows.</p>
+<ul>
+<li><strong>Returns</strong> The number of rows.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any screen( numeric back = 0 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-screen-numeric-back--0-"><a href="#any-screen-numeric-back--0-" id="any-screen-numeric-back--0-" name="any-screen-numeric-back--0-" class="anchor"></a><code>Any screen( numeric back = 0 )</code></h3>
+<p>The screen as a new Buffer. It is a copy, so drawing it does not change the emulator.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>back</code></td><td><code>numeric</code></td><td>no</td><td><code>0</code></td><td>How many lines of scrollback to scroll back. 0 shows the live screen. Ignored on the alternate screen.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A Buffer of the size of the emulator.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any rowText( required numeric y )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-rowtext-required-numeric-y-"><a href="#any-rowtext-required-numeric-y-" id="any-rowtext-required-numeric-y-" name="any-rowtext-required-numeric-y-" class="anchor"></a><code>Any rowText( required numeric y )</code></h3>
+<p>The plain text of one row of the live screen, trailing spaces kept.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>y</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The row, counted from 0.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The text.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any cellAt( required numeric x, required numeric y )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-cellat-required-numeric-x-required-numeric-y-"><a href="#any-cellat-required-numeric-x-required-numeric-y-" id="any-cellat-required-numeric-x-required-numeric-y-" name="any-cellat-required-numeric-x-required-numeric-y-" class="anchor"></a><code>Any cellAt( required numeric x, required numeric y )</code></h3>
+<p>The cell at a position of the live screen.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>x</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The column, counted from 0.</td></tr>
+<tr><td><code>y</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The row, counted from 0.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The Cell.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any cursor()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-cursor"><a href="#any-cursor" id="any-cursor" name="any-cursor" class="anchor"></a><code>Any cursor()</code></h3>
+<p>The cursor.</p>
+<ul>
+<li><strong>Returns</strong> A struct { x, y, visible } with x and y counted from 0.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any title()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-title"><a href="#any-title" id="any-title" name="any-title" class="anchor"></a><code>Any title()</code></h3>
+<p>The window title set by the program with OSC 0 or 2.</p>
+<ul>
+<li><strong>Returns</strong> The title, empty until set.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any modes()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-modes"><a href="#any-modes" id="any-modes" name="any-modes" class="anchor"></a><code>Any modes()</code></h3>
+<p>Modes the program switched on. The terminal control reads these to encode keys and the mouse.</p>
+<ul>
+<li><strong>Returns</strong> A struct with alt, appCursor, appKeypad, bracketedPaste, mouse (none, click, drag or any), mouseSgr,
+autowrap and focusEvents.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any drain()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-drain"><a href="#any-drain" id="any-drain" name="any-drain" class="anchor"></a><code>Any drain()</code></h3>
+<p>The text the emulator wants sent back to the program (answers to cursor position and attribute requests). Reading
+it empties it.</p>
+<ul>
+<li><strong>Returns</strong> The text, empty when there is none.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any scrollback()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-scrollback"><a href="#any-scrollback" id="any-scrollback" name="any-scrollback" class="anchor"></a><code>Any scrollback()</code></h3>
+<p>The lines that scrolled off the top of the main screen, as text, oldest first.</p>
+<ul>
+<li><strong>Returns</strong> An array of strings, trailing spaces trimmed.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any scrollbackSize()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-scrollbacksize"><a href="#any-scrollbacksize" id="any-scrollbacksize" name="any-scrollbacksize" class="anchor"></a><code>Any scrollbackSize()</code></h3>
+<p>The number of lines of scrollback.</p>
+<ul>
+<li><strong>Returns</strong> The count.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any bells()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-bells"><a href="#any-bells" id="any-bells" name="any-bells" class="anchor"></a><code>Any bells()</code></h3>
+<p>How many times the program rang the bell since the emulator was created.</p>
+<ul>
+<li><strong>Returns</strong> The count.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any region()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-region"><a href="#any-region" id="any-region" name="any-region" class="anchor"></a><code>Any region()</code></h3>
+<p>The scroll region.</p>
+<ul>
+<li><strong>Returns</strong> A struct { top, bottom } counted from 0.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any resize( required numeric cols, required numeric rows )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-resize-required-numeric-cols-required-numeric-rows-"><a href="#any-resize-required-numeric-cols-required-numeric-rows-" id="any-resize-required-numeric-cols-required-numeric-rows-" name="any-resize-required-numeric-cols-required-numeric-rows-" class="anchor"></a><code>Any resize( required numeric cols, required numeric rows )</code></h3>
+<p>Change the size. The top left stays: rows and columns are cut off at the right and bottom, or filled with blanks.
+When the cursor would fall off the bottom the top lines move into the scrollback. The scroll region is reset.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cols</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The new columns.</td></tr>
+<tr><td><code>rows</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The new rows.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> This Emulator.</li>
+</ul>
+</div>
+</div>
+<div x-show="(k==='all'||k==='private')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+<h2 id="private-methods"><a href="#private-methods" id="private-methods" name="private-methods" class="anchor"></a>Private methods</h2>
+<div class="bx-filter-item" data-n="Any step( required string unit, required numeric code )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-step-required-string-unit-required-numeric-code-"><a href="#any-step-required-string-unit-required-numeric-code-" id="any-step-required-string-unit-required-numeric-code-" name="any-step-required-string-unit-required-numeric-code-" class="anchor"></a><code>Any step( required string unit, required numeric code )</code></h3>
+<p>Take one character through the parser.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>unit</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The character, or a surrogate pair.</td></tr>
+<tr><td><code>code</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>Its code point.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any control( required numeric code )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-control-required-numeric-code-"><a href="#any-control-required-numeric-code-" id="any-control-required-numeric-code-" name="any-control-required-numeric-code-" class="anchor"></a><code>Any control( required numeric code )</code></h3>
+<p>Run a control character.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>code</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The code, below 32 or 127.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any onEscape( required string unit, required numeric code )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-onescape-required-string-unit-required-numeric-code-"><a href="#any-onescape-required-string-unit-required-numeric-code-" id="any-onescape-required-string-unit-required-numeric-code-" name="any-onescape-required-string-unit-required-numeric-code-" class="anchor"></a><code>Any onEscape( required string unit, required numeric code )</code></h3>
+<p>Run the character after ESC.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>unit</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The character.</td></tr>
+<tr><td><code>code</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>Its code point.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any onEscapeInter( required string unit )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-onescapeinter-required-string-unit-"><a href="#any-onescapeinter-required-string-unit-" id="any-onescapeinter-required-string-unit-" name="any-onescapeinter-required-string-unit-" class="anchor"></a><code>Any onEscapeInter( required string unit )</code></h3>
+<p>Run the last character of a two character escape such as ESC ( 0.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>unit</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The final character.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any finishString()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-finishstring"><a href="#any-finishstring" id="any-finishstring" name="any-finishstring" class="anchor"></a><code>Any finishString()</code></h3>
+<p>The end of an OSC, DCS, APC or PM string.</p>
+</div>
+<div class="bx-filter-item" data-n="Any printable( required string symbol, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-printable-required-string-symbol-required-numeric-width-"><a href="#any-printable-required-string-symbol-required-numeric-width-" id="any-printable-required-string-symbol-required-numeric-width-" name="any-printable-required-string-symbol-required-numeric-width-" class="anchor"></a><code>Any printable( required string symbol, required numeric width )</code></h3>
+<p>Put one character at the cursor, wrapping when the line is full.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>symbol</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The character.</td></tr>
+<tr><td><code>width</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>Its width in columns: 0 for a combining mark, 1 or 2.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any clearWideAround( required Any row, required numeric x, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-clearwidearound-required-any-row-required-numeric-x-required-numeric-width-"><a href="#any-clearwidearound-required-any-row-required-numeric-x-required-numeric-width-" id="any-clearwidearound-required-any-row-required-numeric-x-required-numeric-width-" name="any-clearwidearound-required-any-row-required-numeric-x-required-numeric-width-" class="anchor"></a><code>Any clearWideAround( required Any row, required numeric x, required numeric width )</code></h3>
+<p>Blank the other half of any wide character the next write would cut.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>row</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The row.</td></tr>
+<tr><td><code>x</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The column the write starts at.</td></tr>
+<tr><td><code>width</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The columns it covers.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any putCell( required numeric x, required numeric y, required Any cell )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-putcell-required-numeric-x-required-numeric-y-required-any-cell-"><a href="#any-putcell-required-numeric-x-required-numeric-y-required-any-cell-" id="any-putcell-required-numeric-x-required-numeric-y-required-any-cell-" name="any-putcell-required-numeric-x-required-numeric-y-required-any-cell-" class="anchor"></a><code>Any putCell( required numeric x, required numeric y, required Any cell )</code></h3>
+<p>Store a cell without any wide character bookkeeping.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>x</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The column.</td></tr>
+<tr><td><code>y</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The row.</td></tr>
+<tr><td><code>cell</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The Cell.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any lineFeed()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-linefeed"><a href="#any-linefeed" id="any-linefeed" name="any-linefeed" class="anchor"></a><code>Any lineFeed()</code></h3>
+<p>Move down one line, scrolling the region when the cursor is on its last line.</p>
+</div>
+<div class="bx-filter-item" data-n="Any reverseIndex()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-reverseindex"><a href="#any-reverseindex" id="any-reverseindex" name="any-reverseindex" class="anchor"></a><code>Any reverseIndex()</code></h3>
+<p>Move up one line, scrolling the region down when the cursor is on its first line.</p>
+</div>
+<div class="bx-filter-item" data-n="Any scrollUp( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-scrollup-required-numeric-n-"><a href="#any-scrollup-required-numeric-n-" id="any-scrollup-required-numeric-n-" name="any-scrollup-required-numeric-n-" class="anchor"></a><code>Any scrollUp( required numeric n )</code></h3>
+<p>Scroll the region up. Lines that leave the top of a full main screen go to the scrollback.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The number of lines.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any scrollDown( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-scrolldown-required-numeric-n-"><a href="#any-scrolldown-required-numeric-n-" id="any-scrolldown-required-numeric-n-" name="any-scrolldown-required-numeric-n-" class="anchor"></a><code>Any scrollDown( required numeric n )</code></h3>
+<p>Scroll the region down.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The number of lines.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any pushHistory( required Any line )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-pushhistory-required-any-line-"><a href="#any-pushhistory-required-any-line-" id="any-pushhistory-required-any-line-" name="any-pushhistory-required-any-line-" class="anchor"></a><code>Any pushHistory( required Any line )</code></h3>
+<p>Keep a line that scrolled off the top.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>line</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The row of cells.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any saveCursor()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-savecursor"><a href="#any-savecursor" id="any-savecursor" name="any-savecursor" class="anchor"></a><code>Any saveCursor()</code></h3>
+<p>Save the cursor, pen and character sets (DECSC).</p>
+</div>
+<div class="bx-filter-item" data-n="Any restoreCursor()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-restorecursor"><a href="#any-restorecursor" id="any-restorecursor" name="any-restorecursor" class="anchor"></a><code>Any restoreCursor()</code></h3>
+<p>Restore what saveCursor kept (DECRC).</p>
+</div>
+<div class="bx-filter-item" data-n="Any dispatchCsi( required string body, required string last )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-dispatchcsi-required-string-body-required-string-last-"><a href="#any-dispatchcsi-required-string-body-required-string-last-" id="any-dispatchcsi-required-string-body-required-string-last-" name="any-dispatchcsi-required-string-body-required-string-last-" class="anchor"></a><code>Any dispatchCsi( required string body, required string last )</code></h3>
+<p>Run a control sequence.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>body</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The characters between CSI and the final one: an optional marker, parameters and intermediates.</td></tr>
+<tr><td><code>last</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The final character.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any number( required array tokens, required numeric index, required numeric fallback )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-number-required-array-tokens-required-numeric-index-required-numeric-fallback-"><a href="#any-number-required-array-tokens-required-numeric-index-required-numeric-fallback-" id="any-number-required-array-tokens-required-numeric-index-required-numeric-fallback-" name="any-number-required-array-tokens-required-numeric-index-required-numeric-fallback-" class="anchor"></a><code>Any number( required array tokens, required numeric index, required numeric fallback )</code></h3>
+<p>A numeric parameter. A missing, empty or zero parameter gives the default.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>tokens</code></td><td><code>array</code></td><td>yes</td><td>—</td><td>The parameters as text.</td></tr>
+<tr><td><code>index</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>Which one, from 1.</td></tr>
+<tr><td><code>fallback</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The value when it is missing or empty.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A whole number.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any setPrivateMode( required numeric mode, required boolean on )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-setprivatemode-required-numeric-mode-required-boolean-on-"><a href="#any-setprivatemode-required-numeric-mode-required-boolean-on-" id="any-setprivatemode-required-numeric-mode-required-boolean-on-" name="any-setprivatemode-required-numeric-mode-required-boolean-on-" class="anchor"></a><code>Any setPrivateMode( required numeric mode, required boolean on )</code></h3>
+<p>Switch a DEC private mode.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>mode</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The mode number.</td></tr>
+<tr><td><code>on</code></td><td><code>boolean</code></td><td>yes</td><td>—</td><td>True for set (h), false for reset (l).</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any switchScreen( required boolean toAlt, required boolean cursor, required boolean clear )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-switchscreen-required-boolean-toalt-required-boolean-cursor-required-boolean-clear-"><a href="#any-switchscreen-required-boolean-toalt-required-boolean-cursor-required-boolean-clear-" id="any-switchscreen-required-boolean-toalt-required-boolean-cursor-required-boolean-clear-" name="any-switchscreen-required-boolean-toalt-required-boolean-cursor-required-boolean-clear-" class="anchor"></a><code>Any switchScreen( required boolean toAlt, required boolean cursor, required boolean clear )</code></h3>
+<p>Go to or leave the alternate screen.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>toAlt</code></td><td><code>boolean</code></td><td>yes</td><td>—</td><td>True to enter it.</td></tr>
+<tr><td><code>cursor</code></td><td><code>boolean</code></td><td>yes</td><td>—</td><td>Save the cursor on entry and restore it on exit (mode 1049).</td></tr>
+<tr><td><code>clear</code></td><td><code>boolean</code></td><td>yes</td><td>—</td><td>Clear the alternate screen.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any softReset()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-softreset"><a href="#any-softreset" id="any-softreset" name="any-softreset" class="anchor"></a><code>Any softReset()</code></h3>
+<p>DECSTR: soft reset. Modes, pen and region go back, the screen stays.</p>
+</div>
+<div class="bx-filter-item" data-n="Any eraseDisplay( required numeric how )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-erasedisplay-required-numeric-how-"><a href="#any-erasedisplay-required-numeric-how-" id="any-erasedisplay-required-numeric-how-" name="any-erasedisplay-required-numeric-how-" class="anchor"></a><code>Any eraseDisplay( required numeric how )</code></h3>
+<p>Erase in the display (ED).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>how</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>0 from the cursor to the end, 1 from the start to the cursor, 2 everything, 3 everything and the scrollback.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any eraseLine( required numeric how )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-eraseline-required-numeric-how-"><a href="#any-eraseline-required-numeric-how-" id="any-eraseline-required-numeric-how-" name="any-eraseline-required-numeric-how-" class="anchor"></a><code>Any eraseLine( required numeric how )</code></h3>
+<p>Erase in the line (EL).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>how</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>0 from the cursor to the end, 1 from the start to the cursor, 2 the whole line.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any eraseRange( required numeric y, required numeric from, required numeric to )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-eraserange-required-numeric-y-required-numeric-from-required-numeric-to-"><a href="#any-eraserange-required-numeric-y-required-numeric-from-required-numeric-to-" id="any-eraserange-required-numeric-y-required-numeric-from-required-numeric-to-" name="any-eraserange-required-numeric-y-required-numeric-from-required-numeric-to-" class="anchor"></a><code>Any eraseRange( required numeric y, required numeric from, required numeric to )</code></h3>
+<p>Blank some columns of one row. A wide character cut by the edge is blanked whole.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>y</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The row.</td></tr>
+<tr><td><code>from</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The first column.</td></tr>
+<tr><td><code>to</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The last column.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any eraseChars( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-erasechars-required-numeric-n-"><a href="#any-erasechars-required-numeric-n-" id="any-erasechars-required-numeric-n-" name="any-erasechars-required-numeric-n-" class="anchor"></a><code>Any eraseChars( required numeric n )</code></h3>
+<p>Erase characters from the cursor without moving the rest (ECH).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>How many.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any insertChars( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-insertchars-required-numeric-n-"><a href="#any-insertchars-required-numeric-n-" id="any-insertchars-required-numeric-n-" name="any-insertchars-required-numeric-n-" class="anchor"></a><code>Any insertChars( required numeric n )</code></h3>
+<p>Insert blank characters at the cursor and push the rest of the line right (ICH).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>How many.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any deleteChars( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-deletechars-required-numeric-n-"><a href="#any-deletechars-required-numeric-n-" id="any-deletechars-required-numeric-n-" name="any-deletechars-required-numeric-n-" class="anchor"></a><code>Any deleteChars( required numeric n )</code></h3>
+<p>Delete characters at the cursor and pull the rest of the line left (DCH).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>How many.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any insertLines( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-insertlines-required-numeric-n-"><a href="#any-insertlines-required-numeric-n-" id="any-insertlines-required-numeric-n-" name="any-insertlines-required-numeric-n-" class="anchor"></a><code>Any insertLines( required numeric n )</code></h3>
+<p>Insert blank lines at the cursor row inside the region (IL).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>How many.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any deleteLines( required numeric n )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-deletelines-required-numeric-n-"><a href="#any-deletelines-required-numeric-n-" id="any-deletelines-required-numeric-n-" name="any-deletelines-required-numeric-n-" class="anchor"></a><code>Any deleteLines( required numeric n )</code></h3>
+<p>Delete lines at the cursor row inside the region (DL).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>n</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>How many.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any fixRowEdges( required Any row )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-fixrowedges-required-any-row-"><a href="#any-fixrowedges-required-any-row-" id="any-fixrowedges-required-any-row-" name="any-fixrowedges-required-any-row-" class="anchor"></a><code>Any fixRowEdges( required Any row )</code></h3>
+<p>Blank a wide character left without its other half after a shift.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>row</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The row of cells.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any applySgr( required array tokens )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-applysgr-required-array-tokens-"><a href="#any-applysgr-required-array-tokens-" id="any-applysgr-required-array-tokens-" name="any-applysgr-required-array-tokens-" class="anchor"></a><code>Any applySgr( required array tokens )</code></h3>
+<p>Apply the parameters of an SGR sequence to the pen.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>tokens</code></td><td><code>array</code></td><td>yes</td><td>—</td><td>The parameters as text. None means reset.</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="bx-filter-item" data-n="Any paletteColor( required numeric index )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-palettecolor-required-numeric-index-"><a href="#any-palettecolor-required-numeric-index-" id="any-palettecolor-required-numeric-index-" name="any-palettecolor-required-numeric-index-" class="anchor"></a><code>Any paletteColor( required numeric index )</code></h3>
+<p>The code of a 256 color palette entry. The first 16 are the named colors.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>index</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The palette index.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A code understood by buildPen.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any rgbColor( required numeric red, required numeric green, required numeric blue )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-rgbcolor-required-numeric-red-required-numeric-green-required-numeric-blue-"><a href="#any-rgbcolor-required-numeric-red-required-numeric-green-required-numeric-blue-" id="any-rgbcolor-required-numeric-red-required-numeric-green-required-numeric-blue-" name="any-rgbcolor-required-numeric-red-required-numeric-green-required-numeric-blue-" class="anchor"></a><code>Any rgbColor( required numeric red, required numeric green, required numeric blue )</code></h3>
+<p>The code of a true color.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>red</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>0 to 255.</td></tr>
+<tr><td><code>green</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>0 to 255.</td></tr>
+<tr><td><code>blue</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>0 to 255.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> A code understood by buildPen.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any buildPen()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-buildpen"><a href="#any-buildpen" id="any-buildpen" name="any-buildpen" class="anchor"></a><code>Any buildPen()</code></h3>
+<p>Make the Style the cells are drawn with from the pen settings.</p>
+</div>
+<div class="bx-filter-item" data-n="Any colorOf( required string code )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-colorof-required-string-code-"><a href="#any-colorof-required-string-code-" id="any-colorof-required-string-code-" name="any-colorof-required-string-code-" class="anchor"></a><code>Any colorOf( required string code )</code></h3>
+<p>A Color from a pen code: n0 to n15 are named colors, n16 to n255 palette indexes, r1,2,3 true color.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The pen code.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The Color.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any grid()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-grid"><a href="#any-grid" id="any-grid" name="any-grid" class="anchor"></a><code>Any grid()</code></h3>
+<p>The cells of the active screen.</p>
+<ul>
+<li><strong>Returns</strong> An array of rows, each an array of Cells.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any newGrid()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-newgrid"><a href="#any-newgrid" id="any-newgrid" name="any-newgrid" class="anchor"></a><code>Any newGrid()</code></h3>
+<p>A new blank grid of the current size.</p>
+<ul>
+<li><strong>Returns</strong> An array of rows.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any blankRow( required numeric cols )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-blankrow-required-numeric-cols-"><a href="#any-blankrow-required-numeric-cols-" id="any-blankrow-required-numeric-cols-" name="any-blankrow-required-numeric-cols-" class="anchor"></a><code>Any blankRow( required numeric cols )</code></h3>
+<p>A row of blank cells.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>cols</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The width.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> An array of Cells.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any eraseRow()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-eraserow"><a href="#any-eraserow" id="any-eraserow" name="any-eraserow" class="anchor"></a><code>Any eraseRow()</code></h3>
+<p>A row filled with the erase cell: blank, with the pen background.</p>
+<ul>
+<li><strong>Returns</strong> An array of Cells.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any blankCell()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-blankcell"><a href="#any-blankcell" id="any-blankcell" name="any-blankcell" class="anchor"></a><code>Any blankCell()</code></h3>
+<p>The cell that erasing leaves: a space that keeps the background color of the pen.</p>
+<ul>
+<li><strong>Returns</strong> A Cell.</li>
+</ul>
+</div>
+<div class="bx-filter-item" data-n="Any fitRow( required Any row, required numeric cols )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-fitrow-required-any-row-required-numeric-cols-"><a href="#any-fitrow-required-any-row-required-numeric-cols-" id="any-fitrow-required-any-row-required-numeric-cols-" name="any-fitrow-required-any-row-required-numeric-cols-" class="anchor"></a><code>Any fitRow( required Any row, required numeric cols )</code></h3>
+<p>A row cut or padded to a width. A wide character cut in half is blanked.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>row</code></td><td><code>Any</code></td><td>yes</td><td>—</td><td>The row of cells.</td></tr>
+<tr><td><code>cols</code></td><td><code>numeric</code></td><td>yes</td><td>—</td><td>The new width.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The new row.</li>
+</ul>
+</div>
+</div>
+</div>
+
+	
+
+	
+	
+		<div class="page-meta"><a href="https://github.com/ortus-boxlang/bx-tui/edit/development/docs/api/docbox/terminal/Emulator.md" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Edit this page</a><a href="/bx-tui/api/docbox/terminal/Emulator.md" download><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 15v-3l1.5 2 1.5-2v3"/><path d="M14.5 12v4M13 15.5l1.5 1.5 1.5-1.5"/></svg> Download Markdown</a><a href="https://github.com/ortus-boxlang/bx-tui/issues/new?title=Issue%20with%3A%20Emulator&amp;body=Found%20on%3A%20https%3A%2F%2Fortus-boxlang.github.io%2Fbx-tui%2Fapi%2Fdocbox%2Fterminal%2FEmulator%2Findex.html" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report an issue</a></div>
+	
+</article>
+
+
+
+
+
+
+	<nav class="page-nav d-flex justify-content-between" aria-label="Page navigation">
+		
+		
+			<a class="page-nav__card page-nav__card--prev" href="/bx-tui/api/docbox/terminal/index.html">
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+				<span class="page-nav__text">
+					<span class="page-nav__label">Previous</span>
+					<span class="page-nav__title">terminal</span>
+				</span>
+			</a>
+		
+		
+		
+		
+		
+			<a class="page-nav__card page-nav__card--next" href="/bx-tui/api/docbox/terminal/HelperPty/index.html">
+				<span class="page-nav__text">
+					<span class="page-nav__label">Next</span>
+					<span class="page-nav__title">HelperPty</span>
+				</span>
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+			</a>
+		
+	</nav>
+
+
+
+
+
+
+			</main>
+
+			
+			
+		</div>
+		
+	</div>
+	
+
+	
+	
+
+	
+	<script src="/bx-tui/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/bx-tui/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/bx-tui/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/bx-tui/assets/code-lines.66ad0c90.js"></script>
+	<script src="/bx-tui/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/bx-tui/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/bx-tui/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/bx-tui/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/bx-tui/assets/tabs.24dffad6.js" defer></script>
+	<script src="/bx-tui/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/bx-tui/assets/course-progress.3813411a.js" defer></script>
+	<script src="/bx-tui/assets/prompt-init.774781de.js" defer></script>
+	<script src="/bx-tui/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+</body>
+</html>
+

@@ -1,0 +1,493 @@
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Migrating from TuiKit - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Migrating from TuiKit">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;ortus-boxlang.github.io&#x2f;bx-tui&#x2f;guides&#x2f;migrating&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="Move a BxOS screen from TuiKit to bx-tui function by function, and a checklist for the terminal code of bx-agents.">
+		<meta property="og:description" content="Move a BxOS screen from TuiKit to bx-tui function by function, and a checklist for the terminal code of bx-agents.">
+	
+
+	
+	
+
+	
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/bx-tui/assets/theme/style.d8f8956e.css">
+
+	
+	
+
+	
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/bx-tui/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/bx-tui/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/bx-tui/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/bx-tui/assets/vendor/alpine/cdn.min.js" defer></script>
+</head>
+
+
+<body
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	<nav class="navbar navbar-expand-lg brand-navbar">
+		<div class="container-fluid navbar-row">
+			
+			<button
+				class="navbar-toggler"
+				type="button"
+				@click="navOpen = !navOpen"
+				:aria-expanded="navOpen.toString()"
+				aria-controls="bxsites-sidebar"
+				aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			
+			<a class="navbar-brand brand-mark" href="/bx-tui/">⚡ bx-tui</a>
+
+			
+			<div class="navbar-controls">
+				
+				
+					
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+
+				
+
+				
+				
+
+				
+				
+					<a
+						class="repo-link"
+						href="https://github.com/ortus-boxlang/bx-tui"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Repository"
+						title="Repository">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg>
+					</a>
+				
+
+				
+				<button
+					type="button"
+					class="theme-toggle"
+					@click="dark = !dark"
+					aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+			</div>
+			
+		</div>
+		
+	</nav>
+
+	
+	<div class="container-fluid">
+		
+		<div class="row" :class="{ 'bxsites-nav-collapsed' : !navOpen }">
+			
+			<aside class="col-lg-3 col-xl-2 sidebar" id="bxsites-sidebar" x-show="navOpen" x-cloak>
+				
+				
+				<ul class="nav flex-column"><li class="nav-item"><a class="nav-link" href="/bx-tui/index.html">Home</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/getting-started/index.html">Getting Started</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/guides/index.html">Guides</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle Guides section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/geometry/index.html">Geometry</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/styling/index.html">Styling</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/text-and-cells/index.html">Text and Cells</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/testing/index.html">Testing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/documenting/index.html">Documenting Code</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/events/index.html">Events and keys</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/ratatui/index.html">The ratatui engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/controls/index.html">Element reference</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/running-an-app/index.html">Running an app</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/components/index.html">Components</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/tamboui/index.html">TamboUI engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/mvc/index.html">Models, store and context</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/conventions/index.html">Conventions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/actions/index.html">Actions and keys</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/views/index.html">Views</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/polyfill/index.html">Polyfill controls</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/prompts/index.html">Prompts and wizard</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/debugging/index.html">Debugging</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/terminal/index.html">Terminal pane</a></li><li class="nav-item"><a class="nav-link active" href="/bx-tui/guides/migrating/index.html">Migrating from TuiKit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/recorder/index.html">The recorder tool</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/guides/examples/index.html">Examples</a></li></ul></li><li class="nav-item"><a class="nav-link" href="/bx-tui/contributing/index.html">Contributing</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/design/index.html">Design</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/extensions/index.html">Extensions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m1/index.html">Milestone M1</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m2/index.html">Milestone M2</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m3/index.html">Milestone M3</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m4/index.html">Milestone M4</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m5/index.html">Milestone M5</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m6/index.html">Milestone M6</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m7/index.html">Milestone M7</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m8/index.html">Milestone M8</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m9/index.html">Milestone M9</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/deferred/index.html">Deferred items</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/m10/index.html">Milestone M10</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/bx-ui-forms-clash/index.html">bx-ui-forms name clash</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><span class="nav-link disabled">api</span><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle api section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/index.html">bx-tui API</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bx-tui API section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/bifs/index.html">bifs</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle bifs section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/bifs/Tui/index.html">Tui</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/components/index.html">components</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle components section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Card/index.html">Card</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Checkboxgroup/index.html">Checkboxgroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Code/index.html">Code</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Datagrid/index.html">Datagrid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Datepicker/index.html">Datepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Filepicker/index.html">Filepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Formsubmit/index.html">Formsubmit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/List/index.html">List</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Listbox/index.html">Listbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Logview/index.html">Logview</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Maskedinput/index.html">Maskedinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Md/index.html">Md</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Menubar/index.html">Menubar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Multiselect/index.html">Multiselect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Numberinput/index.html">Numberinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Panel/index.html">Panel</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Radiogroup/index.html">Radiogroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Rangeslider/index.html">Rangeslider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Searchbox/index.html">Searchbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Slot/index.html">Slot</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Stepper/index.html">Stepper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Syntaxview/index.html">Syntaxview</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Term/index.html">Term</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Textarea/index.html">Textarea</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Textinput/index.html">Textinput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Timepicker/index.html">Timepicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Treetable/index.html">Treetable</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Use/index.html">Use</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/components/Window/index.html">Window</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/controls/index.html">controls</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle controls section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Box/index.html">Box</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/CheckboxGroup/index.html">CheckboxGroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/DataGrid/index.html">DataGrid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/DatePicker/index.html">DatePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/FilePicker/index.html">FilePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/FormSubmit/index.html">FormSubmit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/ListBox/index.html">ListBox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Log/index.html">Log</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MaskedInput/index.html">MaskedInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MenuBar/index.html">MenuBar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/MultiSelect/index.html">MultiSelect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/NumberInput/index.html">NumberInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/RadioGroup/index.html">RadioGroup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/RangeSlider/index.html">RangeSlider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/SearchBox/index.html">SearchBox</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/SyntaxView/index.html">SyntaxView</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TextArea/index.html">TextArea</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TextInput/index.html">TextInput</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TimePicker/index.html">TimePicker</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/controls/TreeTable/index.html">TreeTable</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/core/index.html">core</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle core section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ansi/index.html">Ansi</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Cell/index.html">Cell</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Color/index.html">Color</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Constraint/index.html">Constraint</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Control/index.html">Control</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Controls/index.html">Controls</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/DebugLog/index.html">DebugLog</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Elements/index.html">Elements</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Engine/index.html">Engine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Event/index.html">Event</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Interaction/index.html">Interaction</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Key/index.html">Key</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Painter/index.html">Painter</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Rect/index.html">Rect</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Renderer/index.html">Renderer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Scene/index.html">Scene</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Size/index.html">Size</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Style/index.html">Style</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Theme/index.html">Theme</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Tui/index.html">Tui</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/Ui/index.html">Ui</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/ViewBuilder/index.html">ViewBuilder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/core/ViewCompiler/index.html">ViewCompiler</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/engines/index.html">engines</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle engines section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/Capabilities/index.html">Capabilities</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/MemoryEngine/index.html">MemoryEngine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/RatatuiEngine/index.html">RatatuiEngine</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/engines/TamboEngine/index.html">TamboEngine</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/mvc/index.html">mvc</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle mvc section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Actions/index.html">Actions</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/App/index.html">App</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/AppLoader/index.html">AppLoader</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Component/index.html">Component</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Context/index.html">Context</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Events/index.html">Events</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Keymap/index.html">Keymap</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Model/index.html">Model</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Palette/index.html">Palette</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Prompts/index.html">Prompts</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Reactive/index.html">Reactive</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Reloader/index.html">Reloader</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Store/index.html">Store</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/ThemeFiles/index.html">ThemeFiles</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Timers/index.html">Timers</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/ViewRenderer/index.html">ViewRenderer</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/mvc/Wizard/index.html">Wizard</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/index.html">polyfill</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle polyfill section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Calendar/index.html">Calendar</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Decoder/index.html">Decoder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Graphics/index.html">Graphics</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Inline/index.html">Inline</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Kit/index.html">Kit</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Markup/index.html">Markup</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Pixels/index.html">Pixels</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/polyfill/Tokenizer/index.html">Tokenizer</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/bx-tui/api/docbox/terminal/index.html">terminal</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle terminal section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Emulator/index.html">Emulator</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/HelperPty/index.html">HelperPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Pty/index.html">Pty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/PtyHelper/index.html">PtyHelper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/PtyStreamHelper/index.html">PtyStreamHelper</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Recorder/index.html">Recorder</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/Recording/index.html">Recording</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/RecordingPty/index.html">RecordingPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/RecordTool/index.html">RecordTool</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/ScriptedPty/index.html">ScriptedPty</a></li><li class="nav-item"><a class="nav-link" href="/bx-tui/api/docbox/terminal/StreamPty/index.html">StreamPty</a></li></ul></li></ul></li></ul></li></ul>
+				<a class="bxsites-powered-by" href="https://bxsites.io" target="_blank" rel="noopener noreferrer">
+					<img class="bxsites-powered-by__logo" src="/bx-tui/assets/bxsites-logo.svg" alt="" aria-hidden="true"> <span>Powered by BxSites</span>
+				</a>
+			</aside>
+
+			
+			<main class="col-lg-9 col-xl-10 content">
+					
+
+	
+	<article class="page-content">
+		
+		
+		
+		
+		
+		
+			<nav class="breadcrumb-nav mb-3" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/bx-tui/guides/index.html">Guides</a></li><li class="breadcrumb-item active" aria-current="page">Migrating from TuiKit</li></ol></nav>
+		
+		
+		<h1 class="page-title" id="page-title">
+			<a href="#page-title" id="page-title" class="anchor"></a>
+			
+			Migrating from TuiKit
+		</h1>
+		
+		
+			<p class="page-summary">Move a BxOS screen from TuiKit to bx-tui function by function, and a checklist for the terminal code of bx-agents.</p>
+		
+		
+		
+		
+		
+		
+		
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#what-tuikit-is">What TuiKit is</a></li><li class="toc-level-2"><a href="#three-ways-to-move">Three ways to move</a></li><li class="toc-level-2"><a href="#the-verdicts">The verdicts</a></li><li class="toc-level-2"><a href="#function-by-function">Function by function</a></li><li class="toc-level-3"><a href="#colours">Colours</a></li><li class="toc-level-3"><a href="#drawing">Drawing</a></li><li class="toc-level-3"><a href="#pictures">Pictures</a></li><li class="toc-level-3"><a href="#clicks">Clicks</a></li><li class="toc-level-3"><a href="#widgets">Widgets</a></li><li class="toc-level-3"><a href="#the-helpers-around-tuikit">The helpers around TuiKit</a></li><li class="toc-level-2"><a href="#what-does-not-move">What does not move</a></li><li class="toc-level-2"><a href="#check-the-claims">Check the claims</a></li><li class="toc-level-2"><a href="#recorders">Recorders</a></li><li class="toc-level-2"><a href="#bx-agents">bx-agents</a></li></ul></nav>
+		
+		
+		
+
+		
+		<h1 id="migrating-from-tuikit"><a href="#migrating-from-tuikit" id="migrating-from-tuikit" name="migrating-from-tuikit" class="anchor"></a>Migrating from TuiKit</h1>
+<p>This page is for people who keep a terminal app on <code>TuiKit</code> (BxOS) or write their own prompts and full screens (bx-agents) and want to move to bx-tui. Both projects were read from a checkout on disk. Nothing was changed in either one.</p>
+<h2 id="what-tuikit-is"><a href="#what-tuikit-is" id="what-tuikit-is" name="what-tuikit-is" class="anchor"></a>What TuiKit is</h2>
+<p><code>TuiKit</code> is a class in <code>src/bxos/TuiKit.bx</code> of <a href="https://github.com/ortus-boxlang/bx-os">BxOS</a> (BxOS was called BxRig before). It is one object per screen, made with the canvas of MatchBox (<code>tui = createObject( &quot;rust&quot;, &quot;tui.TUI&quot; )</code>, then <code>new bxos.TuiKit( tui )</code>). It draws text, fills and borders on that canvas with hex colours from a palette struct, and it keeps a list of click regions that the screen paints as it paints. A test reads the frame back with <code>tui.render_to_string( w, h )</code>.</p>
+<p>bx-tui differs in three ways that shape the whole migration:</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th></tr>
+</thead>
+<tbody>
+<tr><td>Immediate mode: each frame the screen calls <code>put</code>, <code>fillRect</code>, <code>panel</code> and records <code>hit</code> regions by hand</td><td>Retained: a view returns an element tree, the controls draw themselves, keep their own state and take their own mouse and keys. You can also draw into a <code>Buffer</code> by hand</td></tr>
+<tr><td>One engine, the MatchBox canvas</td><td>Engines: <code>TamboEngine</code> on the JVM, <code>RatatuiEngine</code> on MatchBox, <code>MemoryEngine</code> for tests</td></tr>
+<tr><td>Colours are <code>&quot;#rrggbb&quot;</code> strings from a <code>Palette</code> struct (<code>BASE</code>, <code>MANTLE</code>, <code>GREEN</code>, ...)</td><td>Colours are <code>Color</code> values, controls ask a theme for tokens (<code>primary</code>, <code>button.focus</code>, ...)</td></tr>
+</tbody>
+</table></div>
+<p>TuiKit is used in 25 files of BxOS (14 under <code>src/bxos</code>: <code>Brand</code>, <code>BrandPixels</code>, <code>ControlCenterView</code>, <code>InstallView</code>, <code>KeyCaps</code>, <code>LookPreview</code>, <code>Palette</code>, <code>Screensaver</code>, <code>ScreensaverEffects</code>, <code>ShortcutsPage</code>, <code>ThemesPage</code>, <code>TimeMachineView</code>, <code>TuiKit</code> itself and <code>WizardView</code>, and 11 under <code>tests</code>). It works with two more classes: <code>TuiList</code> (cursor, scroll and filter of a list, no drawing) and <code>TuiRunner</code> (the event loop, with background jobs).</p>
+<h2 id="three-ways-to-move"><a href="#three-ways-to-move" id="three-ways-to-move" name="three-ways-to-move" class="anchor"></a>Three ways to move</h2>
+<ol>
+<li><strong>Keep the calls.</strong> <code>src/test/bx/support/TuiKitCompat.bx</code> in this repository is a port of <code>put</code>, <code>fillRect</code>, <code>trunc</code>, <code>wrap</code>, <code>size</code>, <code>rgb</code>, <code>toHex</code>, <code>mix</code>, <code>keybar</code> and <code>spark</code> onto a bx-tui <code>Buffer</code>. Copy it, point it at the buffer of a frame and the code of a screen keeps working while you change the rest. It is written from the TuiKit source, and the compatibility spec (below) checks it against bx-tui.</li>
+<li><strong>Draw by hand with the new helpers.</strong> <code>Buffer.write</code>, <code>Buffer.fill</code>, <code>Color.mix</code>, <code>Ui::ellipsize</code>, <code>Ui::wrap</code>, <code>Ui::bytes</code> and <code>Ui::hints</code> replace the drawing functions one for one.</li>
+<li><strong>Rebuild with controls.</strong> Replace a hand drawn list, tab row or modal with the <code>listbox</code>, <code>tabs</code> and window controls. This removes the hit regions and <code>TuiList</code>, and it is where most of the saving is. The rows marked close below say what differs.</li>
+</ol>
+<h2 id="the-verdicts"><a href="#the-verdicts" id="the-verdicts" name="the-verdicts" class="anchor"></a>The verdicts</h2>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Verdict</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>equal</strong></td><td>The same cells come out for the same input. The compatibility spec compares them</td></tr>
+<tr><td><strong>close</strong></td><td>The same job, but the cells or the call differ. The notes say how</td></tr>
+<tr><td><strong>missing</strong></td><td>bx-tui has no counterpart. The notes say what to do</td></tr>
+</tbody>
+</table></div>
+<h2 id="function-by-function"><a href="#function-by-function" id="function-by-function" name="function-by-function" class="anchor"></a>Function by function</h2>
+<h3 id="colours"><a href="#colours" id="colours" name="colours" class="anchor"></a>Colours</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>rgb( hex )</code></td><td><code>Color::hex( &quot;##00ff78&quot; ).channels()</code></td><td>equal</td><td>Gives <code>[ 0, 255, 120 ]</code>. Added in M10</td></tr>
+<tr><td><code>toHex( r, g, b )</code></td><td><code>Color::rgb( r, g, b ).toHex()</code></td><td>close</td><td>TuiKit clamps and rounds down. <code>Color::rgb</code> throws <code>InvalidColor</code> for a part outside 0 to 255 or a fraction, so clamp first</td></tr>
+<tr><td><code>mix( a, b, t )</code></td><td><code>Color::hex( a ).mix( Color::hex( b ), t )</code></td><td>equal</td><td><code>t</code> is held to 0..1 and each part rounds down, like TuiKit. Added in M10</td></tr>
+<tr><td><code>brand( t )</code></td><td><code>cyan.mix( green, t )</code></td><td>equal</td><td>The two colours are yours: TuiKit takes them from the palette</td></tr>
+<tr><td><code>shimmer( x, w, phase )</code></td><td>A loop of <code>mix</code> calls</td><td>close</td><td>No helper. The formula is in TuiKit: position <code>x / w</code>, band <code>1 - abs( pos - phase ) * 4</code> clamped, then <code>mix( brand( pos ), white, band * 0.45 )</code></td></tr>
+<tr><td><code>c( hex )</code>, <code>setFade( f )</code></td><td><code>bg.mix( colour, fade )</code></td><td>close</td><td>Fade each colour toward the background yourself, or set one dim style on a control</td></tr>
+<tr><td><code>color( name )</code></td><td><code>theme.style( &quot;success&quot; )</code></td><td>close</td><td>A token gives a <code>Style</code>, not a string. Register your palette as a theme (below)</td></tr>
+<tr><td><code>setPalette( pal )</code>, <code>palette()</code></td><td><code>Themes.register( name, tokens )</code>, <code>Themes.extend( ... )</code>, <code>context.setTheme( name )</code></td><td>close</td><td>Map <code>GREEN</code> to <code>primary</code> or <code>success</code>, <code>RED</code> to <code>danger</code>, <code>OVERLAY</code> to <code>muted</code>, <code>SURFACE0</code> to <code>selected</code>, <code>MANTLE</code> and <code>BASE</code> to the backgrounds of your tokens. Theme files in <code>themes/*.json</code> are loaded at start</td></tr>
+<tr><td><code>icon( name )</code>, <code>setIcons</code>, <code>hasIcons</code></td><td>none</td><td>missing</td><td>bx-tui has no glyph table. Keep a struct of Nerd Font code points in your app and use <code>char( inputBaseN( &quot;f015&quot;, 16 ) )</code> when your own switch is on</td></tr>
+</tbody>
+</table></div>
+<p>A palette struct becomes tokens in a few lines:</p>
+<pre><code class="language-boxlang">themes = new bxModules.bxtui.core.Themes();
+themes.register( &quot;frappe&quot;, {
+    &quot;text&quot;         : { fg : pal.TEXT },
+    &quot;muted&quot;        : { fg : pal.OVERLAY },
+    &quot;primary&quot;      : { fg : pal.GREEN },
+    &quot;success&quot;      : { fg : pal.GREEN },
+    &quot;warning&quot;      : { fg : pal.YELLOW },
+    &quot;danger&quot;       : { fg : pal.RED },
+    &quot;selected&quot;     : { fg : pal.GREEN, bg : pal.SURFACE0, bold : true },
+    &quot;button&quot;       : { fg : pal.TEXT, bg : pal.SURFACE0 },
+    &quot;button.focus&quot; : { fg : pal.CRUST, bg : pal.GREEN, bold : true },
+    &quot;border&quot;       : { fg : pal.SURFACE1 }
+} );
+</code></pre>
+<h3 id="drawing"><a href="#drawing" id="drawing" name="drawing" class="anchor"></a>Drawing</h3>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>tui()</code>, <code>init( tui )</code></td><td>A <code>Buffer</code> (the frame), or an element tree drawn by <code>Interaction</code></td><td>close</td><td>There is no canvas object to hold. The frame comes to your view function</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>put( x, y, s, col, bg, bold, dim )</code></td><td><code>buffer.write( x, y, s, style )</code></td><td>equal</td><td>Build the style with <code>new Style().foreground( Color::hex( col ) ).background( ... ).bold().dim()</code>. TuiKit returns the column after the text, <code>write</code> returns nothing</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>fillRect( x, y, w, h, bg )</code></td><td><code>buffer.fill( new Rect( x, y, w, h ), new Cell( &quot; &quot;, style ) )</code></td><td>equal</td><td>TuiKit ignores a zero or negative size, so does <code>fill</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>gtext( x, y, s, bold, phase, bg )</code></td><td>One <code>write</code> per cell with a <code>mix</code>ed colour</td><td>close</td><td>TuiKit paints pieces of 8 characters with a gradient. A <code>for</code> over the characters with <code>Color.mix</code> gives the same look</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>trunc( s, w )</code></td><td><code>Ui::ellipsize( s, w )</code></td><td>equal</td><td>Equal for narrow text. TuiKit counts characters, <code>ellipsize</code> counts columns, so wide characters (CJK, emoji) cut earlier and never overflow. Added in M10</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>wrap( text, width )</code></td><td><code>Ui::wrap( text, width )</code></td><td>equal</td><td>Equal when every word fits. <code>Ui::wrap</code> also cuts a word longer than the width and keeps line breaks, and it gives one empty line for an empty text where TuiKit gives none</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>size( bytes )</code></td><td><code>Ui::bytes( bytes )</code></td><td>equal</td><td><code>900 B</code>, <code>1.5 KB</code>, <code>12 MB</code>, <code>1.4 GB</code>. Added in M10. TuiKit takes this from <code>Fmt.bytes</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>panel( x, y, w, h, title, accent, phase )</code></td><td>The <code>panel</code> control (also <code>card</code>, <code>window</code>), <code>border</code> of <code>rounded</code>, <code>heavy</code> or <code>ascii</code>, a <code>title</code></td><td>close</td><td>The control draws its own border glyphs and its title. The brand gradient border (<code>accent</code>) is missing: draw it by hand with <code>write</code> and <code>mix</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>logo( x, y, size, phase, bg )</code>, <code>logoSource()</code></td><td>none</td><td>missing</td><td>The logo art is BxOS data (the <code>Brand</code> class). Draw the lines with <code>write</code>, or show a picture with the <code>image</code> control</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>pixelArt( x, y, art, bg )</code></td><td>The <code>image</code> control with <code>pixels</code></td><td>close</td><td>Same half block technique, two pixel rows per text row. <code>pixels</code> takes rows of <code>#rrggbb</code> strings, so expand the <code>art.palette</code> letters into colours first. TuiKit's <code>.</code> for a transparent pixel has no counterpart</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>starPositions( count, w, h, avoid )</code></td><td>none</td><td>missing</td><td>An example only (the screensaver backdrop). It is 12 lines: copy it</td></tr>
+</tbody>
+</table></div>
+<h3 id="pictures"><a href="#pictures" id="pictures" name="pictures" class="anchor"></a>Pictures</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>image( x, y, w, h, path, opts )</code></td><td><code>&lt;bx:image src=&quot;path&quot; /&gt;</code>, attributes <code>src</code>, <code>mode</code>, <code>protocol</code>, <code>alt</code></td><td>close</td><td><code>src</code> takes a path or binary and decodes PNG and JPEG with <code>Decoder</code> (ImageIO on the JVM, the <code>imageDecode</code> BIF on MatchBox). <code>protocol</code> is <code>auto</code>, <code>kitty</code>, <code>sixel</code>, <code>halfblocks</code> or <code>text</code>. TuiKit returns true or false for drawn, the control always draws something (the <code>alt</code> text when it cannot decode)</td></tr>
+<tr><td><code>imagesDefault()</code>, <code>setImages( on )</code>, <code>hasImages()</code></td><td><code>context.capabilities().images</code>, <code>protocol</code> on the control</td><td>close</td><td><code>protocol=&quot;auto&quot;</code> picks kitty, sixel or half blocks from the engine capabilities. There is no off switch: read your own <code>BXOS_IMAGES</code> and build a <code>label</code> instead of the <code>image</code></td></tr>
+<tr><td><code>iconTile( x, y, w, h, name, fg )</code></td><td>none</td><td>missing</td><td>A letter on a tinted square. Draw a <code>fill</code> and one <code>write</code> of the first letter</td></tr>
+<tr><td><code>imageOrTile( ... )</code></td><td><code>image</code> with <code>alt</code></td><td>close</td><td>When the picture cannot be decoded the control draws the <code>alt</code> text in the <code>muted</code> token. Check the file first if you want a tile</td></tr>
+</tbody>
+</table></div>
+<h3 id="clicks"><a href="#clicks" id="clicks" name="clicks" class="anchor"></a>Clicks</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>clearHits()</code>, <code>hit( kind, x, y, w, h, n, m )</code>, <code>hitAt( x, y )</code></td><td>Controls take their own mouse and answer with an action <code>{ name, value, target }</code></td><td>close</td><td>Delete the hit list. A tab bar gives <code>change</code> with the label, a list gives <code>change</code> and <code>activate</code>, a button gives <code>click</code>. In your own painting use <code>Rect.contains( x, y )</code> and <code>Windows.hitTest( x, y )</code> (gives <code>{ id, part }</code>). <code>Scene.hits()</code> lists the areas of the elements drawn in the last frame, the last one drawn wins, like <code>hitAt</code></td></tr>
+</tbody>
+</table></div>
+<h3 id="widgets"><a href="#widgets" id="widgets" name="widgets" class="anchor"></a>Widgets</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>TuiKit</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>tabs( x, y, names, active, kind )</code></td><td>The <code>tabs</code> control: children are the panes, <code>title</code> on each is the label</td><td>close</td><td>The control marks the active tab with brackets and draws a rule and the chosen pane. Left and right and the mouse are built in. For the TuiKit chip look set the <code>button</code> and <code>button.focus</code> tokens</td></tr>
+<tr><td><code>listView( x, y, w, h, list, kind, rowText )</code></td><td>The <code>listbox</code> control (<code>options</code> of strings or <code>{ value, label }</code>), or <code>table</code> for columns</td><td>close</td><td>Cursor, scrolling, page keys, wheel and mouse are built in. The control draws <code>&gt; item</code>, TuiKit draws a filled row with <code>▸</code>. <code>TuiList</code> is not needed for these (see below)</td></tr>
+<tr><td><code>modal( width, height, title, lines, buttons )</code></td><td><code>context.openWindow( { kind : &quot;modal&quot;, title, width, height, content } )</code></td><td>close</td><td>The window draws a titled box, traps focus and keys, and can be moved and resized. Put <code>label</code> or <code>paragraph</code> elements and <code>button</code> elements in <code>content</code> and close it with <code>context.closeWindow()</code> from a button handler or a key bound to the scope <code>window:&lt;id&gt;</code>. Buttons are focusable controls, not <code>y</code> and <code>n</code> hit regions</td></tr>
+<tr><td><code>confirmModal( width, height, title, lines )</code></td><td><code>context.confirm( message, yes, no )</code></td><td>close</td><td>Enter or <code>y</code> is yes, Escape or <code>n</code> is no, as in TuiKit. The title and the lines become one message</td></tr>
+<tr><td><code>toast( width, y, text, level )</code></td><td><code>context.toast( message, level )</code> or the <code>toast</code> control</td><td>close</td><td>A small window at the bottom right, gone after 3 seconds or on a click, with the level (<code>info</code>, <code>warn</code> or <code>error</code>) in its title. TuiKit centres a coloured line at a row you choose (levels <code>ok</code>, <code>warn</code>, <code>error</code>, <code>info</code>). The <code>toast</code> control takes a <code>kind</code> token (<code>primary</code>, <code>success</code>, <code>warning</code>, <code>danger</code>) for the colour</td></tr>
+<tr><td><code>keybar( x, y, w, pairs )</code></td><td><code>Ui::hints( pairs, w )</code> for the text</td><td>equal</td><td>The text, with pairs that do not fit left out, is equal. Fill the row and write the keys with your styles (the spec does it). Apps that bind keys can list <code>Keymap.list()</code> for the pairs. Added in M10</td></tr>
+<tr><td><code>meter( x, y, w, value, warnAt, critAt )</code></td><td>The <code>gauge</code> control (<code>value</code>, <code>max</code>, <code>label</code>) or <code>progress</code></td><td>close</td><td><code>gauge</code> draws <code>label [===== ] 42/100</code> with green, yellow and red at 70 and 90 percent (TuiKit: <code>warnAt</code> 0.75, <code>critAt</code> 0.9, a <code>━</code> line). Draw a line by hand if you need the exact look</td></tr>
+<tr><td><code>badge( x, y, text, col )</code></td><td>The <code>badge</code> control (<code>text</code>, <code>kind</code>)</td><td>close</td><td>Draws <code>&lt;text&gt;</code> in a token colour, TuiKit draws <code>text</code> on a filled chip. Put your own <code>write</code> with a background to keep the chip</td></tr>
+<tr><td><code>spark( x, y, w, values, col )</code></td><td>The <code>sparkline</code> control (<code>values</code>, <code>max</code>, <code>unicode=&quot;true&quot;</code>)</td><td>close</td><td>Same blocks. TuiKit rounds up and never shows a blank: <code>[ 0, 4, 8 ]</code> is <code>▁▄█</code> there and <code>▄█</code> here, and <code>[ 1, 7 ]</code> is <code>▂█</code> there and <code>▁█</code> here</td></tr>
+</tbody>
+</table></div>
+<h3 id="the-helpers-around-tuikit"><a href="#the-helpers-around-tuikit" id="the-helpers-around-tuikit" name="the-helpers-around-tuikit" class="anchor"></a>The helpers around TuiKit</h3>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>BxOS</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>TuiList</code> (items, cursor, scroll, <code>filter</code>)</td><td>The state inside <code>listbox</code>, <code>table</code>, <code>datagrid</code></td><td>close</td><td>The controls keep cursor and scroll. A text filter is not a built in attribute of <code>listbox</code>: filter the <code>options</code> array yourself, with a <code>searchbox</code> or <code>textinput</code> above the list</td></tr>
+<tr><td><code>TuiRunner</code> (event loop, <code>onKey</code>, <code>act</code>, <code>onScroll</code>, intents)</td><td><code>tui().run</code>, or an <code>App</code> with handlers, a keymap and actions</td><td>close</td><td>Keys go to the keymap, then to the focused control. An intent becomes an action handler. Background work uses <code>context.after( ms, fn )</code> and <code>context.every( ms, fn )</code>; there is no counterpart to <code>BackgroundJob</code> with its spinner and Ctrl+C cancel</td></tr>
+<tr><td><code>render_to_string( w, h )</code> in tests</td><td><code>MemoryEngine</code>, <code>Buffer.toText( true )</code></td><td>close</td><td>Draw in the memory engine at a fixed size and compare with a golden file. See <a href="/bx-tui/guides/testing/index.html">Testing</a></td></tr>
+</tbody>
+</table></div>
+<h2 id="what-does-not-move"><a href="#what-does-not-move" id="what-does-not-move" name="what-does-not-move" class="anchor"></a>What does not move</h2>
+<ul>
+<li>The Nerd Font icons, the logo and the <code>BrandPixels</code> art stay BxOS data.</li>
+<li>The screensaver effects (<code>Screensaver</code>, <code>ScreensaverEffects</code>) draw by the cell with timing; port them to a <code>Buffer</code> with the table above, there is nothing to map.</li>
+<li>bx-tui has no <code>Palette</code> class: a Catppuccin, brand gradient or themes folder palette is a set of tokens in a theme file.</li>
+</ul>
+<h2 id="check-the-claims"><a href="#check-the-claims" id="check-the-claims" name="check-the-claims" class="anchor"></a>Check the claims</h2>
+<p><code>src/test/bx/specs/TuiKitCompatSpec.bx</code> runs <code>src/test/bx/support/TuiKitChecks.bx</code>. It draws one screen (a title, a list of names cut to 18 columns with their sizes, a wrapped note and a key bar) with the TuiKit port and with bx-tui and compares the cells. It also compares each function marked equal on its own: <code>trunc</code> on seven inputs, <code>wrap</code> on four, <code>size</code> on nine, <code>mix</code> and <code>rgb</code> on five, and the keybar text at three widths. A parity script <code>src/test/bx/parity/tuikit.bxs</code> runs the same list on MatchBox. The rows marked close are covered by cases that show the difference, so the page cannot drift.</p>
+<h2 id="recorders"><a href="#recorders" id="recorders" name="recorders" class="anchor"></a>Recorders</h2>
+<p>BxOS keeps four recorders in <code>tools/</code>: <code>record-controlcenter.py</code>, <code>record-timemachine.py</code>, <code>record-wizard.py</code> and <code>record-term.py</code>. Each is a Python script that runs a command in a pty, plays scripted keys, emulates the screen with <code>pyte</code>, draws each frame with Pillow and encodes an MP4 and a GIF with <code>ffmpeg</code>. <code>record-term.py</code> is the general one (<code>--cmd</code>, <code>--script</code> with <code>[ seconds, action, screenshot ]</code> steps, <code>--cols</code>, <code>--rows</code>); the other three are fixed to one screen. The rest of <code>tools/</code> (<code>gen-*.py</code>, <code>render-icon-theme.js</code> and others) makes assets and is not a recorder.</p>
+<p><code>bin/bxtui-record.bxs</code> replaces the pty, key script and emulator part: <code>record</code> runs the command and writes the session, <code>frames</code> prints the screen at the times you give. It stays out of image encoding on purpose. To keep the Pillow and <code>ffmpeg</code> step, ask for the frames as JSON (<code>--format json</code>: one line per frame with the cell grid, colours and flags) and feed them to the drawing code of <code>record-term.py</code> in place of its <code>pyte</code> screen. See <a href="/bx-tui/guides/recorder/index.html">the recorder tool</a>. <code>record</code> takes the same idea as the <code>--script</code> of <code>record-term.py</code>, as a text file of <code>wait</code>, <code>keys</code> and <code>key</code> lines.</p>
+<h2 id="bx-agents"><a href="#bx-agents" id="bx-agents" name="bx-agents" class="anchor"></a>bx-agents</h2>
+<p><a href="https://github.com/ortus-boxlang/bx-agents">bx-agents</a> does not use <code>TuiKit</code>. Its terminal code is a Java package (<code>ortus.boxlang.bxagents.tui</code>, built on TamboUI over JLine) that BoxLang code calls through <code>createObject( &quot;java&quot;, ... )</code>. Its pieces, and where bx-tui stands:</p>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>bx-agents</th><th>bx-tui</th><th>Verdict</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>Terminal::isInteractive()</code> (asks <code>TuiScreen.isInteractive()</code>)</td><td><code>context.capabilities().interactive</code></td><td>equal</td><td>Both say whether a terminal is present. bx-tui reports it for the engine in use (<code>TamboEngine</code> asks <code>TerminalBridge.isInteractive()</code>, <code>RatatuiEngine</code> asks <code>cliIsTerminal()</code>)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>PrompterFactory</code> (full screen prompter or plain lines)</td><td><code>tui( mode = &quot;inline&quot; )</code> and <code>Prompts</code></td><td>close</td><td>bx-tui does not ship a numbered lines prompter. Check <code>capabilities().interactive</code> and keep your own <code>PlainPrompter</code> for pipes and CI</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.select( title, choices, current, help )</code></td><td><code>Prompts.select( message, choices, { default } )</code></td><td>close</td><td><code>choices</code> are values or <code>{ value, label }</code>. <code>help</code> has no field: put it in the message</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.multiSelect( title, choices, help )</code></td><td><code>Prompts.multiselect( message, choices, { default } )</code></td><td>equal</td><td>Returns an array</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.text( title, help, default, secret, required )</code></td><td><code>Prompts.text</code> and <code>Prompts.password</code>, with <code>validate</code></td><td>close</td><td><code>required</code> is a <code>validate</code> that returns a message for an empty value. <code>secret</code> is <code>password</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.confirm( title, help, default )</code></td><td><code>Prompts.confirm( message, default )</code></td><td>equal</td><td>Keys <code>y</code>, <code>n</code>, Enter takes the default</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.review( title, lines, choices )</code></td><td>A modal window with a <code>paragraph</code> and <code>button</code> elements, or the summary step of <code>Wizard</code></td><td>close</td><td>No single call</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.note( title, lines )</code>, <code>record( key, label, value )</code>, <code>forget( key )</code>, <code>progress( step, steps )</code></td><td>The <code>Wizard</code> (steps, summary) and the <code>progress</code> control</td><td>close</td><td>The running list of answers shown beside the questions is not a control: build it from <code>label</code> elements</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>TuiPrompter.paint( style, text )</code></td><td>Theme tokens and <code>Ansi</code></td><td>close</td><td><code>accent</code>, <code>ok</code>, <code>muted</code>, <code>warn</code>, <code>error</code> and <code>bold</code> map to <code>primary</code>, <code>success</code>, <code>muted</code>, <code>warning</code>, <code>danger</code> and <code>title</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Esc and Ctrl+C give <code>BxAgents.WizardAbort</code></td><td><code>Prompts.cancelled()</code> is true after Escape</td><td>close</td><td>Translate <code>cancelled()</code> into your abort</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Chat screen: header, scrolling transcript, message box, hint row, slash menu, <code>/settings</code>, notes, sessions, <code>@file</code> and pictures, context meter, prompt styles</td><td><code>log</code>, <code>textarea</code>, <code>markdown</code>, <code>syntax</code>, <code>listbox</code>, the command palette, windows, <code>image</code></td><td>close</td><td>Every part has a control. The chat itself is not a control: see <a href="/bx-tui/guides/examples/index.html">the chat example</a> for the shape. Keys are the <a href="/bx-tui/guides/actions/index.html">keymap</a>: bind <code>ctrl+p</code> and friends to actions</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Markdown answers with rounded tables and coloured code blocks</td><td><code>markdown</code> and <code>syntax</code></td><td>close</td><td>bx-tui draws Markdown tables as box tables and highlights code; the theme tokens are <code>md.*</code> and <code>syntax.*</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>CastRecorder</code>, <code>--record=demo.cast</code> (asciicast v2: <code>[ seconds, &quot;o&quot;, text ]</code>, header, <code>r</code> for resize)</td><td><code>Recorder</code>, <a href="/bx-tui/guides/recorder/index.html"><code>bxtui-record</code></a></td><td>close</td><td>Both keep only terminal output and size. The bx-tui file is its own JSON line format (<code>t</code> in milliseconds, kinds <code>out</code>, <code>in</code>, <code>size</code>, <code>exit</code>) and has no asciicast reader or writer yet</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td><code>StartupSpinner</code></td><td><code>spinner</code></td><td>equal</td><td>One line with a frame that moves on each tick</td></tr>
+</tbody>
+</table></div>
+<p>Not covered by bx-tui: the vault, the sessions store, <code>@file</code> search (<code>FileIndex</code>) and clipboard pictures (<code>ClipboardImage</code>) are bx-agents features. bx-tui has the <code>filepicker</code> control for choosing a path.</p>
+<p>A move of bx-agents would start with the prompters (the smallest surface: nine methods that <code>PlainPrompter</code>, <code>ScriptedPrompter</code> and <code>TuiPrompter</code> already share), then the chat screen. <code>ScriptedPrompter</code> maps to the memory engine with queued keys.</p>
+
+	
+
+	
+	
+		<div class="page-meta"><a href="https://github.com/ortus-boxlang/bx-tui/edit/development/docs/guides/migrating.md" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Edit this page</a><a href="/bx-tui/guides/migrating.md" download><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 15v-3l1.5 2 1.5-2v3"/><path d="M14.5 12v4M13 15.5l1.5 1.5 1.5-1.5"/></svg> Download Markdown</a><a href="https://github.com/ortus-boxlang/bx-tui/issues/new?title=Issue%20with%3A%20Migrating%20from%20TuiKit&amp;body=Found%20on%3A%20https%3A%2F%2Fortus-boxlang.github.io%2Fbx-tui%2Fguides%2Fmigrating%2Findex.html" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report an issue</a></div>
+	
+</article>
+
+
+
+
+
+
+	<nav class="page-nav d-flex justify-content-between" aria-label="Page navigation">
+		
+		
+			<a class="page-nav__card page-nav__card--prev" href="/bx-tui/guides/terminal/index.html">
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+				<span class="page-nav__text">
+					<span class="page-nav__label">Previous</span>
+					<span class="page-nav__title">Terminal pane</span>
+				</span>
+			</a>
+		
+		
+		
+		
+		
+			<a class="page-nav__card page-nav__card--next" href="/bx-tui/guides/recorder/index.html">
+				<span class="page-nav__text">
+					<span class="page-nav__label">Next</span>
+					<span class="page-nav__title">The recorder tool</span>
+				</span>
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+			</a>
+		
+	</nav>
+
+
+
+
+
+
+			</main>
+
+			
+			
+		</div>
+		
+	</div>
+	
+
+	
+	
+
+	
+	<script src="/bx-tui/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/bx-tui/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/bx-tui/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/bx-tui/assets/code-lines.66ad0c90.js"></script>
+	<script src="/bx-tui/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/bx-tui/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/bx-tui/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/bx-tui/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/bx-tui/assets/tabs.24dffad6.js" defer></script>
+	<script src="/bx-tui/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/bx-tui/assets/course-progress.3813411a.js" defer></script>
+	<script src="/bx-tui/assets/prompt-init.774781de.js" defer></script>
+	<script src="/bx-tui/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+</body>
+</html>
+
