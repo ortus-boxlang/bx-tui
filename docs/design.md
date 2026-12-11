@@ -377,3 +377,14 @@ The extensions design is written before M5 starts. Windows OS CI runs from M2.
 - Module component behavior on 1.20 and MatchBox could diverge on edge cases (async bodies, error paths). The conformance suite covers them.
 - Reactivity limits above (no read tracking, `arrayClear()` and friends).
 - Windows legacy console support is limited by choice.
+
+## 22. Known issues
+
+Found while building. Each has a workaround in the code. The M8 findings are in [m8.md](m8.md).
+
+| Runtime | Issue | Workaround |
+| --- | --- | --- |
+| BoxLang | A private method named like a BIF (`offset`) is replaced by the BIF when called without a scope | Pick another name |
+| MatchBox | `array[ n ] ?: default` throws when `n` is past the end | Test `arrayLen` first |
+| MatchBox | Classes that call each other's statics are a circular reference | One direction only |
+| Both | A backslash in a string is not an escape | `char( 92 )` |

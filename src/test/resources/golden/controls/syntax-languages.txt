@@ -1,0 +1,13 @@
+== syntax-languages 30x12
+focus e0_0
+{ "a": [1, true], "b": null }
+SELECT id FROM t WHERE x = 1;
+if [ -f x ]; then echo "hi" #
+def f(x): return x # c
+public class A { int x = 1; }
+const x = `a` + 2; // c
+<a href="x">hi</a>
+name: ann # c
+plain text
+
+

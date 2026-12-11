@@ -1,0 +1,42 @@
+== masked 16x1
+focus e0
+phone
+> key a => none
+focus e0
+(___) ___-__
+> key 5 => {name:change,target:e0,value:5}
+focus e0
+(5__) ___-__
+> key 5 => {name:change,target:e0,value:55}
+focus e0
+(55_) ___-__
+> key 5 => {name:change,target:e0,value:555}
+focus e0
+(555) ___-__
+> key 1 => {name:change,target:e0,value:5551}
+focus e0
+(555) 1__-__
+> key 2 => {name:change,target:e0,value:55512}
+focus e0
+(555) 12_-__
+> key backspace => {name:change,target:e0,value:5551}
+focus e0
+(555) 1__-__
+> key left => none
+focus e0
+(555) 1__-__
+> key home => none
+focus e0
+(555) 1__-__
+> key delete => {name:change,target:e0,value:551}
+focus e0
+(551) ___-__
+> key end => none
+focus e0
+(551) ___-__
+> key enter => {name:submit,target:e0,value:551}
+focus e0
+(551) ___-__
+> press 3 0 => none
+focus e0
+(551) ___-__

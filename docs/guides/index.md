@@ -19,6 +19,7 @@ summary: How each part of the core works.
 - [ratatui engine](ratatui.md): the real terminal engine of MatchBox
 - [Element reference](controls.md): every core control
 - [Themes](themes.md): named styles for controls
+- [Polyfill controls](polyfill.md): text area, number, masked, slider, data grid, tree, date and time, form, markdown, syntax, image
 - [Models, store and context](mvc.md): reactive models, the store, context, timers, components
 - [Conventions](conventions.md): the app folder and the loader
 - [Actions and keys](actions.md): actions, key bindings, chords, the palette

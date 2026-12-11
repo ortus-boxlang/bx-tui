@@ -1,0 +1,173 @@
+/**
+ * Markdown blocks laid out as rows of styled spans for a given width. It handles headings, paragraphs, bullet and numbered
+ * lists, block quotes, fenced code (colored by the Tokenizer), horizontal rules and the inline marks of Inline. Tables and
+ * html are not interpreted and show as text.
+ *
+ * A row is an array of spans { text, styles }. A style is a theme token name: "md.h1", "md.bold", "syntax.keyword" and so on.
+ *
+ * @see Inline
+ * @see Tokenizer
+ */
+class {
+
+	/**
+	 * Lay out Markdown text as rows.
+	 *
+	 * @text  The Markdown source.
+	 * @width The columns available.
+	 * @wrap  Whether to wrap long lines. Without it lines are cut by the view.
+	 *
+	 * @return An array of rows.
+	 */
+	static function rows( required string text, required numeric width, boolean wrap = true ) {
+		var rows = [];
+		var lines = listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true );
+		var paragraph = "";
+		var n = 1;
+		while ( n <= arrayLen( lines ) ) {
+			var line = lines[ n ];
+			var trimmed = trim( line );
+			if ( reFind( "^```", trimmed ) ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				var language = trim( mid( trimmed, 4, len( trimmed ) ) );
+				var code = [];
+				n++;
+				while ( n <= arrayLen( lines ) && !reFind( "^```", trim( lines[ n ] ) ) ) {
+					code.append( lines[ n ] );
+					n++;
+				}
+				for ( var codeLine in bxModules.bxtui.polyfill.Tokenizer::tokenize( language, code.toList( char( 10 ) ) ) ) {
+					var row = [ { text : "  ", styles : [] } ];
+					for ( var token in codeLine ) {
+						row.append( { text : token.text, styles : token.kind == "plain" ? [ "md.code" ] : [ "syntax." & token.kind ] } );
+					}
+					rows.append( row );
+				}
+				n++;
+				continue;
+			}
+			if ( trimmed == "" ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				n++;
+				continue;
+			}
+			if ( reFind( "^(-{3,}|\*{3,}|_{3,})$", trimmed ) ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				rows.append( [ { text : repeatString( "-", arguments.width ), styles : [ "md.rule" ] } ] );
+				rows.append( [] );
+				n++;
+				continue;
+			}
+			if ( reFind( "^##{1,6} ", trimmed ) ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				var level = len( listFirst( trimmed, " " ) );
+				var heading = trim( mid( trimmed, level + 2, len( trimmed ) ) );
+				Markup::flow( rows, Markup::styled( bxModules.bxtui.polyfill.Inline::parse( heading ), "md.h" & min( level, 3 ) ), arguments.width, arguments.wrap, "", "" );
+				rows.append( [] );
+				n++;
+				continue;
+			}
+			if ( reFind( "^>", trimmed ) ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				Markup::flow( rows, Markup::styled( bxModules.bxtui.polyfill.Inline::parse( trim( mid( trimmed, 2, len( trimmed ) ) ) ), "md.quote" ), arguments.width, arguments.wrap, "| ", "| " );
+				n++;
+				continue;
+			}
+			var item = reFind( "^([-*+]|[0-9]+\.) ", trimmed );
+			if ( item ) {
+				Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+				paragraph = "";
+				var indent = len( line ) - len( ltrim( line ) );
+				var marker = listFirst( trimmed, " " );
+				var bullet = repeatString( " ", indent ) & ( reFind( "^[0-9]", marker ) ? marker : "*" ) & " ";
+				Markup::flow( rows, bxModules.bxtui.polyfill.Inline::parse( trim( mid( trimmed, len( marker ) + 2, len( trimmed ) ) ) ), arguments.width, arguments.wrap, bullet, repeatString( " ", len( bullet ) ) );
+				n++;
+				continue;
+			}
+			paragraph &= ( paragraph == "" ? "" : " " ) & trimmed;
+			n++;
+		}
+		Markup::close( rows, paragraph, arguments.width, arguments.wrap, "", "" );
+		while ( arrayLen( rows ) && arrayLen( rows[ arrayLen( rows ) ] ) == 0 ) {
+			rows.deleteAt( arrayLen( rows ) );
+		}
+		return rows;
+	}
+
+	/**
+	 * Finish a paragraph: lay it out and add a blank row after it.
+	 *
+	 * @rows      The rows so far.
+	 * @paragraph The joined text, ignored when empty.
+	 * @width     The columns.
+	 * @wrap      Whether to wrap.
+	 * @first     The prefix of the first row.
+	 * @next      The prefix of the other rows.
+	 */
+	private static function close( required array rows, required string paragraph, required numeric width, required boolean wrap, required string first, required string next ) {
+		if ( arguments.paragraph != "" ) {
+			Markup::flow( arguments.rows, bxModules.bxtui.polyfill.Inline::parse( arguments.paragraph ), arguments.width, arguments.wrap, arguments.first, arguments.next );
+			arguments.rows.append( [] );
+		}
+	}
+
+	/**
+	 * Add one more style to every span.
+	 *
+	 * @spans The spans.
+	 * @style The style token.
+	 *
+	 * @return New spans.
+	 */
+	private static function styled( required array spans, required string style ) {
+		var out = [];
+		for ( var span in arguments.spans ) {
+			var styles = [ arguments.style ];
+			for ( var inner in span.styles ) {
+				styles.append( inner );
+			}
+			out.append( { text : span.text, styles : styles } );
+		}
+		return out;
+	}
+
+	/**
+	 * Lay spans out in rows no wider than the width, breaking at spaces.
+	 *
+	 * @rows  The rows to add to.
+	 * @spans The spans.
+	 * @width The columns.
+	 * @wrap  Whether to wrap. Without it the whole text is one row.
+	 * @first The prefix of the first row.
+	 * @next  The prefix of later rows.
+	 */
+	private static function flow( required array rows, required array spans, required numeric width, required boolean wrap, required string first, required string next ) {
+		var row = len( arguments.first ) ? [ { text : arguments.first, styles : [ "md.quote" ] } ] : [];
+		var used = len( arguments.first );
+		var wide = max( 1, arguments.width );
+		for ( var span in arguments.spans ) {
+			var words = listToArray( span.text, " ", true );
+			for ( var w = 1; w <= arrayLen( words ); w++ ) {
+				var word = words[ w ];
+				var piece = ( w > 1 ? " " : "" ) & word;
+				if ( arguments.wrap && used + len( piece ) > wide && used > len( arguments.next ) && trim( piece ) != "" ) {
+					arguments.rows.append( row );
+					row = len( arguments.next ) ? [ { text : arguments.next, styles : [ "md.quote" ] } ] : [];
+					used = len( arguments.next );
+					piece = word;
+				}
+				if ( piece != "" ) {
+					row.append( { text : piece, styles : span.styles } );
+					used += len( piece );
+				}
+			}
+		}
+		arguments.rows.append( row );
+	}
+
+}

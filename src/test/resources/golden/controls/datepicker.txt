@@ -1,0 +1,114 @@
+== datepicker 23x8
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+              1  2  3
+  4  5  6  7  8  9 10
+ 11 12 13[14]15 16 17
+ 18 19 20 21 22 23 24
+ 25 26 27 28 29
+> key right => {name:change,target:e0,value:2024-02-15}
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+              1  2  3
+  4  5  6  7  8  9 10
+ 11 12 13(14[15]16 17
+ 18 19 20 21 22 23 24
+ 25 26 27 28 29
+> key down => {name:change,target:e0,value:2024-02-22}
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+              1  2  3
+  4  5  6  7  8  9 10
+ 11 12 13(14)15 16 17
+ 18 19 20 21[22]23 24
+ 25 26 27 28 29
+> key pagedown => {name:change,target:e0,value:2024-03-22}
+focus e0
+<     March 2024     >
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4  5  6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21[22]23
+ 24 25 26 27 28 29 30
+ 31
+> key shift+pagedown => {name:change,target:e0,value:2025-03-22}
+focus e0
+<     March 2025     >
+ Su Mo Tu We Th Fr Sa
+                    1
+  2  3  4  5  6  7  8
+  9 10 11 12 13 14 15
+ 16 17 18 19 20 21[22]
+ 23 24 25 26 27 28 29
+ 30 31
+> key shift+pageup => {name:change,target:e0,value:2024-03-22}
+focus e0
+<     March 2024     >
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4  5  6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21[22]23
+ 24 25 26 27 28 29 30
+ 31
+> key pageup => {name:change,target:e0,value:2024-02-22}
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+              1  2  3
+  4  5  6  7  8  9 10
+ 11 12 13(14)15 16 17
+ 18 19 20 21[22]23 24
+ 25 26 27 28 29
+> key home => {name:change,target:e0,value:2024-02-01}
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+            [ 1] 2  3
+  4  5  6  7  8  9 10
+ 11 12 13(14)15 16 17
+ 18 19 20 21 22 23 24
+ 25 26 27 28 29
+> key end => {name:change,target:e0,value:2024-02-29}
+focus e0
+<   February 2024    >
+ Su Mo Tu We Th Fr Sa
+              1  2  3
+  4  5  6  7  8  9 10
+ 11 12 13(14)15 16 17
+ 18 19 20 21 22 23 24
+ 25 26 27 28[29]
+> key t => {name:change,target:e0,value:2024-03-05}
+focus e0
+<     March 2024     >
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4[ 5] 6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30
+ 31
+> key enter => {name:select,target:e0,value:2024-03-05}
+focus e0
+<     March 2024     >
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3  4[ 5] 6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30
+ 31
+> key left => {name:change,target:e0,value:2024-03-04}
+focus e0
+<     March 2024     >
+ Su Mo Tu We Th Fr Sa
+                 1  2
+  3[ 4( 5) 6  7  8  9
+ 10 11 12 13 14 15 16
+ 17 18 19 20 21 22 23
+ 24 25 26 27 28 29 30
+ 31

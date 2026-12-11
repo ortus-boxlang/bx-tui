@@ -230,6 +230,10 @@ A short message in a box at the bottom right of its area. Attributes: message, k
 
 Wraps its first child and shows a tip on the last row of its area while the pointer is over it. Attribute: tip.
 
+## Polyfill controls
+
+The text area, number, masked and password inputs, slider, data grid, tree, date and time pickers, form, Markdown, syntax view and image are in [Polyfill controls](polyfill.md).
+
 ## Notes
 
 - Controls keep no state. `Interaction` keeps a struct per element id, so a redraw is deterministic.

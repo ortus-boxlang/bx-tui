@@ -1,0 +1,184 @@
+/**
+ * Date arithmetic without the runtime date functions, so every runtime gives the same answer. A date is a struct
+ * { year, month, day }. Dates are written "yyyy-mm-dd". The calendar is the Gregorian one.
+ *
+ * Example:
+ *
+ *   date = Calendar::parse( "2024-02-28" );
+ *   Calendar::format( Calendar::addDays( date, 2 ) );   // "2024-03-01"
+ *
+ * @see DatePicker
+ */
+class {
+
+	/**
+	 * Whether a year is a leap year.
+	 *
+	 * @year The year.
+	 *
+	 * @return True or false.
+	 */
+	static function isLeap( required numeric year ) {
+		return ( arguments.year % 4 == 0 && arguments.year % 100 != 0 ) || arguments.year % 400 == 0;
+	}
+
+	/**
+	 * The number of days in a month.
+	 *
+	 * @year  The year.
+	 * @month The month, 1 to 12.
+	 *
+	 * @return 28 to 31.
+	 */
+	static function daysIn( required numeric year, required numeric month ) {
+		if ( arguments.month == 2 ) {
+			return Calendar::isLeap( arguments.year ) ? 29 : 28;
+		}
+		return listFind( "4,6,9,11", arguments.month ) ? 30 : 31;
+	}
+
+	/**
+	 * The day of the week.
+	 *
+	 * @year  The year.
+	 * @month The month.
+	 * @day   The day.
+	 *
+	 * @return 0 for Sunday to 6 for Saturday.
+	 */
+	static function weekday( required numeric year, required numeric month, required numeric day ) {
+		var offsets = [ 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 ];
+		var y = arguments.year - ( arguments.month < 3 ? 1 : 0 );
+		return ( y + floor( y / 4 ) - floor( y / 100 ) + floor( y / 400 ) + offsets[ arguments.month ] + arguments.day ) % 7;
+	}
+
+	/**
+	 * Make a date.
+	 *
+	 * @year  The year.
+	 * @month The month.
+	 * @day   The day.
+	 *
+	 * @return A struct { year, month, day }.
+	 */
+	static function make( required numeric year, required numeric month, required numeric day ) {
+		return { year : arguments.year, month : arguments.month, day : arguments.day };
+	}
+
+	/**
+	 * Read "yyyy-mm-dd".
+	 *
+	 * @text The text.
+	 *
+	 * @return A date struct, or null when the text is not a real date.
+	 */
+	static function parse( required string text ) {
+		if ( !reFind( "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", trim( arguments.text ) ) ) {
+			return javacast( "null", 0 );
+		}
+		var year = val( left( trim( arguments.text ), 4 ) );
+		var month = val( mid( trim( arguments.text ), 6, 2 ) );
+		var day = val( right( trim( arguments.text ), 2 ) );
+		if ( month < 1 || month > 12 || day < 1 || day > Calendar::daysIn( year, month ) ) {
+			return javacast( "null", 0 );
+		}
+		return Calendar::make( year, month, day );
+	}
+
+	/**
+	 * Write a date as "yyyy-mm-dd".
+	 *
+	 * @date The date struct.
+	 *
+	 * @return The text.
+	 */
+	static function format( required date ) {
+		return bxModules.bxtui.polyfill.Kit::zeros( arguments.date.year, 4 ) & "-" & bxModules.bxtui.polyfill.Kit::zeros( arguments.date.month, 2 ) & "-" & bxModules.bxtui.polyfill.Kit::zeros( arguments.date.day, 2 );
+	}
+
+	/**
+	 * The count of days since 1970-01-01.
+	 *
+	 * @date The date struct.
+	 *
+	 * @return A whole number, negative before 1970.
+	 */
+	static function toDays( required date ) {
+		var y = arguments.date.year - ( arguments.date.month <= 2 ? 1 : 0 );
+		var era = floor( y / 400 );
+		var yoe = y - era * 400;
+		var doy = floor( ( 153 * ( arguments.date.month + ( arguments.date.month > 2 ? -3 : 9 ) ) + 2 ) / 5 ) + arguments.date.day - 1;
+		var doe = yoe * 365 + floor( yoe / 4 ) - floor( yoe / 100 ) + doy;
+		return era * 146097 + doe - 719468;
+	}
+
+	/**
+	 * The date of a count of days since 1970-01-01.
+	 *
+	 * @days The count.
+	 *
+	 * @return A date struct.
+	 */
+	static function fromDays( required numeric days ) {
+		var z = arguments.days + 719468;
+		var era = floor( z / 146097 );
+		var doe = z - era * 146097;
+		var yoe = floor( ( doe - floor( doe / 1460 ) + floor( doe / 36524 ) - floor( doe / 146096 ) ) / 365 );
+		var doy = doe - ( 365 * yoe + floor( yoe / 4 ) - floor( yoe / 100 ) );
+		var mp = floor( ( 5 * doy + 2 ) / 153 );
+		var day = doy - floor( ( 153 * mp + 2 ) / 5 ) + 1;
+		var month = mp < 10 ? mp + 3 : mp - 9;
+		return Calendar::make( yoe + era * 400 + ( month <= 2 ? 1 : 0 ), month, day );
+	}
+
+	/**
+	 * Add days to a date.
+	 *
+	 * @date The date struct.
+	 * @days The days to add, may be negative.
+	 *
+	 * @return A new date struct.
+	 */
+	static function addDays( required date, required numeric days ) {
+		return Calendar::fromDays( Calendar::toDays( arguments.date ) + arguments.days );
+	}
+
+	/**
+	 * Add months to a date. The day stays inside the new month (31 Jan plus one month is 28 or 29 Feb).
+	 *
+	 * @date   The date struct.
+	 * @months The months to add, may be negative.
+	 *
+	 * @return A new date struct.
+	 */
+	static function addMonths( required date, required numeric months ) {
+		var total = arguments.date.year * 12 + ( arguments.date.month - 1 ) + arguments.months;
+		var year = floor( total / 12 );
+		var month = total - year * 12 + 1;
+		return Calendar::make( year, month, min( arguments.date.day, Calendar::daysIn( year, month ) ) );
+	}
+
+	/**
+	 * Compare two dates.
+	 *
+	 * @a The first date struct.
+	 * @b The second date struct.
+	 *
+	 * @return -1, 0 or 1.
+	 */
+	static function compare( required a, required b ) {
+		return sgn( Calendar::toDays( arguments.a ) - Calendar::toDays( arguments.b ) );
+	}
+
+	/**
+	 * The name of a month.
+	 *
+	 * @month The month, 1 to 12.
+	 *
+	 * @return The English name.
+	 */
+	static function monthName( required numeric month ) {
+		return [ "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" ][ arguments.month ];
+	}
+
+}

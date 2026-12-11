@@ -106,6 +106,11 @@ class {
 			{ class : "Table" }, { class : "Tabs" }, { class : "MenuBar" },
 			{ class : "Progress" }, { class : "Spinner" }, { class : "Gauge" }, { class : "Sparkline" }, { class : "Heat" },
 			{ class : "Badge" }, { class : "Toast" }, { class : "Tooltip" },
+			// polyfill controls (M8)
+			{ class : "TextArea" }, { class : "NumberInput", aliases : [ "numberinput", "stepper" ] }, { class : "MaskedInput", aliases : [ "maskedinput" ] },
+			{ class : "Password" }, { class : "Slider" }, { class : "DataGrid" }, { class : "Tree" }, { class : "DatePicker" }, { class : "TimePicker" }, { class : "Form" }, { class : "FormSubmit" },
+			{ class : "SyntaxView", aliases : [ "syntaxview", "code" ] }, { class : "Markdown", aliases : [ "md" ] }, { class : "Image" },
+			// terminal pane (M9)
 			{ class : "Terminal", aliases : [ "term" ] }
 		];
 	}

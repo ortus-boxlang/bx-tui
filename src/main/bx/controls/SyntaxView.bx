@@ -1,0 +1,152 @@
+/**
+ * A code view with syntax highlighting. Attributes: text, language (boxlang, javascript, json, sql, bash, python, java, html,
+ * yaml or text, with the usual short names such as bx, js and yml), numbers (line numbers, default true). The text is read
+ * by the Tokenizer. Keys: up, down, page up, page down, home, end scroll the lines, left and right scroll sideways. Mouse:
+ * the wheel scrolls. The action is "scroll" with the first line shown. Theme tokens: syntax.keyword, syntax.type,
+ * syntax.string, syntax.number, syntax.comment, syntax.operator, syntax.function, syntax.tag and syntax.gutter. A theme that
+ * leaves them out gets the built in colors.
+ *
+ * @see Tokenizer
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "syntax".
+	 */
+	function name() { return "syntax"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var lines = tokens( element, state );
+		var gutter = bxModules.bxtui.core.Ui::flag( element.attributes, "numbers", true ) ? len( toString( arrayLen( lines ) ) ) + 1 : 0;
+		state.visible = area.height();
+		state.top = bxModules.bxtui.polyfill.Kit::clamp( state.top ?: 1, 1, max( 1, arrayLen( lines ) - area.height() + 1 ) );
+		state.left = max( 0, state.left ?: 0 );
+		var width = max( 0, area.width() - gutter );
+		for ( var row = 0; row < area.height(); row++ ) {
+			var at = state.top + row;
+			if ( at > arrayLen( lines ) ) {
+				break;
+			}
+			if ( gutter > 0 ) {
+				scene.put( area, 0, row, bxModules.bxtui.core.Ui::fit( toString( at ), gutter - 1, "right" ) & " ", bxModules.bxtui.polyfill.Kit::style( scene, "syntax.gutter" ) );
+			}
+			var x = 0;
+			var skip = state.left;
+			for ( var token in lines[ at ] ) {
+				var text = token.text;
+				if ( skip > 0 ) {
+					var cut = min( skip, len( text ) );
+					skip -= cut;
+					text = bxModules.bxtui.core.Ui::tail( text, cut + 1 );
+				}
+				if ( text == "" ) {
+					continue;
+				}
+				if ( x >= width ) {
+					break;
+				}
+				scene.put( area, gutter + x, row, text, token.kind == "plain" ? scene.theme().style( "text" ) : bxModules.bxtui.polyfill.Kit::style( scene, "syntax." & token.kind ) );
+				x += bxModules.bxtui.core.Text::width( text );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var lines = tokens( element, state );
+		var name = event.keyName();
+		var last = max( 1, arrayLen( lines ) - ( state.visible ?: 5 ) + 1 );
+		var top = state.top ?: 1;
+		if ( name == "left" ) {
+			state.left = max( 0, ( state.left ?: 0 ) - 4 );
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "right" ) {
+			state.left = ( state.left ?: 0 ) + 4;
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		var map = { up : -1, down : 1, pageup : -max( 1, ( state.visible ?: 5 ) - 1 ), pagedown : max( 1, ( state.visible ?: 5 ) - 1 ), home : -1000000, end : 1000000 };
+		if ( map.keyExists( name ) ) {
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( top + map[ name ], 1, last );
+			return state.top != top ? bxModules.bxtui.core.Ui::action( "scroll", state.top, element.id ) : bxModules.bxtui.polyfill.Kit::none();
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		var kind = event.mouseType();
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			var lines = tokens( element, state );
+			var top = state.top ?: 1;
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( top + ( kind == "scrollup" ? -3 : 3 ), 1, max( 1, arrayLen( lines ) - area.height() + 1 ) );
+			return state.top != top ? bxModules.bxtui.core.Ui::action( "scroll", state.top, element.id ) : bxModules.bxtui.polyfill.Kit::none();
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The tokens of the text, kept in the state until the text or the language changes.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return An array of lines of tokens.
+	 */
+	private function tokens( required element, required struct state ) {
+		var source = toString( arguments.element.attributes.text ?: "" );
+		var language = toString( arguments.element.attributes.language ?: "text" );
+		if ( !arguments.state.keyExists( "source" ) || arguments.state.source != source || arguments.state.language != language ) {
+			arguments.state.source = source;
+			arguments.state.language = language;
+			arguments.state.lines = bxModules.bxtui.polyfill.Tokenizer::tokenize( language, source );
+		}
+		return arguments.state.lines;
+	}
+
+}

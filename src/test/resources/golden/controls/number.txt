@@ -1,0 +1,45 @@
+== number 12x1
+focus e0
+-        5 +
+> key up => {name:change,target:e0,value:6}
+focus e0
+-        6 +
+> key up => {name:change,target:e0,value:7}
+focus e0
+-        7 +
+> key pageup => {name:change,target:e0,value:10}
+focus e0
+-       10 +
+> key home => {name:change,target:e0,value:0}
+focus e0
+-        0 +
+> key down => none
+focus e0
+-        0 +
+> key end => {name:change,target:e0,value:10}
+focus e0
+-       10 +
+> key 7 => none
+focus e0
+-        7 +
+> key backspace => none
+focus e0
+-       10 +
+> key 3 => none
+focus e0
+-        3 +
+> key enter => {name:change,target:e0,value:3}
+focus e0
+-        3 +
+> press 0 0 => {name:change,target:e0,value:2}
+focus e0
+-        2 +
+> press 11 0 => {name:change,target:e0,value:3}
+focus e0
+-        3 +
+> scrolldown 5 0 => {name:change,target:e0,value:2}
+focus e0
+-        2 +
+> scrollup 5 0 => {name:change,target:e0,value:3}
+focus e0
+-        3 +

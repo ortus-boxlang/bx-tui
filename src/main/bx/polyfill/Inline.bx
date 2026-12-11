@@ -1,0 +1,113 @@
+/**
+ * The inline part of Markdown: `code`, **bold**, __bold__, *italic*, _italic_ and [text](url). It turns a line of text into
+ * spans. A span is { text, styles } where styles is an array of theme token names such as "md.bold".
+ *
+ * Example:
+ *
+ *   Inline::parse( "a **b** c" );   // [ { text : "a ", styles : [] }, { text : "b", styles : [ "md.bold" ] }, ... ]
+ *
+ * @see Markup
+ */
+class {
+
+	/**
+	 * Parse a line into spans.
+	 *
+	 * @text The line.
+	 *
+	 * @return An array of spans.
+	 */
+	static function parse( required string text ) {
+		var spans = [];
+		var plain = "";
+		var source = arguments.text;
+		var size = len( source );
+		var pos = 1;
+		while ( pos <= size ) {
+			var c = mid( source, pos, 1 );
+			var two = mid( source, pos, 2 );
+			var done = false;
+			if ( c == char( 92 ) && pos < size ) {
+				plain &= mid( source, pos + 1, 1 );
+				pos += 2;
+				continue;
+			}
+			if ( c == "`" ) {
+				var close = find( "`", source, pos + 1 );
+				if ( close ) {
+					Inline::flush( spans, plain );
+					plain = "";
+					spans.append( { text : mid( source, pos + 1, close - pos - 1 ), styles : [ "md.code" ] } );
+					pos = close + 1;
+					done = true;
+				}
+			} else if ( two == "**" || two == "__" ) {
+				var closeBold = find( two, source, pos + 2 );
+				if ( closeBold > pos + 2 ) {
+					Inline::flush( spans, plain );
+					plain = "";
+					Inline::nest( spans, mid( source, pos + 2, closeBold - pos - 2 ), "md.bold" );
+					pos = closeBold + 2;
+					done = true;
+				}
+			} else if ( ( c == "*" || c == "_" ) && pos < size && mid( source, pos + 1, 1 ) != " " && ( c == "*" || pos == 1 || !reFind( "[A-Za-z0-9]", mid( source, pos - 1, 1 ) ) ) ) {
+				var closeItalic = find( c, source, pos + 1 );
+				if ( closeItalic > pos + 1 ) {
+					Inline::flush( spans, plain );
+					plain = "";
+					Inline::nest( spans, mid( source, pos + 1, closeItalic - pos - 1 ), "md.italic" );
+					pos = closeItalic + 1;
+					done = true;
+				}
+			} else if ( c == "[" ) {
+				var mark = find( "](", source, pos + 1 );
+				var end = mark ? find( ")", source, mark + 2 ) : 0;
+				if ( mark && end ) {
+					Inline::flush( spans, plain );
+					plain = "";
+					spans.append( { text : mid( source, pos + 1, mark - pos - 1 ), styles : [ "md.link" ] } );
+					spans.append( { text : " (" & mid( source, mark + 2, end - mark - 2 ) & ")", styles : [ "muted" ] } );
+					pos = end + 1;
+					done = true;
+				}
+			}
+			if ( !done ) {
+				plain &= c;
+				pos++;
+			}
+		}
+		Inline::flush( spans, plain );
+		return spans;
+	}
+
+	/**
+	 * Add the spans of an inner text with one more style on each.
+	 *
+	 * @spans The span list.
+	 * @text  The inner text.
+	 * @style The style token to add.
+	 */
+	private static function nest( required array spans, required string text, required string style ) {
+		for ( var span in Inline::parse( arguments.text ) ) {
+			var styles = [ arguments.style ];
+			// a loop, because MatchBox does not merge arrays with append( other, true )
+			for ( var inner in span.styles ) {
+				styles.append( inner );
+			}
+			arguments.spans.append( { text : span.text, styles : styles } );
+		}
+	}
+
+	/**
+	 * Add pending plain text as a span.
+	 *
+	 * @spans The span list.
+	 * @plain The text, ignored when empty.
+	 */
+	private static function flush( required array spans, required string plain ) {
+		if ( len( arguments.plain ) ) {
+			arguments.spans.append( { text : arguments.plain, styles : [] } );
+		}
+	}
+
+}

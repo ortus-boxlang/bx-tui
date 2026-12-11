@@ -1,0 +1,100 @@
+/**
+ * The parity matrix cases of the M8 polyfill controls. ControlMatrix adds them to the core cases, so each one has a golden
+ * record in src/test/resources/golden/controls and runs on BoxLang (ControlMatrixSpec) and on MatchBox (parity/controls.bxs).
+ * The step syntax is the one of ControlMatrix.
+ *
+ * @see ControlMatrix
+ */
+class {
+
+	/**
+	 * The cases.
+	 *
+	 * @return An array of structs { name, width, height, root, steps }.
+	 */
+	static function cases() {
+		var n = bxModules.bxtui.core.Elements::make;
+		var nl = char( 10 );
+		var people = [ { name : "cy", age : 41, city : "Rome" }, { name : "ann", age : 30, city : "Oslo" }, { name : "bob", age : 25, city : "Lima" }, { name : "dee", age : 52, city : "Kyiv" }, { name : "eli", age : 19, city : "Cairo" } ];
+		var gridColumns = [ n( "column", { key : "name", heading : "Name", width : 6, editable : true } ), n( "column", { key : "age", heading : "Age", width : 4 } ), n( "column", { key : "city", heading : "City" } ) ];
+		var pixels = [ [ "##f00", "##0f0", "##00f", "##fff" ], [ "##000", "##888", "##ff0", "##0ff" ], [ "##f00", "##0f0", "##00f", "##fff" ], [ "##000", "##888", "##ff0", "##0ff" ] ];
+		var tree = [ { label : "src", expanded : true, children : [ { label : "a.bx" }, { label : "lib", children : [ { label : "x.bx" }, { label : "y.bx" } ] } ] }, { label : "docs", children : [ { label : "m8.md" } ] }, { label : "readme" } ];
+		var code = "// greet" & nl & "function hi( name ) {" & nl & "  var s = ""hello"" & name; /* c */" & nl & "  return 42;" & nl & "}";
+		var markdown = "## Title" & nl & nl & "Some **bold** and *it* text with `code` and a [link](http://x.y) that wraps." & nl & nl & "- one" & nl & "- two **b**" & nl & "1. first" & nl & nl & "> quoted" & nl & nl & "```bx" & nl & "x = 1 // hi" & nl & "```" & nl & "---" & nl & "end";
+		return [
+			{ name : "textarea", width : 12, height : 3, steps : [ "key x", "key enter", "key y", "key up", "key home", "key backspace", "key delete", "key down", "key end", "key ctrl+u", "key pageup", "press 1 0", "scrolldown 1 1", "scrollup 1 1" ],
+				root : n( "textarea", { value : "hello" & nl & "world", numbers : true } ) },
+			{ name : "textarea-placeholder", width : 14, height : 2, steps : [ "key a", "key left", "key left" ],
+				root : n( "textarea", { placeholder : "notes", maxlength : 3 } ) },
+			{ name : "number", width : 12, height : 1, steps : [ "key up", "key up", "key pageup", "key home", "key down", "key end", "key 7", "key backspace", "key 3", "key enter", "press 0 0", "press 11 0", "scrolldown 5 0", "scrollup 5 0" ],
+				root : n( "number", { value : 5, min : 0, max : 10 } ) },
+			{ name : "number-decimals", width : 14, height : 1, steps : [ "key up", "key up", "key 1", "key .", "key 5", "key 5", "key 5", "key enter", "key escape" ],
+				root : n( "number", { value : 1, step : 0.25, decimals : 2, max : 3 } ) },
+			{ name : "masked", width : 16, height : 1, steps : [ "key a", "key 5", "key 5", "key 5", "key 1", "key 2", "key backspace", "key left", "key home", "key delete", "key end", "key enter", "press 3 0" ],
+				root : n( "masked", { mask : "(999) 999-99", placeholder : "phone" } ) },
+			{ name : "masked-letters", width : 12, height : 1, steps : [ "key 1", "key a", "key b", "key shift+c", "key d" ],
+				root : n( "masked", { mask : "aaa-**", value : "xy" } ) },
+			{ name : "password", width : 12, height : 1, steps : [ "key a", "key b", "key ctrl+r", "key left", "key x", "key ctrl+r", "key enter", "key ctrl+u" ],
+				root : n( "password", { placeholder : "secret" } ) },
+			{ name : "slider", width : 24, height : 1, steps : [ "key right", "key pageup", "key left", "key end", "key home", "press 10 0", "drag 14 0", "release 14 0", "scrollup 5 0", "scrolldown 5 0" ],
+				root : n( "slider", { label : "Vol", value : 30, step : 5 } ) },
+			{ name : "slider-range", width : 20, height : 2, steps : [ "key right", "key end", "key down" ],
+				root : n( "column", {}, [ n( "slider", { min : -10, max : 10, value : 0, showvalue : false, height : 1 } ), n( "slider", { min : 0, max : 1, step : 0.1, value : 0.5, disabled : true, height : 1 } ) ] ) },
+			{ name : "datagrid", width : 30, height : 7, steps : [],
+				root : n( "datagrid", { rows : people, sortable : true, filterable : true, resizable : true }, gridColumns ) },
+			{ name : "datagrid-select", width : 30, height : 5, steps : [ "key down", "key right", "key down", "key down", "key down", "key down", "key up", "key pagedown", "key home", "key end", "key left", "key enter", "press 8 3", "scrolldown 5 3", "scrollup 5 3" ],
+				root : n( "datagrid", { rows : people }, gridColumns ) },
+			{ name : "datagrid-sort", width : 30, height : 7, steps : [ "key s", "key s", "key right", "key s", "press 1 0", "press 8 0", "press 8 0" ],
+				root : n( "datagrid", { rows : people, sortable : true, filterable : true }, gridColumns ) },
+			{ name : "datagrid-filter", width : 30, height : 7, steps : [ "key /", "key o", "key backspace", "key s", "key l", "key enter", "key down", "key escape", "key /", "key z", "key escape" ],
+				root : n( "datagrid", { rows : people, filterable : true }, gridColumns ) },
+			{ name : "datagrid-resize", width : 30, height : 4, steps : [ "key >", "key >", "key <", "key right", "key <", "press 6 0", "drag 9 0", "release 9 0", "key right", "key >" ],
+				root : n( "datagrid", { rows : people, resizable : true }, gridColumns ) },
+			{ name : "datagrid-edit", width : 30, height : 5, steps : [ "key e", "key z", "key shift+q", "key backspace", "key enter", "key right", "key e", "key down", "key f2", "key x", "key escape", "key e" ],
+				root : n( "datagrid", { rows : people, editable : false }, gridColumns ) },
+			{ name : "datagrid-disabled", width : 30, height : 4, steps : [ "key down", "press 2 3" ],
+				root : n( "datagrid", { rows : people, disabled : true }, gridColumns ) },
+			{ name : "tree", width : 20, height : 6, steps : [ "key down", "key down", "key right", "key right", "key down", "key left", "key left", "key left", "key space", "key end", "key home", "key enter", "key pagedown" ],
+				root : n( "tree", { nodes : tree } ) },
+			{ name : "tree-mouse", width : 20, height : 3, steps : [ "press 2 2", "press 5 1", "press 2 0", "press 2 0", "press 6 1", "scrolldown 3 1", "scrollup 3 1" ],
+				root : n( "tree", { nodes : tree } ) },
+			{ name : "datepicker", width : 23, height : 8, steps : [ "key right", "key down", "key pagedown", "key shift+pagedown", "key shift+pageup", "key pageup", "key home", "key end", "key t", "key enter", "key left" ],
+				root : n( "datepicker", { value : "2024-02-14", today : "2024-03-05" } ) },
+			{ name : "datepicker-mouse", width : 23, height : 8, steps : [ "press 21 0", "press 0 0", "press 0 0", "press 8 4", "press 2 7", "press 20 3" ],
+				root : n( "datepicker", { value : "2023-12-31", weekstart : "mon" } ) },
+			{ name : "datepicker-limits", width : 23, height : 8, steps : [ "key left", "key left", "key pagedown", "key up", "key enter", "key right", "key end", "key down", "key enter", "key t" ],
+				root : n( "datepicker", { value : "2026-12-11", min : "2026-12-10", max : "2026-12-24", today : "2026-12-15" } ) },
+			{ name : "timepicker", width : 24, height : 1, steps : [ "key up", "key right", "key down", "key 5", "key 9", "key left", "key left", "key 2", "key 3", "key enter", "press 5 0", "scrollup 5 0" ],
+				root : n( "timepicker", { value : "09:30" } ) },
+			{ name : "timepicker-12h", width : 28, height : 1, steps : [ "key right", "key right", "key right", "key up", "key left", "key left", "key left", "key p", "key a", "key 1", "key 3", "key 2", "key 0", "key 5" ],
+				root : n( "timepicker", { value : "13:45:10", format : 12, seconds : true } ) },
+			{ name : "form", width : 40, height : 13, steps : [ "key tab", "key tab", "key tab", "key tab", "key enter", "key tab", "key u", "key s", "key tab", "key p", "key a", "key s", "key s", "key tab", "key tab", "key space", "key tab", "key enter" ],
+				root : n( "form", { submit : "Save" }, [ n( "input", { name : "user", label : "User", required : true, minlength : 3 } ), n( "password", { name : "pw", label : "Password", required : true, pattern : "[a-z]{4,}", message : "Password needs four letters" } ), n( "number", { name : "age", label : "Age", value : 18, min : 0, max : 120 } ), n( "checkbox", { name : "tos", label : "Terms", required : true, text : "accept" } ) ] ) },
+			{ name : "form-submit", width : 40, height : 12, steps : [ "key tab", "key a", "key b", "key tab", "key right", "key tab", "key enter", "key shift+tab", "key shift+tab", "key .", "key c", "key tab", "key tab", "key enter", "press 10 6" ],
+				root : n( "form", {}, [ n( "input", { name : "user", label : "User", value : "ann" } ), n( "input", { name : "mail", label : "Email", validator : ( value, values ) => { return len( value ) && !find( ".", value ) ? "Email needs a dot" : ""; } } ), n( "slider", { name : "level", label : "Level", value : 3, max : 10 } ) ] ) },
+			{ name : "markdown", width : 28, height : 14, steps : [ "key down", "key down", "key end", "key home", "key pagedown", "scrolldown 3 3", "scrollup 3 3" ],
+				root : n( "markdown", { text : markdown } ) },
+			{ name : "markdown-nowrap", width : 20, height : 4, steps : [ "key down" ],
+				root : n( "markdown", { text : "## Big" & nl & nl & "a long line that does not wrap at all", wrap : false } ) },
+			{ name : "syntax-boxlang", width : 34, height : 6, steps : [ "key down", "key right", "key left", "key end", "key home", "key pagedown", "scrolldown 3 3", "scrollup 3 3" ],
+				root : n( "syntax", { text : code, language : "boxlang" } ) },
+			{ name : "syntax-languages", width : 30, height : 12, steps : [],
+				root : n( "column", {}, [
+					n( "syntax", { text : "{ ""a"": [1, true], ""b"": null }", language : "json", numbers : false, height : 1 } ),
+					n( "syntax", { text : "SELECT id FROM t WHERE x = 1; -- c", language : "sql", numbers : false, height : 1 } ),
+					n( "syntax", { text : "if [ -f x ]; then echo ""hi"" ## c", language : "bash", numbers : false, height : 1 } ),
+					n( "syntax", { text : "def f(x): return x ## c", language : "python", numbers : false, height : 1 } ),
+					n( "syntax", { text : "public class A { int x = 1; }", language : "java", numbers : false, height : 1 } ),
+					n( "syntax", { text : "const x = `a` + 2; // c", language : "js", numbers : false, height : 1 } ),
+					n( "syntax", { text : "<a href=""x"">hi</a>", language : "html", numbers : false, height : 1 } ),
+					n( "syntax", { text : "name: ann ## c", language : "yaml", numbers : false, height : 1 } ),
+					n( "syntax", { text : "plain text", language : "nope", numbers : false, height : 1 } )
+				] ) },
+			{ name : "image", width : 8, height : 6, steps : [],
+				root : n( "column", {}, [ n( "image", { pixels : pixels, height : 2 } ), n( "image", { pixels : pixels, mode : "text", height : 2 } ), n( "image", { ppm : "P3 2 1 255 255 0 0 0 0 255", images : "none", height : 1 } ), n( "image", { alt : "[none]", height : 1 } ) ] ) },
+			{ name : "polyfill-disabled", width : 20, height : 4, steps : [ "key x", "key tab", "key x", "press 2 1", "press 2 2" ],
+				root : n( "column", {}, [ n( "textarea", { id : "ta", disabled : true, value : "off", height : 1 } ), n( "number", { id : "nu", disabled : true, value : 3, height : 1 } ), n( "slider", { id : "sl", disabled : true, value : 5, max : 10, height : 1 } ), n( "textarea", { id : "on", value : "on", height : 1 } ) ] ) }
+		];
+	}
+
+}

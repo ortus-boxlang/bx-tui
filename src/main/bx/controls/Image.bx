@@ -1,0 +1,118 @@
+/**
+ * An image drawn with characters. Attributes: pixels (rows of colors, see Pixels), ppm (PPM text, P3), mode ("auto",
+ * "halfblocks" or "text"), images (the engine capability: "kitty", "halfblocks" or "none", used by auto), alt (shown when
+ * there is no image). The image is scaled down or up to fit the area and keeps its shape. "halfblocks" draws two pixels in
+ * each cell with the upper half block, the top pixel as the foreground and the bottom one as the background. "text" is the
+ * fallback for terminals with no color: a ramp of characters from light to dark. "auto" uses halfblocks unless images is "none".
+ * It takes no input and no focus. Theme tokens: muted (the alt text).
+ *
+ * Sixel and kitty graphics are not drawn: the cell buffer holds characters only, see docs/m8.md.
+ *
+ * @see Pixels
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "image".
+	 */
+	function name() { return "image"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return False.
+	 */
+	function focusable( required element ) { return false; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var grid = source( element );
+		if ( arrayLen( grid ) == 0 || arrayLen( grid[ 1 ] ) == 0 ) {
+			scene.put( area, 0, 0, element.attributes.alt ?: "", scene.theme().style( "muted" ) );
+			return;
+		}
+		var mode = lCase( element.attributes.mode ?: "auto" );
+		if ( mode == "auto" ) {
+			mode = lCase( element.attributes.images ?: "halfblocks" ) == "none" ? "text" : "halfblocks";
+		}
+		var size = bxModules.bxtui.polyfill.Pixels::fit( arrayLen( grid[ 1 ] ), arrayLen( grid ), area.width(), area.height() * 2 );
+		var scaled = bxModules.bxtui.polyfill.Pixels::scale( grid, size.width, size.height );
+		var ramp = " .:-=+*##%@";
+		for ( var row = 0; row * 2 < size.height; row++ ) {
+			for ( var column = 0; column < size.width; column++ ) {
+				var top = scaled[ row * 2 + 1 ][ column + 1 ];
+				var bottom = row * 2 + 2 <= size.height ? scaled[ row * 2 + 2 ][ column + 1 ] : javacast( "null", 0 );
+				if ( mode == "text" ) {
+					var light = isNull( bottom ) ? bxModules.bxtui.polyfill.Pixels::luma( top ) : ( bxModules.bxtui.polyfill.Pixels::luma( top ) + bxModules.bxtui.polyfill.Pixels::luma( bottom ) ) / 2;
+					scene.put( area, column, row, mid( ramp, min( 10, int( light * 10 / 256 ) + 1 ), 1 ) );
+				} else {
+					var style = new bxModules.bxtui.core.Style().foreground( bxModules.bxtui.core.Color::rgb( top.r, top.g, top.b ) );
+					if ( !isNull( bottom ) ) {
+						style = style.background( bxModules.bxtui.core.Color::rgb( bottom.r, bottom.g, bottom.b ) );
+					}
+					scene.put( area, column, row, char( 9600 ), style );
+				}
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press. The image takes none.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return Null.
+	 */
+	function key( required element, required event, required struct state ) { return bxModules.bxtui.polyfill.Kit::none(); }
+
+	/**
+	 * Handle a mouse event. The image takes none.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return Null.
+	 */
+	function mouse( required element, required event, required area, required struct state ) { return bxModules.bxtui.polyfill.Kit::none(); }
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * The pixel grid of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return A grid, empty when the element has no image.
+	 */
+	private function source( required element ) {
+		if ( arguments.element.attributes.keyExists( "pixels" ) ) {
+			return bxModules.bxtui.polyfill.Pixels::fromRows( arguments.element.attributes.pixels );
+		}
+		if ( arguments.element.attributes.keyExists( "ppm" ) ) {
+			return bxModules.bxtui.polyfill.Pixels::fromPpm( arguments.element.attributes.ppm );
+		}
+		return [];
+	}
+
+}

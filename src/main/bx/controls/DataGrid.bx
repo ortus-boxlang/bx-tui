@@ -1,0 +1,432 @@
+/**
+ * A data grid: a table with a cell cursor, sorting, filtering, column resize, scrolling and cell editing. The children are
+ * column elements (key, heading, width or fill, editable). Attributes: rows (an array of structs), sortable, filterable,
+ * resizable, editable (all columns may be edited, else only columns with editable), pagesize (rows a page key moves).
+ *
+ * Keys: arrows move the cell cursor, page up, page down, home and end move the row, "s" sorts by the cursor column, "/" starts
+ * the filter (typing, backspace, enter or escape leaves it) and escape outside it clears the filter, "<" and ">" make the
+ * cursor column narrower or wider, "e" or F2 edits the cell (enter saves, escape cancels), enter activates the row.
+ * Mouse: press a cell to put the cursor there, press a header to sort, press the divider after a header and drag to resize,
+ * the wheel scrolls.
+ *
+ * Actions: "change" (the row struct), "cell" (a struct { key, row }), "activate" (the row), "sort" ({ key, desc }),
+ * "filter" (the text), "resize" ({ key, width }), "edit" ({ index, key, value }, the index is the position in the rows
+ * attribute). Edits are kept in the state, the rows attribute is not changed.
+ *
+ * Theme tokens: header, selected, input, muted.
+ *
+ * @see Control
+ * @see Table
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "datagrid".
+	 */
+	function name() { return "datagrid"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var columns = element.children;
+		if ( arrayLen( columns ) == 0 || area.height() < 3 ) {
+			return;
+		}
+		var state = scene.state( element );
+		prepare( state );
+		var rows = view( element, state );
+		var footer = bxModules.bxtui.core.Ui::flag( element.attributes, "filterable" ) ? 1 : 0;
+		var visible = max( 1, area.height() - 2 - footer );
+		state.visible = visible;
+		state.row = bxModules.bxtui.polyfill.Kit::clamp( state.row, 1, max( 1, arrayLen( rows ) ) );
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.row, visible );
+		state.top = max( 1, min( state.top, max( 1, arrayLen( rows ) - visible + 1 ) ) );
+		var spots = cells( element, area, state );
+		var resizable = bxModules.bxtui.core.Ui::flag( element.attributes, "resizable" );
+		var focused = scene.isFocused( element );
+		for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+			var heading = columns[ n ].attributes.heading ?: ( columns[ n ].attributes.key ?: "" );
+			if ( ( columns[ n ].attributes.key ?: "" ) == state.sort.key ) {
+				heading &= state.sort.desc ? " v" : " ^";
+			}
+			scene.put( area, spots[ n ].x() - area.x(), 0, bxModules.bxtui.core.Ui::fit( heading, spots[ n ].width() ), scene.theme().style( "header" ) );
+			if ( resizable && n < arrayLen( columns ) ) {
+				scene.put( area, spots[ n ].right() - area.x(), 0, "|", scene.theme().style( "muted" ) );
+			}
+		}
+		scene.put( area, 0, 1, repeatString( "-", area.width() ) );
+		for ( var offset = 1; offset <= visible && state.top + offset - 1 <= arrayLen( rows ); offset++ ) {
+			var at = state.top + offset - 1;
+			var here = at == state.row;
+			for ( var n = 1; n <= arrayLen( columns ); n++ ) {
+				var key = columns[ n ].attributes.key ?: "";
+				var text = cellText( rows[ at ], key, state );
+				var editing = state.editing && here && n == state.col;
+				if ( editing ) {
+					bxModules.bxtui.polyfill.Kit::field( scene, new bxModules.bxtui.core.Rect( spots[ n ].x(), area.y() + 1 + offset, spots[ n ].width(), 1 ), state.text, state.cursor, scene.theme().style( "input.focus" ) );
+				} else {
+					scene.put( area, spots[ n ].x() - area.x(), 1 + offset, bxModules.bxtui.core.Ui::fit( text, spots[ n ].width() ) );
+				}
+				if ( resizable && n < arrayLen( columns ) ) {
+					scene.put( area, spots[ n ].right() - area.x(), 1 + offset, "|", scene.theme().style( "muted" ) );
+				}
+			}
+			if ( here && focused ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x(), area.y() + 1 + offset, area.width(), 1 ), scene.theme().style( "selected" ) );
+			}
+			scene.put( area, area.width() - 1, 1 + offset, here ? "<" : " ", scene.theme().style( "muted" ) );
+		}
+		if ( footer ) {
+			var status = state.filtering ? "/" & state.filter & "_" : ( len( state.filter ) ? "filter: " & state.filter & "  " : "" ) & arrayLen( rows ) & " rows";
+			scene.put( area, 0, area.height() - 1, bxModules.bxtui.core.Ui::fit( status, area.width() ), scene.theme().style( state.filtering ? "input.focus" : "muted" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( state );
+		var rows = view( element, state );
+		var name = event.keyName();
+		var none = bxModules.bxtui.polyfill.Kit::none();
+		if ( state.editing ) {
+			return editKey( element, event, state, rows );
+		}
+		if ( state.filtering ) {
+			if ( name == "enter" || name == "escape" ) {
+				state.filtering = false;
+			} else if ( name == "backspace" ) {
+				state.filter = bxModules.bxtui.core.Ui::head( state.filter, len( state.filter ) - 1 );
+				state.row = 1;
+				return bxModules.bxtui.core.Ui::action( "filter", state.filter, element.id );
+			} else if ( bxModules.bxtui.core.Ui::typed( event ) != "" ) {
+				state.filter &= bxModules.bxtui.core.Ui::typed( event );
+				state.row = 1;
+				return bxModules.bxtui.core.Ui::action( "filter", state.filter, element.id );
+			}
+			return none;
+		}
+		var columns = element.children;
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		if ( typed == "/" && bxModules.bxtui.core.Ui::flag( element.attributes, "filterable" ) ) {
+			state.filtering = true;
+			return none;
+		}
+		if ( name == "escape" && len( state.filter ) ) {
+			state.filter = "";
+			state.row = 1;
+			return bxModules.bxtui.core.Ui::action( "filter", "", element.id );
+		}
+		if ( typed == "s" && bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" ) && arrayLen( columns ) ) {
+			return sortBy( element, state, state.col );
+		}
+		if ( ( typed == "<" || typed == ">" ) && bxModules.bxtui.core.Ui::flag( element.attributes, "resizable" ) && arrayLen( columns ) ) {
+			var key = columns[ state.col ].attributes.key ?: "";
+			var width = max( 3, ( state.widths[ key ] ?: state.lastWidth[ key ] ?: 8 ) + ( typed == ">" ? 1 : -1 ) );
+			state.widths[ key ] = width;
+			return bxModules.bxtui.core.Ui::action( "resize", { key : key, width : width }, element.id );
+		}
+		if ( ( typed == "e" || name == "f2" ) && arrayLen( rows ) && arrayLen( columns ) && editable( element, columns[ state.col ] ) ) {
+			state.editing = true;
+			state.text = cellText( rows[ state.row ], columns[ state.col ].attributes.key ?: "", state );
+			state.cursor = len( state.text );
+			return none;
+		}
+		if ( name == "enter" ) {
+			return arrayLen( rows ) ? bxModules.bxtui.core.Ui::action( "activate", rows[ state.row ].row, element.id ) : none;
+		}
+		if ( name == "left" || name == "right" ) {
+			var nextCol = bxModules.bxtui.polyfill.Kit::clamp( state.col + ( name == "left" ? -1 : 1 ), 1, max( 1, arrayLen( columns ) ) );
+			if ( nextCol != state.col ) {
+				state.col = nextCol;
+				return bxModules.bxtui.core.Ui::action( "cell", { key : columns[ nextCol ].attributes.key ?: "", row : arrayLen( rows ) ? rows[ state.row ].row : {} }, element.id );
+			}
+			return none;
+		}
+		var next = bxModules.bxtui.core.Ui::move( state.row, name, arrayLen( rows ), max( 1, ( state.visible ?: 5 ) - 1 ) );
+		if ( next != state.row && arrayLen( rows ) ) {
+			state.row = next;
+			return bxModules.bxtui.core.Ui::action( "change", rows[ next ].row, element.id );
+		}
+		return none;
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( state );
+		var none = bxModules.bxtui.polyfill.Kit::none();
+		var columns = element.children;
+		if ( arrayLen( columns ) == 0 ) {
+			return none;
+		}
+		var rows = view( element, state );
+		var kind = event.mouseType();
+		var spots = cells( element, area, state );
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			var footer = bxModules.bxtui.core.Ui::flag( element.attributes, "filterable" ) ? 1 : 0;
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( ( state.top ?: 1 ) + ( kind == "scrollup" ? -3 : 3 ), 1, max( 1, arrayLen( rows ) - area.height() + 2 + footer ) );
+			return none;
+		}
+		if ( kind == "release" ) {
+			state.drag = 0;
+			return none;
+		}
+		if ( kind == "drag" && state.drag > 0 ) {
+			var key = columns[ state.drag ].attributes.key ?: "";
+			var width = max( 3, event.x() - spots[ state.drag ].x() );
+			if ( width != ( state.widths[ key ] ?: -1 ) ) {
+				state.widths[ key ] = width;
+				return bxModules.bxtui.core.Ui::action( "resize", { key : key, width : width }, element.id );
+			}
+			return none;
+		}
+		if ( kind != "press" ) {
+			return none;
+		}
+		var line = event.y() - area.y();
+		if ( line == 0 ) {
+			for ( var n = 1; n <= arrayLen( spots ); n++ ) {
+				if ( bxModules.bxtui.core.Ui::flag( element.attributes, "resizable" ) && event.x() == spots[ n ].right() && n < arrayLen( spots ) ) {
+					state.drag = n;
+					return none;
+				}
+				if ( bxModules.bxtui.core.Ui::flag( element.attributes, "sortable" ) && spots[ n ].contains( event.x(), spots[ n ].y() ) ) {
+					return sortBy( element, state, n );
+				}
+			}
+		}
+		if ( line >= 2 ) {
+			var at = state.top + line - 2;
+			if ( at >= 1 && at <= arrayLen( rows ) ) {
+				state.row = at;
+				for ( var n = 1; n <= arrayLen( spots ); n++ ) {
+					if ( spots[ n ].contains( event.x(), spots[ n ].y() ) ) {
+						state.col = n;
+					}
+				}
+				return bxModules.bxtui.core.Ui::action( "change", rows[ at ].row, element.id );
+			}
+		}
+		return none;
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @state The state struct.
+	 */
+	private function prepare( required struct state ) {
+		if ( !arguments.state.keyExists( "sort" ) ) {
+			arguments.state.sort = { key : "", desc : false };
+			arguments.state.filter = "";
+			arguments.state.filtering = false;
+			arguments.state.widths = {};
+			arguments.state.lastWidth = {};
+			arguments.state.row = 1;
+			arguments.state.col = 1;
+			arguments.state.top = 1;
+			arguments.state.drag = 0;
+			arguments.state.editing = false;
+			arguments.state.text = "";
+			arguments.state.cursor = 0;
+			arguments.state.edits = {};
+		}
+	}
+
+	/**
+	 * Handle a key while a cell is edited.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct.
+	 * @rows    The rows in view.
+	 *
+	 * @return An action or null.
+	 */
+	private function editKey( required element, required event, required struct state, required array rows ) {
+		var name = arguments.event.keyName();
+		if ( name == "escape" ) {
+			arguments.state.editing = false;
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "enter" ) {
+			arguments.state.editing = false;
+			var key = arguments.element.children[ arguments.state.col ].attributes.key ?: "";
+			var index = arguments.rows[ arguments.state.row ].index;
+			arguments.state.edits[ index & "." & key ] = arguments.state.text;
+			return bxModules.bxtui.core.Ui::action( "edit", { index : index, key : key, value : arguments.state.text }, arguments.element.id );
+		}
+		var done = bxModules.bxtui.polyfill.Kit::edit( arguments.state.text, arguments.state.cursor, arguments.event );
+		arguments.state.text = done.value;
+		arguments.state.cursor = done.cursor;
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Whether a column can be edited.
+	 *
+	 * @element The grid element.
+	 * @column  The column element.
+	 *
+	 * @return True or false.
+	 */
+	private function editable( required element, required column ) {
+		return bxModules.bxtui.core.Ui::flag( arguments.column.attributes, "editable", bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "editable" ) );
+	}
+
+	/**
+	 * The text of a cell, edits first.
+	 *
+	 * @entry A view entry { index, row }.
+	 * @key   The column key.
+	 * @state The state struct.
+	 *
+	 * @return The text.
+	 */
+	private function cellText( required entry, required string key, required struct state ) {
+		var slot = arguments.entry.index & "." & arguments.key;
+		if ( arguments.state.edits.keyExists( slot ) ) {
+			return arguments.state.edits[ slot ];
+		}
+		return arguments.entry.row.keyExists( arguments.key ) ? toString( arguments.entry.row[ arguments.key ] ) : "";
+	}
+
+	/**
+	 * The rows to show: filtered, then sorted. Each entry is { index, row } where the index is the position in the rows attribute.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return An array of entries.
+	 */
+	private function view( required element, required struct state ) {
+		var source = arguments.element.attributes.rows ?: [];
+		var found = [];
+		var filter = lCase( arguments.state.filter );
+		for ( var n = 1; n <= arrayLen( source ); n++ ) {
+			var entry = { index : n, row : source[ n ] };
+			var keep = filter == "";
+			if ( !keep ) {
+				for ( var column in arguments.element.children ) {
+					if ( find( filter, lCase( cellText( entry, column.attributes.key ?: "", arguments.state ) ) ) ) {
+						keep = true;
+						break;
+					}
+				}
+			}
+			if ( keep ) {
+				found.append( entry );
+			}
+		}
+		var key = arguments.state.sort.key;
+		if ( key != "" ) {
+			// insertion sort: stable, and the same on every runtime
+			for ( var i = 2; i <= arrayLen( found ); i++ ) {
+				var current = found[ i ];
+				var j = i - 1;
+				while ( j >= 1 && earlier( cellText( current, key, arguments.state ), cellText( found[ j ], key, arguments.state ), arguments.state.sort.desc ) ) {
+					found[ j + 1 ] = found[ j ];
+					j--;
+				}
+				found[ j + 1 ] = current;
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Whether a value sorts before another. Numbers compare as numbers, anything else as text ignoring case.
+	 *
+	 * @a    The first value.
+	 * @b    The second value.
+	 * @desc True for descending order.
+	 *
+	 * @return True or false.
+	 */
+	private function earlier( required a, required b, required boolean desc ) {
+		var numeric = isNumeric( arguments.a ) && isNumeric( arguments.b );
+		var order = numeric ? sgn( arguments.a - arguments.b ) : compareNoCase( toString( arguments.a ), toString( arguments.b ) );
+		return arguments.desc ? order > 0 : order < 0;
+	}
+
+	/**
+	 * The Rect of each column on the heading line. A resized column has a fixed width.
+	 *
+	 * @element The element.
+	 * @area    The Rect of the grid.
+	 * @state   The state struct, which keeps the widths.
+	 *
+	 * @return An array of Rects.
+	 */
+	private function cells( required element, required area, required struct state ) {
+		var constraints = [];
+		for ( var column in arguments.element.children ) {
+			var key = column.attributes.key ?: "";
+			constraints.append( arguments.state.widths.keyExists( key ) ? bxModules.bxtui.core.Constraint::fixed( arguments.state.widths[ key ] ) : bxModules.bxtui.core.Scene::constraintFor( column, "row" ) );
+		}
+		var line = new bxModules.bxtui.core.Rect( arguments.area.x(), arguments.area.y(), max( 0, arguments.area.width() - 1 ), 1 );
+		var spots = bxModules.bxtui.core.Layout::split( line, "row", constraints, { gap : 1 } );
+		for ( var n = 1; n <= arrayLen( spots ); n++ ) {
+			arguments.state.lastWidth[ arguments.element.children[ n ].attributes.key ?: "" ] = spots[ n ].width();
+		}
+		return spots;
+	}
+
+	/**
+	 * Sort by a column: the same column again flips the order.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @n       The column number.
+	 *
+	 * @return The "sort" action.
+	 */
+	private function sortBy( required element, required struct state, required numeric n ) {
+		var key = arguments.element.children[ arguments.n ].attributes.key ?: "";
+		var again = arguments.state.sort.key == key;
+		arguments.state.sort = { key : key, desc : again ? !arguments.state.sort.desc : false };
+		arguments.state.row = 1;
+		return bxModules.bxtui.core.Ui::action( "sort", arguments.state.sort, arguments.element.id );
+	}
+
+}

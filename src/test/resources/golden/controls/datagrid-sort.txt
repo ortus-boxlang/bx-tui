@@ -1,0 +1,72 @@
+== datagrid-sort 30x7
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+5 rows
+> key s => {name:sort,target:e0,value:{desc:false,key:name}}
+focus e0
+Name ^ Age  City
+------------------------------
+ann    30   Oslo             <
+bob    25   Lima
+cy     41   Rome
+dee    52   Kyiv
+5 rows
+> key s => {name:sort,target:e0,value:{desc:true,key:name}}
+focus e0
+Name v Age  City
+------------------------------
+eli    19   Cairo            <
+dee    52   Kyiv
+cy     41   Rome
+bob    25   Lima
+5 rows
+> key right => {name:cell,target:e0,value:{key:age,row:{age:19,city:Cairo,name:eli}}}
+focus e0
+Name v Age  City
+------------------------------
+eli    19   Cairo            <
+dee    52   Kyiv
+cy     41   Rome
+bob    25   Lima
+5 rows
+> key s => {name:sort,target:e0,value:{desc:false,key:age}}
+focus e0
+Name   Age  City
+------------------------------
+eli    19   Cairo            <
+bob    25   Lima
+ann    30   Oslo
+cy     41   Rome
+5 rows
+> press 1 0 => {name:sort,target:e0,value:{desc:false,key:name}}
+focus e0
+Name ^ Age  City
+------------------------------
+ann    30   Oslo             <
+bob    25   Lima
+cy     41   Rome
+dee    52   Kyiv
+5 rows
+> press 8 0 => {name:sort,target:e0,value:{desc:false,key:age}}
+focus e0
+Name   Age  City
+------------------------------
+eli    19   Cairo            <
+bob    25   Lima
+ann    30   Oslo
+cy     41   Rome
+5 rows
+> press 8 0 => {name:sort,target:e0,value:{desc:true,key:age}}
+focus e0
+Name   Age  City
+------------------------------
+dee    52   Kyiv             <
+cy     41   Rome
+ann    30   Oslo
+bob    25   Lima
+5 rows
