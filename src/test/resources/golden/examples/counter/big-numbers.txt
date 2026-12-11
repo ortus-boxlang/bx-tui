@@ -20,4 +20,4 @@
 │[ - Down ]        [ + Up ]          [ Step ]         │Milestone: 70  ││
 │up down  s step  r reset  t theme  ? keys  ctrl+p pal╰───────────────╯│
 ╰──────────────────────────────────────────────────────────────────────╯
--- drained, count 75, step 5, theme night, windows 1
+-- drained, count 75, step 5, theme night, windows 7

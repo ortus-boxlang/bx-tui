@@ -11,7 +11,7 @@ class {
 	 */
 	function configure() {
 		return {
-			settings     : { title : "Dashboard", layout : "frame", interval : 1000 },
+			settings     : { title : "Dashboard", layout : "frame", interval : 1000, toast : 3000 },
 			theme        : "ocean",
 			keymap       : {
 				"p" : "dashboard.pause",
@@ -29,14 +29,14 @@ class {
 	}
 
 	/**
-	 * Overrides for the test environment: a timer that never fires by itself.
+	 * Overrides for the test environment: a timer that never fires by itself and toasts that stay.
 	 *
 	 * @app The loaded app struct.
 	 *
 	 * @return Settings to merge.
 	 */
 	function test( app ) {
-		return { interval : 600000 };
+		return { interval : 600000, toast : 600000 };
 	}
 
 }

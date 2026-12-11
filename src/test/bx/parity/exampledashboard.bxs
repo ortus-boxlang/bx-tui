@@ -1,7 +1,7 @@
 // The dashboard example shows the same screens on every runtime. UPDATE_GOLDEN=1 rewrites the goldens.
 import src.test.bx.support.ExampleCasesA;
 
-for ( c in ExampleCasesA::cases( "dashboard" ) ) {
+for ( c in ExampleCasesA::parityCases( "dashboard" ) ) {
     problem = ExampleCasesA::check( "dashboard", c.name );
     if ( len( problem ) ) {
         throw( "failed: dashboard example case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & problem );

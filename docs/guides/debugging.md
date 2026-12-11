@@ -27,7 +27,7 @@ tui( debug = true, logLevel = "debug", logFile = "tui.log" ).run( view );
 | `trace` | every frame with the number of changed cells |
 | `error` | an error in the run loop, with its type, message and stack |
 
-Secrets are redacted. A key whose name holds `password`, `secret`, `token`, `key`, `auth` or `credential` is written as `***`, and so is a `name=value` or `name: value` in a message. Use `session.log()` for the log (a `DebugLog`): `log.info( "text", { more : 1 } )`, `log.entries()` for the lines kept in memory, `log.setLevel( "trace" )`.
+Secrets are redacted. A key whose name holds `password`, `secret`, `token`, `key`, `auth` or `credential` is written as `***`, and so is a `name=value` or `name: value` in a message. Use `session.log()` for the log (a `DebugLog`): `log.info( "text", { more : 1 } )`, `log.entries()` for the lines kept in memory, `log.setLevel( "trace" )`, `log.setClock( () => "fixed" )` for a fixed time stamp, which a test or a golden screen of the overlay needs.
 
 ## Overlay
 

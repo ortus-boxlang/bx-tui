@@ -1,0 +1,45 @@
+# Dashboard
+
+Live fake machine metrics: gauges, sparklines, progress bars, a table, a data grid and a log, in tabs, moved by a timer.
+
+## Run
+
+From the root of the repository:
+
+```bash
+boxlang examples/dashboard/run.bxs
+matchbox --module build/module examples/dashboard/run.bxs
+```
+
+## What it shows
+
+| Part | Where | What to look at |
+| --- | --- | --- |
+| Tabs | `views/main.bxm` | `tabs` with three panes; the title of each child is its tab. `left` and `right` switch, so does a click |
+| Gauge, sparkline, progress | Overview tab | Gauges turn yellow and red as the value grows; the sparklines show the last values that fit |
+| Data grid | Processes tab | `datagrid` with `sortable` and `filterable`: `s` sorts the column under the cursor, `/` filters |
+| Log | Log tab | `logview` follows the end; the model writes a line every few ticks |
+| Timers | `handlers/Dashboard.bx` | `context.every( ms, fn )` calls `dashboard.tick`; `p` cancels or restarts it. Time moves in the run loop, so a test moves it by hand |
+| Seeded data | `models/Metrics.bx` | A small generator (Park and Miller) makes the numbers, so every run and both runtimes draw the same screen |
+
+## Keys
+
+| Key | Does |
+| --- | --- |
+| `left`, `right` | Switch tab (with the tab bar focused) |
+| `tab` | Move focus between the tab bar and the grid or log |
+| `s`, `/` | Sort, filter in the grid |
+| `p` | Pause or resume the updates |
+| `x` | Clear the log |
+| `ctrl+p` | Command palette |
+| `q` | Quit |
+
+## Tests
+
+`ExampleDashboardSpec` and `parity/exampledashboard.bxs` draw 17 cases at 100 by 30 and compare them with `src/test/resources/golden/examples/dashboard/`. In the `test` environment the timer interval is 600000 ms and the spec binds `f11` to an action that moves the timers on by one interval, so `tick 3` in a case is three timer firings between key presses.
+
+## Quirks
+
+- Run from the repository root.
+- Toasts and timers follow the run loop clock, which is the real clock. Anything a golden shows must not depend on it, so the `test` environment makes them long.
+- `iif()` and `de()` do not exist on MatchBox, and nested they fail on BoxLang too. Use a ternary in a `<bx:script>` block or inside `#...#`.

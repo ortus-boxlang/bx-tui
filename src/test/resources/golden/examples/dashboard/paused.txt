@@ -24,8 +24,8 @@
 ││                                                     │ │                                        ││
 ││                                                     │ │                                        ││
 ││                                                     │ │                                        ││
-│╰─────────────────────────────────────────────────────╯ ╰────────────────────────────────────────╯│
-│paused  tick 60                                                                                   │
-│left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit                   │
+│╰─────────────────────────────────────────────────────╯ ╰───────────────────────╭─ warn ─────────╮│
+│paused  tick 60                                                                 │Updates paused  ││
+│left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit ╰────────────────╯│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
--- drained, ticks 60, cpu 27, timer 0, log 23, windows 0
+-- drained, ticks 60, cpu 27, timer 0, log 23, windows 1

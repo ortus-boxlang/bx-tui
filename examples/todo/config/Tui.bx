@@ -11,7 +11,7 @@ class {
 	 */
 	function configure() {
 		return {
-			settings     : { title : "Todo", layout : "frame", folder : "" },
+			settings     : { title : "Todo", layout : "frame", folder : "", toast : 3000 },
 			theme        : "paper",
 			keymap       : {
 				"n" : "todo.add",
@@ -34,14 +34,14 @@ class {
 	}
 
 	/**
-	 * Overrides for the test environment: a folder in the temp folder.
+	 * Overrides for the test environment: a folder in the temp folder and toasts that stay.
 	 *
 	 * @app The loaded app struct.
 	 *
 	 * @return Settings to merge.
 	 */
 	function test( app ) {
-		return { folder : getTempDirectory() & "bxtui-todo-example" };
+		return { folder : getTempDirectory() & "bxtui-todo-example", toast : 600000 };
 	}
 
 }

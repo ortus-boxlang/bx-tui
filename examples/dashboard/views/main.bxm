@@ -26,7 +26,7 @@ rows    = metrics.processes();
 			</bx:card>
 			<bx:card id="netchart" title="Network kB/s" border="rounded">
 				<bx:sparkline values="#metrics.net()#" max="100" height="1" />
-				<bx:label text="now #metrics.net()[ metrics.net().len() ]#  avg #int( arrayAvg( metrics.net() ) )#" style="muted" height="1" />
+				<bx:label text="now #metrics.net()[ metrics.net().len() ]#  avg #metrics.netAverage()#" style="muted" height="1" />
 			</bx:card>
 		</bx:row>
 		<bx:row gap="1">

@@ -10,7 +10,7 @@ class {
 	 */
 	function configure() {
 		return {
-			settings : { title : "Counter", layout : "frame", goal : 25, milestone : 10 },
+			settings : { title : "Counter", layout : "frame", goal : 25, milestone : 10, toast : 3000 },
 			theme    : "night",
 			keymap   : {
 				"up"     : "counter.increment",
@@ -31,8 +31,20 @@ class {
 				"counter.help"      : "Show the keys",
 				"counter.theme"     : "Switch theme",
 				"counter.closeHelp" : "Close the top window"
-			}
+			},
+			environments : { test : "^bxtui-test$" }
 		};
+	}
+
+	/**
+	 * Overrides for the test environment: toasts that stay, so a golden screen does not depend on the clock.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { toast : 600000 };
 	}
 
 }

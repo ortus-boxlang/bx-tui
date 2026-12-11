@@ -24,8 +24,8 @@
 ││                                                     │ │                                        ││
 ││                                                     │ │                                        ││
 ││                                                     │ │                                        ││
-│╰─────────────────────────────────────────────────────╯ ╰────────────────────────────────────────╯│
-│live  tick 63                                                                                     │
-│left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit                   │
+│╰─────────────────────────────────────────────────────╯ ╰──────────────────────╭─ info ──────────╮│
+│live  tick 63                                                                  │Updates running  ││
+│left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit╰─────────────────╯│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
--- drained, ticks 63, cpu 30, timer 2, log 23, windows 0
+-- drained, ticks 63, cpu 30, timer 2, log 23, windows 2

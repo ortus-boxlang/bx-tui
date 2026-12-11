@@ -1,0 +1,13 @@
+<bx:window title="Nested" width="40" height="12">
+	<bx:panel title="outer" height="6">
+		<bx:panel title="inner">
+			<bx:label text="two panels deep" />
+		</bx:panel>
+	</bx:panel>
+	<bx:row height="3">
+		<bx:row>
+			<bx:label text="row in row" />
+		</bx:row>
+		<bx:label text="after" />
+	</bx:row>
+</bx:window>

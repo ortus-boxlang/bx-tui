@@ -1,0 +1,25 @@
+<bx:script>
+project = models.project;
+ready   = project.configured();
+</bx:script>
+<bx:row height="8" gap="1">
+	<bx:use component="section" id="project" title="Project">
+		<bx:use component="kv" id="name" key="name" value="#ready ? project.get( 'name' ) : '(not set)'#" style="#ready ? 'primary' : 'muted'#" />
+		<bx:use component="kv" id="template" key="template" value="#ready ? project.get( 'template' ) : '-'#" />
+		<bx:use component="kv" id="features" key="features" value="#ready ? project.featureText() : '-'#" />
+		<bx:use component="kv" id="theme" key="theme" value="#ready ? project.get( 'theme' ) : '-'#" />
+		<bx:use component="kv" id="telemetry" key="telemetry" value="#ready ? ( project.get( 'telemetry' ) ? 'on' : 'off' ) : '-'#" />
+	</bx:use>
+	<bx:use component="section" id="status" title="Status">
+		<bx:badge text="#ready ? 'configured' : 'not configured'#" kind="#ready ? 'success' : 'warning'#" height="1" />
+		<bx:spacer height="1" />
+		<bx:paragraph text="#ready ? 'Press w to change the answers, or r to start over.' : 'Press w to open the setup wizard.'#" />
+	</bx:use>
+</bx:row>
+<bx:use component="section" id="history" title="History">
+	<bx:logview id="events" lines="#project.history()#" />
+</bx:use>
+<bx:row height="1" gap="2">
+	<bx:button id="wizard" label="Wizard" x-on:click="setup.wizard" />
+	<bx:button id="reset" label="Reset" x-on:click="setup.reset" />
+</bx:row>

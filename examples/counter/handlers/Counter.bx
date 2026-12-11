@@ -13,7 +13,7 @@ class {
 		var count = context.model( "counter" ).move( 1 );
 		var every = context.getSetting( "milestone" );
 		if ( count > 0 && count % every == 0 ) {
-			context.toast( "Milestone: " & count, "info" );
+			context.toast( "Milestone: " & count, "info", context.getSetting( "toast" ) );
 		}
 	}
 
@@ -46,7 +46,7 @@ class {
 		}
 		context.confirm( "Reset the count?", ( ctx ) => {
 			ctx.model( "counter" ).reset();
-			ctx.toast( "Back to zero", "info" );
+			ctx.toast( "Back to zero", "info", ctx.getSetting( "toast" ) );
 		} );
 	}
 

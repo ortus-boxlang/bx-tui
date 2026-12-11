@@ -1,0 +1,25 @@
+╭─ Project setup ──────────────────────────────────────────────────────────────╮
+│╭─ Project ───────────────────────────╮ ╭─ Status ───────────────────────────╮│
+││ name        (not set)               │ │ <not configured>                   ││
+││ template    -                       │ │                                    ││
+││ features    -                       │ │ Press w to open the setup wizard.  ││
+││ theme       -                       │ │                                    ││
+││ telemetry   -                       │ │                                    ││
+││                                     │ │                                    ││
+│╰─────────────────────────────────────╯ ╰────────────────────────────────────╯│
+│╭─ History ──────────────────────────────────────────────────────────────────╮│
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+ debug    level debug
+2026-01-01T00:00:00.000 [debug] event {"event":"key(w)"}
+2026-01-01T00:00:00.000 [debug] window open {"id":"w1"}
+2026-01-01T00:00:00.000 [debug] event {"event":"key(escape)"}
+2026-01-01T00:00:00.000 [debug] window close {"id":"w1"}
+2026-01-01T00:00:00.000 [debug] event {"event":"key(f5)"}
+2026-01-01T00:00:00.000 [debug] event {"event":"key(f12)"}
+-- drained, configured false, name [], theme forest, windows 0

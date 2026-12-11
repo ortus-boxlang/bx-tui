@@ -1,0 +1,76 @@
+/**
+ * What the wizard collects: a project name, a template, features and options, plus a short history of what happened.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts with nothing configured.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.values  = {};
+		variables.done    = false;
+		variables.history = [];
+		return this;
+	}
+
+	/**
+	 * Whether the wizard finished.
+	 */
+	function configured() { return variables.done; }
+
+	/**
+	 * One answer, or the fallback when the wizard has not run.
+	 *
+	 * @name     The field name.
+	 * @fallback What to give when it is not set.
+	 */
+	function get( required string name, any fallback = "" ) {
+		return variables.values.keyExists( arguments.name ) ? variables.values[ arguments.name ] : arguments.fallback;
+	}
+
+	/**
+	 * The features as one line.
+	 */
+	function featureText() {
+		var picked = get( "features", [] );
+		return picked.len() ? picked.toList( ", " ) : "none";
+	}
+
+	/**
+	 * What happened, oldest first.
+	 */
+	function history() { return variables.history; }
+
+	/**
+	 * Keeps the values of a finished wizard.
+	 *
+	 * @values The struct the wizard gave.
+	 */
+	function apply( required struct values ) {
+		variables.values = duplicate( arguments.values );
+		variables.done   = true;
+		variables.history.append( "configured " & variables.values.name & " (" & variables.values.template & ")" );
+	}
+
+	/**
+	 * Forgets the answers.
+	 */
+	function reset() {
+		variables.values = {};
+		variables.done   = false;
+		variables.history.append( "project forgotten" );
+	}
+
+	/**
+	 * Adds a line to the history.
+	 *
+	 * @text The line.
+	 */
+	function note( required string text ) {
+		variables.history.append( arguments.text );
+	}
+
+}

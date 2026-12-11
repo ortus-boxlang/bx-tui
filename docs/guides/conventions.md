@@ -26,6 +26,7 @@ class {
 			settings     : { title : "Demo", step : 1 },
 			theme        : "default",
 			keymap       : { "i" : "counter.increment", "ctrl+r" : "counter.reset", "q" : "app.quit" },
+			labels       : { "counter.increment" : "Count up" },
 			environments : { development : ".*dev.*", production : ".*prod.*" }
 		};
 	}
@@ -38,12 +39,17 @@ class {
 }
 ```
 
+- `labels` gives actions the text the command palette shows: a string, or `{ label, group }`. Actions it does not know are ignored.
 - Shortcuts are written in their canonical form by `Key::format( Key::parse( shortcut ) )`. Note that `Ctrl+R` with a capital R means `ctrl+shift+r`.
 - An environment is picked from the option `environment`, then the `ENVIRONMENT` variable, then the host name. The patterns are regular expressions and the first match wins.
 
 ## Handlers and actions
 
 An action is `handler.method`. `counter.increment` calls `increment( context )` on the `Counter` handler. `app.quit` and `app.redraw` are built in. A missing handler or method throws `UnknownAction` and the message lists what exists.
+
+## Themes
+
+Files in `themes/` are loaded in file name order. A theme can extend only a theme that was loaded before it (or `default`), so name a child after its parent in the alphabet.
 
 ## MatchBox
 

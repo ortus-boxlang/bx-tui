@@ -1,0 +1,75 @@
+import src.test.bx.support.TemplateApp;
+
+/**
+ * Small additions the M10 examples needed: palette labels from the config, Context.save/load/app and a toast duration,
+ * a log clock, a debug app that stores a struct, and tags nested in a tag of the same name. The same checks run on
+ * MatchBox in parity/examplesupport.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "example support", () => {
+
+			it( "Actions.describe changes the label and the group and ignores an unknown name", () => {
+				var actions = new bxModules.bxtui.mvc.Actions();
+				actions.register( "x.go", { run : () => 1 } );
+				actions.describe( "X.GO", "Go now", "Things" );
+				actions.describe( "x.none", "Nothing" );
+				expect( actions.get( "x.go" ).label ).toBe( "Go now" );
+				expect( actions.get( "x.go" ).group ).toBe( "Things" );
+				actions.describe( "x.go", "Go later" );
+				expect( actions.get( "x.go" ).group ).toBe( "Things" );
+			} );
+
+			it( "takes the palette labels from config/Tui.bx", () => {
+				var app = examples.counter.Example::make( { width : 40, height : 10 } );
+				expect( app.actions().get( "counter.increment" ).label ).toBe( "Count up" );
+				expect( app.actions().get( "counter.reset" ).label ).toBe( "Reset to zero" );
+			} );
+
+			it( "saves and loads keys and theme through the context, and gives the app", () => {
+				var folder = getTempDirectory() & "bxtui-support-save";
+				if ( directoryExists( folder ) ) {
+					directoryDelete( folder, true );
+				}
+				var app = TemplateApp::make();
+				expect( app.context().app() ).toBe( app );
+				expect( app.context().load( folder ) ).toBeFalse();
+				expect( fileExists( app.context().save( folder ) ) ).toBeTrue();
+				expect( app.context().load( folder ) ).toBeTrue();
+				directoryDelete( folder, true );
+			} );
+
+			it( "closes a toast after the duration the context was given", () => {
+				var app = TemplateApp::make();
+				app.context().toast( "short", "info", 50 );
+				app.context().toast( "long", "info", 5000 );
+				expect( app.windows().list().len() ).toBe( 2 );
+				app.windows().advance( 100 );
+				expect( app.windows().list().len() ).toBe( 1 );
+			} );
+
+			it( "stamps log lines with a given clock", () => {
+				var log = new bxModules.bxtui.core.DebugLog( "", "info" );
+				log.setClock( () => "T0" );
+				log.info( "hello" );
+				expect( log.entries()[ 1 ] ).toInclude( "T0" );
+			} );
+
+			it( "logs a store change of a struct in debug mode", () => {
+				var session = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
+				var app     = TemplateApp::make( { tui : session } );
+				app.store().state.shape = { a : 1 };
+				app.store().state.list  = [ 1, 2 ];
+				var text = session.log().entries().toList( char( 10 ) );
+				expect( text ).toInclude( "(struct)" );
+				expect( text ).toInclude( "(array)" );
+			} );
+
+		} );
+	}
+
+}

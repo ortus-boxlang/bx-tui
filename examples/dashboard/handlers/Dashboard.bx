@@ -37,10 +37,10 @@ class {
 			context.cancel( state.timer );
 			state.timer  = 0;
 			state.paused = true;
-			context.toast( "Updates paused", "warn" );
+			context.toast( "Updates paused", "warn", context.getSetting( "toast" ) );
 		} else {
 			start( context );
-			context.toast( "Updates running", "info" );
+			context.toast( "Updates running", "info", context.getSetting( "toast" ) );
 		}
 	}
 

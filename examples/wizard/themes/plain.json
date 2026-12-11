@@ -1,0 +1,10 @@
+{
+	"name": "plain",
+	"extends": "default",
+	"tokens": {
+		"primary": { "bold": true },
+		"border.focus": { "bold": true },
+		"button.focus": { "reverse": true },
+		"selected": { "reverse": true }
+	}
+}

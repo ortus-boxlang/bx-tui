@@ -83,6 +83,28 @@ class {
 					{ name : "buttons", steps : [ "press 3 19", "type buy milk", "tab", "tab", "enter", "press 20 19" ] },
 					{ name : "quit", steps : [ "q" ] }
 				];
+			case "wizard":
+				var finish = [ "w", "type demo-app", "enter", "down", "space", "tab", "tab", "enter", "enter", "enter", "f5" ];
+				return [
+					{ name : "start", steps : [] },
+					{ name : "debug-overlay", steps : [ "f12" ] },
+					{ name : "debug-overlay-actions", steps : [ "w", "escape", "f5", "f12" ] },
+					{ name : "debug-off", steps : [ "f12", "f12" ] },
+					{ name : "wizard-open", steps : [ "w" ] },
+					{ name : "wizard-invalid-name", steps : [ "w", "type Bad Name", "enter" ] },
+					{ name : "wizard-required", steps : [ "w", "enter" ] },
+					{ name : "wizard-features", steps : [ "w", "type demo-app", "enter" ] },
+					{ name : "wizard-options", steps : [ "w", "type demo-app", "enter", "down", "space", "tab", "tab", "enter" ] },
+					{ name : "wizard-summary", steps : [ "w", "type demo-app", "enter", "down", "space", "tab", "tab", "enter", "enter" ] },
+					{ name : "wizard-done", steps : finish },
+					{ name : "wizard-cancel", steps : [ "w", "type demo", "escape", "f5" ] },
+					{ name : "wizard-again", steps : ExampleCasesA::join( finish, [ "w" ] ) },
+					{ name : "reset-confirm", steps : ExampleCasesA::join( finish, [ "r" ] ) },
+					{ name : "reset-yes", steps : ExampleCasesA::join( finish, [ "r", "y", "f5" ] ) },
+					{ name : "reset-nothing", steps : [ "r" ] },
+					{ name : "palette", steps : [ "ctrl+p" ] },
+					{ name : "quit", steps : [ "q" ] }
+				];
 			case "dashboard":
 				return [
 					{ name : "start", steps : [] },
@@ -108,6 +130,43 @@ class {
 	}
 
 	/**
+	 * The cases the MatchBox parity script runs. The debug build of MatchBox draws about a frame a second, so it takes a few
+	 * cases that cover keys, mouse, windows and the examples' own features; the specs on BoxLang run them all.
+	 *
+	 * @name The example name.
+	 *
+	 * @return An array of structs { name, steps }.
+	 */
+	static function parityCases( required string name ) {
+		var wanted = {
+			counter   : [ "start", "milestone-toast", "palette-run", "reset-yes", "buttons" ],
+			todo      : [ "start", "check", "form-added", "delete-yes", "save-load" ],
+			dashboard : [ "start", "paused", "sort", "log-tick" ],
+			wizard    : [ "start", "debug-overlay", "wizard-done", "reset-yes" ]
+		}[ arguments.name ];
+		return ExampleCasesA::cases( arguments.name ).filter( ( c ) => listFind( wanted.toList(), c.name ) > 0 );
+	}
+
+	/**
+	 * Two arrays of steps as one.
+	 *
+	 * @first  The first steps.
+	 * @second The steps after them.
+	 *
+	 * @return A new array.
+	 */
+	static function join( required array first, required array second ) {
+		var all = [];
+		for ( var step in arguments.first ) {
+			all.append( step );
+		}
+		for ( var step in arguments.second ) {
+			all.append( step );
+		}
+		return all;
+	}
+
+	/**
 	 * Makes the app of an example on a memory screen.
 	 *
 	 * @name    The example name.
@@ -119,7 +178,9 @@ class {
 		var all = ExampleCasesA::size( arguments.name );
 		structAppend( all, arguments.options, true );
 		switch ( arguments.name ) {
-			case "counter": return examples.counter.Example::make( all );
+			case "counter":
+				all.environment = "test";
+				return examples.counter.Example::make( all );
 			case "todo":
 				// each run starts without saved files, and the todo app saves to a folder in the temp folder
 				var folder = getTempDirectory() & "bxtui-todo-example";
@@ -128,6 +189,12 @@ class {
 				}
 				all.environment = "test";
 				return examples.todo.Example::make( all );
+			case "wizard":
+				// a log in memory with a fixed clock, so f12 shows the same lines on every run
+				all.environment = "test";
+				all.logFile     = "";
+				all.clock       = () => "2026-01-01T00:00:00.000";
+				return examples.wizard.Example::make( all );
 			case "dashboard":
 				// the test environment makes the timer so slow that "tick" steps move time by hand
 				all.environment = "test";
@@ -153,6 +220,9 @@ class {
 			case "counter":
 				var counter = arguments.app.store().model( "counter" );
 				return "count " & counter.count() & ", step " & counter.step() & ", theme " & arguments.app.themeName() & ", windows " & arguments.app.windows().list().len();
+			case "wizard":
+				var project = arguments.app.store().model( "project" );
+				return "configured " & project.configured() & ", name [" & project.get( "name" ) & "], theme " & arguments.app.themeName() & ", windows " & arguments.app.windows().list().len();
 			case "dashboard":
 				var metrics = arguments.app.store().model( "metrics" );
 				return "ticks " & metrics.ticks() & ", cpu " & metrics.cpuNow() & ", timer " & ( arguments.app.store().state.timer ?: 0 ) & ", log " & metrics.lines().len() & ", windows " & arguments.app.windows().list().len();
@@ -238,6 +308,75 @@ class {
 			directoryCreate( folder, true );
 		}
 		fileWrite( ExampleCasesA::path( arguments.name, arguments.caseName ), arguments.text );
+	}
+
+	/**
+	 * Compares a screen with a golden file, or rewrites the file when UPDATE_GOLDEN is 1.
+	 *
+	 * @name     The example name.
+	 * @caseName The golden file name.
+	 * @shown    The text drawn.
+	 *
+	 * @return An empty string when it matches, otherwise the text that was drawn.
+	 */
+	static function compare( required string name, required string caseName, required string shown ) {
+		if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+			ExampleCasesA::update( arguments.name, arguments.caseName, arguments.shown );
+		}
+		return arguments.shown == ExampleCasesA::golden( arguments.name, arguments.caseName ) ? "" : arguments.shown;
+	}
+
+	/**
+	 * The questions the wizard example asks before it starts: keys go in, answers and the last screen come out.
+	 *
+	 * @return An empty string when the answers and the screen are right, otherwise what went wrong.
+	 */
+	static function checkPrompts() {
+		var session = tui( engine = "memory", mode = "inline", width = 60, height = 8 );
+		for ( var key in [ "x", "enter", "down", "enter", "enter" ] ) {
+			session.engine().send( key );
+		}
+		var answers = examples.wizard.Example::ask( session );
+		var summary = "name " & answers.name & ", template " & answers.template & ", wizard " & answers.wizard & ", cancelled " & answers.cancelled;
+		return ExampleCasesA::compare( "wizard", "prompts", session.engine().toText( true ) & char( 10 ) & "-- " & summary & char( 10 ) );
+	}
+
+	/**
+	 * A cancelled question gives a cancelled result, so run.bxs skips the preset in a pipe or in CI.
+	 *
+	 * @return An empty string when it is cancelled, otherwise a message.
+	 */
+	static function checkCancelledPrompts() {
+		var answers = examples.wizard.Example::ask( tui( engine = "memory", mode = "inline", width = 60, height = 8 ) );
+		return answers.cancelled ? "" : "the prompts were not cancelled when the input ran out";
+	}
+
+	/**
+	 * Hot reload: a copy of the app folder, a view that is edited while the app runs, and the screen after the reloader polls.
+	 *
+	 * @return An empty string when the new text is drawn, otherwise a message.
+	 */
+	static function checkReload() {
+		var copy = getTempDirectory() & "bxtui-wizard-reload";
+		if ( directoryExists( copy ) ) {
+			directoryDelete( copy, true );
+		}
+		directoryCopy( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../../../examples/wizard", copy, true );
+		var app = ExampleCasesA::make( "wizard", { directory : copy } );
+		app.run( "main" );
+		if ( !find( "Press w to open the setup wizard.", app.terminal().engine().toText( true ) ) ) {
+			return "the first draw has no start text";
+		}
+		app.reloader().advance( 600 );
+		var file = copy & "/views/main.bxm";
+		fileWrite( file, replace( fileRead( file ), "Press w to open the setup wizard.", "Hot reload works: press w." ) );
+		app.reloader().advance( 600 );
+		app.run( "main" );
+		directoryDelete( copy, true );
+		if ( app.reloader().reloads() != 1 ) {
+			return "expected one reload, got " & app.reloader().reloads();
+		}
+		return find( "Hot reload works: press w.", app.terminal().engine().toText( true ) ) ? "" : "the edited view was not drawn";
 	}
 
 	/**

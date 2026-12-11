@@ -1,7 +1,7 @@
 // The counter example shows the same screens on every runtime. UPDATE_GOLDEN=1 rewrites the goldens.
 import src.test.bx.support.ExampleCasesA;
 
-for ( c in ExampleCasesA::cases( "counter" ) ) {
+for ( c in ExampleCasesA::parityCases( "counter" ) ) {
     problem = ExampleCasesA::check( "counter", c.name );
     if ( len( problem ) ) {
         throw( "failed: counter example case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & problem );

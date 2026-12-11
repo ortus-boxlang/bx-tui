@@ -64,7 +64,7 @@ class {
 		var id     = todos.add( values.title, values.priority ?: "normal" );
 		todos.setCursor( id );
 		context.closeWindow();
-		context.toast( "Added: " & values.title, "info" );
+		context.toast( "Added: " & values.title, "info", context.getSetting( "toast" ) );
 	}
 
 	/**
@@ -76,12 +76,12 @@ class {
 		var todos = context.model( "todos" );
 		var task  = todos.find( todos.cursor() );
 		if ( task.isEmpty() ) {
-			context.toast( "Pick a task first", "warn" );
+			context.toast( "Pick a task first", "warn", context.getSetting( "toast" ) );
 			return;
 		}
 		context.confirm( "Delete """ & task.title & """?", ( ctx ) => {
 			ctx.model( "todos" ).remove( task.id );
-			ctx.toast( "Deleted", "info" );
+			ctx.toast( "Deleted", "info", ctx.getSetting( "toast" ) );
 		} );
 	}
 
@@ -94,7 +94,7 @@ class {
 		var folder = context.getSetting( "folder" );
 		var file   = context.model( "todos" ).save( len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( "todo" ) );
 		context.save( folder );
-		context.toast( "Saved " & listLast( file, "/" ), "info" );
+		context.toast( "Saved " & listLast( file, "/" ), "info", context.getSetting( "toast" ) );
 	}
 
 	/**
@@ -106,7 +106,7 @@ class {
 		var folder = context.getSetting( "folder" );
 		var found  = context.model( "todos" ).load( len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( "todo" ) );
 		context.load( folder );
-		context.toast( found ? "Loaded the saved tasks" : "Nothing saved yet", found ? "info" : "warn" );
+		context.toast( found ? "Loaded the saved tasks" : "Nothing saved yet", found ? "info" : "warn", context.getSetting( "toast" ) );
 	}
 
 }

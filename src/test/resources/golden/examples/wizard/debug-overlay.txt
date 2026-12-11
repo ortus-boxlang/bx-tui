@@ -1,0 +1,25 @@
+╭─ Project setup ──────────────────────────────────────────────────────────────╮
+│╭─ Project ───────────────────────────╮ ╭─ Status ───────────────────────────╮│
+││ name        (not set)               │ │ <not configured>                   ││
+││ template    -                       │ │                                    ││
+││ features    -                       │ │ Press w to open the setup wizard.  ││
+││ theme       -                       │ │                                    ││
+││ telemetry   -                       │ │                                    ││
+││                                     │ │                                    ││
+│╰─────────────────────────────────────╯ ╰────────────────────────────────────╯│
+│╭─ History ──────────────────────────────────────────────────────────────────╮│
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+││                                                                            ││
+ debug    level debug
+2026-01-01T00:00:00.000 [info] app loaded {"views":"main","handlers":"setup"}
+2026-01-01T00:00:00.000 [info] run start {"color":"truecolor","mode":"fullscreen
+2026-01-01T00:00:00.000 [debug] event {"event":"key(f12)"}
+-- drained, configured false, name [], theme forest, windows 0

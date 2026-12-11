@@ -1,0 +1,16 @@
+// The wizard example shows the same screens on every runtime. UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.ExampleCasesA;
+
+for ( c in ExampleCasesA::parityCases( "wizard" ) ) {
+    problem = ExampleCasesA::check( "wizard", c.name );
+    if ( len( problem ) ) {
+        throw( "failed: wizard example case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & problem );
+    }
+}
+problems = [ ExampleCasesA::checkPrompts(), ExampleCasesA::checkCancelledPrompts(), ExampleCasesA::checkReload() ];
+for ( problem in problems ) {
+    if ( len( problem ) ) {
+        throw( "failed: wizard example: " & problem );
+    }
+}
+println( "examplewizard ok" );

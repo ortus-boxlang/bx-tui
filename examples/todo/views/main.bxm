@@ -11,8 +11,8 @@ current = todos.find( todos.cursor() );
 	<bx:card id="details" title="Details" border="rounded" width="26">
 		<bx:if condition="#!current.isEmpty()#">
 			<bx:paragraph text="#current.title#" height="2" />
-			<bx:label text="priority  #current.priority#" height="1" style="#iif( current.priority eq 'high', de( 'danger' ), de( 'muted' ) )#" />
-			<bx:label text="status    #iif( current.done, de( 'done' ), de( 'open' ) )#" height="1" style="#iif( current.done, de( 'success' ), de( 'warning' ) )#" />
+			<bx:label text="priority  #current.priority#" height="1" style="#current.priority == 'high' ? 'danger' : 'muted'#" />
+			<bx:label text="status    #current.done ? 'done' : 'open'#" height="1" style="#current.done ? 'success' : 'warning'#" />
 		<bx:else>
 			<bx:label text="No task selected" style="muted" height="1" />
 		</bx:if>

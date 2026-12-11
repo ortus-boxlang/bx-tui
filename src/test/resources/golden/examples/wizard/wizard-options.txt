@@ -1,0 +1,25 @@
+╭─ Project setup ──────────────────────────────────────────────────────────────╮
+│╭─ Project ───────────────────────────╮ ╭─ Status ───────────────────────────╮│
+││ name        (not set)               │ │ <not configured>                   ││
+││ template    -                       │ │                                    ││
+││ features    -                       │ │ Press w to open the setup wizard.  ││
+││ theme      ┏━ Setup wizard ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓            ││
+││ telemetry  ┃Setup wizard                                      ┃            ││
+││            ┃[x] Project  [x] Features  [>] Options  [ ] Summar┃            ││
+│╰────────────┃Theme                                             ┃────────────╯│
+│╭─ History ──┃(*) forest                                        ┃────────────╮│
+││            ┃( ) plain                                         ┃            ││
+││            ┃Send usage data                                   ┃            ││
+││            ┃[ ]                                               ┃            ││
+││            ┃                                                  ┃            ││
+││            ┃                                                  ┃            ││
+││            ┃                                                  ┃            ││
+││            ┃[ Back ] [ Next ]   [ Cancel ]                    ┃            ││
+││            ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛            ││
+││                                                                            ││
+││                                                                            ││
+│╰────────────────────────────────────────────────────────────────────────────╯│
+│[ Wizard ]                              [ Reset ]                             │
+│w wizard  r reset  f12 debug log  ctrl+p palette  q quit                      │
+╰──────────────────────────────────────────────────────────────────────────────╯
+-- drained, configured false, name [], theme forest, windows 1

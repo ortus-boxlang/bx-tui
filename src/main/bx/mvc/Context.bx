@@ -209,9 +209,10 @@ class {
 	 * Shows a message that goes away by itself.
 	 *
 	 * @message The text.
-	 * @level   info, warn or error.
+	 * @level    info, warn or error.
+	 * @duration How long it stays, in milliseconds. Defaults to 3000.
 	 */
-	function toast( required string message, string level = "info" ) { return variables.owner.toast( arguments.message, arguments.level ); }
+	function toast( required string message, string level = "info", numeric duration = 3000 ) { return variables.owner.toast( arguments.message, arguments.level, arguments.duration ); }
 
 	/**
 	 * Asks a yes or no question in a modal.
@@ -223,6 +224,11 @@ class {
 	function confirm( required string message, required yes, any no ) {
 		return isNull( arguments.no ) ? variables.owner.confirm( arguments.message, arguments.yes ) : variables.owner.confirm( arguments.message, arguments.yes, arguments.no );
 	}
+
+	/**
+	 * The App itself, for the classes that take one, such as Wizard.open().
+	 */
+	function app() { return variables.owner; }
 
 	/**
 	 * Saves the key bindings and the theme name of the app. See App.save().

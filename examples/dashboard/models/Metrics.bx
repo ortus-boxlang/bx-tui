@@ -112,6 +112,17 @@ class extends="bxModules.bxtui.mvc.Model" {
 	function net() { return variables.net; }
 
 	/**
+	 * The mean network rate, rounded down.
+	 */
+	function netAverage() {
+		var total = 0;
+		for ( var value in variables.net ) {
+			total += value;
+		}
+		return int( total / variables.net.len() );
+	}
+
+	/**
 	 * Memory in use, in percent.
 	 */
 	function memory() { return variables.memory; }
