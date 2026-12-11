@@ -57,3 +57,7 @@ Besides the contract it has:
 ## MatchBox note
 
 `MemoryEngine` does not write `implements="bxModules.bxtui.core.Engine"` because MatchBox cannot yet resolve an interface named by a module path while it compiles a module class. `MemoryEngineSpec` checks that every method declared in `Engine.bx` exists on the class, so the two cannot drift apart. The attribute goes back once MatchBox supports it.
+
+## Raw output, sixel and kitty
+
+`engine.raw( bytes )` writes bytes as they are after the frame was flushed and returns false when the engine cannot (not entered, or the Ratatui module has no `raw`). `capabilities()` has `sixel` and `kitty`, both false when unknown. The Memory engine keeps the writes for tests (`rawWrites()`). The `tui` BIF takes `sixel` and `kitty` arguments (`"auto"`, true or false) to force a flag. The Ratatui engine checks the tui object once and turns both flags off when it has no `raw`, so an older MatchBox keeps half blocks.

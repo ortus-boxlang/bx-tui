@@ -119,7 +119,7 @@ Capability detection: `kitty` is true where `images` is `kitty`. `sixel` is true
 | S1 `javax.imageio` from BoxLang: write and read a PNG, bulk `getRGB` | Works. `getRGB` gives negative ints, so mask with `bitAnd( v, 16777215 )`. Headless is fine |
 | S2 `ProcessBuilder` from BoxLang with a non blocking read: `available()`, `readNBytes`, `CharsetDecoder.decode( ..., false )` with `compact()` for split characters | Works. A character split across two reads comes out whole |
 | S3 MatchBox: `getFunctionList` and `isDefined` for a BIF | `getFunctionList` throws, `isDefined( "imageDecode" )` is false. Calling a missing BIF throws a catchable error ("not located in any scope" or "Can only call functions"), so a try with a missing file tells present from missing |
-| S4 the python streaming helper under `ProcessBuilder` | Result added with D8 |
+| S4 the python streaming helper under `ProcessBuilder` | Works. The helper relays output as it comes, input lines `D`, `R`, `K` work, the exit code is the child code (137 for kill -9, 127 for a missing program). Stdin closing kills the child, so it needs stdin held open by the owner (ProcessBuilder does). A size answer arrives about 30 ms after open, with no polling delay of its own |
 | S5 MatchBox `server.java` | Missing, so the JVM is found by `structKeyExists( server, "java" )` |
 
 ## Decisions

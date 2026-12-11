@@ -100,3 +100,7 @@ Put recordings in `src/test/resources/recordings`, add a case to `src/test/bx/su
 ## ScriptedPty
 
 `new ScriptedPty( chunks, { cols, rows, exitCode, keepOpen } )` plays chunks and keeps what the app wrote (`written()`) and the sizes it asked for (`resized()`). Use it in specs.
+
+## Transports
+
+`Pty::open` uses `StreamPty` on the JVM (the python helper under `ProcessBuilder`, pipes in both directions, no polling delay) and `HelperPty` on MatchBox (spool files, polled on the tick). Force one with the option `transport` (`"stream"` or `"files"`). Both keep the same contract and the same specs run over both. Windows has no live pty.
