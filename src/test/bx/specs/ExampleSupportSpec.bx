@@ -60,11 +60,11 @@ class extends="testbox.system.BaseSpec" {
 			} );
 
 			it( "logs a store change of a struct in debug mode", () => {
-				var session = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
-				var app     = TemplateApp::make( { tui : session } );
+				var terminal = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
+				var app     = TemplateApp::make( { tui : terminal } );
 				app.store().state.shape = { a : 1 };
 				app.store().state.list  = [ 1, 2 ];
-				var text = session.log().entries().toList( char( 10 ) );
+				var text = terminal.log().entries().toList( char( 10 ) );
 				expect( text ).toInclude( "(struct)" );
 				expect( text ).toInclude( "(array)" );
 			} );

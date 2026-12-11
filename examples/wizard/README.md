@@ -47,4 +47,6 @@ Try it: run the example, press `f12`, press `w`, finish the wizard, then change 
 - A wizard window closes while the next frame is drawn, so the last frame after Finish or Escape still shows it. In a real terminal the next key or resize redraws; the cases send `f5` for that.
 - The step bar of a wizard with four steps is cut at the window width (`[ ] Summar`).
 - Keys of the keymap are off while the wizard modal is open, so `f12` works only outside it.
+- On BoxLang a local variable named `session` is the session scope (`session.engine()` fails in TestBox), so the examples call the `tui()` result `terminal` or `screen`.
+- `min()` and `max()` take two arguments on MatchBox. The debug overlay used three and failed there; fixed in this change.
 - Log lines have the clock of the machine. Pass `clock` to `Example::make` for a fixed one, as the tests do.

@@ -37,11 +37,11 @@ log.setClock( () => "T0" );
 log.info( "hello" );
 expect( find( "T0", log.entries()[ 1 ] ) > 0, true, "log clock" );
 
-session = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
-app = TemplateApp::make( { tui : session } );
+terminal = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
+app = TemplateApp::make( { tui : terminal } );
 app.store().state.shape = { a : 1 };
 app.store().state.list  = [ 1, 2 ];
-text = session.log().entries().toList( char( 10 ) );
+text = terminal.log().entries().toList( char( 10 ) );
 expect( find( "(struct)", text ) > 0, true, "struct change logged" );
 expect( find( "(array)", text ) > 0, true, "array change logged" );
 println( "examplesupport ok" );

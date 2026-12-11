@@ -332,13 +332,13 @@ class {
 	 * @return An empty string when the answers and the screen are right, otherwise what went wrong.
 	 */
 	static function checkPrompts() {
-		var session = tui( engine = "memory", mode = "inline", width = 60, height = 8 );
+		var screen = tui( engine = "memory", mode = "inline", width = 60, height = 8 );
 		for ( var key in [ "x", "enter", "down", "enter", "enter" ] ) {
-			session.engine().send( key );
+			screen.engine().send( key );
 		}
-		var answers = examples.wizard.Example::ask( session );
+		var answers = examples.wizard.Example::ask( screen );
 		var summary = "name " & answers.name & ", template " & answers.template & ", wizard " & answers.wizard & ", cancelled " & answers.cancelled;
-		return ExampleCasesA::compare( "wizard", "prompts", session.engine().toText( true ) & char( 10 ) & "-- " & summary & char( 10 ) );
+		return ExampleCasesA::compare( "wizard", "prompts", screen.engine().toText( true ) & char( 10 ) & "-- " & summary & char( 10 ) );
 	}
 
 	/**

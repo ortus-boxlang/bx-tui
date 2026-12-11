@@ -59,12 +59,12 @@ class {
 	 * Asks three questions in the scrollback before the app starts: the project name, the template and whether to open
 	 * the wizard. A cancelled question (escape, or input that ran out) makes the whole result cancelled.
 	 *
-	 * @session An inline session from tui( mode = "inline" ).
+	 * @terminal An inline session from tui( mode = "inline" ).
 	 *
 	 * @return A struct { name, template, wizard, cancelled }.
 	 */
-	static function ask( required session ) {
-		var prompts  = new bxModules.bxtui.mvc.Prompts( arguments.session );
+	static function ask( required terminal ) {
+		var prompts  = new bxModules.bxtui.mvc.Prompts( arguments.terminal );
 		var name     = prompts.text( "Project name?", { default : "my-app", validate : ( value ) => reFind( "^[a-z][a-z0-9-]*$", value ) ? "" : "Use lower case letters, digits and dashes." } );
 		var template = prompts.select( "Template?", [ "app", "service", "library" ] );
 		var wizard   = prompts.confirm( "Open the setup wizard now?", true );
