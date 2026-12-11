@@ -1,0 +1,193 @@
+/**
+ * A number stepper drawn as "- 42 +". Attributes: value, min, max, step (default 1), decimals (digits after the point,
+ * default 0). Keys: up or right add a step, down or left subtract one, page up and page down move ten steps, home goes to
+ * min, end to max, digits, "-" and "." type, backspace deletes, enter commits what was typed, escape drops it. Mouse:
+ * press the "-" or "+" cell, the wheel steps. Every change answers with "change" and the number. Theme tokens: input,
+ * input.focus, button.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "number".
+	 */
+	function name() { return "number"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var width = area.width();
+		var shown = len( state.text ) ? state.text : textOf( element, state.value );
+		var inner = max( 0, width - 4 );
+		scene.put( area, 0, 0, "- ", scene.theme().style( "button" ) );
+		scene.put( area, 2, 0, bxModules.bxtui.core.Ui::fit( shown, inner, "right" ), scene.style( element, "input" ) );
+		scene.put( area, 2 + inner, 0, " +", scene.theme().style( "button" ) );
+		if ( scene.isFocused( element ) && len( state.text ) && inner > 0 ) {
+			scene.paint( new bxModules.bxtui.core.Rect( area.x() + width - 3, area.y(), 1, 1 ), new bxModules.bxtui.core.Style().reverse() );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var name = event.keyName();
+		var step = bxModules.bxtui.core.Ui::number( element.attributes, "step", 1 );
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		if ( len( typed ) && find( typed, "0123456789-." ) ) {
+			state.text &= typed;
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "backspace" && len( state.text ) ) {
+			state.text = bxModules.bxtui.core.Ui::head( state.text, len( state.text ) - 1 );
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "escape" ) {
+			state.text = "";
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		if ( name == "enter" ) {
+			return commit( element, state, len( state.text ) && isNumeric( state.text ) ? state.text : state.value );
+		}
+		var next = state.value;
+		if ( name == "up" || name == "right" ) {
+			next = state.value + step;
+		} else if ( name == "down" || name == "left" ) {
+			next = state.value - step;
+		} else if ( name == "pageup" ) {
+			next = state.value + step * 10;
+		} else if ( name == "pagedown" ) {
+			next = state.value - step * 10;
+		} else if ( name == "home" && element.attributes.keyExists( "min" ) ) {
+			next = element.attributes.min;
+		} else if ( name == "end" && element.attributes.keyExists( "max" ) ) {
+			next = element.attributes.max;
+		} else {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		return commit( element, state, next );
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		var step = bxModules.bxtui.core.Ui::number( element.attributes, "step", 1 );
+		var kind = event.mouseType();
+		if ( kind == "scrollup" ) {
+			return commit( element, state, state.value + step );
+		}
+		if ( kind == "scrolldown" ) {
+			return commit( element, state, state.value - step );
+		}
+		if ( kind == "press" ) {
+			var at = event.x() - area.x();
+			if ( at <= 1 ) {
+				return commit( element, state, state.value - step );
+			}
+			if ( at >= area.width() - 2 ) {
+				return commit( element, state, state.value + step );
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "value" ) ) {
+			arguments.state.value = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "value", 0 );
+			arguments.state.text = "";
+		}
+	}
+
+	/**
+	 * Set a value inside min and max and report it.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @next    The wanted value.
+	 *
+	 * @return The "change" action, or null when nothing changed.
+	 */
+	private function commit( required element, required struct state, required next ) {
+		var low = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "min", -999999999 );
+		var high = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "max", 999999999 );
+		var decimals = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "decimals", 0 );
+		var value = bxModules.bxtui.polyfill.Kit::clamp( isNumeric( arguments.next ) ? arguments.next : arguments.state.value, low, high );
+		var scale = 10 ^ decimals;
+		value = round( value * scale ) / scale;
+		arguments.state.text = "";
+		if ( value == arguments.state.value ) {
+			return bxModules.bxtui.polyfill.Kit::none();
+		}
+		arguments.state.value = value;
+		return bxModules.bxtui.core.Ui::action( "change", value, arguments.element.id );
+	}
+
+	/**
+	 * The text of a value with the wanted decimals.
+	 *
+	 * @element The element.
+	 * @value   The number.
+	 *
+	 * @return The text.
+	 */
+	private function textOf( required element, required numeric value ) {
+		var decimals = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "decimals", 0 );
+		if ( decimals <= 0 ) {
+			return toString( round( arguments.value ) );
+		}
+		var scaled = round( abs( arguments.value ) * ( 10 ^ decimals ) );
+		var digits = bxModules.bxtui.polyfill.Kit::zeros( scaled, decimals + 1 );
+		return ( arguments.value < 0 ? "-" : "" ) & bxModules.bxtui.core.Ui::head( digits, len( digits ) - decimals ) & "." & right( digits, decimals );
+	}
+
+}

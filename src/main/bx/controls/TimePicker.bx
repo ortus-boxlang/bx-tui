@@ -1,0 +1,254 @@
+/**
+ * A time field with parts. Attributes: value ("hh:mm" or "hh:mm:ss", 24 hour), seconds (show seconds), format ("24" or
+ * "12"), step (minutes a key press moves, default 1). The active part shows between "<" and ">".
+ *
+ * Keys: left and right pick the part, up and down change it (it wraps), digits type into it (two digits move on to the next
+ * part), "a" and "p" set AM or PM, enter chooses. Mouse: press a part to pick it, the wheel changes it. Actions: "change" (the
+ * time as "hh:mm" or "hh:mm:ss"), "select" (the same, on enter). Theme tokens: input, input.focus, selected.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "timepicker".
+	 */
+	function name() { return "timepicker"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var focused = scene.isFocused( element );
+		var names = parts( element );
+		var x = 0;
+		for ( var n = 1; n <= arrayLen( names ); n++ ) {
+			var active = n == state.field;
+			var text = partText( element, state, names[ n ] );
+			scene.put( area, x, 0, ( active ? "<" : " " ) & text & ( active ? ">" : " " ), scene.style( element, "input" ) );
+			if ( active && focused ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x() + x + 1, area.y(), len( text ), 1 ), scene.theme().style( "selected" ) );
+			}
+			x += len( text ) + 2;
+			if ( n < arrayLen( names ) && names[ n + 1 ] != "ampm" ) {
+				scene.put( area, x, 0, ":" );
+			}
+			x++;
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var names = parts( element );
+		var name = event.keyName();
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		if ( name == "left" ) {
+			state.field = max( 1, state.field - 1 );
+			state.pending = "";
+		} else if ( name == "right" ) {
+			state.field = min( arrayLen( names ), state.field + 1 );
+			state.pending = "";
+		} else if ( name == "up" || name == "down" ) {
+			return nudge( element, state, name == "up" ? 1 : -1 );
+		} else if ( name == "enter" ) {
+			return bxModules.bxtui.core.Ui::action( "select", text( element, state ), element.id );
+		} else if ( ( typed == "a" || typed == "p" ) && bxModules.bxtui.core.Ui::number( element.attributes, "format", 24 ) == 12 ) {
+			var before = state.h;
+			state.h = typed == "a" ? state.h % 12 : ( state.h % 12 ) + 12;
+			return state.h != before ? bxModules.bxtui.core.Ui::action( "change", text( element, state ), element.id ) : bxModules.bxtui.polyfill.Kit::none();
+		} else if ( len( typed ) == 1 && find( typed, "0123456789" ) && names[ state.field ] != "ampm" ) {
+			return digit( element, state, names, typed );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		var kind = event.mouseType();
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			return nudge( element, state, kind == "scrollup" ? 1 : -1 );
+		}
+		if ( kind == "press" ) {
+			var names = parts( element );
+			var x = 0;
+			for ( var n = 1; n <= arrayLen( names ); n++ ) {
+				var width = len( partText( element, state, names[ n ] ) ) + 3;
+				if ( event.x() - area.x() >= x && event.x() - area.x() < x + width ) {
+					state.field = n;
+					state.pending = "";
+				}
+				x += width;
+			}
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "h" ) ) {
+			var bits = listToArray( toString( arguments.element.attributes.value ?: "00:00" ), ":" );
+			arguments.state.h = bxModules.bxtui.polyfill.Kit::clamp( ( arrayLen( bits ) >= 1 ? val( bits[ 1 ] ) : 0 ), 0, 23 );
+			arguments.state.m = bxModules.bxtui.polyfill.Kit::clamp( ( arrayLen( bits ) >= 2 ? val( bits[ 2 ] ) : 0 ), 0, 59 );
+			arguments.state.s = bxModules.bxtui.polyfill.Kit::clamp( ( arrayLen( bits ) >= 3 ? val( bits[ 3 ] ) : 0 ), 0, 59 );
+			arguments.state.field = 1;
+			arguments.state.pending = "";
+		}
+	}
+
+	/**
+	 * The parts shown: "h", "m", then "s" and "ampm" when asked for.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of part names.
+	 */
+	private function parts( required element ) {
+		var found = [ "h", "m" ];
+		if ( bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "seconds" ) ) {
+			found.append( "s" );
+		}
+		if ( bxModules.bxtui.core.Ui::number( arguments.element.attributes, "format", 24 ) == 12 ) {
+			found.append( "ampm" );
+		}
+		return found;
+	}
+
+	/**
+	 * The text of one part as shown.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @part    The part name.
+	 *
+	 * @return The text.
+	 */
+	private function partText( required element, required struct state, required string part ) {
+		if ( arguments.part == "ampm" ) {
+			return arguments.state.h >= 12 ? "PM" : "AM";
+		}
+		if ( arguments.part == "h" && bxModules.bxtui.core.Ui::number( arguments.element.attributes, "format", 24 ) == 12 ) {
+			return bxModules.bxtui.polyfill.Kit::zeros( arguments.state.h % 12 == 0 ? 12 : arguments.state.h % 12, 2 );
+		}
+		return bxModules.bxtui.polyfill.Kit::zeros( arguments.state[ arguments.part ], 2 );
+	}
+
+	/**
+	 * The value as "hh:mm" or "hh:mm:ss" in 24 hour time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 *
+	 * @return The text.
+	 */
+	private function text( required element, required struct state ) {
+		var out = bxModules.bxtui.polyfill.Kit::zeros( arguments.state.h, 2 ) & ":" & bxModules.bxtui.polyfill.Kit::zeros( arguments.state.m, 2 );
+		return bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "seconds" ) ? out & ":" & bxModules.bxtui.polyfill.Kit::zeros( arguments.state.s, 2 ) : out;
+	}
+
+	/**
+	 * Change the active part by a direction, wrapping around.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @way     1 or -1.
+	 *
+	 * @return The "change" action.
+	 */
+	private function nudge( required element, required struct state, required numeric way ) {
+		var part = parts( arguments.element )[ arguments.state.field ];
+		var step = bxModules.bxtui.core.Ui::number( arguments.element.attributes, "step", 1 );
+		arguments.state.pending = "";
+		if ( part == "h" ) {
+			arguments.state.h = ( arguments.state.h + arguments.way + 24 ) % 24;
+		} else if ( part == "m" ) {
+			arguments.state.m = ( arguments.state.m + arguments.way * step + 60 ) % 60;
+		} else if ( part == "s" ) {
+			arguments.state.s = ( arguments.state.s + arguments.way + 60 ) % 60;
+		} else {
+			arguments.state.h = ( arguments.state.h + 12 ) % 24;
+		}
+		return bxModules.bxtui.core.Ui::action( "change", text( arguments.element, arguments.state ), arguments.element.id );
+	}
+
+	/**
+	 * Type a digit into the active part.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @names   The part names.
+	 * @digit   The digit.
+	 *
+	 * @return The "change" action.
+	 */
+	private function digit( required element, required struct state, required array names, required string digit ) {
+		var part = arguments.names[ arguments.state.field ];
+		var most = part == "h" ? 23 : 59;
+		var twelve = part == "h" && bxModules.bxtui.core.Ui::number( arguments.element.attributes, "format", 24 ) == 12;
+		var pending = arguments.state.pending & arguments.digit;
+		if ( val( pending ) > ( twelve ? 12 : most ) ) {
+			pending = arguments.digit;
+		}
+		var typed = val( pending );
+		if ( twelve ) {
+			arguments.state.h = ( arguments.state.h >= 12 ? 12 : 0 ) + typed % 12;
+		} else {
+			arguments.state[ part ] = typed;
+		}
+		arguments.state.pending = len( pending ) >= 2 || typed * 10 > most ? "" : pending;
+		if ( arguments.state.pending == "" && arguments.state.field < arrayLen( arguments.names ) && arguments.names[ arguments.state.field + 1 ] != "ampm" ) {
+			arguments.state.field++;
+		}
+		return bxModules.bxtui.core.Ui::action( "change", text( arguments.element, arguments.state ), arguments.element.id );
+	}
+
+}

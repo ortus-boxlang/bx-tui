@@ -1,0 +1,99 @@
+== datepicker-limits 23x8
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10[11]12
+ 13 14 15 16 17 18 19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key left => {name:change,target:e0,value:2026-12-10}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9[10(11)12
+ 13 14 15 16 17 18 19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key left => none
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9[10(11)12
+ 13 14 15 16 17 18 19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key pagedown => {name:change,target:e0,value:2026-12-24}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10(11)12
+ 13 14 15 16 17 18 19
+ 20 21 22 23[24]25 26
+ 27 28 29 30 31
+> key up => {name:change,target:e0,value:2026-12-17}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10(11)12
+ 13 14 15 16[17]18 19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key enter => {name:select,target:e0,value:2026-12-17}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14 15 16[17]18 19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key right => {name:change,target:e0,value:2026-12-18}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14 15 16(17[18]19
+ 20 21 22 23 24 25 26
+ 27 28 29 30 31
+> key end => {name:change,target:e0,value:2026-12-24}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14 15 16(17)18 19
+ 20 21 22 23[24]25 26
+ 27 28 29 30 31
+> key down => none
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14 15 16(17)18 19
+ 20 21 22 23[24]25 26
+ 27 28 29 30 31
+> key enter => {name:select,target:e0,value:2026-12-24}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14 15 16 17 18 19
+ 20 21 22 23[24]25 26
+ 27 28 29 30 31
+> key t => {name:change,target:e0,value:2026-12-15}
+focus e0
+<   December 2026    >
+ Su Mo Tu We Th Fr Sa
+        1  2  3  4  5
+  6  7  8  9 10 11 12
+ 13 14[15]16 17 18 19
+ 20 21 22 23(24)25 26
+ 27 28 29 30 31

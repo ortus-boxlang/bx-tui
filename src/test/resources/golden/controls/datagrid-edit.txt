@@ -1,0 +1,91 @@
+== datagrid-edit 30x5
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key e => none
+focus e0
+Name   Age  City
+------------------------------
+cy____ 41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key z => none
+focus e0
+Name   Age  City
+------------------------------
+cyz___ 41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key shift+q => none
+focus e0
+Name   Age  City
+------------------------------
+cyzQ__ 41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key backspace => none
+focus e0
+Name   Age  City
+------------------------------
+cyz___ 41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key enter => {name:edit,target:e0,value:{index:1,key:name,value:cyz}}
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key right => {name:cell,target:e0,value:{key:age,row:{age:41,city:Rome,name:cy}}}
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key e => none
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+> key down => {name:change,target:e0,value:{age:30,city:Oslo,name:ann}}
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key f2 => none
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key x => none
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key escape => none
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome
+ann    30   Oslo             <
+bob    25   Lima
+> key e => none
+focus e0
+Name   Age  City
+------------------------------
+cyz    41   Rome
+ann    30   Oslo             <
+bob    25   Lima

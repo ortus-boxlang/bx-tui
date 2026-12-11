@@ -1,0 +1,228 @@
+/**
+ * A text field with a fixed pattern. Attributes: mask, value (the raw characters without the literals), placeholder.
+ * In the mask "9" takes a digit, "a" a letter and "*" any character, every other character is shown as it is, for example
+ * "(999) 999-9999". Keys: typing (only characters that fit the slot), backspace, delete, left, right, home, end, enter
+ * (action "submit"). Every edit answers with "change" and the raw text. Theme tokens: input, input.focus, muted.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "masked".
+	 */
+	function name() { return "masked"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var mask = element.attributes.mask ?: "";
+		var shown = render( mask, state.raw );
+		var focused = scene.isFocused( element );
+		var style = state.raw == "" && !focused && len( element.attributes.placeholder ?: "" ) ? scene.theme().style( "muted" ) : scene.style( element, "input" );
+		if ( state.raw == "" && !focused && len( element.attributes.placeholder ?: "" ) ) {
+			shown = element.attributes.placeholder;
+		}
+		scene.put( area, 0, 0, bxModules.bxtui.core.Ui::fit( shown, area.width() ), style );
+		if ( focused ) {
+			var at = position( mask, state.cursor );
+			if ( at < area.width() ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x() + at, area.y(), 1, 1 ), new bxModules.bxtui.core.Style().reverse() );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var slots = slotsOf( element.attributes.mask ?: "" );
+		var before = state.raw;
+		var name = event.keyName();
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		if ( typed != "" ) {
+			if ( state.cursor < arrayLen( slots ) && accepts( slots[ state.cursor + 1 ], typed ) ) {
+				state.raw = bxModules.bxtui.core.Ui::head( state.raw, state.cursor ) & typed & bxModules.bxtui.core.Ui::tail( state.raw, state.cursor + 1 );
+				if ( len( state.raw ) > arrayLen( slots ) ) {
+					state.raw = bxModules.bxtui.core.Ui::head( state.raw, arrayLen( slots ) );
+				}
+				state.cursor++;
+			}
+		} else if ( name == "backspace" && state.cursor > 0 ) {
+			state.raw = bxModules.bxtui.core.Ui::head( state.raw, state.cursor - 1 ) & bxModules.bxtui.core.Ui::tail( state.raw, state.cursor + 1 );
+			state.cursor--;
+		} else if ( name == "delete" && state.cursor < len( state.raw ) ) {
+			state.raw = bxModules.bxtui.core.Ui::head( state.raw, state.cursor ) & bxModules.bxtui.core.Ui::tail( state.raw, state.cursor + 2 );
+		} else if ( name == "left" ) {
+			state.cursor = max( 0, state.cursor - 1 );
+		} else if ( name == "right" ) {
+			state.cursor = min( len( state.raw ), state.cursor + 1 );
+		} else if ( name == "home" ) {
+			state.cursor = 0;
+		} else if ( name == "end" ) {
+			state.cursor = len( state.raw );
+		} else if ( name == "enter" ) {
+			return bxModules.bxtui.core.Ui::action( "submit", state.raw, element.id );
+		}
+		if ( state.raw != before ) {
+			return bxModules.bxtui.core.Ui::action( "change", state.raw, element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "press" ) {
+			prepare( element, state );
+			var mask = element.attributes.mask ?: "";
+			var column = event.x() - area.x();
+			var found = len( state.raw );
+			for ( var n = 0; n <= len( state.raw ); n++ ) {
+				if ( position( mask, n ) >= column ) {
+					found = n;
+					break;
+				}
+			}
+			state.cursor = min( found, len( state.raw ) );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "raw" ) ) {
+			arguments.state.raw = toString( arguments.element.attributes.value ?: "" );
+			arguments.state.cursor = len( arguments.state.raw );
+		}
+	}
+
+	/**
+	 * The slot characters of a mask, in order.
+	 *
+	 * @mask The mask.
+	 *
+	 * @return An array of "9", "a" or "*".
+	 */
+	private function slotsOf( required string mask ) {
+		var slots = [];
+		for ( var n = 1; n <= len( arguments.mask ); n++ ) {
+			var one = mid( arguments.mask, n, 1 );
+			if ( one == "9" || one == "a" || one == "*" ) {
+				slots.append( one );
+			}
+		}
+		return slots;
+	}
+
+	/**
+	 * Whether a slot takes a character.
+	 *
+	 * @slot The slot: "9", "a" or "*".
+	 * @char The typed character.
+	 *
+	 * @return True or false.
+	 */
+	private function accepts( required string slot, required string char ) {
+		if ( arguments.slot == "9" ) {
+			return find( arguments.char, "0123456789" ) > 0;
+		}
+		if ( arguments.slot == "a" ) {
+			return reFind( "^[A-Za-z]$", arguments.char ) > 0;
+		}
+		return true;
+	}
+
+	/**
+	 * The text of the mask filled with the raw characters, "_" for empty slots.
+	 *
+	 * @mask The mask.
+	 * @raw  The raw characters.
+	 *
+	 * @return The text.
+	 */
+	private function render( required string mask, required string raw ) {
+		var out = "";
+		var used = 0;
+		for ( var n = 1; n <= len( arguments.mask ); n++ ) {
+			var one = mid( arguments.mask, n, 1 );
+			if ( one == "9" || one == "a" || one == "*" ) {
+				used++;
+				out &= used <= len( arguments.raw ) ? mid( arguments.raw, used, 1 ) : "_";
+			} else {
+				out &= one;
+			}
+		}
+		return arguments.mask == "" ? arguments.raw : out;
+	}
+
+	/**
+	 * The column of the slot at a raw position.
+	 *
+	 * @mask   The mask.
+	 * @cursor The raw position, 0 based.
+	 *
+	 * @return The column, 0 based.
+	 */
+	private function position( required string mask, required numeric cursor ) {
+		var used = 0;
+		for ( var n = 1; n <= len( arguments.mask ); n++ ) {
+			var one = mid( arguments.mask, n, 1 );
+			if ( one == "9" || one == "a" || one == "*" ) {
+				if ( used == arguments.cursor ) {
+					return n - 1;
+				}
+				used++;
+			}
+		}
+		return arguments.mask == "" ? arguments.cursor : len( arguments.mask );
+	}
+
+}

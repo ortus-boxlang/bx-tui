@@ -1,0 +1,166 @@
+/**
+ * Small helpers the polyfill controls share: the style of a token that the default theme does not define, a null
+ * value, a number clamp and line editing on a plain string.
+ *
+ * @see Control
+ */
+class {
+
+	/**
+	 * The built in tokens for the polyfill controls. A theme that defines a token overrides it.
+	 *
+	 * @return A struct of token name to color string or style struct.
+	 */
+	static function defaults() {
+		return {
+			"syntax.keyword"  : { fg : "magenta", bold : true },
+			"syntax.type"     : { fg : "cyan" },
+			"syntax.string"   : { fg : "green" },
+			"syntax.number"   : { fg : "yellow" },
+			"syntax.comment"  : { fg : "bright-black", italic : true },
+			"syntax.operator" : { fg : "red" },
+			"syntax.function" : { fg : "blue" },
+			"syntax.tag"      : { fg : "blue", bold : true },
+			"syntax.gutter"   : { dim : true },
+			"md.h1"           : { fg : "cyan", bold : true, underline : true },
+			"md.h2"           : { fg : "cyan", bold : true },
+			"md.h3"           : { fg : "blue", bold : true },
+			"md.code"         : { fg : "yellow" },
+			"md.quote"        : { fg : "bright-black", italic : true },
+			"md.link"         : { fg : "blue", underline : true },
+			"md.rule"         : { dim : true },
+			"md.bold"         : { bold : true },
+			"md.italic"       : { italic : true },
+			"error"           : { fg : "red" },
+			"calendar.today"  : { fg : "cyan", bold : true },
+			"calendar.off"    : { dim : true }
+		};
+	}
+
+	/**
+	 * The Style of a token. The theme wins when it defines the token or a parent other than "text", else the built in
+	 * default applies, else the theme fallback.
+	 *
+	 * @scene The Scene.
+	 * @token The token name such as "syntax.keyword".
+	 *
+	 * @return A Style.
+	 */
+	static function style( required scene, required string token ) {
+		var theme = arguments.scene.theme();
+		if ( theme.has( arguments.token ) ) {
+			return theme.style( arguments.token );
+		}
+		var found = Kit::defaults();
+		if ( found.keyExists( arguments.token ) ) {
+			return bxModules.bxtui.core.Theme::build( found[ arguments.token ] );
+		}
+		return theme.style( arguments.token );
+	}
+
+	/**
+	 * A null value, written once because javacast is long to type.
+	 *
+	 * @return Null.
+	 */
+	static function none() {
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * Keep a number inside a range.
+	 *
+	 * @value The number.
+	 * @low   The smallest allowed.
+	 * @high  The largest allowed.
+	 *
+	 * @return The number, moved into the range.
+	 */
+	static function clamp( required numeric value, required numeric low, required numeric high ) {
+		return max( arguments.low, min( arguments.high, arguments.value ) );
+	}
+
+	/**
+	 * Pad a number with zeros on the left.
+	 *
+	 * @value The number.
+	 * @width The digits to give.
+	 *
+	 * @return The text.
+	 */
+	static function zeros( required numeric value, required numeric width ) {
+		var text = toString( int( arguments.value ) );
+		return repeatString( "0", max( 0, arguments.width - len( text ) ) ) & text;
+	}
+
+	/**
+	 * Split text into lines, keeping empty lines, on every runtime.
+	 *
+	 * @text The text.
+	 *
+	 * @return An array with at least one line.
+	 */
+	static function lines( required string text ) {
+		var found = listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true );
+		return arrayLen( found ) ? found : [ "" ];
+	}
+
+	/**
+	 * Apply a typed key to a single line of text and its cursor. Handles typing, backspace, delete, left, right, home
+	 * and end. The same edit rules as the text input.
+	 *
+	 * @value  The text.
+	 * @cursor The cursor, 0 to the length.
+	 * @event  The key Event.
+	 * @limit  The longest text allowed.
+	 *
+	 * @return A struct { value, cursor, used } where used says whether the key was an edit key.
+	 */
+	static function edit( required string value, required numeric cursor, required event, numeric limit = 100000 ) {
+		var out = { value : arguments.value, cursor : arguments.cursor, used : true };
+		var name = arguments.event.keyName();
+		var typed = bxModules.bxtui.core.Ui::typed( arguments.event );
+		if ( typed != "" ) {
+			if ( len( out.value ) < arguments.limit ) {
+				out.value = bxModules.bxtui.core.Ui::head( arguments.value, arguments.cursor ) & typed & bxModules.bxtui.core.Ui::tail( arguments.value, arguments.cursor + 1 );
+				out.cursor = arguments.cursor + 1;
+			}
+		} else if ( name == "backspace" && arguments.cursor > 0 ) {
+			out.value = bxModules.bxtui.core.Ui::head( arguments.value, arguments.cursor - 1 ) & bxModules.bxtui.core.Ui::tail( arguments.value, arguments.cursor + 1 );
+			out.cursor = arguments.cursor - 1;
+		} else if ( name == "delete" && arguments.cursor < len( arguments.value ) ) {
+			out.value = bxModules.bxtui.core.Ui::head( arguments.value, arguments.cursor ) & bxModules.bxtui.core.Ui::tail( arguments.value, arguments.cursor + 2 );
+		} else if ( name == "left" && !arguments.event.has( "ctrl" ) ) {
+			out.cursor = max( 0, arguments.cursor - 1 );
+		} else if ( name == "right" && !arguments.event.has( "ctrl" ) ) {
+			out.cursor = min( len( arguments.value ), arguments.cursor + 1 );
+		} else if ( name == "home" ) {
+			out.cursor = 0;
+		} else if ( name == "end" ) {
+			out.cursor = len( arguments.value );
+		} else {
+			out.used = false;
+		}
+		return out;
+	}
+
+	/**
+	 * Draw one line field: the text scrolled so the cursor shows, underscores for empty space, and the cursor cell.
+	 *
+	 * @scene   The Scene.
+	 * @area    The Rect of the one line.
+	 * @shown   The text to show.
+	 * @cursor  The cursor, or -1 for none.
+	 * @style   The Style of the text.
+	 */
+	static function field( required scene, required area, required string shown, required numeric cursor, required style ) {
+		var width = arguments.area.width();
+		var start = max( 0, arguments.cursor - width + 1 );
+		var text = bxModules.bxtui.core.Ui::clip( bxModules.bxtui.core.Ui::tail( arguments.shown, start + 1 ), width );
+		arguments.scene.put( arguments.area, 0, 0, text & repeatString( "_", max( 0, width - len( text ) ) ), arguments.style );
+		if ( arguments.cursor >= 0 && arguments.cursor - start < width ) {
+			arguments.scene.paint( new bxModules.bxtui.core.Rect( arguments.area.x() + arguments.cursor - start, arguments.area.y(), 1, 1 ), new bxModules.bxtui.core.Style().reverse() );
+		}
+	}
+
+}

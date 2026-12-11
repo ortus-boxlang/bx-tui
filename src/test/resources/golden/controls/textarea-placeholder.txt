@@ -1,0 +1,12 @@
+== textarea-placeholder 14x2
+focus e0
+notes
+> key a => {name:change,target:e0,value:a}
+focus e0
+a
+> key left => none
+focus e0
+a
+> key left => none
+focus e0
+a

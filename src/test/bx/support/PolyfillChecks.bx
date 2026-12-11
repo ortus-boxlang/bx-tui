@@ -1,0 +1,101 @@
+/**
+ * Checks of the helper classes of the polyfill controls: Calendar, Tokenizer, Inline, Markup, Pixels and Kit. Each check is
+ * { name, actual, expected } with values that compare as text, so PolyfillSpec (BoxLang) and parity/polyfill.bxs (MatchBox)
+ * run the same list.
+ */
+class {
+
+	/**
+	 * Show tokens as "kind:text" joined by "|", lines joined by "/".
+	 *
+	 * @lines The result of Tokenizer::tokenize.
+	 *
+	 * @return The text.
+	 */
+	static function show( required array lines ) {
+		return arguments.lines.map( ( line ) => line.map( ( t ) => t.kind & ":" & t.text ).toList( "|" ) ).toList( "/" );
+	}
+
+	/**
+	 * Show spans as "text[style,style]" joined by "|".
+	 *
+	 * @spans The result of Inline::parse.
+	 *
+	 * @return The text.
+	 */
+	static function spans( required array spans ) {
+		return arguments.spans.map( ( s ) => s.text & "[" & s.styles.toList( "," ) & "]" ).toList( "|" );
+	}
+
+	/**
+	 * Show rows of Markup as the text of each row, joined by "/".
+	 *
+	 * @rows The rows.
+	 *
+	 * @return The text.
+	 */
+	static function rowText( required array rows ) {
+		return arguments.rows.map( ( row ) => row.map( ( s ) => s.text ).toList( "" ) ).toList( "/" );
+	}
+
+	/**
+	 * Whether a call throws a given error type.
+	 *
+	 * @fn   A function that makes the call.
+	 * @type The error type.
+	 *
+	 * @return "threw" or "no error".
+	 */
+	static function throws( required fn, required string type ) {
+		try {
+			arguments.fn();
+		} catch ( any e ) {
+			return e.type == arguments.type ? "threw" : "other " & e.type;
+		}
+		return "no error";
+	}
+
+	/**
+	 * The checks.
+	 *
+	 * @return An array of structs { name, actual, expected }.
+	 */
+	static function cases() {
+		var nl = char( 10 );
+		var list = [];
+		list.append( { name : "leap years", actual : bxModules.bxtui.polyfill.Calendar::isLeap( 2024 ) & bxModules.bxtui.polyfill.Calendar::isLeap( 1900 ) & bxModules.bxtui.polyfill.Calendar::isLeap( 2000 ), expected : "truefalsetrue" } );
+		list.append( { name : "days in month", actual : bxModules.bxtui.polyfill.Calendar::daysIn( 2024, 2 ) & "," & bxModules.bxtui.polyfill.Calendar::daysIn( 2023, 2 ) & "," & bxModules.bxtui.polyfill.Calendar::daysIn( 2023, 4 ) & "," & bxModules.bxtui.polyfill.Calendar::daysIn( 2023, 12 ), expected : "29,28,30,31" } );
+		list.append( { name : "weekday", actual : bxModules.bxtui.polyfill.Calendar::weekday( 2026, 12, 11 ) & "," & bxModules.bxtui.polyfill.Calendar::weekday( 2000, 1, 1 ) & "," & bxModules.bxtui.polyfill.Calendar::weekday( 1970, 1, 1 ), expected : "5,6,4" } );
+		list.append( { name : "parse and format", actual : bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::parse( "2024-02-29" ) ), expected : "2024-02-29" } );
+		list.append( { name : "parse rejects 2023-02-29", actual : isNull( bxModules.bxtui.polyfill.Calendar::parse( "2023-02-29" ) ) & isNull( bxModules.bxtui.polyfill.Calendar::parse( "nope" ) ) & isNull( bxModules.bxtui.polyfill.Calendar::parse( "2023-13-01" ) ), expected : "truetruetrue" } );
+		list.append( { name : "add days across a year", actual : bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::addDays( bxModules.bxtui.polyfill.Calendar::parse( "2025-12-31" ), 1 ) ) & " " & bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::addDays( bxModules.bxtui.polyfill.Calendar::parse( "2024-03-01" ), -1 ) ), expected : "2026-01-01 2024-02-29" } );
+		list.append( { name : "add months clamps the day", actual : bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::addMonths( bxModules.bxtui.polyfill.Calendar::parse( "2024-01-31" ), 1 ) ) & " " & bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::addMonths( bxModules.bxtui.polyfill.Calendar::parse( "2024-01-15" ), -1 ) ) & " " & bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::addMonths( bxModules.bxtui.polyfill.Calendar::parse( "2024-11-15" ), 3 ) ), expected : "2024-02-29 2023-12-15 2025-02-15" } );
+		list.append( { name : "days round trip", actual : bxModules.bxtui.polyfill.Calendar::format( bxModules.bxtui.polyfill.Calendar::fromDays( bxModules.bxtui.polyfill.Calendar::toDays( bxModules.bxtui.polyfill.Calendar::parse( "1969-07-20" ) ) ) ) & " " & bxModules.bxtui.polyfill.Calendar::toDays( bxModules.bxtui.polyfill.Calendar::parse( "1970-01-02" ) ), expected : "1969-07-20 1" } );
+		list.append( { name : "compare dates", actual : bxModules.bxtui.polyfill.Calendar::compare( bxModules.bxtui.polyfill.Calendar::parse( "2024-01-01" ), bxModules.bxtui.polyfill.Calendar::parse( "2024-01-02" ) ) & bxModules.bxtui.polyfill.Calendar::compare( bxModules.bxtui.polyfill.Calendar::parse( "2024-01-02" ), bxModules.bxtui.polyfill.Calendar::parse( "2024-01-02" ) ), expected : "-10" } );
+		list.append( { name : "tokenizer boxlang", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "bx", "var x = 1; // n" ) ), expected : "keyword:var|plain: x |operator:=|plain: |number:1|plain:; |comment:// n" } );
+		list.append( { name : "tokenizer block comment spans lines", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "js", "a /* b" & nl & "c */ d" ) ), expected : "plain:a |comment:/* b/comment:c */|plain: d" } );
+		list.append( { name : "tokenizer string with escaped quote", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "js", 'x = "a\"b"' ) ), expected : "plain:x |operator:=|plain: |string:" & '"a\"b"' } );
+		list.append( { name : "tokenizer json keys and literals", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "json", '{"a": true}' ) ), expected : 'plain:{|type:"a"|operator::|plain: |keyword:true|plain:}' } );
+		list.append( { name : "tokenizer function call", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "python", "print(1)" ) ), expected : "function:print|plain:(|number:1|plain:)" } );
+		list.append( { name : "tokenizer sql is case blind", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "sql", "Select a" ) ), expected : "keyword:Select|plain: a" } );
+		list.append( { name : "tokenizer html tags", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "html", "<b>x</b>" ) ), expected : "tag:<b>|plain:x|tag:</b>" } );
+		list.append( { name : "tokenizer yaml keys", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "yml", "a-b: 1 ## c" ) ), expected : "type:a-b|operator::|plain: |number:1|plain: |comment:## c" } );
+		list.append( { name : "tokenizer text and unknown names", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "nope", "if x" ) ), expected : "plain:if x" } );
+		list.append( { name : "tokenizer keeps empty lines", actual : PolyfillChecks::show( bxModules.bxtui.polyfill.Tokenizer::tokenize( "bash", "a" & nl & nl & "b" ) ), expected : "plain:a//plain:b" } );
+		list.append( { name : "language aliases", actual : bxModules.bxtui.polyfill.Tokenizer::resolve( "BXS" ) & "," & bxModules.bxtui.polyfill.Tokenizer::resolve( "ts" ) & "," & bxModules.bxtui.polyfill.Tokenizer::resolve( "yml" ) & "," & bxModules.bxtui.polyfill.Tokenizer::resolve( "x" ), expected : "boxlang,javascript,yaml,text" } );
+		list.append( { name : "inline marks", actual : PolyfillChecks::spans( bxModules.bxtui.polyfill.Inline::parse( "a **b** *c* `d` e" ) ), expected : "a []|b[md.bold]| []|c[md.italic]| []|d[md.code]| e[]" } );
+		list.append( { name : "inline link and escape", actual : PolyfillChecks::spans( bxModules.bxtui.polyfill.Inline::parse( "[x](u) " & char( 92 ) & "*y" ) ), expected : "x[md.link]| (u)[muted]| *y[]" } );
+		list.append( { name : "inline nested marks", actual : PolyfillChecks::spans( bxModules.bxtui.polyfill.Inline::parse( "**a _b_**" ) ), expected : "a [md.bold]|b[md.bold,md.italic]" } );
+		list.append( { name : "markup wraps paragraphs", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "aaa bbb ccc", 7 ) ), expected : "aaa bbb/ccc" } );
+		list.append( { name : "markup blocks", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "## T" & nl & "- a" & nl & "2. b" & nl & "> q" & nl & "---", 10 ) ), expected : "T//* a/2. b/| q/----------" } );
+		list.append( { name : "markup fenced code", actual : PolyfillChecks::rowText( bxModules.bxtui.polyfill.Markup::rows( "```js" & nl & "let a" & nl & "```", 20 ) ), expected : "  let a" } );
+		list.append( { name : "pixels colors", actual : bxModules.bxtui.polyfill.Pixels::color( "##0af" ).g & "," & bxModules.bxtui.polyfill.Pixels::color( "##0af" ).b & "," & bxModules.bxtui.polyfill.Pixels::color( "red" ).r, expected : "170,255,205" } );
+		list.append( { name : "pixels reject a bad color", actual : PolyfillChecks::throws( () => bxModules.bxtui.polyfill.Pixels::color( "##12" ), "InvalidColor" ), expected : "threw" } );
+		list.append( { name : "pixels ppm", actual : arrayLen( bxModules.bxtui.polyfill.Pixels::fromPpm( "P3 ## c" & nl & "2 1 255" & nl & "255 0 0  0 0 255" )[ 1 ] ) & bxModules.bxtui.polyfill.Pixels::fromPpm( "P3 1 1 1 1 1 1" )[ 1 ][ 1 ].b, expected : "2255" } );
+		list.append( { name : "pixels reject a short ppm", actual : PolyfillChecks::throws( () => bxModules.bxtui.polyfill.Pixels::fromPpm( "P3 2 2 255 1 2 3" ), "InvalidImage" ), expected : "threw" } );
+		list.append( { name : "pixels scale and fit", actual : arrayLen( bxModules.bxtui.polyfill.Pixels::scale( bxModules.bxtui.polyfill.Pixels::fromRows( [ [ "##000", "##fff" ] ] ), 4, 2 ) ) & bxModules.bxtui.polyfill.Pixels::fit( 8, 4, 4, 4 ).width & "x" & bxModules.bxtui.polyfill.Pixels::fit( 8, 4, 4, 4 ).height & "," & bxModules.bxtui.polyfill.Pixels::luma( { r : 255, g : 255, b : 255 } ), expected : "24x2,255" } );
+		list.append( { name : "kit lines and zeros", actual : arrayLen( bxModules.bxtui.polyfill.Kit::lines( "a" & nl & nl ) ) & "," & bxModules.bxtui.polyfill.Kit::zeros( 7, 3 ) & "," & bxModules.bxtui.polyfill.Kit::clamp( 9, 1, 5 ), expected : "3,007,5" } );
+		return list;
+	}
+
+}

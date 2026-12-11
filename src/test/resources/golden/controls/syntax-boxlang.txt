@@ -1,0 +1,63 @@
+== syntax-boxlang 34x6
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> key down => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> key right => none
+focus e0
+1 reet
+2 tion hi( name ) {
+3 r s = "hello" & name; /* c */
+4 turn 42;
+5
+> key left => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> key end => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> key home => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> key pagedown => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> scrolldown 3 3 => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }
+> scrollup 3 3 => none
+focus e0
+1 // greet
+2 function hi( name ) {
+3   var s = "hello" & name; /* c *
+4   return 42;
+5 }

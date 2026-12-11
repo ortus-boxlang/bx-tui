@@ -1,0 +1,139 @@
+/**
+ * A Markdown viewer. Attributes: text, wrap (default true). It shows headings, paragraphs, lists, block quotes, fenced code
+ * (colored when the fence names a language), rules, and the inline marks bold, italic, code and links. Tables and html show
+ * as text. Keys: up, down, page up, page down, home, end scroll. Mouse: the wheel scrolls. The action is "scroll" with the
+ * first row shown. Theme tokens: md.h1, md.h2, md.h3, md.bold, md.italic, md.code, md.quote, md.link, md.rule and the syntax
+ * tokens of the code view. A theme that leaves them out gets the built in colors.
+ *
+ * @see Markup
+ * @see SyntaxView
+ * @see Control
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "markdown".
+	 */
+	function name() { return "markdown"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True, so the keys scroll it.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var rows = layout( element, state, area.width() );
+		state.visible = area.height();
+		state.top = bxModules.bxtui.polyfill.Kit::clamp( state.top ?: 1, 1, max( 1, arrayLen( rows ) - area.height() + 1 ) );
+		for ( var offset = 0; offset < area.height(); offset++ ) {
+			var at = state.top + offset;
+			if ( at > arrayLen( rows ) ) {
+				break;
+			}
+			var x = 0;
+			for ( var span in rows[ at ] ) {
+				var style = new bxModules.bxtui.core.Style();
+				for ( var token in span.styles ) {
+					style = style.merge( token == "muted" ? scene.theme().style( "muted" ) : bxModules.bxtui.polyfill.Kit::style( scene, token ) );
+				}
+				scene.put( area, x, offset, span.text, style );
+				x += bxModules.bxtui.core.Text::width( span.text );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var page = max( 1, ( state.visible ?: 5 ) - 1 );
+		var map = { up : -1, down : 1, pageup : -page, pagedown : page, home : -1000000, end : 1000000 };
+		if ( map.keyExists( event.keyName() ) ) {
+			return scroll( element, state, map[ event.keyName() ] );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() == "scrollup" || event.mouseType() == "scrolldown" ) {
+			state.width = area.width();
+			state.visible = area.height();
+			return scroll( element, state, event.mouseType() == "scrollup" ? -3 : 3 );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Move the first row shown.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @by      Rows to move, negative for up.
+	 *
+	 * @return The "scroll" action, or null when nothing moved.
+	 */
+	private function scroll( required element, required struct state, required numeric by ) {
+		var rows = layout( arguments.element, arguments.state, arguments.state.width ?: 40 );
+		var top = arguments.state.top ?: 1;
+		arguments.state.top = bxModules.bxtui.polyfill.Kit::clamp( top + arguments.by, 1, max( 1, arrayLen( rows ) - ( arguments.state.visible ?: 5 ) + 1 ) );
+		return arguments.state.top != top ? bxModules.bxtui.core.Ui::action( "scroll", arguments.state.top, arguments.element.id ) : bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * The rows for a width, kept in the state until the text or the width changes.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 * @width   The columns.
+	 *
+	 * @return An array of rows.
+	 */
+	private function layout( required element, required struct state, required numeric width ) {
+		var source = toString( arguments.element.attributes.text ?: "" );
+		if ( !arguments.state.keyExists( "source" ) || arguments.state.source != source || arguments.state.width != arguments.width ) {
+			arguments.state.source = source;
+			arguments.state.width = arguments.width;
+			arguments.state.rows = bxModules.bxtui.polyfill.Markup::rows( source, arguments.width, bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "wrap", true ) );
+		}
+		return arguments.state.rows;
+	}
+
+}

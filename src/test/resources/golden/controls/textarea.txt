@@ -1,0 +1,72 @@
+== textarea 12x3
+focus e0
+1 hello
+2 world
+> key x => {name:change,target:e0,value:hello
+worldx}
+focus e0
+1 hello
+2 worldx
+> key enter => {name:change,target:e0,value:hello
+worldx
+}
+focus e0
+1 hello
+2 worldx
+3
+> key y => {name:change,target:e0,value:hello
+worldx
+y}
+focus e0
+1 hello
+2 worldx
+3 y
+> key up => none
+focus e0
+1 hello
+2 worldx
+3 y
+> key home => none
+focus e0
+1 hello
+2 worldx
+3 y
+> key backspace => {name:change,target:e0,value:helloworldx
+y}
+focus e0
+1 helloworld
+2 y
+> key delete => {name:change,target:e0,value:helloorldx
+y}
+focus e0
+1 helloorldx
+2 y
+> key down => none
+focus e0
+1 helloorldx
+2 y
+> key end => none
+focus e0
+1 helloorldx
+2 y
+> key ctrl+u => {name:change,target:e0,value:helloorldx
+}
+focus e0
+1 helloorldx
+2
+> key pageup => none
+focus e0
+1 helloorldx
+2
+> press 1 0 => none
+focus e0
+1 helloorldx
+2
+> scrolldown 1 1 => none
+focus e0
+1 helloorldx
+2
+> scrollup 1 1 => none
+focus e0
+1 helloorldx
+2
