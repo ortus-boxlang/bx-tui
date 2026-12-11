@@ -1,0 +1,207 @@
+/**
+ * A multi line text editor. Attributes: value (at the start), placeholder, maxlength (characters in all), numbers (show
+ * line numbers). Keys: typing, enter (new line), backspace, delete, arrows, home, end, page up, page down, ctrl+u (clear the
+ * line). Mouse: press places the cursor, the wheel scrolls. Every edit answers with "change" and the whole text.
+ * Theme tokens: input, input.focus, muted.
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "textarea".
+	 */
+	function name() { return "textarea"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		prepare( element, state );
+		var lines = bxModules.bxtui.polyfill.Kit::lines( state.value );
+		var gutter = gutterWidth( element, lines );
+		var textWidth = max( 1, area.width() - gutter );
+		state.visible = area.height();
+		state.top = bxModules.bxtui.core.Ui::scrollTo( state.top, state.row, max( 1, area.height() ) );
+		state.left = max( 0, state.col - textWidth + 1 );
+		var focused = scene.isFocused( element );
+		var empty = state.value == "" && !focused;
+		var style = empty ? scene.theme().style( "muted" ) : scene.style( element, "input" );
+		for ( var offset = 0; offset < area.height(); offset++ ) {
+			var at = state.top + offset;
+			var text = "";
+			if ( empty && offset == 0 ) {
+				text = element.attributes.placeholder ?: "";
+			} else if ( at <= arrayLen( lines ) ) {
+				text = bxModules.bxtui.core.Ui::tail( lines[ at ], state.left + 1 );
+			}
+			scene.put( area, gutter, offset, bxModules.bxtui.core.Ui::fit( text, textWidth ), style );
+			if ( gutter > 0 && at <= arrayLen( lines ) ) {
+				scene.put( area, 0, offset, bxModules.bxtui.core.Ui::fit( toString( at ), gutter - 1, "right" ) & " ", scene.theme().style( "muted" ) );
+			}
+		}
+		if ( focused ) {
+			var line = state.row - state.top;
+			if ( line >= 0 && line < area.height() ) {
+				scene.paint( new bxModules.bxtui.core.Rect( area.x() + gutter + state.col - state.left, area.y() + line, 1, 1 ), new bxModules.bxtui.core.Style().reverse() );
+			}
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		prepare( element, state );
+		var lines = bxModules.bxtui.polyfill.Kit::lines( state.value );
+		var before = state.value;
+		var name = event.keyName();
+		var typed = bxModules.bxtui.core.Ui::typed( event );
+		var limit = bxModules.bxtui.core.Ui::number( element.attributes, "maxlength", 1000000 );
+		var line = lines[ state.row ];
+		var page = max( 1, ( state.visible ?: 5 ) - 1 );
+		if ( typed != "" ) {
+			if ( len( state.value ) < limit ) {
+				lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col ) & typed & bxModules.bxtui.core.Ui::tail( line, state.col + 1 );
+				state.col++;
+			}
+		} else if ( name == "enter" && len( state.value ) < limit ) {
+			lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col );
+			lines.insertAt( state.row + 1, bxModules.bxtui.core.Ui::tail( line, state.col + 1 ) );
+			state.row++;
+			state.col = 0;
+		} else if ( name == "backspace" ) {
+			if ( state.col > 0 ) {
+				lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col - 1 ) & bxModules.bxtui.core.Ui::tail( line, state.col + 1 );
+				state.col--;
+			} else if ( state.row > 1 ) {
+				state.col = len( lines[ state.row - 1 ] );
+				lines[ state.row - 1 ] = lines[ state.row - 1 ] & line;
+				lines.deleteAt( state.row );
+				state.row--;
+			}
+		} else if ( name == "delete" ) {
+			if ( state.col < len( line ) ) {
+				lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col ) & bxModules.bxtui.core.Ui::tail( line, state.col + 2 );
+			} else if ( state.row < arrayLen( lines ) ) {
+				lines[ state.row ] = line & lines[ state.row + 1 ];
+				lines.deleteAt( state.row + 1 );
+			}
+		} else if ( name == "u" && event.has( "ctrl" ) ) {
+			lines[ state.row ] = "";
+			state.col = 0;
+		} else if ( name == "left" && !event.has( "ctrl" ) ) {
+			if ( state.col > 0 ) {
+				state.col--;
+			} else if ( state.row > 1 ) {
+				state.row--;
+				state.col = len( lines[ state.row ] );
+			}
+		} else if ( name == "right" && !event.has( "ctrl" ) ) {
+			if ( state.col < len( line ) ) {
+				state.col++;
+			} else if ( state.row < arrayLen( lines ) ) {
+				state.row++;
+				state.col = 0;
+			}
+		} else if ( name == "up" || name == "down" || name == "pageup" || name == "pagedown" ) {
+			var step = name == "up" ? -1 : ( name == "down" ? 1 : ( name == "pageup" ? -page : page ) );
+			state.row = bxModules.bxtui.polyfill.Kit::clamp( state.row + step, 1, arrayLen( lines ) );
+			state.col = min( state.col, len( lines[ state.row ] ) );
+		} else if ( name == "home" ) {
+			state.col = 0;
+		} else if ( name == "end" ) {
+			state.col = len( line );
+		}
+		state.value = lines.toList( char( 10 ) );
+		if ( state.value != before ) {
+			return bxModules.bxtui.core.Ui::action( "change", state.value, element.id );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Handle a mouse event inside the element.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		prepare( element, state );
+		var lines = bxModules.bxtui.polyfill.Kit::lines( state.value );
+		var kind = event.mouseType();
+		if ( kind == "scrollup" || kind == "scrolldown" ) {
+			state.top = bxModules.bxtui.polyfill.Kit::clamp( ( state.top ?: 1 ) + ( kind == "scrollup" ? -3 : 3 ), 1, max( 1, arrayLen( lines ) - area.height() + 1 ) );
+		} else if ( kind == "press" ) {
+			var gutter = gutterWidth( element, lines );
+			state.row = bxModules.bxtui.polyfill.Kit::clamp( ( state.top ?: 1 ) + event.y() - area.y(), 1, arrayLen( lines ) );
+			state.col = bxModules.bxtui.polyfill.Kit::clamp( ( state.left ?: 0 ) + event.x() - area.x() - gutter, 0, len( lines[ state.row ] ) );
+		}
+		return bxModules.bxtui.polyfill.Kit::none();
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Fill in the state the first time.
+	 *
+	 * @element The element.
+	 * @state   The state struct.
+	 */
+	private function prepare( required element, required struct state ) {
+		if ( !arguments.state.keyExists( "value" ) ) {
+			arguments.state.value = toString( arguments.element.attributes.value ?: "" );
+			var lines = bxModules.bxtui.polyfill.Kit::lines( arguments.state.value );
+			arguments.state.row = arrayLen( lines );
+			arguments.state.col = len( lines[ arrayLen( lines ) ] );
+			arguments.state.top = 1;
+			arguments.state.left = 0;
+		}
+	}
+
+	/**
+	 * The width of the line number gutter.
+	 *
+	 * @element The element.
+	 * @lines   The lines.
+	 *
+	 * @return 0 without numbers, else the digits plus one.
+	 */
+	private function gutterWidth( required element, required array lines ) {
+		return bxModules.bxtui.core.Ui::flag( arguments.element.attributes, "numbers" ) ? len( toString( arrayLen( arguments.lines ) ) ) + 1 : 0;
+	}
+
+}

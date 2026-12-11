@@ -1,0 +1,5 @@
+{"v":1,"cols":30,"rows":6}
+{"t":0,"k":"out","d":"main screen\r\nprompt$ "}
+{"t":10,"k":"out","d":"\u001b[?1049h\u001b[2J\u001b[1;1HALT SCREEN\u001b[3;3H\u001b(0lqqqqqk\u001b[4;3Hx\u001b(B edit\u001b(0x\u001b[5;3Hmqqqqqj\u001b(B"}
+{"t":20,"k":"out","d":"\u001b[?1049lback\r\n"}
+{"t":30,"k":"exit","code":0}

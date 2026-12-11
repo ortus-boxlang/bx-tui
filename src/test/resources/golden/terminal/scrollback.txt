@@ -1,0 +1,45 @@
+== scrollback 16x4
+cursor 0,3 back 0 alive true
+sent [] size 16x4
+row 10
+row 11
+row 12
+> tick => none
+cursor 0,3 back 0 alive true
+sent [] size 16x4
+row 10
+row 11
+row 12
+> key shift+pageup => none
+cursor 0,3 back 3 alive true
+sent [] size 16x4
+row 7
+row 8
+row 9
+row 10
+> key shift+pageup => none
+cursor 0,3 back 6 alive true
+sent [] size 16x4
+row 4
+row 5
+row 6
+row 7
+> scrolldown 1 1 => none
+cursor 0,3 back 3 alive true
+sent [] size 16x4
+row 7
+row 8
+row 9
+row 10
+> key shift+pagedown => none
+cursor 0,3 back 0 alive true
+sent [] size 16x4
+row 10
+row 11
+row 12
+> key x => {name:input,target:term,value:x}
+cursor 0,3 back 0 alive true
+sent [x] size 16x4
+row 10
+row 11
+row 12

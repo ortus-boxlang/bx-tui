@@ -1,0 +1,51 @@
+import src.test.bx.support.PolyfillChecks;
+
+/**
+ * Specs for the helpers of the polyfill controls (Calendar, Tokenizer, Inline, Markup, Pixels, Kit), and for the catalog
+ * entries and the form checks. The same checks run on MatchBox in parity/polyfill.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec per check, and the specs of the catalog and the form.
+	 */
+	function run( testResults, testBox ) {
+		describe( "polyfill helpers", () => {
+			for ( var check in PolyfillChecks::cases() ) {
+				var one = check;
+				it( one.name, () => {
+					expect( toString( one.actual ) ).toBe( one.expected );
+				} );
+			}
+		} );
+		describe( "polyfill catalog", () => {
+			it( "registers every M8 control and its aliases", () => {
+				var controls = bxModules.bxtui.core.Controls::standard();
+				for ( var name in [ "textarea", "number", "masked", "password", "slider", "datagrid", "tree", "datepicker", "timepicker", "form", "formsubmit", "syntax", "markdown", "image", "stepper", "md", "code" ] ) {
+					expect( controls.has( name ) ).toBeTrue( name );
+				}
+			} );
+		} );
+		describe( "form validation", () => {
+			it( "checks required, length, pattern and validator rules", () => {
+				var n = bxModules.bxtui.core.Elements::make;
+				var fields = [
+					n( "input", { name : "a", required : true } ), n( "input", { name : "b", minlength : 3 } ), n( "input", { name : "c", maxlength : 2 } ),
+					n( "input", { name : "d", pattern : "[0-9]+", message : "digits" } ), n( "input", { name : "e", validator : ( value, values ) => { return value == values.a ? "same as a" : ""; } } ),
+					n( "input", { name : "f", label : "Fine", minlength : 3 } )
+				];
+				for ( var field in fields ) {
+					field.id = field.attributes.name;
+				}
+				var errors = bxModules.bxtui.controls.Form::validate( fields, { a : "", b : "x", c : "xyz", d : "12a", e : "", f : "" } );
+				expect( errors.a ).toBe( "a is required" );
+				expect( errors.b ).toBe( "b needs at least 3 characters" );
+				expect( errors.c ).toBe( "c allows at most 2 characters" );
+				expect( errors.d ).toBe( "digits" );
+				expect( errors.e ).toBe( "same as a" );
+				expect( errors.keyExists( "f" ) ).toBeFalse();
+			} );
+		} );
+	}
+
+}

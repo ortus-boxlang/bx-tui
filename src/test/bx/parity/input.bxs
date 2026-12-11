@@ -1,0 +1,55 @@
+// Key, mouse and paste bytes are the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+import bxModules.bxtui.terminal.Input;
+import bxModules.bxtui.core.Event;
+e = char( 27 );
+function k( shortcut, modes = {} ) { return Input::key( Event::key( shortcut ), modes ); }
+
+expect( k( "a" ), "a", "letter" );
+expect( k( "A" ), "A", "shift letter" );
+expect( k( "enter" ), char( 13 ), "enter" );
+expect( k( "tab" ), char( 9 ), "tab" );
+expect( k( "shift+tab" ), e & "[Z", "backtab" );
+expect( k( "escape" ), e, "escape" );
+expect( k( "backspace" ), char( 127 ), "backspace" );
+expect( k( "space" ), " ", "space" );
+expect( k( "ctrl+c" ), char( 3 ), "ctrl+c" );
+expect( k( "ctrl+a" ), char( 1 ), "ctrl+a" );
+expect( k( "ctrl+[" ), e, "ctrl+[" );
+expect( k( "ctrl+space" ), char( 0 ), "ctrl+space" );
+expect( k( "alt+x" ), e & "x", "alt+x" );
+expect( k( "up" ), e & "[A", "up" );
+expect( k( "up", { appCursor : true } ), e & "OA", "up in application mode" );
+expect( k( "home" ), e & "[H", "home" );
+expect( k( "ctrl+left" ), e & "[1;5D", "ctrl+left" );
+expect( k( "shift+alt+up" ), e & "[1;4A", "shift+alt+up" );
+expect( k( "delete" ), e & "[3~", "delete" );
+expect( k( "pageup" ), e & "[5~", "pageup" );
+expect( k( "f1" ), e & "OP", "f1" );
+expect( k( "f4" ), e & "OS", "f4" );
+expect( k( "f5" ), e & "[15~", "f5" );
+expect( k( "f12" ), e & "[24~", "f12" );
+expect( k( "ctrl+f5" ), e & "[15;5~", "ctrl+f5" );
+expect( k( "shift+f1" ), e & "[1;2P", "shift+f1" );
+expect( k( "f24" ), "", "f24 has no code" );
+
+m = Event::mouse( "press", 3, 4, "left" );
+expect( Input::mouse( m, {} ), "", "no mouse mode" );
+expect( Input::mouse( m, { mouse : "click", mouseSgr : true } ), e & "[<0;4;5M", "sgr press" );
+expect( Input::mouse( Event::mouse( "release", 3, 4, "left" ), { mouse : "click", mouseSgr : true } ), e & "[<0;4;5m", "sgr release" );
+expect( Input::mouse( m, { mouse : "click" } ), e & "[M" & char( 32 ) & char( 36 ) & char( 37 ), "x10 press" );
+expect( Input::mouse( Event::mouse( "release", 3, 4, "left" ), { mouse : "click" } ), e & "[M" & char( 35 ) & char( 36 ) & char( 37 ), "x10 release" );
+expect( Input::mouse( Event::mouse( "scrollup", 0, 0 ), { mouse : "click", mouseSgr : true } ), e & "[<64;1;1M", "wheel up" );
+expect( Input::mouse( Event::mouse( "scrolldown", 0, 0 ), { mouse : "click", mouseSgr : true } ), e & "[<65;1;1M", "wheel down" );
+expect( Input::mouse( Event::mouse( "drag", 1, 1, "left" ), { mouse : "click", mouseSgr : true } ), "", "drag needs drag mode" );
+expect( Input::mouse( Event::mouse( "drag", 1, 1, "left" ), { mouse : "drag", mouseSgr : true } ), e & "[<32;2;2M", "drag" );
+expect( Input::mouse( Event::mouse( "move", 1, 1 ), { mouse : "drag", mouseSgr : true } ), "", "move needs any mode" );
+expect( Input::mouse( Event::mouse( "move", 1, 1 ), { mouse : "any", mouseSgr : true } ), e & "[<35;2;2M", "move" );
+expect( Input::mouse( Event::mouse( "press", 0, 0, "right", [ "ctrl" ] ), { mouse : "click", mouseSgr : true } ), e & "[<18;1;1M", "right with ctrl" );
+expect( Input::mouse( Event::mouse( "press", 300, 0, "left" ), { mouse : "click" } ), "", "x10 cannot reach column 300" );
+
+expect( Input::paste( "hi" ), "hi", "paste plain" );
+expect( Input::paste( "hi", { bracketedPaste : true } ), e & "[200~hi" & e & "[201~", "paste bracketed" );
+println( "input ok" );

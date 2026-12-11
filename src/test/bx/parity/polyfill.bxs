@@ -1,0 +1,9 @@
+// The helpers of the polyfill controls: dates, tokens, markdown, pixels. The same list runs as specs in PolyfillSpec.
+import src.test.bx.support.PolyfillChecks;
+
+for ( check in PolyfillChecks::cases() ) {
+    if ( toString( check.actual ) != check.expected ) {
+        throw( "failed: " & check.name & ". Expected [" & check.expected & "] but got [" & toString( check.actual ) & "]" );
+    }
+}
+println( "polyfill ok" );

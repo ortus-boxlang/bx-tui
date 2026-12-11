@@ -1,0 +1,45 @@
+== timepicker-12h 28x1
+focus e0
+<01>: 45 : 10   PM
+> key right => none
+focus e0
+ 01 :<45>: 10   PM
+> key right => none
+focus e0
+ 01 : 45 :<10>  PM
+> key right => none
+focus e0
+ 01 : 45 : 10  <PM>
+> key up => {name:change,target:e0,value:01:45:10}
+focus e0
+ 01 : 45 : 10  <AM>
+> key left => none
+focus e0
+ 01 : 45 :<10>  AM
+> key left => none
+focus e0
+ 01 :<45>: 10   AM
+> key left => none
+focus e0
+<01>: 45 : 10   AM
+> key p => {name:change,target:e0,value:13:45:10}
+focus e0
+<01>: 45 : 10   PM
+> key a => {name:change,target:e0,value:01:45:10}
+focus e0
+<01>: 45 : 10   AM
+> key 1 => {name:change,target:e0,value:01:45:10}
+focus e0
+<01>: 45 : 10   AM
+> key 3 => {name:change,target:e0,value:03:45:10}
+focus e0
+ 03 :<45>: 10   AM
+> key 2 => {name:change,target:e0,value:03:02:10}
+focus e0
+ 03 :<02>: 10   AM
+> key 0 => {name:change,target:e0,value:03:20:10}
+focus e0
+ 03 : 20 :<10>  AM
+> key 5 => {name:change,target:e0,value:03:20:05}
+focus e0
+ 03 : 20 :<05>  AM

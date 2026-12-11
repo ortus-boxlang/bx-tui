@@ -1,0 +1,9 @@
+== datagrid 30x7
+focus e0
+Name  |Age |City
+------------------------------
+cy    |41  |Rome             <
+ann   |30  |Oslo
+bob   |25  |Lima
+dee   |52  |Kyiv
+5 rows

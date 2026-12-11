@@ -1,0 +1,162 @@
+/**
+ * Turns key, mouse and paste Events into the bytes a terminal sends to a program, following xterm. The terminal control
+ * uses it to forward input to the child, and the specs use it to check the codes.
+ *
+ * The modes of the Emulator decide some of the bytes: application cursor keys (arrows send ESC O A instead of ESC [ A),
+ * bracketed paste, and the mouse mode and format.
+ *
+ * Example:
+ *
+ *   Input::key( Event::key( "ctrl+c" ), {} );      // char( 3 )
+ *   Input::key( Event::key( "up" ), emu.modes() ); // ESC [ A
+ *
+ * @see Emulator
+ */
+class {
+
+	/**
+	 * The bytes for a key press.
+	 *
+	 * @event The key Event.
+	 * @modes The modes struct of the Emulator (appCursor is the one that matters). A missing key counts as off.
+	 *
+	 * @return The text to write to the child. An empty string for a key a terminal does not send.
+	 */
+	static function key( required event, struct modes = {} ) {
+		var name = arguments.event.keyName();
+		var ctrl = arguments.event.has( "ctrl" );
+		var alt = arguments.event.has( "alt" ) || arguments.event.has( "meta" );
+		var shift = arguments.event.has( "shift" );
+		var esc = char( 27 );
+		var app = arguments.modes.appCursor ?: false;
+		var level = 1 + ( shift ? 1 : 0 ) + ( arguments.event.has( "alt" ) ? 2 : 0 ) + ( ctrl ? 4 : 0 ) + ( arguments.event.has( "meta" ) ? 8 : 0 );
+		var modified = level > 1;
+
+		var letters = { up : "A", down : "B", right : "C", left : "D", home : "H", end : "F" };
+		if ( letters.keyExists( name ) ) {
+			if ( modified ) {
+				return esc & "[1;" & level & letters[ name ];
+			}
+			return esc & ( app ? "O" : "[" ) & letters[ name ];
+		}
+		var tildes = { insert : "2", delete : "3", pageup : "5", pagedown : "6" };
+		if ( tildes.keyExists( name ) ) {
+			return esc & "[" & tildes[ name ] & ( modified ? ";" & level : "" ) & "~";
+		}
+		if ( reFind( "^f[0-9]+$", name ) ) {
+			var number = int( val( right( name, len( name ) - 1 ) ) );
+			if ( number <= 4 ) {
+				var tail = [ "P", "Q", "R", "S" ][ number ];
+				return modified ? esc & "[1;" & level & tail : esc & "O" & tail;
+			}
+			var codes = [ 15, 17, 18, 19, 20, 21, 23, 24, 25, 26, 28, 29, 31, 32, 33, 34 ];
+			if ( number > 20 ) {
+				return "";
+			}
+			return esc & "[" & codes[ number - 4 ] & ( modified ? ";" & level : "" ) & "~";
+		}
+		var body = "";
+		switch ( name ) {
+			case "enter":
+				body = char( 13 );
+				break;
+			case "tab":
+				return shift ? esc & "[Z" : ( alt ? esc : "" ) & char( 9 );
+			case "escape":
+				body = esc;
+				break;
+			case "backspace":
+				body = ctrl ? char( 8 ) : char( 127 );
+				break;
+			case "space":
+				body = ctrl ? char( 0 ) : " ";
+				break;
+			default:
+				if ( len( name ) != 1 ) {
+					return "";
+				}
+				body = name;
+				if ( ctrl ) {
+					var code = ascii( name );
+					if ( code >= 97 && code <= 122 ) {
+						body = char( code - 96 );
+					} else if ( name == "@" ) {
+						body = char( 0 );
+					} else if ( code >= 91 && code <= 95 ) {
+						body = char( code - 64 );
+					} else if ( name == "?" ) {
+						body = char( 127 );
+					}
+				} else if ( shift ) {
+					body = uCase( name );
+				}
+		}
+		return ( alt ? esc : "" ) & body;
+	}
+
+	/**
+	 * The bytes for a mouse event, or nothing when the child did not ask for that kind of event.
+	 *
+	 * @event The mouse Event, in the coordinates of the pane (0 is the top left cell).
+	 * @modes The modes struct of the Emulator: mouse (none, click, drag, any) and mouseSgr.
+	 *
+	 * @return The text to write to the child, or an empty string.
+	 */
+	static function mouse( required event, required struct modes ) {
+		var level = arguments.modes.mouse ?: "none";
+		if ( level == "none" ) {
+			return "";
+		}
+		var type = arguments.event.mouseType();
+		if ( type == "drag" && level == "click" ) {
+			return "";
+		}
+		if ( type == "move" && level != "any" ) {
+			return "";
+		}
+		var code = 0;
+		var button = arguments.event.button();
+		var sgr = arguments.modes.mouseSgr ?: false;
+		if ( type == "scrollup" ) {
+			code = 64;
+		} else if ( type == "scrolldown" ) {
+			code = 65;
+		} else {
+			code = button == "middle" ? 1 : ( button == "right" ? 2 : ( button == "left" ? 0 : 3 ) );
+			if ( type == "drag" || type == "move" ) {
+				code += 32;
+			}
+			if ( type == "release" && !sgr ) {
+				code = 3;
+			}
+		}
+		if ( arguments.event.has( "shift" ) ) { code += 4; }
+		if ( arguments.event.has( "alt" ) ) { code += 8; }
+		if ( arguments.event.has( "ctrl" ) ) { code += 16; }
+		var column = arguments.event.x() + 1;
+		var row = arguments.event.y() + 1;
+		if ( sgr ) {
+			return char( 27 ) & "[<" & code & ";" & column & ";" & row & ( type == "release" ? "m" : "M" );
+		}
+		if ( column > 223 || row > 223 ) {
+			return "";
+		}
+		return char( 27 ) & "[M" & char( 32 + code ) & char( 32 + column ) & char( 32 + row );
+	}
+
+	/**
+	 * The bytes for pasted text.
+	 *
+	 * @text  The text.
+	 * @modes The modes struct of the Emulator. With bracketedPaste on the text is wrapped so the program knows it was pasted.
+	 *
+	 * @return The text to write to the child.
+	 */
+	static function paste( required string text, struct modes = {} ) {
+		if ( arguments.modes.bracketedPaste ?: false ) {
+			return char( 27 ) & "[200~" & arguments.text & char( 27 ) & "[201~";
+		}
+		return arguments.text;
+	}
+
+}

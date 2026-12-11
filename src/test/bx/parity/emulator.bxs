@@ -1,0 +1,108 @@
+// The terminal emulator behaves the same on BoxLang and MatchBox.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+import bxModules.bxtui.terminal.Emulator;
+import bxModules.bxtui.core.Color;
+e = char( 27 );
+function make( cols, rows, text ) { return new Emulator( cols, rows ).feed( text ); }
+
+emu = make( 5, 3, "abcdefg" );
+expect( emu.rowText( 0 ), "abcde", "wrap row 0" );
+expect( emu.rowText( 1 ), "fg   ", "wrap row 1" );
+emu = make( 5, 3, "abcde" );
+expect( emu.cursor().x, 4, "pending wrap keeps the cursor" );
+emu.feed( e & "[Dx" );
+expect( emu.rowText( 0 ), "abcxe", "pending wrap is cancelled by a move" );
+emu = make( 6, 2, "a世b" );
+expect( emu.cellAt( 1, 0 ).isWide(), true, "wide" );
+expect( emu.cellAt( 2, 0 ).isContinuation(), true, "continuation" );
+emu = make( 4, 2, "abc世" );
+expect( emu.cellAt( 0, 1 ).symbol(), "世", "wide wraps" );
+emu = make( 6, 2, "e" & char( 769 ) & "x" );
+expect( emu.cellAt( 0, 0 ).symbol(), "e" & char( 769 ), "combining" );
+emu = make( 6, 2, e & "(0lqk" & e & "(Bq" );
+expect( emu.rowText( 0 ), "┌─┐q  ", "line drawing" );
+
+emu = make( 10, 5, e & "[3;4H" );
+expect( emu.cursor().x & "," & emu.cursor().y, "3,2", "CUP" );
+emu.feed( e & "[99;99H" );
+expect( emu.cursor().x & "," & emu.cursor().y, "9,4", "CUP clamps" );
+emu = make( 10, 5, e & "[2;3H" & e & "[31m" & e & "7" & e & "[5;5H" & e & "[0m" & e & "8x" );
+expect( emu.cellAt( 2, 1 ).symbol(), "x", "restore cursor" );
+expect( emu.cellAt( 2, 1 ).style().getForeground().equals( Color::named( "red" ) ), true, "restore pen" );
+
+emu = make( 6, 2, "abcdef" & e & "[1;3H" & e & "[K" );
+expect( emu.rowText( 0 ), "ab    ", "EL 0" );
+emu = make( 4, 3, "aaaa" & "bbbb" & "cccc" & e & "[2;2H" & e & "[J" );
+expect( emu.rowText( 1 ), "b   ", "ED 0 row" );
+expect( emu.rowText( 2 ), "    ", "ED 0 below" );
+emu = make( 8, 2, "abcdefgh" & e & "[1;3H" & e & "[2@" );
+expect( emu.rowText( 0 ), "ab  cdef", "ICH" );
+emu.feed( e & "[2P" );
+expect( emu.rowText( 0 ), "abcdef  ", "DCH" );
+emu.feed( e & "[3X" );
+expect( emu.rowText( 0 ), "ab   f  ", "ECH" );
+emu = make( 4, 4, "aaaa" & "bbbb" & "cccc" & e & "[2;1H" & e & "[L" );
+expect( emu.rowText( 2 ), "bbbb", "IL" );
+emu.feed( e & "[2M" );
+expect( emu.rowText( 1 ), "cccc", "DL" );
+
+emu = make( 4, 2, "one" & char( 13 ) & char( 10 ) & "two" & char( 13 ) & char( 10 ) & "tre" );
+expect( emu.rowText( 0 ), "two ", "scrolled" );
+expect( emu.scrollback().toList(), "one", "scrollback" );
+expect( emu.screen( 1 ).rowText( 0 ), "one ", "scrolled back view" );
+emu = make( 4, 5, "head" & e & "[2;4r" & e & "[4;1H" & "a" & char( 10 ) & "b" & char( 10 ) & "c" );
+expect( emu.rowText( 0 ), "head", "region keeps the header" );
+expect( emu.rowText( 1 ), "a   ", "region scrolled" );
+expect( emu.rowText( 2 ), " b  ", "region second" );
+expect( emu.rowText( 3 ), "  c ", "region last" );
+expect( emu.scrollbackSize(), 0, "region has no scrollback" );
+
+emu = make( 10, 2, e & "[31ma" & e & "[94mb" & e & "[38;5;208mc" & e & "[38;2;1;2;3md" & e & "[42me" );
+expect( emu.cellAt( 0, 0 ).style().getForeground().equals( Color::named( "red" ) ), true, "red" );
+expect( emu.cellAt( 1, 0 ).style().getForeground().equals( Color::named( "bright-blue" ) ), true, "bright blue" );
+expect( emu.cellAt( 2, 0 ).style().getForeground().equals( Color::index( 208 ) ), true, "palette" );
+expect( emu.cellAt( 3, 0 ).style().getForeground().equals( Color::rgb( 1, 2, 3 ) ), true, "rgb" );
+expect( emu.cellAt( 4, 0 ).style().getBackground().equals( Color::named( "green" ) ), true, "bg" );
+emu = make( 10, 2, e & "[1;4;7ma" & e & "[0mb" );
+expect( emu.cellAt( 0, 0 ).style().flag( "bold" ) && emu.cellAt( 0, 0 ).style().flag( "underline" ) && emu.cellAt( 0, 0 ).style().flag( "reverse" ), true, "attributes" );
+expect( emu.cellAt( 1, 0 ).style().isEmpty(), true, "reset" );
+
+emu = make( 8, 3, "main" & e & "[?1049h" & e & "[Halt" );
+expect( emu.modes().alt, true, "alt on" );
+expect( emu.rowText( 0 ), "alt     ", "alt text" );
+emu.feed( e & "[?1049l" );
+expect( emu.rowText( 0 ), "main    ", "main restored" );
+expect( emu.cursor().x, 4, "cursor restored" );
+
+emu = make( 8, 3, e & "[?1h" & e & "[?2004h" & e & "[?1000h" & e & "[?1006h" );
+expect( emu.modes().appCursor && emu.modes().bracketedPaste && emu.modes().mouseSgr, true, "modes" );
+expect( emu.modes().mouse, "click", "mouse mode" );
+emu = make( 10, 5, e & "[3;4H" & e & "[6n" & e & "[5n" & e & "[c" );
+expect( emu.drain(), e & "[3;4R" & e & "[0n" & e & "[?1;2c", "replies" );
+emu = make( 10, 3, e & "]0;first" & char( 7 ) );
+expect( emu.title(), "first", "title bel" );
+emu.feed( e & "]2;second" & e & char( 92 ) );
+expect( emu.title(), "second", "title st" );
+
+emu = make( 10, 3, "a" & e );
+emu.feed( "[3" );
+emu.feed( "1mb" );
+expect( emu.cellAt( 1, 0 ).style().getForeground().equals( Color::named( "red" ) ), true, "split sequence" );
+emu = make( 10, 3, e & "[?9999h" & e & "[99;99;99z" & e & "%G" & e & "[>4;2mok" );
+expect( emu.rowText( 0 ), "ok        ", "unknown sequences" );
+emu = make( 10, 3, e & "[3" & char( 13 ) & "1mabc" );
+expect( emu.rowText( 0 ), "abc       ", "control inside a sequence" );
+
+emu = make( 6, 3, "abcdef" & "ghijkl" & "mnopqr" );
+emu.resize( 4, 2 );
+expect( emu.rowText( 0 ), "ghij", "resize clips" );
+expect( emu.scrollback().toList(), "abcdef", "resize scrollback" );
+emu.resize( 6, 5 );
+expect( emu.rowText( 0 ), "ghij  ", "resize pads" );
+expect( emu.screen().width() & "x" & emu.screen().height(), "6x5", "resize screen" );
+emu = make( 6, 2, "ab世" );
+emu.resize( 3, 2 );
+expect( emu.cellAt( 2, 0 ).symbol(), " ", "resize cuts wide" );
+println( "emulator ok" );

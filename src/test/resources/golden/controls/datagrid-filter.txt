@@ -1,0 +1,108 @@
+== datagrid-filter 30x7
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+5 rows
+> key / => none
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+/_
+> key o => {name:filter,target:e0,value:o}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+eli    19   Cairo
+/o_
+> key backspace => {name:filter,target:e0,value:}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+/_
+> key s => {name:filter,target:e0,value:s}
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo             <
+
+
+
+/s_
+> key l => {name:filter,target:e0,value:sl}
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo             <
+
+
+
+/sl_
+> key enter => none
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo             <
+
+
+
+filter: sl  1 rows
+> key down => none
+focus e0
+Name   Age  City
+------------------------------
+ann    30   Oslo             <
+
+
+
+filter: sl  1 rows
+> key escape => {name:filter,target:e0,value:}
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+5 rows
+> key / => none
+focus e0
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+bob    25   Lima
+dee    52   Kyiv
+/_
+> key z => {name:filter,target:e0,value:z}
+focus e0
+Name   Age  City
+------------------------------
+
+
+
+
+/z_
+> key escape => none
+focus e0
+Name   Age  City
+------------------------------
+
+
+
+
+filter: z  0 rows

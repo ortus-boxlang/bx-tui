@@ -1,0 +1,194 @@
+import src.test.bx.support.TerminalCases;
+import bxModules.bxtui.terminal.Recorder;
+import bxModules.bxtui.terminal.ScriptedPty;
+import bxModules.bxtui.core.Elements;
+import bxModules.bxtui.core.Interaction;
+import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Event;
+
+/**
+ * Specs for the terminal control: one golden spec for each recorded case, and behavior checks around them.
+ *
+ * Run with src/test/run.sh. MatchBox runs the same goldens through src/test/bx/parity/terminal.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * A terminal element in an interaction, over a scripted pty.
+	 *
+	 * @chunks  The output chunks.
+	 * @options Options of the ScriptedPty.
+	 * @extra   More attributes of the element.
+	 */
+	private function pane( array chunks = [], struct options = { keepOpen : true }, struct extra = {} ) {
+		var settings = { cols : 12, rows : 4 };
+		for ( var key in arguments.options ) {
+			settings[ key ] = arguments.options[ key ];
+		}
+		var pty = new ScriptedPty( arguments.chunks, settings );
+		var attributes = { id : "term", pty : pty };
+		for ( var key in arguments.extra ) {
+			attributes[ key ] = arguments.extra[ key ];
+		}
+		var ui = new Interaction( Elements::make( "terminal", attributes ) );
+		return { pty : pty, ui : ui, frame : new Buffer( 12, 4 ) };
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "terminal control goldens", () => {
+			for ( var name in TerminalCases::names() ) {
+				var caseName = name;
+				it( caseName & " matches its golden record", () => {
+					var shown = TerminalCases::record( caseName );
+					if ( TerminalCases::updating() ) {
+						TerminalCases::update( caseName, shown );
+					}
+					expect( shown ).toBe( TerminalCases::golden( caseName ) );
+				} );
+			}
+		} );
+
+		describe( "terminal control", () => {
+
+			it( "is registered as terminal and term", () => {
+				var controls = bxModules.bxtui.core.Controls::standard();
+				expect( controls.has( "terminal" ) ).toBeTrue();
+				expect( controls.has( "term" ) ).toBeTrue();
+				expect( controls.get( "terminal" ).focusable( {} ) ).toBeTrue();
+			} );
+
+			it( "draws the screen of the child", () => {
+				var p = pane( [ "hello" & char( 13 ) & char( 10 ) & "world" ] );
+				p.ui.draw( p.frame );
+				expect( p.frame.rowText( 0 ) ).toBe( "hello       " );
+				expect( p.frame.rowText( 1 ) ).toBe( "world       " );
+			} );
+
+			it( "draws the cursor as a reversed cell while it has the focus", () => {
+				var p = pane( [ "ab" ] );
+				// the first draw is where the interaction picks the focus
+				p.ui.draw( p.frame );
+				p.ui.draw( p.frame );
+				expect( p.frame.get( 2, 0 ).style().flag( "reverse" ) ).toBeTrue();
+				expect( p.frame.get( 0, 0 ).style().flag( "reverse" ) ).toBeFalse();
+			} );
+
+			it( "leaves the cursor out with cursor false or when the child hides it", () => {
+				var p = pane( [ "ab" ], { keepOpen : true }, { cursor : false } );
+				p.ui.draw( p.frame );
+				p.ui.draw( p.frame );
+				expect( p.frame.get( 2, 0 ).style().flag( "reverse" ) ).toBeFalse();
+				p = pane( [ "ab" & char( 27 ) & "[?25l" ] );
+				p.ui.draw( p.frame );
+				p.ui.draw( p.frame );
+				expect( p.frame.get( 2, 0 ).style().flag( "reverse" ) ).toBeFalse();
+			} );
+
+			it( "sends keys to the child as terminal bytes", () => {
+				var p = pane( [ "x" ] );
+				p.ui.draw( p.frame );
+				var action = p.ui.handle( Event::key( "ctrl+c" ) );
+				expect( action.name ).toBe( "input" );
+				expect( action.target ).toBe( "term" );
+				p.ui.handle( Event::key( "up" ) );
+				expect( p.pty.written() ).toBe( char( 3 ) & char( 27 ) & "[A" );
+			} );
+
+			it( "uses application cursor keys once the child asks", () => {
+				var p = pane( [ char( 27 ) & "[?1h" ] );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::key( "up" ) );
+				expect( p.pty.written() ).toBe( char( 27 ) & "OA" );
+			} );
+
+			it( "answers the requests of the child", () => {
+				var p = pane( [ char( 27 ) & "[6n" ] );
+				p.ui.draw( p.frame );
+				expect( p.pty.written() ).toBe( char( 27 ) & "[1;1R" );
+			} );
+
+			it( "resizes the emulator and the pty to the area", () => {
+				var p = pane( [ "x" ] );
+				p.ui.draw( p.frame );
+				expect( p.ui.stateOf( "term" ).emulator.width() ).toBe( 12 );
+				expect( p.ui.stateOf( "term" ).emulator.height() ).toBe( 4 );
+				p.ui.draw( new Buffer( 20, 6 ) );
+				expect( p.ui.stateOf( "term" ).emulator.width() ).toBe( 20 );
+				expect( p.pty.resized() ).toBe( [ { cols : 20, rows : 6 } ] );
+			} );
+
+			it( "reads one chunk per tick when chunks is 1, and all it can otherwise", () => {
+				var p = pane( [ "a", "b", "c" ], { keepOpen : true }, { chunks : 1 } );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::tick( 100 ) );
+				p.ui.draw( p.frame );
+				expect( p.frame.rowText( 0 ) ).toBe( "ab          " );
+				p = pane( [ "a", "b", "c" ] );
+				p.ui.draw( p.frame );
+				expect( p.frame.rowText( 0 ) ).toBe( "abc         " );
+			} );
+
+			it( "marks the pane when the child ended and stops sending input", () => {
+				var p = pane( [ "bye" ], { exitCode : 2 } );
+				p.ui.draw( p.frame );
+				expect( p.ui.stateOf( "term" ).exited ).toBeTrue();
+				expect( p.ui.stateOf( "term" ).exitCode ).toBe( 2 );
+				expect( find( "[exited 2]", p.frame.rowText( 3 ) ) > 0 ).toBeTrue();
+				expect( p.ui.handle( Event::key( "x" ) ) ).toBeNull();
+				expect( p.pty.written() ).toBe( "" );
+			} );
+
+			it( "scrolls back with shift+page up and returns to the live screen on a key", () => {
+				var lines = [];
+				for ( var n = 1; n <= 10; n++ ) { lines.append( "r" & n & char( 13 ) & char( 10 ) ); }
+				var p = pane( [ lines.toList( "" ) ] );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::key( "shift+pageup" ) );
+				p.ui.draw( p.frame );
+				expect( p.ui.stateOf( "term" ).back ).toBe( 3 );
+				expect( p.pty.written() ).toBe( "" );
+				p.ui.handle( Event::key( "x" ) );
+				expect( p.ui.stateOf( "term" ).back ).toBe( 0 );
+			} );
+
+			it( "scrolls the wheel through the scrollback, and sends arrows on the alternate screen", () => {
+				var lines = [];
+				for ( var n = 1; n <= 10; n++ ) { lines.append( "r" & n & char( 13 ) & char( 10 ) ); }
+				var p = pane( [ lines.toList( "" ) ] );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::mouse( "scrollup", 1, 1 ) );
+				expect( p.ui.stateOf( "term" ).back ).toBe( 3 );
+				p = pane( [ char( 27 ) & "[?1049h" ] );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::mouse( "scrollup", 1, 1 ) );
+				expect( p.pty.written() ).toBe( repeatString( char( 27 ) & "[A", 3 ) );
+			} );
+
+			it( "forwards the mouse in pane coordinates when the child asked for it", () => {
+				var p = pane( [ char( 27 ) & "[?1000h" & char( 27 ) & "[?1006h" ] );
+				p.ui.draw( p.frame );
+				p.ui.handle( Event::mouse( "press", 3, 2, "left" ) );
+				expect( p.pty.written() ).toBe( char( 27 ) & "[<0;4;3M" );
+			} );
+
+			it( "plays a recording without a process", () => {
+				var recording = Recorder::fromChunks( 12, 4, [ "from a recording" ] );
+				var ui = new Interaction( Elements::make( "terminal", { id : "term", recording : recording } ) );
+				var frame = new Buffer( 12, 4 );
+				ui.draw( frame );
+				expect( frame.rowText( 0 ) ).toBe( "from a recor" );
+				expect( ui.stateOf( "term" ).exited ).toBeFalse();
+			} );
+
+			it( "needs a source", () => {
+				var ui = new Interaction( Elements::make( "terminal", { id : "term" } ) );
+				expect( () => ui.draw( new Buffer( 4, 2 ) ) ).toThrow( "InvalidArgument" );
+			} );
+
+		} );
+	}
+
+}

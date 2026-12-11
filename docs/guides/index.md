@@ -22,10 +22,12 @@ summary: How each part of the core works.
 - [ratatui engine](ratatui.md): the real terminal engine of MatchBox
 - [Element reference](controls.md): every core control
 - [Themes](themes.md): named styles for controls
+- [Polyfill controls](polyfill.md): text area, number, masked, slider, data grid, tree, date and time, form, markdown, syntax, image
 - [Models, store and context](mvc.md): reactive models, the store, context, timers, components
 - [Conventions](conventions.md): the app folder and the loader
 - [Actions and keys](actions.md): actions, key bindings, chords, the palette
 - [Windows](windows.md): modals, toasts, drawers, move and resize
+- [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
 - [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check

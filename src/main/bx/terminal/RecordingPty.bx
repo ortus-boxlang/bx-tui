@@ -1,0 +1,111 @@
+/**
+ * A Pty that wraps another one and records what passes through it. Use it in place of the Pty it wraps: it keeps the same
+ * contract and adds nothing to what the app sees.
+ *
+ * @see Recorder
+ * @see Pty
+ */
+class {
+
+	/** The Pty that does the work. */
+	property name="inner";
+
+	/** The Recorder that logs. */
+	property name="recorder";
+
+	/** True once the exit was recorded. */
+	property name="exitLogged" type="boolean";
+
+	/**
+	 * Wrap a Pty.
+	 *
+	 * @pty      The Pty.
+	 * @recorder The Recorder.
+	 *
+	 * @return The new RecordingPty.
+	 */
+	function init( required pty, required recorder ) {
+		variables.inner = arguments.pty;
+		variables.recorder = arguments.recorder;
+		variables.exitLogged = false;
+		return this;
+	}
+
+	/**
+	 * Read from the wrapped Pty and record it.
+	 *
+	 * @return The text.
+	 */
+	function read() {
+		var text = variables.inner.read();
+		if ( len( text ) > 0 ) {
+			variables.recorder.output( text );
+		}
+		if ( !variables.exitLogged && !variables.inner.alive() ) {
+			variables.exitLogged = true;
+			variables.recorder.exit( variables.inner.exitCode() ?: 0 );
+		}
+		return text;
+	}
+
+	/**
+	 * Write to the wrapped Pty and record it.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Pty.
+	 */
+	function write( required string text ) {
+		variables.recorder.input( arguments.text );
+		variables.inner.write( arguments.text );
+		return this;
+	}
+
+	/**
+	 * Resize the wrapped Pty and record it.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 *
+	 * @return This Pty.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		variables.recorder.resize( arguments.cols, arguments.rows );
+		variables.inner.resize( arguments.cols, arguments.rows );
+		return this;
+	}
+
+	/**
+	 * Whether the wrapped Pty is alive.
+	 *
+	 * @return True or false.
+	 */
+	function alive() { return variables.inner.alive(); }
+
+	/**
+	 * The exit code of the wrapped Pty.
+	 *
+	 * @return The code or null.
+	 */
+	function exitCode() { return variables.inner.exitCode(); }
+
+	/**
+	 * The process id of the wrapped Pty.
+	 *
+	 * @return The id.
+	 */
+	function pid() { return variables.inner.pid(); }
+
+	/**
+	 * The size of the wrapped Pty.
+	 *
+	 * @return A struct { cols, rows }.
+	 */
+	function size() { return variables.inner.size(); }
+
+	/**
+	 * Close the wrapped Pty.
+	 */
+	function close() { variables.inner.close(); }
+
+}

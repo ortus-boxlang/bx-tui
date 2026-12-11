@@ -1,0 +1,221 @@
+/**
+ * A finished recording of a terminal session: the size at the start and the events in order. A Recorder makes one and a
+ * file loads into one. It replays without a process, either as a ScriptedPty that an app or a terminal control reads,
+ * or straight through an Emulator to get the screens.
+ *
+ * @see Recorder
+ * @see ScriptedPty
+ * @see Emulator
+ */
+class {
+
+	/** Columns at the start. */
+	property name="cols" type="numeric";
+
+	/** Rows at the start. */
+	property name="rows" type="numeric";
+
+	/** The events: structs with t, k (out, in, size or exit) and the data of the kind. */
+	property name="log" type="array";
+
+	/**
+	 * Create a Recording. Use Recorder::load(), Recorder::fromChunks() or Recorder.recording() instead.
+	 *
+	 * @cols   Columns.
+	 * @rows   Rows.
+	 * @events The events.
+	 *
+	 * @return The Recording.
+	 */
+	function init( required numeric cols, required numeric rows, required array events ) {
+		variables.cols = arguments.cols;
+		variables.rows = arguments.rows;
+		variables.log = arguments.events;
+		return this;
+	}
+
+	/**
+	 * The size at the start.
+	 *
+	 * @return A struct { cols, rows }.
+	 */
+	function size() { return { cols : variables.cols, rows : variables.rows }; }
+
+	/**
+	 * Every event.
+	 *
+	 * @return An array of structs.
+	 */
+	function events() { return variables.log; }
+
+	/**
+	 * The output chunks, in order.
+	 *
+	 * @return An array of strings.
+	 */
+	function outputs() { return ofKind( "out" ); }
+
+	/**
+	 * What the app sent, in order.
+	 *
+	 * @return An array of strings.
+	 */
+	function inputs() { return ofKind( "in" ); }
+
+	/**
+	 * The exit code, if the child exited during the recording.
+	 *
+	 * @return The code, or null.
+	 */
+	function exitCode() {
+		for ( var event in variables.log ) {
+			if ( event.k == "exit" ) {
+				return event.code;
+			}
+		}
+		return javacast( "null", 0 );
+	}
+
+	/**
+	 * A ScriptedPty that plays the output chunks, in the size of the recording.
+	 *
+	 * @options keepOpen to leave the child alive after the last chunk. exitCode is taken from the recording.
+	 *
+	 * @return A ScriptedPty.
+	 */
+	function replay( struct options = {} ) {
+		var settings = { cols : variables.cols, rows : variables.rows, exitCode : exitCode() ?: 0, keepOpen : arguments.options.keepOpen ?: false };
+		return new bxModules.bxtui.terminal.ScriptedPty( outputs(), settings );
+	}
+
+	/**
+	 * Play the whole recording through an Emulator. Resizes in the recording resize the emulator.
+	 *
+	 * @return The Emulator, at the end of the session.
+	 */
+	function emulator() {
+		var emu = new bxModules.bxtui.terminal.Emulator( variables.cols, variables.rows );
+		for ( var event in variables.log ) {
+			applyTo( emu, event );
+		}
+		return emu;
+	}
+
+	/**
+	 * The screen as text after each output chunk.
+	 *
+	 * @return An array of strings, one for each output chunk.
+	 */
+	function screens() {
+		var emu = new bxModules.bxtui.terminal.Emulator( variables.cols, variables.rows );
+		var list = [];
+		for ( var event in variables.log ) {
+			applyTo( emu, event );
+			if ( event.k == "out" ) {
+				list.append( shown( emu ) );
+			}
+		}
+		return list;
+	}
+
+	/**
+	 * The screen as text at the end of the session.
+	 *
+	 * @return The text, trailing spaces and empty lines trimmed.
+	 */
+	function finalScreen() { return shown( emulator() ); }
+
+	/**
+	 * The recording as JSON lines, the text of a file.
+	 *
+	 * @return The text.
+	 */
+	function toText() {
+		var lines = [ "{""v"":1,""cols"":" & variables.cols & ",""rows"":" & variables.rows & "}" ];
+		for ( var event in variables.log ) {
+			var parts = [ """t"":" & ( event.t ?: 0 ), """k"":" & quote( event.k ) ];
+			if ( event.keyExists( "d" ) ) {
+				parts.append( """d"":" & quote( event.d ) );
+			}
+			if ( event.keyExists( "cols" ) ) {
+				parts.append( """cols"":" & event.cols & ",""rows"":" & event.rows );
+			}
+			if ( event.keyExists( "code" ) ) {
+				parts.append( """code"":" & event.code );
+			}
+			lines.append( "{" & parts.toList( "," ) & "}" );
+		}
+		return lines.toList( char( 10 ) ) & char( 10 );
+	}
+
+	// ---- Internals
+
+	/**
+	 * The screen as text with trailing spaces and trailing empty lines removed.
+	 *
+	 * @emu The Emulator.
+	 *
+	 * @return The text.
+	 */
+	private function shown( required emu ) {
+		var text = arguments.emu.screen().toText( true );
+		while ( len( text ) > 0 && right( text, 1 ) == char( 10 ) ) {
+			text = left( text, len( text ) - 1 );
+		}
+		return text;
+	}
+
+	/**
+	 * A JSON string, written the same way on every runtime: control characters as lower case \u00xx.
+	 *
+	 * @text The text.
+	 *
+	 * @return The quoted text.
+	 */
+	private function quote( required string text ) {
+		var slash = char( 92 );
+		var out = replace( arguments.text, slash, slash & slash, "all" );
+		out = replace( out, """", slash & """", "all" );
+		out = replace( out, char( 10 ), slash & "n", "all" );
+		out = replace( out, char( 13 ), slash & "r", "all" );
+		out = replace( out, char( 9 ), slash & "t", "all" );
+		for ( var code = 0; code < 32; code++ ) {
+			if ( code != 9 && code != 10 && code != 13 ) {
+				out = replace( out, char( code ), slash & "u00" & mid( "0123456789abcdef", int( code / 16 ) + 1, 1 ) & mid( "0123456789abcdef", ( code mod 16 ) + 1, 1 ), "all" );
+			}
+		}
+		return """" & out & """";
+	}
+
+	/**
+	 * Feed one event to an emulator.
+	 *
+	 * @emu   The Emulator.
+	 * @event The event.
+	 */
+	private function applyTo( required emu, required struct event ) {
+		if ( arguments.event.k == "out" ) {
+			arguments.emu.feed( arguments.event.d );
+		} else if ( arguments.event.k == "size" ) {
+			arguments.emu.resize( arguments.event.cols, arguments.event.rows );
+		}
+	}
+
+	/**
+	 * The data of the events of one kind.
+	 *
+	 * @kind out or in.
+	 *
+	 * @return An array of strings.
+	 */
+	private function ofKind( required string kind ) {
+		var list = [];
+		for ( var event in variables.log ) {
+			if ( event.k == arguments.kind ) {
+				list.append( event.d );
+			}
+		}
+		return list;
+	}
+
+}

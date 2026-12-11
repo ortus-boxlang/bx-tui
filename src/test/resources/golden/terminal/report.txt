@@ -1,0 +1,21 @@
+== report 24x5
+cursor 3,2 back 0 alive true
+sent [\e[3;4R\e[0n\e[?1;2c] size 24x5
+
+
+
+
+> tick => none
+cursor 0,3 back 0 alive true
+sent [\e[3;4R\e[0n\e[?1;2c] size 24x5
+
+
+   asked
+
+> tick => none
+cursor 0,3 back 0 alive true
+sent [\e[3;4R\e[0n\e[?1;2c] size 24x5
+
+
+   asked
+

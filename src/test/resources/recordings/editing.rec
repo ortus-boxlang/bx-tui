@@ -1,0 +1,12 @@
+{"v":1,"cols":20,"rows":6}
+{"t":0,"k":"out","d":"abcdef"}
+{"t":10,"k":"out","d":"\u001b[3DX"}
+{"t":20,"k":"out","d":"\u001b[1;1H\u001b[2@IN"}
+{"t":30,"k":"out","d":"\u001b[1;5H\u001b[2P"}
+{"t":40,"k":"out","d":"\u001b[2;1Hsecond\r\nthird\r\nfourth"}
+{"t":50,"k":"out","d":"\u001b[3;1H\u001b[Lins"}
+{"t":60,"k":"out","d":"\u001b[2;1H\u001b[M"}
+{"t":70,"k":"out","d":"\u001b[1;1H\u001b[3X"}
+{"t":80,"k":"out","d":"\u001b[6;1H0123456789012345678901234"}
+{"t":90,"k":"out","d":"\u001b[5;1Htab\tstop\tmore\u0008X"}
+{"t":100,"k":"exit","code":0}

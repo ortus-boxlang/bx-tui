@@ -1,0 +1,242 @@
+/**
+ * Records a terminal session so it can be saved, replayed and checked against golden screens without a process. It
+ * replaces the recorders in the tools/ folder of BxRig.
+ *
+ * A Recorder collects events: output of the child, input the app sent, resizes and the exit. wrap() puts a Recorder
+ * between an app and a Pty, so a real session is recorded as it runs. save() writes the events as JSON lines, load()
+ * reads them back as a Recording, and a Recording replays through a ScriptedPty or an Emulator.
+ *
+ * The file format is one JSON object per line. The first line is the header, then one line for each event:
+ *
+ *   {"v":1,"cols":80,"rows":24}
+ *   {"t":0,"k":"out","d":"hello\r\n"}
+ *   {"t":120,"k":"in","d":"ls\r"}
+ *   {"t":300,"k":"size","cols":100,"rows":30}
+ *   {"t":900,"k":"exit","code":0}
+ *
+ * t is the milliseconds since the start. Replay ignores time and plays one output chunk for each read, which makes golden
+ * screens deterministic.
+ *
+ * Example:
+ *
+ *   recorder = new Recorder( 80, 24 );
+ *   pty = recorder.wrap( Pty::open( "sh" ) );
+ *   // ... run the app, then
+ *   recorder.save( "session.rec" );
+ *   // later, in a spec
+ *   recording = Recorder::load( "session.rec" );
+ *   recording.finalScreen();
+ *
+ * @see Recording
+ * @see RecordingPty
+ */
+class {
+
+	/** The columns of the terminal at the start. */
+	property name="cols" type="numeric";
+
+	/** The rows of the terminal at the start. */
+	property name="rows" type="numeric";
+
+	/** The events so far, in order. */
+	property name="log" type="array";
+
+	/** getTickCount() at the start. */
+	property name="startedAt" type="numeric";
+
+	/** When set, every event gets this many milliseconds more than the one before, instead of the clock. */
+	property name="step" type="numeric";
+
+	/**
+	 * Start a recording.
+	 *
+	 * @cols The columns.
+	 * @rows The rows.
+	 * @step Fixed milliseconds between events, for a recording that does not depend on the clock. 0 uses the clock.
+	 *
+	 * @return The new Recorder.
+	 */
+	function init( required numeric cols, required numeric rows, numeric step = 0 ) {
+		variables.cols = arguments.cols;
+		variables.rows = arguments.rows;
+		variables.step = arguments.step;
+		variables.log = [];
+		variables.startedAt = getTickCount();
+		return this;
+	}
+
+	/**
+	 * Record output of the child.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Recorder.
+	 */
+	function output( required string text ) {
+		return add( { k : "out", d : arguments.text } );
+	}
+
+	/**
+	 * Record input the app sent to the child.
+	 *
+	 * @text The text.
+	 *
+	 * @return This Recorder.
+	 */
+	function input( required string text ) {
+		return add( { k : "in", d : arguments.text } );
+	}
+
+	/**
+	 * Record a resize.
+	 *
+	 * @cols The new columns.
+	 * @rows The new rows.
+	 *
+	 * @return This Recorder.
+	 */
+	function resize( required numeric cols, required numeric rows ) {
+		return add( { k : "size", cols : arguments.cols, rows : arguments.rows } );
+	}
+
+	/**
+	 * Record that the child exited.
+	 *
+	 * @code The exit code.
+	 *
+	 * @return This Recorder.
+	 */
+	function exit( required numeric code ) {
+		return add( { k : "exit", code : arguments.code } );
+	}
+
+	/**
+	 * Put a Pty behind a recording one. Use the result in place of the Pty.
+	 *
+	 * @pty The Pty to record.
+	 *
+	 * @return A RecordingPty.
+	 */
+	function wrap( required pty ) {
+		return new bxModules.bxtui.terminal.RecordingPty( arguments.pty, this );
+	}
+
+	/**
+	 * The events so far.
+	 *
+	 * @return An array of structs.
+	 */
+	function events() { return variables.log; }
+
+	/**
+	 * What was recorded, as a Recording.
+	 *
+	 * @return A Recording.
+	 */
+	function recording() {
+		return new bxModules.bxtui.terminal.Recording( variables.cols, variables.rows, variables.log );
+	}
+
+	/**
+	 * Write the recording to a file as JSON lines.
+	 *
+	 * @path The file.
+	 *
+	 * @return This Recorder.
+	 */
+	function save( required string path ) {
+		fileWrite( arguments.path, recording().toText(), "utf-8" );
+		return this;
+	}
+
+	/**
+	 * Read a recording from a file.
+	 *
+	 * @path The file.
+	 *
+	 * @throws InvalidRecording When the file is not a recording.
+	 *
+	 * @return A Recording.
+	 */
+	static function load( required string path ) {
+		return Recorder::parse( fileRead( arguments.path, "utf-8" ) );
+	}
+
+	/**
+	 * Read a recording from its text.
+	 *
+	 * @text The JSON lines.
+	 *
+	 * @throws InvalidRecording When the text is not a recording.
+	 *
+	 * @return A Recording.
+	 */
+	static function parse( required string text ) {
+		var lines = listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ) );
+		if ( lines.len() == 0 ) {
+			throw( type = "InvalidRecording", message = "The recording is empty." );
+		}
+		var header = {};
+		try {
+			header = jsonDeserialize( lines[ 1 ] );
+		} catch ( any error ) {
+			throw( type = "InvalidRecording", message = "The first line is not a JSON header." );
+		}
+		if ( !header.keyExists( "v" ) || header.v != 1 || !header.keyExists( "cols" ) || !header.keyExists( "rows" ) ) {
+			throw( type = "InvalidRecording", message = "The header needs v (1), cols and rows." );
+		}
+		var events = [];
+		for ( var n = 2; n <= lines.len(); n++ ) {
+			if ( len( trim( lines[ n ] ) ) == 0 ) {
+				continue;
+			}
+			var event = {};
+			try {
+				event = jsonDeserialize( lines[ n ] );
+			} catch ( any error ) {
+				throw( type = "InvalidRecording", message = "Line #n# is not JSON." );
+			}
+			if ( !event.keyExists( "k" ) ) {
+				throw( type = "InvalidRecording", message = "Line #n# has no event kind." );
+			}
+			events.append( event );
+		}
+		return new bxModules.bxtui.terminal.Recording( header.cols, header.rows, events );
+	}
+
+	/**
+	 * Build a recording from output chunks, for specs and goldens written by hand.
+	 *
+	 * @cols   The columns.
+	 * @rows   The rows.
+	 * @chunks An array of strings, played one for each read.
+	 *
+	 * @return A Recording.
+	 */
+	static function fromChunks( required numeric cols, required numeric rows, required array chunks ) {
+		var recorder = new Recorder( arguments.cols, arguments.rows, 10 );
+		for ( var chunk in arguments.chunks ) {
+			recorder.output( chunk );
+		}
+		return recorder.recording();
+	}
+
+	// ---- Internals
+
+	/**
+	 * Add an event with its time.
+	 *
+	 * @event The event without t.
+	 *
+	 * @return This Recorder.
+	 */
+	private function add( required struct event ) {
+		var stamped = { t : variables.step > 0 ? variables.log.len() * variables.step : getTickCount() - variables.startedAt };
+		for ( var key in arguments.event ) {
+			stamped[ lCase( key ) ] = arguments.event[ key ];
+		}
+		variables.log.append( stamped );
+		return this;
+	}
+
+}

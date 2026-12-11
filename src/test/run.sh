@@ -89,7 +89,7 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "pty" ]; then
 			echo "== pty smoke $screen"
 			python3 -I "$ROOT/src/test/pty/smoke.py" "$HOME_DIR" "$screen" || STATUS=1
 		done
-		if [ -n "$MATCHBOX" ] && [ -n "$MATCHBOX_TUI" ]; then
+		if [ -n "$MATCHBOX" ] && [ -n "${MATCHBOX_TUI:-}" ]; then
 			echo "== pty smoke fullscreen on MatchBox"
 			python3 -I "$ROOT/src/test/pty/smoke.py" "$HOME_DIR" fullscreen matchbox || STATUS=1
 		fi

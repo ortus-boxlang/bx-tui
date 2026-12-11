@@ -1,0 +1,18 @@
+== datagrid-disabled 30x4
+focus 
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+> key down => none
+focus 
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo
+> press 2 3 => none
+focus 
+Name   Age  City
+------------------------------
+cy     41   Rome             <
+ann    30   Oslo

@@ -1,0 +1,214 @@
+/**
+ * The golden cases of the terminal control. Each case replays a recorded byte stream (src/test/resources/recordings) into a
+ * terminal element through a ScriptedPty, so no process runs. A run draws the element, then applies each step and records the
+ * screen, the cursor, the action and what the pane wrote to the child. The record is compared with a golden file in
+ * src/test/resources/golden/terminal on every runtime. UPDATE_GOLDEN=1 rewrites the golden files.
+ *
+ * Steps are text:
+ *
+ *   tick               one tick: the pane reads one more chunk of the recording
+ *   key ctrl+c         a key press
+ *   press 3 1          a left mouse press at column 3, row 1 of the screen (the pane starts at 0,0)
+ *   release 3 1        a mouse release
+ *   scrollup 3 1       a wheel step (scrolldown too)
+ *   resize 24 4        the screen got another size
+ *
+ * A case can set ansi to also print the styled screen as ANSI text, and exit to replay without keeping the child alive.
+ */
+class {
+
+	/**
+	 * The names of every case, in order.
+	 *
+	 * @return An array of names.
+	 */
+	static function names() {
+		return TerminalCases::cases().map( ( c ) => c.name );
+	}
+
+	/**
+	 * The cases.
+	 *
+	 * @return An array of structs { name, recording, width, height, steps, ansi, exit }.
+	 */
+	static function cases() {
+		return [
+			{ name : "basic", recording : "basic", width : 30, height : 6, steps : [ "tick", "tick", "tick" ] },
+			{ name : "colors", recording : "colors", width : 40, height : 6, steps : [ "tick", "tick", "tick", "tick", "tick" ], ansi : true },
+			{ name : "region", recording : "region", width : 20, height : 6, steps : [ "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick" ] },
+			{ name : "altscreen", recording : "altscreen", width : 30, height : 6, steps : [ "tick", "tick", "tick" ] },
+			{ name : "unicode", recording : "unicode", width : 20, height : 5, steps : [ "tick", "tick", "tick", "tick" ] },
+			{ name : "editing", recording : "editing", width : 20, height : 6, steps : [ "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick", "tick" ] },
+			{ name : "keys", recording : "basic", width : 30, height : 6, steps : [ "tick", "tick", "tick", "key a", "key shift+a", "key enter", "key backspace", "key up", "key ctrl+c", "key alt+x", "key ctrl+i", "key f5", "key delete", "key ctrl+left" ] },
+			{ name : "mouse", recording : "mouse", width : 24, height : 4, steps : [ "scrollup 2 1", "tick", "tick", "press 3 1", "release 3 1", "scrollup 4 2", "scrolldown 4 2" ] },
+			{ name : "scrollback", recording : "scrollback", width : 16, height : 4, steps : [ "tick", "key shift+pageup", "key shift+pageup", "scrolldown 1 1", "key shift+pagedown", "key x" ] },
+			{ name : "report", recording : "report", width : 24, height : 5, steps : [ "tick", "tick" ] },
+			{ name : "resize", recording : "basic", width : 30, height : 6, steps : [ "tick", "tick", "tick", "resize 12 3", "resize 30 6" ] },
+			{ name : "exit", recording : "basic", width : 30, height : 6, steps : [ "tick", "tick", "tick", "tick", "key x" ], exit : true }
+		];
+	}
+
+	/**
+	 * Run a case and give the record.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The text that is compared with the golden file.
+	 */
+	static function record( required string name ) {
+		var found = TerminalCases::cases().filter( ( c ) => c.name == name );
+		var run = found[ 1 ];
+		var recording = bxModules.bxtui.terminal.Recorder::load( TerminalCases::recordingPath( run.recording ) );
+		var ends = run.exit ?: false;
+		var pty = ends ? recording.replay() : recording.replay( { keepOpen : true } );
+		var root = bxModules.bxtui.core.Elements::make( "terminal", { id : "term", pty : pty, chunks : 1 } );
+		var ui = new bxModules.bxtui.core.Interaction( root );
+		var width = run.width;
+		var height = run.height;
+		var frame = new bxModules.bxtui.core.Buffer( width, height );
+		var out = "== " & run.name & " " & width & "x" & height & char( 10 );
+		out &= TerminalCases::show( ui, frame, pty, run.ansi ?: false );
+		for ( var step in run.steps ) {
+			var action = javacast( "null", 0 );
+			var words = listToArray( step, " " );
+			if ( words[ 1 ] == "resize" ) {
+				width = words[ 2 ];
+				height = words[ 3 ];
+				frame = new bxModules.bxtui.core.Buffer( width, height );
+			} else {
+				action = ui.handle( TerminalCases::eventOf( step ) );
+			}
+			ui.draw( frame );
+			out &= "> " & step & " => " & ( isNull( action ) ? "none" : TerminalCases::dump( action ) ) & char( 10 );
+			out &= TerminalCases::show( ui, frame, pty, run.ansi ?: false );
+		}
+		return out;
+	}
+
+	/**
+	 * Draw and describe the current state.
+	 *
+	 * @ui   The Interaction.
+	 * @frame The Buffer.
+	 * @pty  The ScriptedPty.
+	 * @ansi Add the styled screen.
+	 *
+	 * @return The text of one step.
+	 */
+	private static function show( required ui, required frame, required pty, required boolean ansi ) {
+		arguments.ui.draw( arguments.frame );
+		var state = arguments.ui.stateOf( "term" );
+		var cursor = state.emulator.cursor();
+		var out = "cursor " & cursor.x & "," & cursor.y & ( cursor.visible ? "" : " hidden" ) & " back " & state.back & " alive " & arguments.pty.alive() & char( 10 );
+		out &= "sent [" & TerminalCases::dump( arguments.pty.written() ) & "] size " & arguments.pty.size().cols & "x" & arguments.pty.size().rows & char( 10 );
+		var text = arguments.frame.toText( true );
+		out &= text & ( right( text, 1 ) == char( 10 ) ? "" : char( 10 ) );
+		if ( arguments.ansi ) {
+			out &= TerminalCases::dump( arguments.frame.toAnsi() ) & char( 10 );
+		}
+		return out;
+	}
+
+	/**
+	 * A value as text with the control characters spelled out, the same on every runtime.
+	 *
+	 * @value Text, a struct or an array.
+	 *
+	 * @return The text.
+	 */
+	static function dump( required value ) {
+		if ( isStruct( arguments.value ) ) {
+			var keys = structKeyArray( arguments.value ).sort( "text" );
+			return "{" & keys.map( ( key ) => lCase( key ) & ":" & TerminalCases::dump( value[ key ] ) ).toList( "," ) & "}";
+		}
+		var text = toString( arguments.value );
+		var slash = char( 92 );
+		text = replace( text, slash, slash & slash, "all" );
+		text = replace( text, char( 27 ), slash & "e", "all" );
+		text = replace( text, char( 13 ), slash & "r", "all" );
+		text = replace( text, char( 10 ), slash & "n", "all" );
+		text = replace( text, char( 9 ), slash & "t", "all" );
+		for ( var code = 0; code < 32; code++ ) {
+			text = replace( text, char( code ), slash & "x" & mid( "0123456789abcdef", int( code / 16 ) + 1, 1 ) & mid( "0123456789abcdef", ( code mod 16 ) + 1, 1 ), "all" );
+		}
+		return replace( text, char( 127 ), slash & "x7f", "all" );
+	}
+
+	/**
+	 * Turn a step into an Event.
+	 *
+	 * @step The step text.
+	 *
+	 * @return An Event.
+	 */
+	static function eventOf( required string step ) {
+		var words = listToArray( arguments.step, " " );
+		switch ( words[ 1 ] ) {
+			case "key":
+				return bxModules.bxtui.core.Event::key( words[ 2 ] );
+			case "press":
+				return bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" );
+			case "release":
+				return bxModules.bxtui.core.Event::mouse( "release", words[ 2 ], words[ 3 ], "left" );
+			case "scrollup":
+			case "scrolldown":
+				return bxModules.bxtui.core.Event::mouse( words[ 1 ], words[ 2 ], words[ 3 ] );
+			case "tick":
+				return bxModules.bxtui.core.Event::tick( 100 );
+		}
+		throw( type = "InvalidArgument", message = "Unknown step [#arguments.step#]." );
+	}
+
+	/**
+	 * The golden text of a case.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The stored text.
+	 */
+	static function golden( required string name ) {
+		return fileRead( TerminalCases::goldenPath( arguments.name ), "utf-8" );
+	}
+
+	/**
+	 * Store the golden text of a case.
+	 *
+	 * @name The case name.
+	 * @text The text.
+	 */
+	static function update( required string name, required string text ) {
+		fileWrite( TerminalCases::goldenPath( arguments.name ), arguments.text, "utf-8" );
+	}
+
+	/**
+	 * Whether goldens are rewritten instead of compared.
+	 *
+	 * @return True when UPDATE_GOLDEN is 1.
+	 */
+	static function updating() {
+		return getSystemSetting( "UPDATE_GOLDEN", "" ) == "1";
+	}
+
+	/**
+	 * The path of a recording of the test resources.
+	 *
+	 * @name The recording name.
+	 *
+	 * @return The path.
+	 */
+	static function recordingPath( required string name ) {
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/recordings/" & arguments.name & ".rec" );
+	}
+
+	/**
+	 * The path of a golden file.
+	 *
+	 * @name The case name.
+	 *
+	 * @return The path.
+	 */
+	private static function goldenPath( required string name ) {
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/terminal/" & arguments.name & ".txt" );
+	}
+
+}

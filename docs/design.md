@@ -317,7 +317,7 @@ In debug mode views, components and themes are watched, redrawn on change, and s
 
 ## 16. Pseudo-terminal
 
-A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig.
+A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig. Built in M9, see [m9.md](m9.md) and the [terminal guide](guides/terminal.md): neither runtime opens a pty, so both start a Python 3 helper with `systemExecute` and talk to it through spool files.
 
 ## 17. Demos at release
 
@@ -343,6 +343,14 @@ bx-agents and BxRig migrate together in M10, after an inventory of their element
 | JVM | `@click`, `:rows`, `.prop` attribute names | Handled by `ViewCompiler`; native in BoxLang 1.21 (BoxLang#745) |
 | JVM | Queries and the `this` scope are not listenable | Arrays of structs, or `touch()` |
 | JVM | `arrayDeleteAt()` notification order | Report to BoxLang |
+| Both | No pseudo-terminal API (BoxLang has none, MatchBox and `matchbox-tui` neither) | Python 3 helper through `systemExecute` and spool files. Windows unsupported until ConPTY |
+| MatchBox | No process stream. `systemExecute` blocks until the process ends and `createObject( "java", "java.lang.ProcessBuilder" )` cannot be constructed (no `String[]`) | The helper is started detached, output is polled from files |
+| MatchBox | A struct with a numeric key (`tabs[ 8 ] = true`) panics the VM | Use string keys such as `"c8"` |
+| MatchBox | `a ?: b ? c : d` groups as `a ?: ( b ? c : d )`, BoxLang as `( a ?: b ) ? c : d` | Use a variable or parentheses |
+| MatchBox | `import pkg.*` does not resolve (`Cannot locate BoxLang source package`) | Import each class |
+| BoxLang | A `switch` on strings ignores case, so `case "m"` and `case "M"` are the same case. `==` on strings too | Switch on `ascii( char )` when case matters |
+| BoxLang | A class function named like a variable of the class (`escape`) breaks calls to it | Do not reuse a name for a function and a variable |
+| Both | A function named `session` or a variable with the name of an import, in any case (`pty` and `Pty`), is rejected or shadowed | Pick other names |
 
 ## 20. Milestones
 
@@ -372,7 +380,7 @@ The extensions design is written before M5 starts. Windows OS CI runs from M2.
 
 ## 22. Known issues
 
-Found while building M7. Each is worked around in bx-tui.
+Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings are also in [m8.md](m8.md).
 
 | Runtime | Issue | Workaround |
 | --- | --- | --- |
@@ -395,3 +403,7 @@ Found while building M7. Each is worked around in bx-tui.
 | BoxLang 1.19 | `x ?: () => ...` in a class body does not parse | Ternary with `keyExists` |
 | BoxLang 1.19 | `getBaseTagList()` includes tags that enclose a nested render | The renderer records its `depth` |
 | Both | A named stdout shows non-ASCII box characters as `?` on BoxLang | Compare through `fileRead`, not stdout |
+| BoxLang | A private method named like a BIF (`offset`) is replaced by the BIF when called without a scope | Pick another name |
+| MatchBox | `array[ n ] ?: default` throws when `n` is past the end | Test `arrayLen` first |
+| MatchBox | Classes that call each other's statics are a circular reference | One direction only |
+| Both | A backslash in a string is not an escape | `char( 92 )` |

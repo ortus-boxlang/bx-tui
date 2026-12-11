@@ -1,0 +1,36 @@
+== polyfill-disabled 20x4
+focus on
+off
+-                3 +
+[========o-------] 5
+on
+> key x => {name:change,target:on,value:onx}
+focus on
+off
+-                3 +
+[========o-------] 5
+onx
+> key tab => none
+focus on
+off
+-                3 +
+[========o-------] 5
+onx
+> key x => {name:change,target:on,value:onxx}
+focus on
+off
+-                3 +
+[========o-------] 5
+onxx
+> press 2 1 => none
+focus on
+off
+-                3 +
+[========o-------] 5
+onxx
+> press 2 2 => none
+focus on
+off
+-                3 +
+[========o-------] 5
+onxx

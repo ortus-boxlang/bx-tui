@@ -1,0 +1,277 @@
+== form 40x13
+focus e0_0
+User*      _____________________________
+
+Password*
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+
+           [ Save ]
+
+
+
+> key tab => none
+focus e0_1
+User*      _____________________________
+
+Password*  _____________________________
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+
+           [ Save ]
+
+
+
+> key tab => none
+focus e0_2
+User*      _____________________________
+
+Password*
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+
+           [ Save ]
+
+
+
+> key tab => none
+focus e0_3
+User*      _____________________________
+
+Password*
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+
+           [ Save ]
+
+
+
+> key tab => none
+focus e0_submit
+User*      _____________________________
+
+Password*
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+
+           [ Save ]
+
+
+
+> key enter => {name:invalid,target:e0,value:{pw:Password is required,tos:Terms is required,user:User is required}}
+focus e0_submit
+User*      _____________________________
+           User is required
+Password*
+           Password is required
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password is required
+  - Terms is required
+> key tab => none
+focus e0_0
+User*      _____________________________
+           User is required
+Password*
+           Password is required
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password is required
+  - Terms is required
+> key u => {name:change,target:e0_0,value:u}
+focus e0_0
+User*      u____________________________
+           User needs at least 3 charact
+Password*
+           Password is required
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password is required
+  - Terms is required
+> key s => {name:change,target:e0_0,value:us}
+focus e0_0
+User*      us___________________________
+           User needs at least 3 charact
+Password*
+           Password is required
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password is required
+  - Terms is required
+> key tab => none
+focus e0_1
+User*      us___________________________
+           User needs at least 3 charact
+Password*  _____________________________
+           Password is required
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password is required
+  - Terms is required
+> key p => {name:change,target:e0_1,value:p}
+focus e0_1
+User*      us___________________________
+           User needs at least 3 charact
+Password*  *____________________________
+           Password needs four letters
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password needs four letters
+  - Terms is required
+> key a => {name:change,target:e0_1,value:pa}
+focus e0_1
+User*      us___________________________
+           User needs at least 3 charact
+Password*  **___________________________
+           Password needs four letters
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password needs four letters
+  - Terms is required
+> key s => {name:change,target:e0_1,value:pas}
+focus e0_1
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ***__________________________
+           Password needs four letters
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Password needs four letters
+  - Terms is required
+> key s => {name:change,target:e0_1,value:pass}
+focus e0_1
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Terms is required
+  - User needs at least 3 characters
+> key tab => none
+focus e0_2
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Terms is required
+  - User needs at least 3 characters
+> key tab => none
+focus e0_3
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [ ] accept
+           Terms is required
+           [ Save ]
+
+Please fix:
+  - Terms is required
+  - User needs at least 3 characters
+> key space => {name:change,target:e0_3,value:true}
+focus e0_3
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [x] accept
+
+           [ Save ]
+
+Please fix:
+  - User needs at least 3 characters
+> key tab => none
+focus e0_submit
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [x] accept
+
+           [ Save ]
+
+Please fix:
+  - User needs at least 3 characters
+> key enter => {name:invalid,target:e0,value:{user:User needs at least 3 characters}}
+focus e0_submit
+User*      us___________________________
+           User needs at least 3 charact
+Password*  ****_________________________
+
+Age        -                        18 +
+
+Terms*     [x] accept
+
+           [ Save ]
+
+Please fix:
+  - User needs at least 3 characters

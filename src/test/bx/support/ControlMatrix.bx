@@ -8,6 +8,7 @@
  *
  *   key enter          a key press, any shortcut such as ctrl+u or shift+tab
  *   press 3 1          a left mouse press at column 3, row 1
+ *   drag 3 1          the pointer moved with the left button held (release 3 1 lets go)
  *   scrollup 3 1       a wheel step (scrolldown too)
  *   move 3 1           the pointer moved
  *   tick               one tick of time
@@ -105,6 +106,10 @@ class {
 				return bxModules.bxtui.core.Event::key( words[ 2 ] );
 			case "press":
 				return bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" );
+			case "drag":
+				return bxModules.bxtui.core.Event::mouse( "drag", words[ 2 ], words[ 3 ], "left" );
+			case "release":
+				return bxModules.bxtui.core.Event::mouse( "release", words[ 2 ], words[ 3 ], "left" );
 			case "scrollup":
 			case "scrolldown":
 			case "move":
@@ -147,11 +152,24 @@ class {
 	}
 
 	/**
-	 * The cases.
+	 * The cases: the core controls, then the polyfill controls of PolyfillMatrix.
 	 *
 	 * @return An array of structs { name, width, height, root, steps }.
 	 */
 	static function cases() {
+		var all = ControlMatrix::coreCases();
+		for ( var extra in src.test.bx.support.PolyfillMatrix::cases() ) {
+			all.append( extra );
+		}
+		return all;
+	}
+
+	/**
+	 * The cases of the core controls.
+	 *
+	 * @return An array of structs { name, width, height, root, steps }.
+	 */
+	static function coreCases() {
 		var n = ControlMatrix::n;
 		var fruit = [ "apple", "banana", "cherry", "date" ];
 		return [

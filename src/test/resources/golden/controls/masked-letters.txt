@@ -1,0 +1,18 @@
+== masked-letters 12x1
+focus e0
+xy_-__
+> key 1 => none
+focus e0
+xy_-__
+> key a => {name:change,target:e0,value:xya}
+focus e0
+xya-__
+> key b => {name:change,target:e0,value:xyab}
+focus e0
+xya-b_
+> key shift+c => {name:change,target:e0,value:xyabC}
+focus e0
+xya-bC
+> key d => none
+focus e0
+xya-bC
