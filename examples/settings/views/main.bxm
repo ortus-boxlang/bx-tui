@@ -1,0 +1,133 @@
+<bx:script>
+s = models.settings;
+g = "_" & s.generation();
+themes = context.themeNames();
+languages = [ "English", "Espanol", "Deutsch" ];
+zones = [ "Europe/Madrid", "America/New_York", "Asia/Tokyo", "UTC" ];
+densities = [ "Compact", "Normal", "Roomy" ];
+proxies = [ "None", "System", "Manual" ];
+networks = [ "Home", "Office", "Cafe" ];
+lines = [
+	{ name : "wlan0", address : "192.168.1.24", state : "up" },
+	{ name : "eth0", address : "10.0.0.7", state : "up" },
+	{ name : "wg0", address : "10.8.0.2", state : s.get( "vpn" ) ? "up" : "down" },
+	{ name : "docker0", address : "172.17.0.1", state : "down" }
+];
+changes = s.changes();
+h = repeatString( char( 35 ), 2 );
+about = [
+	h & " bx-tui settings", "",
+	"A control center built with **bx-tui**: tabs, toggles, lists, selects, a theme switcher and confirm windows.", "",
+	"- Version 1.0.0", "- Theme: `" & s.theme() & "`", "- Runtime: BoxLang and MatchBox", "",
+	h & char( 35 ) & " Keys", "",
+	"1. `left` and `right` change the page when the tabs have the focus",
+	"2. `tab` and `shift+tab` move between controls",
+	"3. `ctrl+p` opens the command palette",
+	"4. `q` quits"
+].toList( char( 10 ) );
+code = "function greet( name ) {" & char( 10 ) & "	return ""hello ##"" & name;" & char( 10 ) & "}";
+</bx:script>
+<bx:row height="1">
+	<bx:text spans="#[ { text : ' settings for ', style : 'muted' }, { text : s.get( 'device' ), style : 'primary' } ]#" />
+	<bx:label text="#changes gt 0 ? changes & ' unsaved change' & ( changes gt 1 ? 's ' : ' ' ) : 'all saved '#" style="#changes gt 0 ? 'warning' : 'success'#" align="right" />
+</bx:row>
+<bx:tabs id="pages">
+	<bx:column title="General" gap="1">
+		<bx:row gap="2">
+			<bx:panel title="Startup" border="rounded">
+				<bx:toggle id="login#g#" label="Launch at login" on="#s.get( 'login' )#" x-on:change="settings.set" height="1" />
+				<bx:toggle id="updates#g#" label="Install updates automatically" on="#s.get( 'updates' )#" x-on:change="settings.set" height="1" />
+				<bx:toggle id="telemetry#g#" label="Share usage data" on="#s.get( 'telemetry' )#" x-on:change="settings.set" height="1" />
+				<bx:toggle id="notify#g#" label="Show notifications" on="#s.get( 'notify' )#" x-on:change="settings.set" height="1" />
+				<bx:spacer height="1" />
+				<bx:label text="Device name" style="muted" height="1" />
+				<bx:textinput id="device#g#" value="#s.get( 'device' )#" x-on:change="settings.set" height="1" />
+				<bx:slider id="volume#g#" label="Volume" value="#s.get( 'volume' )#" x-on:change="settings.set" height="1" />
+			</bx:panel>
+			<bx:panel title="Region" border="rounded">
+				<bx:label text="Language" style="muted" height="1" />
+				<bx:segmented id="language#g#" options="#languages#" value="#s.get( 'language' )#" x-on:change="settings.set" height="1" />
+				<bx:spacer height="1" />
+				<bx:label text="Units" style="muted" height="1" />
+				<bx:radiogroup id="units#g#" options="#[ 'Metric', 'Imperial' ]#" value="#s.get( 'units' )#" x-on:change="settings.set" height="2" />
+				<bx:spacer height="1" />
+				<bx:label text="Time zone" style="muted" height="1" />
+				<bx:select id="zone#g#" options="#zones#" value="#s.get( 'zone' )#" x-on:change="settings.set" height="6" />
+			</bx:panel>
+		</bx:row>
+	</bx:column>
+	<bx:column title="Appearance" gap="1">
+		<bx:row gap="2" height="16">
+			<bx:panel title="Theme" border="rounded" width="26">
+				<bx:listbox id="theme" options="#themes#" value="#s.theme()#" x-on:change="settings.pickTheme" />
+			</bx:panel>
+			<bx:panel title="Preview" border="rounded">
+				<bx:text spans="#[ { text : 'primary ', style : 'primary' }, { text : 'success ', style : 'success' }, { text : 'warning ', style : 'warning' }, { text : 'danger', style : 'danger' } ]#" height="1" />
+				<bx:row height="1" gap="1"><bx:badge text="info" kind="primary" width="6" /><bx:badge text="ok" kind="success" width="4" /><bx:badge text="warn" kind="warning" width="6" /><bx:badge text="fail" kind="danger" width="6" /></bx:row>
+				<bx:progress value="64" height="1" />
+				<bx:gauge label="CPU" value="42" height="1" />
+				<bx:gauge label="MEM" value="78" height="1" />
+				<bx:gauge label="DSK" value="93" height="1" />
+				<bx:sparkline values="#[ 2, 4, 3, 7, 6, 9, 12, 8, 14, 13, 16, 10, 12, 18, 15 ]#" height="1" />
+				<bx:heat values="#[ 0.1, 0.2, 0.4, 0.5, 0.7, 0.9, 1, 0.8, 0.5, 0.3 ]#" height="1" />
+				<bx:spacer height="1" />
+				<bx:code text="#code#" language="boxlang" numbers="false" height="3" />
+				<bx:markdown text="**bold** *italic* `code` [link](https://boxlang.io)" height="1" />
+			</bx:panel>
+		</bx:row>
+		<bx:row height="1" gap="2">
+			<bx:segmented id="density#g#" options="#densities#" value="#s.get( 'density' )#" x-on:change="settings.set" />
+			<bx:toggle id="animations#g#" label="Animations" on="#s.get( 'animations' )#" x-on:change="settings.set" width="18" />
+			<bx:toggle id="rounded#g#" label="Rounded borders" on="#s.get( 'rounded' )#" x-on:change="settings.set" width="24" />
+		</bx:row>
+	</bx:column>
+	<bx:column title="Network" gap="1">
+		<bx:row gap="2" height="11">
+			<bx:panel title="Interfaces" border="rounded">
+				<bx:table id="ifaces" rows="#lines#" selectable="true">
+					<bx:column key="name" heading="Name" width="9" />
+					<bx:column key="address" heading="Address" />
+					<bx:column key="state" heading="State" width="6" />
+				</bx:table>
+			</bx:panel>
+			<bx:panel title="Connection" border="rounded" width="34">
+				<bx:label text="Profile" style="muted" height="1" />
+				<bx:radiogroup id="network#g#" options="#networks#" value="#s.get( 'network' )#" x-on:change="settings.set" height="3" />
+				<bx:label text="Proxy" style="muted" height="1" />
+				<bx:segmented id="proxy#g#" options="#proxies#" value="#s.get( 'proxy' )#" x-on:change="settings.set" height="1" />
+				<bx:toggle id="vpn#g#" label="Use the VPN" on="#s.get( 'vpn' )#" x-on:change="settings.set" height="1" />
+				<bx:button id="connect" label="Connect" x-on:click="settings.connect" height="1" />
+			</bx:panel>
+		</bx:row>
+		<bx:panel title="Status" border="rounded">
+			<bx:paragraph text="Connected as #s.get( 'device' )# on the #lCase( s.get( 'network' ) )# profile. Proxy: #lCase( s.get( 'proxy' ) )#. The VPN is #s.get( 'vpn' ) ? 'on' : 'off'#. Pick an interface with the arrow keys." />
+		</bx:panel>
+	</bx:column>
+	<bx:column title="Storage" gap="1">
+		<bx:row gap="2" height="10">
+			<bx:panel title="Disks" border="rounded">
+				<bx:gauge label="root  " value="61" height="1" />
+				<bx:gauge label="home  " value="84" height="1" />
+				<bx:gauge label="data  " value="96" height="1" />
+				<bx:spacer height="1" />
+				<bx:sparkline values="#[ 3, 5, 4, 8, 7, 9, 12, 11, 14, 13, 16, 15 ]#" height="1" />
+				<bx:label text="Disk use, last 12 days" style="muted" height="1" />
+			</bx:panel>
+			<bx:panel title="Caches" border="rounded">
+				<bx:multiselect id="clear#g#" options="#s.caches()#" value="#s.get( 'clear' )#" x-on:change="settings.set" height="4" />
+				<bx:button id="clearbtn" label="Clear checked" x-on:click="settings.askClear" height="1" />
+				<bx:label text="#s.freed()# cleared so far" style="muted" height="1" />
+			</bx:panel>
+		</bx:row>
+		<bx:panel title="Tips" border="rounded">
+			<bx:markdown text="#'- Check the caches to clear, then press **Clear checked**.' & char( 10 ) & '- A confirm window asks first: `y` or `enter` clears, `n` or `escape` keeps.' & char( 10 ) & '- The disks panel is sample data.'#" />
+		</bx:panel>
+	</bx:column>
+	<bx:column title="About" gap="1">
+		<bx:markdown text="#about#" />
+		<bx:row height="1" gap="2">
+			<bx:button id="save" label="Save" x-on:click="settings.save" />
+			<bx:button id="reset" label="Reset all" x-on:click="settings.askReset" />
+		</bx:row>
+	</bx:column>
+</bx:tabs>

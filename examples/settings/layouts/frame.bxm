@@ -1,0 +1,4 @@
+<bx:window title="#settings.title#" border="rounded">
+	<bx:slot />
+	<bx:label text="tab focus  left/right page  space toggle  ctrl+s save  ctrl+r reset  q quit" style="muted" height="1" />
+</bx:window>

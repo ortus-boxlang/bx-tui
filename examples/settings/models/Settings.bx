@@ -1,0 +1,121 @@
+/**
+ * The settings of the example: one struct of values, the values that were saved last and a few lists the pages show.
+ * Every control has the id of its setting, so one action can store any change.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts with the factory values, all of them saved.
+	 */
+	function init() {
+		super.init();
+		variables.defaults   = {
+			login : true, updates : true, telemetry : false, notify : true,
+			device : "bx-laptop", language : "English", units : "Metric", zone : "Europe/Madrid", volume : 40,
+			density : "Normal", animations : true, rounded : true,
+			proxy : "System", vpn : false, network : "Home",
+			clear : [ "thumbnails" ]
+		};
+		variables.values     = duplicate( variables.defaults );
+		variables.savedValues = duplicate( variables.defaults );
+		variables.themeName  = "default";
+		variables.savedTheme = "default";
+		variables.generation = 0;
+		variables.caches     = [
+			{ value : "thumbnails", label : "Thumbnails       412 MB" },
+			{ value : "downloads", label : "Downloads        1.8 GB" },
+			{ value : "logs", label : "Logs              96 MB" },
+			{ value : "builds", label : "Build output     2.3 GB" }
+		];
+		variables.freed      = 0;
+		return this;
+	}
+
+	/**
+	 * One setting.
+	 *
+	 * @key The setting name, which is also the control id.
+	 */
+	function get( required string key ) { return variables.values[ arguments.key ]; }
+
+	/**
+	 * Changes one setting.
+	 *
+	 * @key   The setting name.
+	 * @value The new value.
+	 */
+	function set( required string key, required value ) {
+		variables.values[ arguments.key ] = arguments.value;
+	}
+
+	/**
+	 * The theme that is on.
+	 */
+	function theme() { return variables.themeName; }
+
+	/**
+	 * Remembers the theme the app switched to.
+	 *
+	 * @name The theme name.
+	 */
+	function setTheme( required string name ) { variables.themeName = arguments.name; }
+
+	/**
+	 * The number of settings that differ from the saved ones, the theme included.
+	 */
+	function changes() {
+		var count = variables.themeName == variables.savedTheme ? 0 : 1;
+		for ( var key in structKeyArray( variables.values ) ) {
+			if ( jsonSerialize( variables.values[ key ] ) != jsonSerialize( variables.savedValues[ key ] ) ) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/**
+	 * Keeps the current values as the saved ones.
+	 */
+	function save() {
+		variables.savedValues = duplicate( variables.values );
+		variables.savedTheme  = variables.themeName;
+	}
+
+	/**
+	 * Back to the factory values. The generation goes up, so the controls start again from the values.
+	 */
+	function reset() {
+		variables.values     = duplicate( variables.defaults );
+		variables.themeName  = "default";
+		variables.generation++;
+	}
+
+	/**
+	 * A number that changes when the controls must start again from the values.
+	 */
+	function generation() { return variables.generation; }
+
+	/**
+	 * The caches that can be cleared, as options.
+	 */
+	function caches() { return variables.caches; }
+
+	/**
+	 * Removes the checked caches from the list and counts them.
+	 *
+	 * @keys The cache names.
+	 */
+	function clear( required array keys ) {
+		var gone = arguments.keys;
+		variables.caches = variables.caches.filter( ( c ) => !gone.contains( c.value ) );
+		variables.freed += arrayLen( gone );
+		variables.values.clear = [];
+		variables.generation++;
+	}
+
+	/**
+	 * How many caches were cleared.
+	 */
+	function freed() { return variables.freed; }
+
+}

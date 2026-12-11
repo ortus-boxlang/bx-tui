@@ -1,0 +1,33 @@
+// Records the two replay panes of the terminal example in a real pseudo-terminal (needs python3, Linux or macOS):
+//
+//   boxlang examples/terminal/record.bxs
+//
+// The recordings are fixed 10 ms apart, so a file depends only on the chunks the child wrote. The panes of the example
+// are 38 columns by 20 rows at the 80 by 24 start size, so that is the size recorded.
+import bxModules.bxtui.terminal.Pty;
+import bxModules.bxtui.terminal.Recorder;
+
+root = getDirectoryFromPath( getCurrentTemplatePath() );
+sessions = [
+    { name : "shell", script : "shell.sh", typed : [] },
+    { name : "cat", script : "cat.sh", typed : [ "hello pty" & char( 13 ), "bx-tui panes" & char( 13 ), "bye" & char( 13 ) ] }
+];
+for ( one in sessions ) {
+    rec = new Recorder( 38, 20, 10 );
+    session = rec.wrap( Pty::open( "sh", [ root & "scripts/" & one.script ], { cols : 38, rows : 20 } ) );
+    started = getTickCount();
+    sent = 0;
+    // a session with typed lines stays open (cat waits for more), so it is recorded for as long as the typing takes
+    while ( session.alive() && getTickCount() - started < ( arrayLen( one.typed ) ? 600 + arrayLen( one.typed ) * 300 : 15000 ) ) {
+        session.read();
+        if ( sent < arrayLen( one.typed ) && getTickCount() - started > 400 + sent * 300 ) {
+            sent++;
+            session.write( one.typed[ sent ] );
+        }
+        sleep( 10 );
+    }
+    session.read();
+    session.close();
+    rec.save( root & "recordings/" & one.name & ".rec" );
+    println( "recorded " & one.name & ": " & rec.recording().outputs().len() & " chunks" );
+}

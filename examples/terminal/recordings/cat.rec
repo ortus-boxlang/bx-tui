@@ -1,0 +1,8 @@
+{"v":1,"cols":38,"rows":20}
+{"t":0,"k":"out","d":"type a line, cat repeats it\r\n"}
+{"t":10,"k":"in","d":"hello pty\r"}
+{"t":20,"k":"out","d":"hello pty\r\nhello pty\r\n"}
+{"t":30,"k":"in","d":"bx-tui panes\r"}
+{"t":40,"k":"out","d":"bx-tui panes\r\nbx-tui panes\r\n"}
+{"t":50,"k":"in","d":"bye\r"}
+{"t":60,"k":"out","d":"bye\r\nbye\r\n"}

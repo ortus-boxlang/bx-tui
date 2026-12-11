@@ -150,6 +150,20 @@ class {
 	function theme() { return variables.owner.themes().get( variables.owner.themeName() ); }
 
 	/**
+	 * The name of the current theme.
+	 *
+	 * @return A theme name.
+	 */
+	function themeName() { return variables.owner.themeName(); }
+
+	/**
+	 * The names of the registered themes, sorted. The default theme and the files of the app themes folder.
+	 *
+	 * @return An array of names.
+	 */
+	function themeNames() { return variables.owner.themes().names(); }
+
+	/**
 	 * Change the theme and announce theme.changed.
 	 *
 	 * @name The theme name.

@@ -1,0 +1,24 @@
+╭─ boxbot ─────────────────────────────────────────────────────────────────────╮
+│ boxbot fake-1  tools on                                                ready │
+│------------------------------------------------------------------------------│
+│Hello, I am boxbot. Ask me for a function, a list of files or a table, or type│
+│/help for the commands.                                                       │
+│                                                                              │
+│commands                                                                      │
+│                                                                              │
+│* /help show the commands                                                     │
+│* /clear clear the transcript                                                 │
+│* /theme switch the theme, e.g. /theme paper                                  │
+│* /tools show or hide the tool call rows                                      │
+│* /about what this example shows                                              │
+│* /quit leave the chat                                                        │
+│* enter sends, alt+enter adds a line, tab scrolls the transcript, escape stops│
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│-- you -----------------------------------------------------------------------│
+│                                                                              │
+│                                                                              │
+│enter send  alt+enter newline  tab scroll  esc stop            ctx ~0 / 8k 0% │
+╰──────────────────────────────────────────────────────────────────────────────╯

@@ -1,0 +1,24 @@
+╭─ bx-tui settings ────────────────────────────────────────────────────────────╮
+│ settings for bx-laptop                                             all saved │
+│ General  [Appearance]  Network   Storage   About                             │
+│------------------------------------------------------------------------------│
+│╭─ Theme ────────────────╮  ╭─ Preview ──────────────────────────────────────╮│
+││> default               │  │primary success warning danger                  ││
+││  dracula               │  │<info> <ok> <warn> <fail>                       ││
+││  gruvbox               │  │[==========================               ]  64%││
+││  nord                  │  │CPU [===============                    ] 42/100││
+││  solarized             │  │MEM [===========================        ] 78/100││
+││  tokyo                 │  │DSK [=================================  ] 93/100││
+││                        │  │._.--=+=**@=+@@                                 ││
+││                        │  │..:oO@@Oo:                                      ││
+││                        │  │                                                ││
+││                        │  │function greet( name ) {                        ││
+││                        │  │return "hello #" & name;                        ││
+││                        │  │}                                               ││
+││                        │  │bold italic code link (https://boxlang.io)      ││
+││                        │  │                                                ││
+│╰────────────────────────╯  ╰────────────────────────────────────────────────╯│
+│                                                                              │
+│ Compact  [Normal]  Roomy         [ ON] Animations    [ ON] Rounded borders   │
+│tab focus  left/right page  space toggle  ctrl+s save  ctrl+r reset  q quit   │
+╰──────────────────────────────────────────────────────────────────────────────╯

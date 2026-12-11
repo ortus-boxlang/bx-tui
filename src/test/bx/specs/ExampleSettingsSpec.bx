@@ -1,0 +1,64 @@
+import src.test.bx.support.ExamplesB;
+
+/**
+ * The settings example (examples/settings) on the memory engine: one spec per case, compared with its golden screen in
+ * src/test/resources/golden/examples/settings, plus checks of what the actions did. The same cases run on MatchBox in
+ * parity/examplesettings.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "example settings", () => {
+			for ( var c in ExamplesB::cases( "settings" ) ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var shown = ExamplesB::record( "settings", caseName );
+					if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+						ExamplesB::update( "settings", caseName, shown );
+					}
+					expect( shown ).toBe( ExamplesB::golden( "settings", caseName ) );
+				} );
+			}
+
+			it( "switches the theme from the theme list", () => {
+				var app = ExamplesB::make( "settings" );
+				ExamplesB::play( app, [ "right", "tab", "down", "down", "down" ] );
+				expect( app.themeName() ).toBe( "nord" );
+				expect( app.store().model( "settings" ).theme() ).toBe( "nord" );
+			} );
+
+			it( "loads the shipped theme files", () => {
+				var app = ExamplesB::make( "settings" );
+				expect( app.themes().names() ).toBe( [ "default", "dracula", "gruvbox", "nord", "solarized", "tokyo" ] );
+				expect( app.themeFileProblems() ).toBe( [] );
+			} );
+
+			it( "counts unsaved changes and saves them", () => {
+				var app = ExamplesB::make( "settings" );
+				ExamplesB::play( app, [ "tab", "space", "tab", "space" ] );
+				var settings = app.store().model( "settings" );
+				expect( settings.changes() ).toBe( 2 );
+				ExamplesB::play( app, [ "ctrl+s" ] );
+				expect( settings.changes() ).toBe( 0 );
+			} );
+
+			it( "clears the checked caches after the confirm window", () => {
+				var app = ExamplesB::make( "settings" );
+				ExamplesB::play( app, [ "right", "right", "right", "tab", "tab", "enter", "y" ] );
+				var settings = app.store().model( "settings" );
+				expect( settings.freed() ).toBe( 1 );
+				expect( settings.caches().len() ).toBe( 3 );
+			} );
+
+			it( "keeps everything when the confirm window is answered no", () => {
+				var app = ExamplesB::make( "settings" );
+				ExamplesB::play( app, [ "right", "right", "right", "tab", "tab", "enter", "n" ] );
+				expect( app.store().model( "settings" ).freed() ).toBe( 0 );
+			} );
+		} );
+	}
+
+}

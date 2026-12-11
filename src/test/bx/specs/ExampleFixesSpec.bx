@@ -1,0 +1,95 @@
+import src.test.bx.support.TemplateApp;
+
+/**
+ * Specs for the small additions the chat, settings and terminal examples needed: the textarea submit mode, the markdown tail
+ * mode, the autofocus attribute and the theme names on the context. The same checks run on MatchBox in
+ * parity/examplefixes.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "textarea submit", () => {
+			it( "answers submit with the text on enter and clears the field", () => {
+				var ui = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "textarea", { id : "p", submit : true } ) );
+				ui.draw( new bxModules.bxtui.core.Buffer( 20, 3 ) );
+				ui.handle( bxModules.bxtui.core.Event::key( "h" ) );
+				ui.handle( bxModules.bxtui.core.Event::key( "i" ) );
+				var action = ui.handle( bxModules.bxtui.core.Event::key( "enter" ) );
+				expect( action.name ).toBe( "submit" );
+				expect( action.value ).toBe( "hi" );
+				expect( ui.stateOf( "p" ).value ).toBe( "" );
+			} );
+
+			it( "makes a new line on alt+enter", () => {
+				var ui = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "textarea", { id : "p", submit : true } ) );
+				ui.draw( new bxModules.bxtui.core.Buffer( 20, 3 ) );
+				ui.handle( bxModules.bxtui.core.Event::key( "a" ) );
+				var action = ui.handle( bxModules.bxtui.core.Event::key( "alt+enter" ) );
+				expect( action.name ).toBe( "change" );
+				expect( ui.stateOf( "p" ).value ).toBe( "a" & char( 10 ) );
+			} );
+
+			it( "keeps enter as a new line without the attribute", () => {
+				var ui = new bxModules.bxtui.core.Interaction( bxModules.bxtui.core.Elements::make( "textarea", { id : "p" } ) );
+				ui.draw( new bxModules.bxtui.core.Buffer( 20, 3 ) );
+				var action = ui.handle( bxModules.bxtui.core.Event::key( "enter" ) );
+				expect( action.name ).toBe( "change" );
+			} );
+		} );
+
+		describe( "markdown tail", () => {
+			it( "follows the end of a growing text until the user scrolls up", () => {
+				var lines = [];
+				for ( var n = 1; n <= 10; n++ ) {
+					lines.append( "line " & n );
+				}
+				var text = lines.toList( char( 10 ) & char( 10 ) );
+				var make = ( body ) => bxModules.bxtui.core.Elements::make( "markdown", { id : "m", text : body, tail : true } );
+				var ui = new bxModules.bxtui.core.Interaction( make( text ) );
+				var frame = new bxModules.bxtui.core.Buffer( 12, 4 );
+				ui.draw( frame );
+				expect( frame.toText( true ) ).toInclude( "line 10" );
+				ui.setRoot( make( text & char( 10 ) & char( 10 ) & "line 11" ) );
+				ui.draw( frame );
+				expect( frame.toText( true ) ).toInclude( "line 11" );
+				ui.handle( bxModules.bxtui.core.Event::key( "pageup" ) );
+				ui.setRoot( make( text & char( 10 ) & char( 10 ) & "line 11" & char( 10 ) & char( 10 ) & "line 12" ) );
+				ui.draw( frame );
+				expect( frame.toText( true ) ).notToInclude( "line 12" );
+				ui.handle( bxModules.bxtui.core.Event::key( "end" ) );
+				ui.draw( frame );
+				expect( frame.toText( true ) ).toInclude( "line 12" );
+			} );
+		} );
+
+		describe( "autofocus", () => {
+			it( "gives the focus to the marked element when nothing has it", () => {
+				var n = bxModules.bxtui.core.Elements::make;
+				var ui = new bxModules.bxtui.core.Interaction( n( "column", {}, [ n( "button", { id : "a", label : "A" } ), n( "textarea", { id : "b", autofocus : true } ) ] ) );
+				ui.draw( new bxModules.bxtui.core.Buffer( 20, 6 ) );
+				expect( ui.focus() ).toBe( "b" );
+			} );
+
+			it( "starts at the first element without it", () => {
+				var n = bxModules.bxtui.core.Elements::make;
+				var ui = new bxModules.bxtui.core.Interaction( n( "column", {}, [ n( "button", { id : "a", label : "A" } ), n( "textarea", { id : "b" } ) ] ) );
+				ui.draw( new bxModules.bxtui.core.Buffer( 20, 6 ) );
+				expect( ui.focus() ).toBe( "a" );
+			} );
+		} );
+
+		describe( "context themes", () => {
+			it( "lists the theme names and the current one", () => {
+				var app = TemplateApp::make();
+				expect( app.context().themeNames() ).toBe( [ "default", "ocean" ] );
+				expect( app.context().themeName() ).toBe( "default" );
+				app.context().setTheme( "ocean" );
+				expect( app.context().themeName() ).toBe( "ocean" );
+			} );
+		} );
+	}
+
+}

@@ -60,7 +60,7 @@ store.version();                        // sum of the model versions and the sta
 | `quit()`, `exit( code )`, `redraw()` | Stop the run loop, stop with a code, mark dirty |
 | `emit( name, data )`, `announce( name, data )`, `on( name, handler )` | Events: to the parent, to the whole app, to listen |
 | `size()`, `capabilities()`, `engine()` | What the terminal gives |
-| `theme()`, `setTheme( name )` | The active theme, a switch that announces `theme.changed` |
+| `theme()`, `themeName()`, `themeNames()`, `setTheme( name )` | The active theme, its name, the registered names, a switch that announces `theme.changed` |
 | `after( ms, fn )`, `every( ms, fn )`, `cancel( handle )` | Timers |
 | `runAction( name )` | Run another action |
 | `log( message )`, `debug( message )` | Notes kept by the app. `debug` needs the session option `debug = true` |

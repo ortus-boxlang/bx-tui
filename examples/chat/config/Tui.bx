@@ -1,0 +1,18 @@
+/**
+ * The configuration of the chat example: the title, the starting theme and the keys. The prompt takes the letters while it
+ * has the focus, so these keys use ctrl or escape.
+ */
+class {
+
+	/**
+	 * Settings, theme and keymap.
+	 */
+	function configure() {
+		return {
+			settings : { title : "boxbot", model : "fake-1" },
+			theme    : "midnight",
+			keymap   : { "ctrl+l" : "chat.clear", "escape" : "chat.stop", "ctrl+q" : "app.quit" }
+		};
+	}
+
+}

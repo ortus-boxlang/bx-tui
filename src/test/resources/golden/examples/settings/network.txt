@@ -1,0 +1,24 @@
+╭─ bx-tui settings ────────────────────────────────────────────────────────────╮
+│ settings for bx-laptop                                             all saved │
+│ General   Appearance  [Network]  Storage   About                             │
+│------------------------------------------------------------------------------│
+│╭─ Interfaces ───────────────────────────╮  ╭─ Connection ───────────────────╮│
+││  Name      Address               State │  │Profile                         ││
+││----------------------------------------│  │(*) Home                        ││
+││> wlan0     192.168.1.24          up    │  │( ) Office                      ││
+││  eth0      10.0.0.7              up    │  │( ) Cafe                        ││
+││  wg0       10.8.0.2              down  │  │Proxy                           ││
+││  docker0   172.17.0.1            down  │  │ None  [System]  Manual         ││
+││                                        │  │[OFF] Use the VPN               ││
+││                                        │  │[ Connect ]                     ││
+││                                        │  │                                ││
+│╰────────────────────────────────────────╯  ╰────────────────────────────────╯│
+│                                                                              │
+│╭─ Status ───────────────────────────────────────────────────────────────────╮│
+││Connected as bx-laptop on the home profile. Proxy: system. The VPN is off.  ││
+││Pick an interface with the arrow keys.                                      ││
+││                                                                            ││
+││                                                                            ││
+│╰────────────────────────────────────────────────────────────────────────────╯│
+│tab focus  left/right page  space toggle  ctrl+s save  ctrl+r reset  q quit   │
+╰──────────────────────────────────────────────────────────────────────────────╯

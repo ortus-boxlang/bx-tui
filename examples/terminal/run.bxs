@@ -1,0 +1,40 @@
+// The terminal example: two terminal panes, side by side or stacked.
+//
+//   boxlang examples/terminal/run.bxs
+//   matchbox --module build/module examples/terminal/run.bxs
+//
+// With Python 3 on Linux or macOS the panes run a live sh and cat in pseudo-terminals. Anywhere else, and when no terminal
+// is attached, they replay the recordings in recordings/, so the example always runs. BXTUI_REPLAY=1 forces the replay.
+// Type in the panes, tab switches between them, f2 stacks or splits them, ctrl+q quits.
+
+function make( className ) {
+	switch ( className ) {
+		case "terminal.config.Tui": return new config.Tui();
+		case "terminal.models.Panes": return new models.Panes();
+		case "terminal.handlers.Panes": return new handlers.Panes();
+	}
+	throw( type = "UnknownClass", message = className );
+}
+
+/** Ends the child processes of the live panes. */
+function closePanes( app ) {
+	for ( var id in [ "sh", "cat" ] ) {
+		try {
+			app.interaction().stateOf( id ).pty.close();
+		} catch ( any problem ) {
+			// the pane never opened, or it replayed a recording
+		}
+	}
+}
+
+folder = getDirectoryFromPath( getCurrentTemplatePath() );
+app = new bxModules.bxtui.mvc.App( "terminal", { engine : getSystemSetting( "BXTUI_ENGINE", "auto" ), directory : folder, factory : make } );
+memory = app.terminal().engine().name() == "memory";
+if ( memory || getSystemSetting( "BXTUI_REPLAY", "" ) == "1" ) {
+	app.store().model( "panes" ).setReplay( true );
+}
+result = app.run( "main" );
+closePanes( app );
+if ( memory ) {
+	println( app.terminal().engine().toText( true ) );
+}

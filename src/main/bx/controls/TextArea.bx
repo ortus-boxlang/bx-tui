@@ -1,6 +1,7 @@
 /**
  * A multi line text editor. Attributes: value (at the start), placeholder, maxlength (characters in all), numbers (show
- * line numbers). Keys: typing, enter (new line), backspace, delete, arrows, home, end, page up, page down, ctrl+u (clear the
+ * line numbers), submit (default false: enter answers "submit" with the whole text and clears the field, and alt+enter, shift+enter or ctrl+enter
+ * make a new line, as a chat prompt does). Keys: typing, enter (new line), backspace, delete, arrows, home, end, page up, page down, ctrl+u (clear the
  * line). Mouse: press places the cursor, the wheel scrolls. Every edit answers with "change" and the whole text.
  * Theme tokens: input, input.focus, muted.
  *
@@ -88,6 +89,14 @@ class {
 				lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col ) & typed & bxModules.bxtui.core.Ui::tail( line, state.col + 1 );
 				state.col++;
 			}
+		} else if ( name == "enter" && bxModules.bxtui.core.Ui::flag( element.attributes, "submit", false ) && !event.has( "alt" ) && !event.has( "shift" ) && !event.has( "ctrl" ) ) {
+			var sent = state.value;
+			state.value = "";
+			state.row = 1;
+			state.col = 0;
+			state.top = 1;
+			state.left = 0;
+			return bxModules.bxtui.core.Ui::action( "submit", sent, element.id );
 		} else if ( name == "enter" && len( state.value ) < limit ) {
 			lines[ state.row ] = bxModules.bxtui.core.Ui::head( line, state.col );
 			lines.insertAt( state.row + 1, bxModules.bxtui.core.Ui::tail( line, state.col + 1 ) );

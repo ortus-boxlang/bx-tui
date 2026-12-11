@@ -1,0 +1,24 @@
+╭─ boxbot ─────────────────────────────────────────────────────────────────────╮
+│ boxbot fake-1  tools on                                              stopped │
+│------------------------------------------------------------------------------│
+│Hello, I am boxbot. Ask me for a function, a list of files or a table, or type│
+│/help for the commands.                                                       │
+│                                                                              │
+│you  Write a function that adds tax                                           │
+│                                                                              │
+│* search_docs query="round"  ok, 3 matches                                    │
+│Here is a small function that adds tax to a price:                            │
+│                                                                              │
+│  function addTax(                                                            │
+│| stopped                                                                     │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│-- you -----------------------------------------------------------------------│
+│                                                                              │
+│                                                                              │
+│enter send  alt+enter newline  tab scroll  esc stop            ctx ~8 / 8k 0% │
+╰──────────────────────────────────────────────────────────────────────────────╯

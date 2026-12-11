@@ -1,0 +1,33 @@
+// The terminal example shows the same screens on every runtime. A few frames only: the MatchBox debug build draws slowly.
+// UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.ExamplesB;
+
+for ( name in [ "start", "full", "stacked" ] ) {
+    shown = ExamplesB::record( "terminal", name );
+    if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+        ExamplesB::update( "terminal", name, shown );
+    } else if ( shown != ExamplesB::golden( "terminal", name ) ) {
+        throw( "failed: terminal example case [" & name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+    }
+}
+// the live part: a real program in a pseudo-terminal, skipped where there is none
+function liveOutput() {
+    var pty = bxModules.bxtui.terminal.Pty::open( "sh", [ "-c", "echo live-ok" ], { cols : 20, rows : 4 } );
+    var seen = "";
+    var started = getTickCount();
+    while ( !find( "live-ok", seen ) && getTickCount() - started < 10000 ) {
+        seen &= pty.read();
+        sleep( 20 );
+    }
+    pty.close();
+    return seen;
+}
+if ( bxModules.bxtui.terminal.Pty::available() ) {
+    if ( !find( "live-ok", liveOutput() ) ) {
+        throw( "failed: the live pty did not show the output of echo" );
+    }
+    println( "live pane ok" );
+} else {
+    println( "live pane skipped: " & bxModules.bxtui.terminal.Pty::unavailableReason() );
+}
+println( "exampleterminal ok" );

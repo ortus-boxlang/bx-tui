@@ -1,0 +1,251 @@
+/**
+ * Runs the settings, chat and terminal examples in examples/ on the memory engine at a fixed size and records their screens.
+ * A case is a list of steps: a key such as "tab" or "ctrl+s", "press 3 9" (a left mouse press), "advance 500" (move the app
+ * timers by that many milliseconds), "type hello" (one key per character), "tick" (draw again, so a terminal pane reads more
+ * output) or "wait 200" (really sleep, for a live pane). The screen after the last step is compared with
+ * a golden file in src/test/resources/golden/examples/<name>, on every runtime. UPDATE_GOLDEN=1 rewrites the golden files.
+ */
+class {
+
+	/**
+	 * The examples this class runs.
+	 *
+	 * @return An array of names.
+	 */
+	static function names() { return [ "settings", "chat", "terminal" ]; }
+
+	/**
+	 * The cases of an example.
+	 *
+	 * @example The example name.
+	 *
+	 * @return An array of structs { name, steps }.
+	 */
+	static function cases( required string example ) {
+		switch ( arguments.example ) {
+			case "settings": return ExamplesB::settingsCases();
+			case "chat": return ExamplesB::chatCases();
+			case "terminal": return ExamplesB::terminalCases();
+		}
+		throw( type = "UnknownExample", message = arguments.example );
+	}
+
+	/**
+	 * The cases of the settings example.
+	 */
+	private static function settingsCases() {
+		return [
+			{ name : "start", steps : [] },
+			{ name : "toggle", steps : [ "tab", "tab", "space", "tab", "space" ] },
+			{ name : "appearance", steps : [ "right" ] },
+			{ name : "theme-nord", steps : [ "right", "tab", "down", "down", "down" ] },
+			{ name : "network", steps : [ "right", "right" ] },
+			{ name : "storage", steps : [ "right", "right", "right" ] },
+			{ name : "confirm-clear", steps : [ "right", "right", "right", "tab", "tab", "enter" ] },
+			{ name : "about", steps : [ "right", "right", "right", "right" ] },
+			{ name : "confirm-reset", steps : [ "right", "right", "right", "right", "ctrl+r" ] },
+			{ name : "reset-done", steps : [ "tab", "space", "ctrl+r", "y" ] }
+		];
+	}
+
+	/**
+	 * The cases of the chat example.
+	 */
+	private static function chatCases() {
+		return [
+			{ name : "start", steps : [] },
+			{ name : "typing", steps : [ "type Write a function that adds tax" ] },
+			{ name : "slash-menu", steps : [ "type /t" ] },
+			{ name : "thinking", steps : [ "type Write a function that adds tax", "enter", "advance 200" ] },
+			{ name : "tool-running", steps : [ "type Write a function that adds tax", "enter", "advance 700" ] },
+			{ name : "streaming", steps : [ "type Write a function that adds tax", "enter", "advance 1500" ] },
+			{ name : "answer", steps : [ "type Write a function that adds tax", "enter", "advance 9000" ] },
+			{ name : "list-answer", steps : [ "type list the files", "enter", "advance 9000" ] },
+			{ name : "table-answer", steps : [ "type compare runtimes", "enter", "advance 9000" ] },
+			{ name : "help", steps : [ "type /help", "enter" ] },
+			{ name : "theme-paper", steps : [ "type /theme paper", "enter" ] },
+			{ name : "stop", steps : [ "type Write a function that adds tax", "enter", "advance 1500", "escape" ] },
+			{ name : "clear", steps : [ "type /help", "enter", "ctrl+l" ] }
+		];
+	}
+
+	/**
+	 * The cases of the terminal example.
+	 */
+	private static function terminalCases() {
+		return [
+			{ name : "start", steps : [], chunks : 1 },
+			{ name : "replay", steps : [ "tick", "tick", "tick", "tick" ], chunks : 1 },
+			{ name : "full", steps : [], chunks : 100 },
+			{ name : "stacked", steps : [ "f2" ], chunks : 100 },
+			{ name : "focus-cat", steps : [ "tab", "x" ], chunks : 100 }
+		];
+	}
+
+	/**
+	 * Makes the classes of the examples. MatchBox only creates classes it has seen when the file was compiled.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return An instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.settings.config.Tui": return new examples.settings.config.Tui();
+			case "examples.settings.models.Settings": return new examples.settings.models.Settings();
+			case "examples.settings.handlers.Settings": return new examples.settings.handlers.Settings();
+			case "examples.chat.config.Tui": return new examples.chat.config.Tui();
+			case "examples.chat.models.Chat": return new examples.chat.models.Chat();
+			case "examples.chat.models.Assistant": return new examples.chat.models.Assistant();
+			case "examples.chat.handlers.Chat": return new examples.chat.handlers.Chat();
+			case "examples.terminal.config.Tui": return new examples.terminal.config.Tui();
+			case "examples.terminal.models.Panes": return new examples.terminal.models.Panes();
+			case "examples.terminal.handlers.Panes": return new examples.terminal.handlers.Panes();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * A new app of an example on a memory screen of the size the example is recorded at.
+	 *
+	 * @example The example name.
+	 * @options More options for the App.
+	 *
+	 * @return An App.
+	 */
+	static function make( required string example, struct options = {} ) {
+		var all = { width : 80, height : 24, factory : ExamplesB::factory, directory : ExamplesB::folder( arguments.example ) };
+		structAppend( all, arguments.options, true );
+		return new bxModules.bxtui.mvc.App( "examples." & arguments.example, all );
+	}
+
+	/**
+	 * The folder of an example on disk.
+	 *
+	 * @example The example name.
+	 */
+	static function folder( required string example ) {
+		var here = replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" );
+		return getCanonicalPath( here & "../../../../examples/" & arguments.example );
+	}
+
+	/**
+	 * Run a case and give what it shows.
+	 *
+	 * @example The example name.
+	 * @name    The case name.
+	 *
+	 * @return The text compared with the golden file: the screen after the last step.
+	 */
+	static function record( required string example, required string name ) {
+		var run = ExamplesB::cases( arguments.example ).filter( ( c ) => c.name == name )[ 1 ];
+		var app = ExamplesB::make( arguments.example );
+		if ( arguments.example == "terminal" ) {
+			ExamplesB::replaying( app, run.chunks ?: 8 );
+		}
+		return ExamplesB::play( app, run.steps );
+	}
+
+	/**
+	 * Puts the panes of the terminal example in replay mode, so a golden screen does not depend on a live program.
+	 *
+	 * @app    The App.
+	 * @chunks How many chunks of the recordings a pane reads for each frame.
+	 */
+	static function replaying( required app, required numeric chunks ) {
+		var panes = arguments.app.store().model( "panes" );
+		panes.setReplay( true );
+		panes.chunks( arguments.chunks );
+	}
+
+	/**
+	 * Draw the first frame, apply the steps one at a time and give the screen text. The app draws into its own buffer, so
+	 * the steps can move time without a real clock.
+	 *
+	 * @app   The App.
+	 * @steps The steps.
+	 *
+	 * @return The screen text.
+	 */
+	static function play( required app, required array steps ) {
+		if ( isNull( arguments.app.interaction() ) ) {
+			arguments.app.run( "main" );
+		}
+		var size = arguments.app.terminal().engine().size();
+		var frame = new bxModules.bxtui.core.Buffer( size.width(), size.height() );
+		ExamplesB::paint( arguments.app, frame );
+		for ( var step in arguments.steps ) {
+			var words = listToArray( step, " " );
+			if ( words[ 1 ] == "wait" ) {
+				sleep( val( words[ 2 ] ) );
+				arguments.app.store().markDirty();
+			} else if ( words[ 1 ] == "tick" ) {
+				// the frame below reads one more chunk of each recording
+				arguments.app.store().markDirty();
+			} else if ( words[ 1 ] == "advance" ) {
+				arguments.app.timers().advance( val( words[ 2 ] ) );
+			} else if ( words[ 1 ] == "press" ) {
+				arguments.app.handleEvent( bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" ) );
+			} else if ( words[ 1 ] == "type" ) {
+				var typed = mid( step, 6, len( step ) );
+				for ( var n = 1; n <= len( typed ); n++ ) {
+					var letter = mid( typed, n, 1 );
+					arguments.app.handleEvent( bxModules.bxtui.core.Event::key( letter == " " ? "space" : letter ) );
+				}
+			} else {
+				arguments.app.handleEvent( bxModules.bxtui.core.Event::key( step ) );
+			}
+			ExamplesB::paint( arguments.app, frame );
+		}
+		return frame.toText( true );
+	}
+
+	/**
+	 * Draw the view and the windows into a buffer, as the run loop does.
+	 *
+	 * @app   The App.
+	 * @frame The Buffer.
+	 */
+	private static function paint( required app, required frame ) {
+		arguments.frame.clear();
+		arguments.app.drawView( arguments.frame );
+		arguments.app.windows().draw( arguments.frame, arguments.app.context(), arguments.app.themes().get( arguments.app.themeName() ) );
+		arguments.app.store().clean();
+	}
+
+	/**
+	 * The path of a golden file.
+	 *
+	 * @example The example name.
+	 * @name    The case name.
+	 */
+	static function path( required string example, required string name ) {
+		return getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/examples/" & arguments.example & "/" & arguments.name & ".txt";
+	}
+
+	/**
+	 * The golden text of a case.
+	 *
+	 * @example The example name.
+	 * @name    The case name.
+	 */
+	static function golden( required string example, required string name ) {
+		return fileRead( ExamplesB::path( arguments.example, arguments.name ), "utf-8" );
+	}
+
+	/**
+	 * Store the golden text of a case.
+	 *
+	 * @example The example name.
+	 * @name    The case name.
+	 * @text    The text.
+	 */
+	static function update( required string example, required string name, required string text ) {
+		var folder = getDirectoryFromPath( ExamplesB::path( arguments.example, "x" ) );
+		if ( !directoryExists( folder ) ) {
+			directoryCreate( folder, true );
+		}
+		fileWrite( ExamplesB::path( arguments.example, arguments.name ), arguments.text, "utf-8" );
+	}
+
+}

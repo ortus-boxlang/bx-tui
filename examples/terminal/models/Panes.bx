@@ -1,0 +1,89 @@
+/**
+ * The panes of the terminal example: how they are laid out, whether they run a live program or replay a recording, and
+ * what each one runs. Live panes need Python 3 on Linux or macOS (Pty::available()). Anywhere else, and with no terminal
+ * attached, the panes replay the recordings in examples/terminal/recordings, which show the same session.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts side by side, live when a pty can be opened.
+	 */
+	function init() {
+		super.init();
+		variables.direction = "row";
+		variables.replay    = !bxModules.bxtui.terminal.Pty::available();
+		variables.chunks    = 8;
+		variables.folder    = getDirectoryFromPath( getCurrentTemplatePath() ) & "../recordings/";
+		variables.recordings = {};
+		return this;
+	}
+
+	/**
+	 * Whether the panes run live programs.
+	 */
+	function live() { return !variables.replay; }
+
+	/**
+	 * Forces replay (true) or live (false) panes. Call it before the first frame.
+	 *
+	 * @replay True to replay the recordings.
+	 */
+	function setReplay( required boolean replay ) { variables.replay = arguments.replay; }
+
+	/**
+	 * Why the panes replay, for the footer.
+	 */
+	function reason() {
+		return variables.replay ? ( bxModules.bxtui.terminal.Pty::available() ? "replay" : "replay (no pty: " & bxModules.bxtui.terminal.Pty::unavailableReason() & ")" ) : "live";
+	}
+
+	/**
+	 * How many chunks of output a pane reads for each frame. Specs set it to 1 to step through a recording.
+	 *
+	 * @count The number of chunks. Omit it to read the value.
+	 */
+	function chunks( numeric count ) {
+		if ( !isNull( arguments.count ) ) {
+			variables.chunks = arguments.count;
+		}
+		return variables.chunks;
+	}
+
+	/**
+	 * The direction of the panes: row (side by side) or column (stacked).
+	 */
+	function direction() { return variables.direction; }
+
+	/**
+	 * The columns of the grid the panes sit in: 2 side by side, 1 stacked.
+	 */
+	function columns() { return variables.direction == "row" ? 2 : 1; }
+
+	/**
+	 * Switches between side by side and stacked.
+	 */
+	function flip() { variables.direction = variables.direction == "row" ? "column" : "row"; }
+
+	/**
+	 * A recording of the example, read once.
+	 *
+	 * @name shell or cat.
+	 *
+	 * @return A Recording.
+	 */
+	function recording( required string name ) {
+		if ( !variables.recordings.keyExists( arguments.name ) ) {
+			variables.recordings[ arguments.name ] = bxModules.bxtui.terminal.Recorder::load( variables.folder & arguments.name & ".rec" );
+		}
+		return variables.recordings[ arguments.name ];
+	}
+
+	/**
+	 * The environment of the live shell: a coloured prompt.
+	 */
+	function shellEnv() {
+		var esc = char( 27 );
+		return { PS1 : esc & "[1;32mbx" & esc & "[0m:" & esc & "[1;34m~/app" & esc & "[0m$ ", TERM : "xterm-256color" };
+	}
+
+}
