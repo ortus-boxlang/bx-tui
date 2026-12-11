@@ -63,6 +63,9 @@ store.version();                        // sum of the model versions and the sta
 | `theme()`, `themeName()`, `themeNames()`, `setTheme( name )` | The active theme, its name, the registered names, a switch that announces `theme.changed` |
 | `after( ms, fn )`, `every( ms, fn )`, `cancel( handle )` | Timers |
 | `runAction( name )` | Run another action |
+| `app()` | The `App` itself, for classes that take one such as `Wizard.open()` |
+| `toast( message, [level], [milliseconds] )` | A toast that goes away after the time (3000 by default) |
+| `save( [folder] )`, `load( [folder] )` | Save and load the keys and the theme name, see [Actions](actions.md) |
 | `log( message )`, `debug( message )` | Notes kept by the app. `debug` needs the session option `debug = true` |
 
 ## Timers

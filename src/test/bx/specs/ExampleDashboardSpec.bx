@@ -1,0 +1,24 @@
+import src.test.bx.support.ExampleCasesA;
+
+/**
+ * The dashboard example on the memory engine: one spec per case, compared with its golden screen. The same cases run on
+ * MatchBox in parity/exampledashboard.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec for each case.
+	 */
+	function run( testResults, testBox ) {
+		describe( "dashboard example", () => {
+			for ( var c in ExampleCasesA::cases( "dashboard" ) ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var problem = ExampleCasesA::check( "dashboard", caseName );
+					expect( problem ).toBe( "" );
+				} );
+			}
+		} );
+	}
+
+}

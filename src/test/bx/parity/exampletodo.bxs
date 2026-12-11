@@ -1,0 +1,10 @@
+// The todo example shows the same screens on every runtime. UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.ExampleCasesA;
+
+for ( c in ExampleCasesA::parityCases( "todo" ) ) {
+    problem = ExampleCasesA::check( "todo", c.name );
+    if ( len( problem ) ) {
+        throw( "failed: todo example case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & problem );
+    }
+}
+println( "exampletodo ok" );

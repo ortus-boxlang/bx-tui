@@ -1,0 +1,106 @@
+/**
+ * The actions of the counter example. Every public method is an action named counter.<method>, so a key, a button and
+ * the command palette all reach the same code.
+ */
+class {
+
+	/**
+	 * Counts up by the step. A toast marks every milestone, as set in config/Tui.bx.
+	 *
+	 * @context The call context.
+	 */
+	function increment( context ) {
+		var count = context.model( "counter" ).move( 1 );
+		var every = context.getSetting( "milestone" );
+		if ( count > 0 && count % every == 0 ) {
+			context.toast( "Milestone: " & count, "info", context.getSetting( "toast" ) );
+		}
+	}
+
+	/**
+	 * Counts down by the step.
+	 *
+	 * @context The call context.
+	 */
+	function decrement( context ) {
+		context.model( "counter" ).move( -1 );
+	}
+
+	/**
+	 * Changes the step.
+	 *
+	 * @context The call context.
+	 */
+	function step( context ) {
+		context.model( "counter" ).cycleStep();
+	}
+
+	/**
+	 * Asks before it sets the count back to zero.
+	 *
+	 * @context The call context.
+	 */
+	function reset( context ) {
+		if ( context.model( "counter" ).count() == 0 ) {
+			return;
+		}
+		context.confirm( "Reset the count?", ( ctx ) => {
+			ctx.model( "counter" ).reset();
+			ctx.toast( "Back to zero", "info", ctx.getSetting( "toast" ) );
+		} );
+	}
+
+	/**
+	 * Switches between the two themes of the example.
+	 *
+	 * @context The call context.
+	 */
+	function theme( context ) {
+		var state = context.store.state;
+		state.theme = ( state.theme ?: "night" ) == "night" ? "sunset" : "night";
+		context.setTheme( state.theme );
+	}
+
+	/**
+	 * Opens a window that lists the keys. Press escape or click the x to close it.
+	 *
+	 * @context The call context.
+	 */
+	function help( context ) {
+		var rows = [];
+		var seen = {};
+		for ( var binding in context.keys().list() ) {
+			if ( binding.scope != "global" ) {
+				continue;
+			}
+			if ( seen.keyExists( binding.action ) ) {
+				seen[ binding.action ].keys &= " " & binding.keys;
+			} else {
+				seen[ binding.action ] = { keys : binding.keys, action : binding.action };
+				rows.append( seen[ binding.action ] );
+			}
+		}
+		var id = context.openWindow( {
+			kind    : "popover",
+			title   : "Keys",
+			width   : 44,
+			height  : rows.len() + 2,
+			content : ( ctx ) => new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => ui.column( () => {
+				for ( var row in rows ) {
+					ui.label( " " & bxModules.bxtui.core.Ui::fit( row.keys, 12, "left" ) & " " & row.action, { height : 1 } );
+				}
+			} ) )
+		} );
+		context.keys().bind( "escape", "counter.closeHelp", "window:" & id );
+	}
+
+	/**
+	 * Closes the top window. The help window binds escape to this.
+	 *
+	 * @context The call context.
+	 */
+	function closeHelp( context ) {
+		context.closeWindow();
+	}
+
+}

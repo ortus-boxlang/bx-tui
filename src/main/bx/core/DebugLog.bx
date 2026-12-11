@@ -66,6 +66,18 @@ class {
 	}
 
 	/**
+	 * Replaces the clock that stamps each line. A test or an example that draws the overlay gives a fixed one.
+	 *
+	 * @clock A function that takes no arguments and gives the time stamp text.
+	 *
+	 * @return This log, to chain.
+	 */
+	function setClock( required clock ) {
+		variables.clock = arguments.clock;
+		return this;
+	}
+
+	/**
 	 * Change the level.
 	 *
 	 * @level off, error, info, debug or trace.

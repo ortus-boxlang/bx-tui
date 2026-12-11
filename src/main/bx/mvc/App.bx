@@ -128,13 +128,21 @@ class {
 		variables.keyRegistry     = new bxModules.bxtui.mvc.Keymap();
 		registerBuiltInActions();
 		registerHandlerActions();
+		for ( var actionName in structKeyArray( variables.loaded.labels ) ) {
+			var labelled = variables.loaded.labels[ actionName ];
+			if ( isStruct( labelled ) ) {
+				variables.registry.describe( actionName, labelled.label ?: actionName, labelled.group ?: "" );
+			} else {
+				variables.registry.describe( actionName, labelled );
+			}
+		}
 		variables.keyRegistry.bind( "ctrl+p", "app.palette" );
 		variables.debugShown = false;
 		if ( variables.session.options().debug ?: false ) {
 			variables.keyRegistry.bind( "f12", "app.debug" );
 			var log = variables.session.log();
 			variables.storeInstance.onChange( ( source, key, newValue, oldValue ) => {
-				log.debug( "store change", { source : source, key : key, value : isSimpleValue( newValue ) ? newValue : "(" & getMetadata( newValue ).getName() & ")" } );
+				log.debug( "store change", { source : source, key : key, value : isSimpleValue( newValue ) ? newValue : ( isArray( newValue ) ? "(array)" : ( isStruct( newValue ) ? "(struct)" : "(object)" ) ) } );
 			} );
 			variables.reloader = new bxModules.bxtui.mvc.Reloader( variables.viewRenderer, variables.storeInstance, log, { themes : variables.themeFileSet } );
 			log.info( "app loaded", { views : variables.viewRenderer.names( "views" ).toList(), handlers : structKeyList( variables.loaded.handlers ) } );
@@ -500,7 +508,7 @@ class {
 			return;
 		}
 		var lines = variables.session.log().entries();
-		var rows  = min( 6, arrayLen( lines ), max( 0, arguments.frame.height() - 1 ) );
+		var rows  = min( min( 6, arrayLen( lines ) ), max( 0, arguments.frame.height() - 1 ) );
 		var width = arguments.frame.width();
 		var top   = arguments.frame.height() - rows - 1;
 		var head  = " debug  " & variables.session.log().path() & "  level " & variables.session.log().level();

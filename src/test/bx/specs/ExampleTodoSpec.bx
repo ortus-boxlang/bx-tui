@@ -1,0 +1,24 @@
+import src.test.bx.support.ExampleCasesA;
+
+/**
+ * The todo example on the memory engine: one spec per case, compared with its golden screen. The same cases run on
+ * MatchBox in parity/exampletodo.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec for each case.
+	 */
+	function run( testResults, testBox ) {
+		describe( "todo example", () => {
+			for ( var c in ExampleCasesA::cases( "todo" ) ) {
+				var caseName = c.name;
+				it( caseName & " matches its golden screen", () => {
+					var problem = ExampleCasesA::check( "todo", caseName );
+					expect( problem ).toBe( "" );
+				} );
+			}
+		} );
+	}
+
+}

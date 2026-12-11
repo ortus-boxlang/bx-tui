@@ -1,0 +1,58 @@
+/**
+ * The actions of the wizard example.
+ */
+class {
+
+	/**
+	 * Opens the setup wizard in a modal window. When it is finished the answers go to the project model.
+	 *
+	 * @context The call context.
+	 */
+	function wizard( context ) {
+		var project = context.model( "project" );
+		var wizard  = new bxModules.bxtui.mvc.Wizard( [
+			{
+				title  : "Project",
+				fields : [
+					{ name : "name", label : "Name", type : "text", required : true, default : project.get( "name", "" ), validate : ( value ) => reFind( "^[a-z][a-z0-9-]*$", value ) ? "" : "Use lower case letters, digits and dashes." },
+					{ name : "template", label : "Template", type : "select", options : [ "app", "service", "library" ], default : project.get( "template", "app" ) }
+				]
+			},
+			{
+				title  : "Features",
+				fields : [
+					{ name : "features", label : "Features", type : "multiselect", options : [ "tests", "docs", "ci", "docker" ], default : project.get( "features", [ "tests" ] ) }
+				]
+			},
+			{
+				title  : "Options",
+				fields : [
+					{ name : "theme", label : "Theme", type : "select", options : [ "forest", "plain" ], default : project.get( "theme", "forest" ) },
+					{ name : "telemetry", label : "Send usage data", type : "checkbox", default : project.get( "telemetry", false ) }
+				]
+			}
+		], { title : "Setup wizard" } );
+		wizard.open( context.app(), ( values ) => {
+			context.model( "project" ).apply( values );
+			context.setTheme( values.theme );
+			context.toast( "Project " & values.name & " is ready", "info", context.getSetting( "toast" ) );
+		} );
+	}
+
+	/**
+	 * Asks before it forgets the project.
+	 *
+	 * @context The call context.
+	 */
+	function reset( context ) {
+		if ( !context.model( "project" ).configured() ) {
+			context.toast( "Nothing to forget yet", "warn", context.getSetting( "toast" ) );
+			return;
+		}
+		context.confirm( "Forget the project?", ( ctx ) => {
+			ctx.model( "project" ).reset();
+			ctx.setTheme( "forest" );
+		} );
+	}
+
+}

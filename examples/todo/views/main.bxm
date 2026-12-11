@@ -1,0 +1,31 @@
+<bx:script>
+todos   = models.todos;
+total   = todos.items().len();
+done    = todos.doneCount();
+current = todos.find( todos.cursor() );
+</bx:script>
+<bx:row gap="1">
+	<bx:card id="tasks" title="Tasks" border="rounded">
+		<bx:listbox id="list" options="#todos.options()#" x-on:change="todo.cursor" x-on:activate="todo.toggle" />
+	</bx:card>
+	<bx:card id="details" title="Details" border="rounded" width="26">
+		<bx:if condition="#!current.isEmpty()#">
+			<bx:paragraph text="#current.title#" height="2" />
+			<bx:label text="priority  #current.priority#" height="1" style="#current.priority == 'high' ? 'danger' : 'muted'#" />
+			<bx:label text="status    #current.done ? 'done' : 'open'#" height="1" style="#current.done ? 'success' : 'warning'#" />
+		<bx:else>
+			<bx:label text="No task selected" style="muted" height="1" />
+		</bx:if>
+	</bx:card>
+</bx:row>
+<bx:progress value="#done#" max="#max( total, 1 )#" height="1" style="success" />
+<bx:row height="1" gap="2">
+	<bx:checkbox id="hidedone" label="Hide finished" checked="#todos.hideDone()#" x-on:change="todo.hide" width="18" />
+	<bx:label text="#total - done# open, #done# done" style="muted" />
+</bx:row>
+<bx:row height="1" gap="2">
+	<bx:button id="new" label="New" x-on:click="todo.add" />
+	<bx:button id="delete" label="Delete" x-on:click="todo.remove" />
+	<bx:button id="save" label="Save" x-on:click="todo.save" />
+	<bx:button id="load" label="Load" x-on:click="todo.load" />
+</bx:row>

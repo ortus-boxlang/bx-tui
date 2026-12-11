@@ -15,7 +15,7 @@ class {
 	 * @factory     A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen
 	 *              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md).
 	 *
-	 * @return A struct with root, directory, settings, theme, keymap, environment, models, handlers and folders.
+	 * @return A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 	 *
 	 * @throws AppNotFound When the folder does not exist.
 	 */
@@ -31,6 +31,7 @@ class {
 			settings    : {},
 			theme       : "default",
 			keymap      : {},
+			labels      : {},
 			environment : "",
 			models      : {},
 			handlers    : {},
@@ -42,6 +43,7 @@ class {
 			var read   = config.configure() ?: {};
 			app.settings = read.settings ?: {};
 			app.theme    = read.theme ?: "default";
+			app.labels   = read.labels ?: {};
 			for ( var shortcut in structKeyArray( read.keymap ?: {} ) ) {
 				app.keymap[ AppLoader::canonical( shortcut ) ] = read.keymap[ shortcut ];
 			}

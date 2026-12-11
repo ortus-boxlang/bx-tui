@@ -1,0 +1,47 @@
+import src.test.bx.support.TemplateApp;
+
+// What the M10 examples needed from the module, on both runtimes.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+
+actions = new bxModules.bxtui.mvc.Actions();
+actions.register( "x.go", { run : () => 1 } );
+actions.describe( "X.GO", "Go now", "Things" );
+actions.describe( "x.none", "Nothing" );
+expect( actions.get( "x.go" ).label, "Go now", "describe label" );
+expect( actions.get( "x.go" ).group, "Things", "describe group" );
+actions.describe( "x.go", "Go later" );
+expect( actions.get( "x.go" ).group, "Things", "describe keeps the group" );
+
+counter = examples.counter.Example::make( { width : 40, height : 10 } );
+expect( counter.actions().get( "counter.increment" ).label, "Count up", "label from the config" );
+
+folder = getTempDirectory() & "bxtui-support-save";
+if ( directoryExists( folder ) ) { directoryDelete( folder, true ); }
+app = TemplateApp::make();
+expect( app.context().load( folder ), false, "load without a file" );
+expect( fileExists( app.context().save( folder ) ), true, "save" );
+expect( app.context().load( folder ), true, "load" );
+directoryDelete( folder, true );
+
+app = TemplateApp::make();
+app.context().toast( "short", "info", 50 );
+app.context().toast( "long", "info", 5000 );
+expect( app.windows().list().len(), 2, "two toasts" );
+app.windows().advance( 100 );
+expect( app.windows().list().len(), 1, "the short toast closed" );
+
+log = new bxModules.bxtui.core.DebugLog( "", "info" );
+log.setClock( () => "T0" );
+log.info( "hello" );
+expect( find( "T0", log.entries()[ 1 ] ) > 0, true, "log clock" );
+
+terminal = tui( engine = "memory", debug = true, logFile = "", logLevel = "debug", width = 44, height = 16 );
+app = TemplateApp::make( { tui : terminal } );
+app.store().state.shape = { a : 1 };
+app.store().state.list  = [ 1, 2 ];
+text = terminal.log().entries().toList( char( 10 ) );
+expect( find( "(struct)", text ) > 0, true, "struct change logged" );
+expect( find( "(array)", text ) > 0, true, "array change logged" );
+println( "examplesupport ok" );

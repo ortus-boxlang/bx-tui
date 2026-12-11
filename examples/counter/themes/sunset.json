@@ -1,0 +1,11 @@
+{
+	"name": "sunset",
+	"extends": "night",
+	"tokens": {
+		"primary": { "fg": "#ff9e64", "bold": true },
+		"border": "#6b4e3d",
+		"border.focus": "#ff9e64",
+		"button.focus": { "fg": "#1a1b26", "bg": "#ff9e64", "bold": true },
+		"selected": { "fg": "#1a1b26", "bg": "#e0af68" }
+	}
+}

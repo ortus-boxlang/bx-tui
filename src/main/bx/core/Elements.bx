@@ -181,7 +181,14 @@ class {
 		var last  = arrayLen( names ) - ( bxModules.bxtui.core.Elements::rendering() ? request.bxtui.depth : 0 );
 		for ( var position = 2; position <= last; position++ ) {
 			if ( listFindNoCase( known, names[ position ] ) ) {
-				return arguments.context.findClosestComponent( names[ position ] ).dataCollection;
+				// a tag inside a tag of the same name (a panel in a panel, a use in a use) must reach the outer one, so skip the running tags that share the name
+				var skip = 0;
+				for ( var before = 1; before < position; before++ ) {
+					if ( names[ before ] == names[ position ] ) {
+						skip++;
+					}
+				}
+				return arguments.context.findClosestComponent( names[ position ], skip ).dataCollection;
 			}
 		}
 		return javacast( "null", 0 );

@@ -1,0 +1,2 @@
+Open the setup wizard now? [Y/n]
+-- name my-appx, template service, wizard true, cancelled false

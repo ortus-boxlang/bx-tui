@@ -1,0 +1,166 @@
+/**
+ * Fake machine metrics. A small seeded random generator (Park and Miller) makes the numbers, so the same seed gives the
+ * same screens on BoxLang and on MatchBox. Each call to tick() moves every number a little.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts from a seed and ticks sixty times, so the charts are full at the first frame.
+	 *
+	 * @seed The seed of the generator.
+	 *
+	 * @return This model.
+	 */
+	function init( numeric seed = 42 ) {
+		super.init();
+		variables.first     = arguments.seed;
+		variables.seed      = arguments.seed;
+		variables.ticks     = 0;
+		variables.cpu       = [];
+		variables.net       = [];
+		variables.memory    = 48;
+		variables.disk      = 61;
+		variables.jobs      = [ { name : "backup", value : 10, rate : 3 }, { name : "index", value : 40, rate : 5 }, { name : "report", value : 0, rate : 9 } ];
+		variables.processes = [];
+		variables.lines     = [];
+		var names = [ "bxtui", "postgres", "nginx", "redis", "worker-1", "worker-2", "cron", "sshd", "node", "java", "prometheus", "grafana" ];
+		for ( var n = 1; n <= names.len(); n++ ) {
+			variables.processes.append( { pid : 1000 + n * 37, name : names[ n ], cpu : next( 40 ), mem : 60 + next( 900 ), state : n % 5 == 0 ? "sleep" : "run" } );
+		}
+		for ( var n = 1; n <= 60; n++ ) {
+			tick();
+		}
+		note( "info", "dashboard ready, seed " & variables.first );
+		return this;
+	}
+
+	/**
+	 * The next random whole number from 0 to range - 1.
+	 *
+	 * @range The size of the range.
+	 */
+	private function next( required numeric range ) {
+		variables.seed = ( variables.seed * 48271 ) % 2147483647;
+		return variables.seed % arguments.range;
+	}
+
+	/**
+	 * Adds a line to the log, stamped with the time since the start.
+	 *
+	 * @level info, warn or error.
+	 * @text  The message.
+	 */
+	private function note( required string level, required string text ) {
+		var seconds = variables.ticks;
+		var stamp   = "00:" & right( "0" & int( seconds / 60 ), 2 ) & ":" & right( "0" & ( seconds % 60 ), 2 );
+		variables.lines.append( stamp & " " & uCase( arguments.level ) & repeatString( " ", 6 - len( arguments.level ) ) & arguments.text );
+		if ( variables.lines.len() > 200 ) {
+			variables.lines.deleteAt( 1 );
+		}
+	}
+
+	/**
+	 * Moves every number on by one step and logs what happened.
+	 */
+	function tick() {
+		variables.ticks++;
+		var last = variables.cpu.len() ? variables.cpu[ variables.cpu.len() ] : 30;
+		var cpu  = max( 3, min( 99, last + next( 31 ) - 15 + int( ( 45 - last ) / 8 ) ) );
+		variables.cpu.append( cpu );
+		variables.net.append( 20 + next( 80 ) );
+		if ( variables.cpu.len() > 60 ) {
+			variables.cpu.deleteAt( 1 );
+			variables.net.deleteAt( 1 );
+		}
+		variables.memory = max( 10, min( 97, variables.memory + next( 5 ) - 2 ) );
+		variables.disk   = min( 99, variables.disk + ( next( 10 ) == 0 ? 1 : 0 ) );
+		for ( var n = 1; n <= variables.jobs.len(); n++ ) {
+			variables.jobs[ n ].value = variables.jobs[ n ].value >= 100 ? 0 : min( 100, variables.jobs[ n ].value + variables.jobs[ n ].rate );
+		}
+		for ( var n = 1; n <= variables.processes.len(); n++ ) {
+			variables.processes[ n ].cpu = max( 0, min( 99, variables.processes[ n ].cpu + next( 9 ) - 4 ) );
+			variables.processes[ n ].mem = max( 20, variables.processes[ n ].mem + next( 21 ) - 10 );
+		}
+		if ( cpu > 85 ) {
+			note( "warn", "cpu is high: " & cpu & "%" );
+		} else if ( variables.ticks % 4 == 0 ) {
+			note( "info", "served " & ( 100 + next( 900 ) ) & " requests" );
+		}
+		if ( variables.ticks % 11 == 0 ) {
+			note( "error", "worker-" & ( 1 + next( 2 ) ) & " restarted" );
+		}
+	}
+
+	/**
+	 * How many times tick() ran, the first sixty included.
+	 */
+	function ticks() { return variables.ticks; }
+
+	/**
+	 * The latest cpu load in percent.
+	 */
+	function cpuNow() { return variables.cpu[ variables.cpu.len() ]; }
+
+	/**
+	 * The cpu history, oldest first.
+	 */
+	function cpu() { return variables.cpu; }
+
+	/**
+	 * The network history in kilobytes a second, oldest first.
+	 */
+	function net() { return variables.net; }
+
+	/**
+	 * The mean network rate, rounded down.
+	 */
+	function netAverage() {
+		var total = 0;
+		for ( var value in variables.net ) {
+			total += value;
+		}
+		return int( total / variables.net.len() );
+	}
+
+	/**
+	 * Memory in use, in percent.
+	 */
+	function memory() { return variables.memory; }
+
+	/**
+	 * Disk in use, in percent.
+	 */
+	function disk() { return variables.disk; }
+
+	/**
+	 * The running jobs: name, value (percent).
+	 */
+	function jobs() { return variables.jobs; }
+
+	/**
+	 * The process table as an array of structs: pid, name, cpu, mem, state.
+	 */
+	function processes() { return variables.processes; }
+
+	/**
+	 * The five processes that use the most cpu, busiest first.
+	 *
+	 * @return An array of structs: pid, name, cpu, mem, state.
+	 */
+	function busiest() {
+		var sorted = duplicate( variables.processes );
+		sorted.sort( ( a, b ) => a.cpu != b.cpu ? b.cpu - a.cpu : a.pid - b.pid );
+		return sorted.slice( 1, 5 );
+	}
+
+	/**
+	 * The log lines, oldest first.
+	 */
+	function lines() { return variables.lines; }
+
+	/**
+	 * Empties the log.
+	 */
+	function clearLog() { variables.lines = []; }
+
+}

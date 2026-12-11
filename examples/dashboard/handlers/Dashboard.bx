@@ -1,0 +1,56 @@
+/**
+ * The actions of the dashboard example. start sets up a timer that calls tick, so the numbers move without a key press.
+ */
+class {
+
+	/**
+	 * Starts the timer of the live updates, once. The interval comes from the settings.
+	 *
+	 * @context The call context.
+	 */
+	function start( context ) {
+		var state = context.store.state;
+		if ( state.keyExists( "timer" ) && state.timer > 0 ) {
+			return;
+		}
+		state.paused = false;
+		state.timer  = context.every( context.getSetting( "interval" ), () => context.runAction( "dashboard.tick" ) );
+	}
+
+	/**
+	 * One step of the fake data.
+	 *
+	 * @context The call context.
+	 */
+	function tick( context ) {
+		context.model( "metrics" ).tick();
+	}
+
+	/**
+	 * Stops the timer, or starts it again.
+	 *
+	 * @context The call context.
+	 */
+	function pause( context ) {
+		var state = context.store.state;
+		if ( ( state.timer ?: 0 ) > 0 ) {
+			context.cancel( state.timer );
+			state.timer  = 0;
+			state.paused = true;
+			context.toast( "Updates paused", "warn", context.getSetting( "toast" ) );
+		} else {
+			start( context );
+			context.toast( "Updates running", "info", context.getSetting( "toast" ) );
+		}
+	}
+
+	/**
+	 * Empties the log.
+	 *
+	 * @context The call context.
+	 */
+	function clear( context ) {
+		context.model( "metrics" ).clearLog();
+	}
+
+}
