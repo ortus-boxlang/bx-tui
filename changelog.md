@@ -10,3 +10,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 * First iteration of this module
+* M7: component tags for every control, the `ui` closure API, template views, layouts and components, prompts, the wizard, debug mode with `tui.log`, the `f12` overlay and hot reload

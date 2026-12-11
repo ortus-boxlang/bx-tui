@@ -15,6 +15,9 @@ summary: How each part of the core works.
 - [Running an app](running-an-app.md): `tui()` and the run loop
 - [Layout](layout.md): `Constraint` and `Layout::split`
 - [Components](components.md): tags that build a view
+- [Views](views.md): template views, layouts, components, the closure API
+- [Prompts and wizard](prompts.md): inline questions and multi step forms
+- [Debugging](debugging.md): `tui.log`, the overlay and hot reload
 - [TamboUI engine](tamboui.md): the real terminal engine of the JVM
 - [ratatui engine](ratatui.md): the real terminal engine of MatchBox
 - [Element reference](controls.md): every core control
