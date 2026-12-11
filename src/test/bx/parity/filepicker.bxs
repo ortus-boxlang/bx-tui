@@ -2,8 +2,10 @@
 function expect( actual, expected, label ) {
     if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
 }
-root = getCanonicalPath( getTempDirectory() & "bxtui-picker-" & createUUID() );
-root = reReplace( replace( root, char( 92 ), "/", "all" ), "/+$", "" );
+root = getTempDirectory() & "bxtui-picker-" & createUUID();
+// the folder must exist before it is resolved: on macOS the temp folder is a link (/var to /private/var)
+directoryCreate( root, true );
+root = reReplace( replace( getCanonicalPath( root ), char( 92 ), "/", "all" ), "/+$", "" );
 directoryCreate( root & "/Beta" );
 directoryCreate( root & "/alpha" );
 fileWrite( root & "/z.bx", "x" );

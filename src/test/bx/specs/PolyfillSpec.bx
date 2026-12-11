@@ -35,8 +35,10 @@ class extends="testbox.system.BaseSpec" {
 			} );
 
 			it( "browses a real folder with the file picker", () => {
-				var root = getCanonicalPath( getTempDirectory() & "bxtui-picker-" & createUUID() );
-				root = reReplace( replace( root, char( 92 ), "/", "all" ), "/+$", "" );
+				var root = getTempDirectory() & "bxtui-picker-" & createUUID();
+				// the folder must exist before it is resolved: on macOS the temp folder is a link (/var to /private/var) and the picker shows the resolved path
+				directoryCreate( root, true );
+				root = reReplace( replace( getCanonicalPath( root ), char( 92 ), "/", "all" ), "/+$", "" );
 				directoryCreate( root & "/Beta" );
 				directoryCreate( root & "/alpha" );
 				fileWrite( root & "/z.bx", "x" );
