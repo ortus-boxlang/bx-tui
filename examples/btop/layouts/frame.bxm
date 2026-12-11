@@ -1,0 +1,13 @@
+<bx:script>
+mode  = ( store.filtering ?: false ) ? "filter" : ( models.sampler.snapshot().ok ? "normal" : "notice" );
+pairs = {
+	normal : [ [ "c m p n", "sort" ], [ "/", "filter" ], [ "space", "pause" ], [ "r", "refresh" ], [ "+ -", "interval" ], [ "t", "theme" ], [ "?", "help" ], [ "q", "quit" ] ],
+	filter : [ [ "enter", "apply" ], [ "escape", "cancel" ] ],
+	notice : [ [ "?", "help" ], [ "q", "quit" ] ]
+}[ mode ];
+footer = models.show.hints( pairs, context.size().width() - 4 );
+</bx:script>
+<bx:panel title="#settings.title#" border="rounded">
+	<bx:slot />
+	<bx:label text="#footer#" height="1" style="muted" />
+</bx:panel>

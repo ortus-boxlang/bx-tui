@@ -1,0 +1,171 @@
+
+/**
+ * Runs the btop example on the memory engine and records its screens. A case is a list of steps (see src.test.bx.support.ExampleCasesA::feed: a
+ * key such as "tab", "type text", "press 3 9" or "tick 3", where a tick is one fire of the sampling timer) and a provider: the
+ * seeded fake one, a Linux or macOS fixture replayed through the real provider, or the Windows notice. The screen after the last
+ * step, and a line about the state of the app, is compared with a golden file in src/test/resources/golden/examples/btop, on every
+ * runtime. UPDATE_GOLDEN=1 rewrites the files.
+ */
+class {
+
+	/**
+	 * The cases of the example.
+	 *
+	 * @return An array of structs { name, steps, provider (fake, linux, macos or windows), width, height }.
+	 */
+	static function cases() {
+		var all = [
+			{ name : "start", steps : [] },
+			{ name : "tick-3", steps : [ "tick 3" ] },
+			{ name : "paused", steps : [ "space", "tick 3" ] },
+			{ name : "resumed", steps : [ "space", "space", "tick 3" ] },
+			{ name : "sort-mem", steps : [ "m" ] },
+			{ name : "sort-mem-reversed", steps : [ "m", "m" ] },
+			{ name : "sort-pid", steps : [ "p" ] },
+			{ name : "sort-name", steps : [ "n" ] },
+			{ name : "sort-next", steps : [ "s", "s", "s" ] },
+			{ name : "select-down", steps : [ "down", "down", "down" ] },
+			{ name : "select-end", steps : [ "end" ] },
+			{ name : "select-home", steps : [ "end", "home" ] },
+			{ name : "page-down", steps : [ "pagedown" ] },
+			{ name : "select-follows", steps : [ "down", "down", "tick 2" ] },
+			{ name : "filter-open", steps : [ "/" ] },
+			{ name : "filter-typed", steps : [ "/", "type node" ] },
+			{ name : "filter-applied", steps : [ "/", "type node", "enter" ] },
+			{ name : "filter-user", steps : [ "/", "type www", "enter" ] },
+			{ name : "filter-no-match", steps : [ "/", "type zzz", "enter" ] },
+			{ name : "filter-cancel", steps : [ "/", "type node", "escape" ] },
+			{ name : "filter-cleared", steps : [ "/", "type node", "enter", "escape" ] },
+			{ name : "help", steps : [ "?" ] },
+			{ name : "help-closed", steps : [ "?", "escape" ] },
+			{ name : "theme", steps : [ "t" ] },
+			{ name : "theme-back", steps : [ "t", "t" ] },
+			{ name : "slower", steps : [ "+" ] },
+			{ name : "faster", steps : [ "-", "-" ] },
+			{ name : "refresh", steps : [ "r" ] },
+			{ name : "palette", steps : [ "ctrl+p", "type sort" ] },
+			{ name : "quit", steps : [ "q" ] },
+			{ name : "compact", steps : [ "tick 2" ], width : 80, height : 24 },
+			{ name : "compact-filter", steps : [ "/", "type node", "enter" ], width : 80, height : 24 },
+			{ name : "wide", steps : [], width : 150, height : 44 },
+			{ name : "windows", steps : [], provider : "windows" },
+			{ name : "linux-fixture", steps : [], provider : "linux" },
+			{ name : "linux-fixture-sort-mem", steps : [ "m", "down" ], provider : "linux" },
+			{ name : "macos-fixture", steps : [], provider : "macos" },
+			{ name : "macos-fixture-sort-name", steps : [ "n" ], provider : "macos" }
+		];
+		var full = [];
+		for ( var one in all ) {
+			full.append( {
+				name     : one.name,
+				steps    : one.steps,
+				provider : one.provider ?: "fake",
+				width    : one.width ?: 110,
+				height   : one.height ?: 36
+			} );
+		}
+		return full;
+	}
+
+	/**
+	 * The cases the MatchBox parity script runs. A frame of this screen takes MatchBox a few seconds in the debug build, so it takes
+	 * a few cases that cover the fake provider, a key, the filter, a window and both fixtures; the specs on BoxLang run them all.
+	 *
+	 * @return An array of structs, as cases() gives.
+	 */
+	static function parityCases() {
+		var wanted = "start,sort-mem,filter-applied,help,linux-fixture,macos-fixture,windows";
+		return BtopCases::cases().filter( ( c ) => listFind( wanted, c.name ) > 0 );
+	}
+
+	/**
+	 * The text of a fixture file.
+	 *
+	 * @name The file name in src/test/resources/btop.
+	 *
+	 * @return The text.
+	 */
+	static function fixture( required string name ) {
+		return fileRead( getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/btop/" & arguments.name, "utf-8" );
+	}
+
+	/**
+	 * A provider that replays a fixture through the real provider of that system, or the fake or the Windows one.
+	 *
+	 * @kind fake, linux, macos or windows.
+	 *
+	 * @return A provider.
+	 */
+	static function provider( required string kind ) {
+		switch ( arguments.kind ) {
+			case "linux":
+				return new src.test.bx.support.FixtureProvider( new examples.btop.lib.LinuxProvider(), [ BtopCases::fixture( "linux-run1.txt" ), BtopCases::fixture( "linux-run2.txt" ) ] );
+			case "macos":
+				return new src.test.bx.support.FixtureProvider( new examples.btop.lib.MacProvider(), [ BtopCases::fixture( "macos-run1.txt" ), BtopCases::fixture( "macos-run2.txt" ) ] );
+			case "windows":
+				return examples.btop.Example::provider( "windows" );
+		}
+		return examples.btop.Example::provider( "fake", 42 );
+	}
+
+	/**
+	 * Makes the app of a case on a memory screen. The test environment makes the timer so slow that the step "tick" moves it by hand.
+	 *
+	 * @case A case struct.
+	 *
+	 * @return An App.
+	 */
+	static function make( required struct case ) {
+		var live = examples.btop.Example::make( {
+			engine      : "memory",
+			width       : arguments.case.width,
+			height      : arguments.case.height,
+			environment : "test",
+			provider    : BtopCases::provider( arguments.case.provider ),
+			start       : true
+		} );
+		live.action( "test.advance", { label : "Move time on by one interval", group : "Test", run : ( context ) => live.timers().advance( 600000 ) } );
+		live.bind( "f11", "test.advance" );
+		return live;
+	}
+
+	/**
+	 * One line about the state of the app after a case, written under the screen so a golden shows the models too.
+	 *
+	 * @app The App.
+	 *
+	 * @return The text.
+	 */
+	static function summary( required app ) {
+		var sampler = arguments.app.store().model( "sampler" );
+		var list    = arguments.app.store().model( "processes" );
+		var chosen  = list.selected();
+		return "samples " & sampler.samples() & ", sort " & list.sortKey() & ( list.descending() ? " desc" : " asc" ) & ", filter [" & list.filterText() & "], shown " & list.count() & " of " & list.total() & ", selected " & ( structIsEmpty( chosen ) ? "none" : chosen.pid ) & ", timer " & ( arguments.app.store().state.timer ?: 0 ) & ", paused " & ( arguments.app.store().state.paused ?: false ) & ", interval " & sampler.interval() & ", theme " & arguments.app.themeName() & ", windows " & arguments.app.windows().list().len();
+	}
+
+	/**
+	 * Runs a case and gives what it shows.
+	 *
+	 * @case A case struct.
+	 *
+	 * @return The text compared with the golden file: the screen and how the run ended.
+	 */
+	static function record( required struct case ) {
+		var app = BtopCases::make( arguments.case );
+		src.test.bx.support.ExampleCasesA::feed( app, arguments.case.steps );
+		var result = app.run( "main" );
+		return app.terminal().engine().toText( true ) & char( 10 ) & "-- " & result.reason & ", " & BtopCases::summary( app ) & char( 10 );
+	}
+
+	/**
+	 * Checks one case against its golden file, or rewrites the file when UPDATE_GOLDEN is 1.
+	 *
+	 * @case A case struct.
+	 *
+	 * @return An empty string when it matches, otherwise the screen that was drawn.
+	 */
+	static function check( required struct case ) {
+		return src.test.bx.support.ExampleCasesA::compare( "btop", arguments.case.name, BtopCases::record( arguments.case ) );
+	}
+
+}

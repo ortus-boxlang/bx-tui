@@ -1,0 +1,76 @@
+# btop
+
+A live system monitor in the style of btop: total and per core cpu with a history graph, memory and swap, mounted disks, network rates with graphs, and a sortable, filterable process list. It runs on BoxLang and on MatchBox, on Linux and macOS. On Windows it shows a notice.
+
+## Run
+
+From the root of the repository:
+
+```bash
+boxlang examples/btop/run.bxs
+matchbox --module build/module examples/btop/run.bxs
+```
+
+Settings are read from the environment:
+
+| Variable | Does |
+| --- | --- |
+| `BTOP_PROVIDER` | `auto` (default), `linux`, `macos` or `fake`. `fake` draws seeded data on any system, also Windows |
+| `BTOP_SEED` | Seed of the fake provider (default 42) |
+| `BTOP_INTERVAL` | Sampling interval in ms. `0` is manual: the screen changes only when `r` is pressed |
+| `BTOP_ENGINE` | `memory` prints one frame instead of drawing in the terminal |
+
+A recorder or a script can drive it with no surprises: `BTOP_PROVIDER=fake BTOP_INTERVAL=0 boxlang examples/btop/run.bxs`, then press `r` to take the next seeded sample.
+
+## What is verified where
+
+| Part | Verified |
+| --- | --- |
+| Linux provider | On a real Linux machine, on BoxLang and on MatchBox (real `/proc`, `df`, `ps`), and against fixtures |
+| macOS provider | Only against fixtures written by hand from the documented output of `sysctl`, `vm_stat`, `ps`, `df` and `netstat -ib`. It has not run on a Mac |
+| Windows | Shows a notice; use `BTOP_PROVIDER=fake` to see the screen |
+| Fake provider | Drives every spec and golden screen, so they are the same on any system |
+
+## What it shows
+
+| Part | Where | What to look at |
+| --- | --- | --- |
+| Provider interface | `lib/Provider.bx` | `prime()`, `sample()`, `close()` and one snapshot struct. Linux, macOS, fake and unsupported providers fill it |
+| Parsers | `lib/LinuxParse.bx`, `lib/MacParse.bx`, `lib/Parse.bx` | Pure functions on text; the specs run them on fixtures of both systems |
+| Async sampling | `lib/ShellProvider.bx` | A detached shell writes one temp file per sample and the next sample reads it, so drawing never waits for `ps` or `df` |
+| Sampler | `models/Sampler.bx` | One sample per interval, histories for the graphs, interval steps |
+| Processes | `models/Processes.bx`, `lib/Rank.bx` | Sort by cpu, mem, pid or name, filter, selection that follows the pid |
+| Timer | `handlers/Btop.bx` | `context.every` calls `btop.tick`; pause cancels it |
+| Themes | `themes/` | `night` and `ember`, `t` switches |
+
+## Keys
+
+| Key | Does |
+| --- | --- |
+| `up`, `down`, `pageup`, `pagedown`, `home`, `end` | Move the selection in the process list |
+| `c`, `m`, `p`, `n` | Sort by cpu, memory, pid or name; again reverses |
+| `s` | Next sort |
+| `/` | Filter by name, user or pid; `enter` applies, `escape` closes |
+| `space` | Pause or resume |
+| `r` | Sample now |
+| `+`, `-` | Slower or faster interval (250 ms to 5 s) |
+| `t` | Switch theme |
+| `?`, `f1` | Help, with the data source |
+| `q` | Quit |
+
+The smallest supported size is 80 by 24.
+
+## Tests
+
+`ExampleBtopSpec` runs the parser, provider, sampler, model and format checks of `BtopChecks`, and draws the cases of `BtopCases` at 110 by 36 (also 80 by 24 and 150 by 44) with the fake provider, the Linux and macOS fixtures and the Windows notice, comparing with `src/test/resources/golden/examples/btop/`. `parity/examplebtop.bxs` runs the checks and seven of the screens on MatchBox. In the `test` environment the timer interval is 600000 ms and `f11` moves the timers on by one interval, so `tick 3` is three samples.
+
+## Quirks
+
+- Results lag one interval: a sample reads the output of the shell run that the previous sample started.
+- Linux cpu is read from `/proc/stat` and `/proc/<pid>/stat` ticks. macOS has no per core data in the commands used, so the per core bars are not drawn there; the process cpu comes from the change of `ps time` over the wall clock.
+- Kernel threads are hidden. Kill and signal are not offered.
+- Drawing costs about a second a frame on a loaded machine (the framework redraws the whole tree, as the dashboard does); sampling is cheap.
+- On MatchBox a class that calls its own static through the full path is a circular reference: the code uses the short name inside a class.
+- A `.bxm` template cannot call a static by a dotted path on MatchBox, so `models/Show.bx` wraps the helpers.
+- A tag nested in a tag inside a `bx:loop` repeats the last item on MatchBox, so the core gauges are one flat loop in a two column grid. A grid `gap` also spaces the rows, so there is none.
+- `"#"` must be `"##"` in strings and templates; use `char( n )`, not `chr()`.

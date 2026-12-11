@@ -8,7 +8,7 @@ summary: The terminal UI module for BoxLang on the JVM and on MatchBox.
 
 `bx-tui` is the terminal UI module for BoxLang. One design and one API behave the same on the JVM and on native binaries built with [MatchBox](https://github.com/ortus-boxlang/matchbox).
 
-bx-tui has the core types, the engines for a real terminal on the JVM and on MatchBox, an app framework (models, a store, handlers, actions, windows, prompts), controls and tags for views, polyfill controls, a terminal pane, seven example apps and tools. The plan is in the [design](design.md).
+bx-tui has the core types, the engines for a real terminal on the JVM and on MatchBox, an app framework (models, a store, handlers, actions, windows, prompts), controls and tags for views, polyfill controls, a terminal pane, eight example apps and tools. The plan is in the [design](design.md).
 
 ## What it has
 
@@ -19,7 +19,7 @@ bx-tui has the core types, the engines for a real terminal on the JVM and on Mat
 | Controls | Core, polyfill and tag controls, themes | [Element reference](guides/controls.md), [Polyfill controls](guides/polyfill.md), [Views](guides/views.md), [Themes](guides/themes.md) |
 | App framework | Models, store, actions, keymap, windows, prompts, wizard, debug mode | [Models](guides/mvc.md), [Actions](guides/actions.md), [Windows](guides/windows.md), [Prompts](guides/prompts.md), [Debugging](guides/debugging.md) |
 | Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
-| Examples | Seven apps for both runtimes | [Examples](guides/examples.md) |
+| Examples | Eight apps for both runtimes | [Examples](guides/examples.md) |
 | Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](guides/recorder.md), [Migrating from TuiKit](guides/migrating.md) |
 | Deferred items | Theme files, tables, new controls, images, raw output, streaming pty | [Deferred items](deferred.md) |
 

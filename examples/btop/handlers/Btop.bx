@@ -1,0 +1,285 @@
+/**
+ * The actions of the btop example. start() sets up a timer that calls tick() once in every interval; tick() asks the sampler for
+ * a new snapshot and hands the processes to the process list. Nothing here runs while a frame is drawn.
+ */
+class {
+
+	/**
+	 * Starts the timer, once. The setting timerFloor is the shortest period the timer gets (the test environment sets it so that real time never fires a tick). With the setting manual (the environment variable BTOP_MANUAL) no timer runs and only r takes a sample.
+	 *
+	 * @context The call context.
+	 */
+	function start( context ) {
+		var state = context.store.state;
+		if ( ( state.timer ?: 0 ) > 0 ) {
+			return;
+		}
+		state.paused = false;
+		if ( context.getSetting( "manual", false ) ) {
+			return;
+		}
+		state.timer = context.every( max( context.model( "sampler" ).interval(), context.getSetting( "timerFloor", 0 ) ), () => context.runAction( "btop.tick" ) );
+	}
+
+	/**
+	 * Takes a sample: asks the provider and, when there is a new snapshot, updates the process list.
+	 *
+	 * @context The call context.
+	 */
+	function tick( context ) {
+		var sampler = context.model( "sampler" );
+		if ( sampler.sample( getTickCount() ) ) {
+			context.model( "processes" ).update( sampler.snapshot().procs );
+		}
+	}
+
+	/**
+	 * Takes a sample at once, also while paused.
+	 *
+	 * @context The call context.
+	 */
+	function refresh( context ) {
+		tick( context );
+	}
+
+	/**
+	 * Stops the timer, or starts it again.
+	 *
+	 * @context The call context.
+	 */
+	function pause( context ) {
+		var state = context.store.state;
+		if ( ( state.timer ?: 0 ) > 0 ) {
+			context.cancel( state.timer );
+			state.timer  = 0;
+			state.paused = true;
+			context.toast( "Sampling paused", "warn", context.getSetting( "toast" ) );
+		} else if ( state.paused ?: false ) {
+			start( context );
+			context.toast( "Sampling resumed", "info", context.getSetting( "toast" ) );
+		}
+	}
+
+	/**
+	 * Samples less often: the next longer interval.
+	 *
+	 * @context The call context.
+	 */
+	function slower( context ) {
+		changeInterval( context, 1 );
+	}
+
+	/**
+	 * Samples more often: the next shorter interval.
+	 *
+	 * @context The call context.
+	 */
+	function faster( context ) {
+		changeInterval( context, -1 );
+	}
+
+	/**
+	 * Sets a new interval and starts the timer again when it ran.
+	 *
+	 * @context   The call context.
+	 * @direction 1 for longer, -1 for shorter.
+	 */
+	private function changeInterval( required context, required numeric direction ) {
+		var state    = arguments.context.store.state;
+		var interval = arguments.context.model( "sampler" ).stepInterval( arguments.direction );
+		if ( ( state.timer ?: 0 ) > 0 ) {
+			arguments.context.cancel( state.timer );
+			state.timer = 0;
+			start( arguments.context );
+		}
+		arguments.context.toast( "Interval " & ( interval / 1000 ) & " s", "info", arguments.context.getSetting( "toast" ) );
+	}
+
+	/**
+	 * Switches to the next theme of the setting themes.
+	 *
+	 * @context The call context.
+	 */
+	function theme( context ) {
+		var names = context.getSetting( "themes" );
+		var at    = 1;
+		for ( var n = 1; n <= arrayLen( names ); n++ ) {
+			if ( names[ n ] == context.themeName() ) {
+				at = n;
+			}
+		}
+		context.setTheme( names[ at % arrayLen( names ) + 1 ] );
+		context.toast( "Theme " & context.themeName(), "info", context.getSetting( "toast" ) );
+	}
+
+	/**
+	 * Moves the selection up one row.
+	 *
+	 * @context The call context.
+	 */
+	function up( context ) { context.model( "processes" ).move( -1 ); }
+
+	/**
+	 * Moves the selection down one row.
+	 *
+	 * @context The call context.
+	 */
+	function down( context ) { context.model( "processes" ).move( 1 ); }
+
+	/**
+	 * Moves the selection up one page.
+	 *
+	 * @context The call context.
+	 */
+	function pageUp( context ) { context.model( "processes" ).move( -pageRows( context ) ); }
+
+	/**
+	 * Moves the selection down one page.
+	 *
+	 * @context The call context.
+	 */
+	function pageDown( context ) { context.model( "processes" ).move( pageRows( context ) ); }
+
+	/**
+	 * Moves the selection to the first row.
+	 *
+	 * @context The call context.
+	 */
+	function top( context ) { context.model( "processes" ).first(); }
+
+	/**
+	 * Moves the selection to the last row.
+	 *
+	 * @context The call context.
+	 */
+	function bottom( context ) { context.model( "processes" ).last(); }
+
+	/**
+	 * How many process rows the view draws, which is what a page key moves by.
+	 *
+	 * @context The call context.
+	 */
+	private function pageRows( required context ) {
+		var size = arguments.context.size();
+		return examples.btop.lib.Layout::plan( size.width(), size.height() ).rows;
+	}
+
+	/**
+	 * Sorts the process list by cpu. A second press reverses the order.
+	 *
+	 * @context The call context.
+	 */
+	function sortCpu( context ) { context.model( "processes" ).sortBy( "cpu" ); }
+
+	/**
+	 * Sorts the process list by memory. A second press reverses the order.
+	 *
+	 * @context The call context.
+	 */
+	function sortMem( context ) { context.model( "processes" ).sortBy( "mem" ); }
+
+	/**
+	 * Sorts the process list by pid. A second press reverses the order.
+	 *
+	 * @context The call context.
+	 */
+	function sortPid( context ) { context.model( "processes" ).sortBy( "pid" ); }
+
+	/**
+	 * Sorts the process list by name. A second press reverses the order.
+	 *
+	 * @context The call context.
+	 */
+	function sortName( context ) { context.model( "processes" ).sortBy( "name" ); }
+
+	/**
+	 * Sorts by the next column.
+	 *
+	 * @context The call context.
+	 */
+	function sortNext( context ) { context.model( "processes" ).cycleSort(); }
+
+	/**
+	 * Opens the filter field above the process list.
+	 *
+	 * @context The call context.
+	 */
+	function filterStart( context ) {
+		var state = context.store.state;
+		state.filtering = true;
+		state.generation = ( state.generation ?: 0 ) + 1;
+	}
+
+	/**
+	 * Takes the text of the filter field and closes it.
+	 *
+	 * @context The call context.
+	 */
+	function filterSubmit( context ) {
+		context.model( "processes" ).setFilter( context.event().value ?: "" );
+		context.store.state.filtering = false;
+	}
+
+	/**
+	 * Escape: closes the filter field, or when it is closed clears the filter.
+	 *
+	 * @context The call context.
+	 */
+	function escape( context ) {
+		var state = context.store.state;
+		if ( state.filtering ?: false ) {
+			state.filtering = false;
+		} else if ( len( context.model( "processes" ).filterText() ) ) {
+			context.model( "processes" ).setFilter( "" );
+		}
+	}
+
+	/**
+	 * Opens a window that lists the keys. Escape or the x closes it.
+	 *
+	 * @context The call context.
+	 */
+	function help( context ) {
+		var rows = [
+			[ "up down j k", "move the selection" ],
+			[ "pgup pgdn", "move a page" ],
+			[ "home end", "first and last process" ],
+			[ "c m p n", "sort by cpu, mem, pid, name" ],
+			[ "s", "sort by the next column" ],
+			[ "/", "filter by name, user or pid" ],
+			[ "escape", "clear the filter" ],
+			[ "space", "pause or resume" ],
+			[ "r", "sample now" ],
+			[ "+ -", "longer or shorter interval" ],
+			[ "t", "switch theme" ],
+			[ "ctrl+p", "command palette" ],
+			[ "? f1", "this help" ],
+			[ "q", "quit" ]
+		];
+		var source = context.model( "sampler" ).provider().source();
+		var id = context.openWindow( {
+			kind    : "popover",
+			title   : "btop keys",
+			width   : 52,
+			height  : arrayLen( rows ) + 4,
+			content : ( ctx ) => new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => ui.column( () => {
+				for ( var row in rows ) {
+					ui.label( " " & bxModules.bxtui.core.Ui::fit( row[ 1 ], 14, "left" ) & " " & row[ 2 ], { height : 1 } );
+				}
+				ui.label( "", { height : 1 } );
+				ui.label( " data: " & source, { height : 1 } );
+			} ) )
+		} );
+		context.keys().bind( "escape", "btop.closeHelp", "window:" & id );
+	}
+
+	/**
+	 * Closes the top window. The help window binds escape to this.
+	 *
+	 * @context The call context.
+	 */
+	function closeHelp( context ) {
+		context.closeWindow();
+	}
+
+}

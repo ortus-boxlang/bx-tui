@@ -1,0 +1,17 @@
+{
+	"name": "ember",
+	"extends": "default",
+	"tokens": {
+		"primary": { "fg": "#ff9e64", "bold": true },
+		"success": "#c3e88d",
+		"warning": "#ffc777",
+		"danger": "#ff757f",
+		"muted": "#7a7a8c",
+		"border": "#5c4033",
+		"border.focus": "#ff9e64",
+		"title": { "fg": "#ffc777", "bold": true },
+		"header": { "fg": "#ff966c", "bold": true },
+		"selected": { "fg": "#222436", "bg": "#ff966c" },
+		"input.focus": { "underline": true }
+	}
+}

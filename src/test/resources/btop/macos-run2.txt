@@ -1,0 +1,32 @@
+@@now
+1765100000
+@@ps
+    1     0 root     Ss     0:12.60    15120 launchd
+  345     1 alice    S      1:02:03.95  482112 Google Chrome Helper (Renderer)
+  410   345 alice    R+     0:00.40   9024 zsh
+  777     1
+not a process line
+  900     1 root     Ss   45:10.00  64 logd
+@@vmstat
+Mach Virtual Memory Statistics: (page size of 16384 bytes)
+Pages free:                               100000.
+Pages active:                             200000.
+Pages inactive:                           150000.
+Pages speculative:                         10000.
+Pages throttled:                               0.
+Pages wired down:                         120000.
+Pages purgeable:                            5000.
+"Translation faults":                 987654321.
+Pages occupied by compressor:              80000.
+@@swap
+total = 2048.00M  used = 1180.25M  free = 867.75M  (encrypted)
+@@loadavg
+{ 2.35 2.10 1.98 }
+@@netstat
+Name       Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll
+lo0        16384 <Link#1>                        1349891     0  412399056  1349891     0  412399056     0
+lo0        16384 127           127.0.0.1         1349891     -  412399056  1349891     -  412399056     -
+en0        1500  <Link#6>    a4:83:e7:12:34:56  9876543     0 8125456789  5432100     0 1235067890     0
+en0        1500  192.168.1     192.168.1.23      9876543     - 8125456789  5432100     - 1235067890     -
+utun0      1380  <Link#12>                          0     0          0        0     0          0     0
+awdl0      1500  <Link#13>   aa:bb:cc:dd:ee:ff      0     0          0        5     0        300     0

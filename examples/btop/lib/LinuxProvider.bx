@@ -1,0 +1,196 @@
+/**
+ * The provider for Linux. One shell script reads /proc (stat, meminfo, net/dev, loadavg, uptime and the stat file of every process)
+ * and, once in a while, runs df, ps and a few small commands. LinuxParse turns the text into numbers; this class keeps the counters
+ * of the run before and turns them into rates.
+ *
+ * Verified on a real Linux machine.
+ *
+ * @see ShellProvider
+ * @see LinuxParse
+ */
+class extends="examples.btop.lib.ShellProvider" {
+
+	/** The cpu counters of the run before. */
+	property name="lastCpu" type="struct";
+
+	/** The clock value, rx and tx of the run before. */
+	property name="lastNet" type="struct";
+
+	/** The cpu jiffies of each process in the run before, in a struct with a key "p" and the pid. */
+	property name="lastTicks" type="struct";
+
+	/** The user of each process, in a struct with a key "p" and the pid. */
+	property name="owners" type="struct";
+
+	/** The things that change slowly and come with the full run: disks, host, cpu model, page size, clock ticks a second. */
+	property name="slow" type="struct";
+
+	/** How many snapshots were made. */
+	property name="count" type="numeric";
+
+	/** True when a process in the last run had no known user, so the next run asks ps. */
+	property name="wantUsers" type="boolean";
+
+	/**
+	 * Makes the provider.
+	 *
+	 * @return This provider.
+	 */
+	function init() {
+		super.init();
+		variables.lastCpu   = {};
+		variables.lastNet   = {};
+		variables.lastTicks = {};
+		variables.owners    = {};
+		variables.slow      = { disks : [], host : "", cpuModel : "", pageSize : 4096, clock : 100 };
+		variables.count     = 0;
+		variables.wantUsers = true;
+		return this;
+	}
+
+	/**
+	 * The name of the provider.
+	 *
+	 * @return linux.
+	 */
+	function name() { return "linux"; }
+
+	/**
+	 * Where the numbers come from.
+	 *
+	 * @return A text.
+	 */
+	function source() { return "/proc, df and ps"; }
+
+	/**
+	 * The script of one run.
+	 *
+	 * @full True to add df, the mounts, the host name, the cpu model and getconf.
+	 *
+	 * @return The shell script.
+	 */
+	function script( required boolean full ) {
+		var lines = [
+			"echo '@@stat'; cat /proc/stat",
+			"echo '@@meminfo'; cat /proc/meminfo",
+			"echo '@@netdev'; cat /proc/net/dev",
+			"echo '@@loadavg'; cat /proc/loadavg",
+			"echo '@@uptime'; cat /proc/uptime",
+			"echo '@@procs'; cat /proc/[0-9]*/stat 2>/dev/null"
+		];
+		if ( arguments.full || variables.wantUsers ) {
+			lines.append( "echo '@@users'; ps -eo pid=,user:20= 2>/dev/null || ps -eo pid=,user= 2>/dev/null" );
+		}
+		if ( arguments.full ) {
+			lines.append( "echo '@@df'; df -kP 2>/dev/null" );
+			lines.append( "echo '@@mounts'; cat /proc/mounts 2>/dev/null" );
+			lines.append( "echo '@@cpuinfo'; grep -m1 'model name' /proc/cpuinfo 2>/dev/null" );
+			lines.append( "echo '@@host'; hostname 2>/dev/null" );
+			lines.append( "echo '@@conf'; getconf PAGESIZE 2>/dev/null; getconf CLK_TCK 2>/dev/null" );
+		}
+		return arrayToList( lines, char( 10 ) );
+	}
+
+	/**
+	 * Turns the output of one run into a snapshot.
+	 *
+	 * @text  The output of the script.
+	 * @clock The clock value of the start of the run.
+	 *
+	 * @return A snapshot struct.
+	 */
+	function ingest( required string text, required numeric clock ) {
+		var part = examples.btop.lib.Parse::sections( arguments.text );
+		var get  = ( name ) => structKeyExists( part, name ) ? part[ name ] : "";
+		var snap = examples.btop.lib.Snapshot::blank();
+		variables.count++;
+		snap.stamp = variables.count;
+		snap.os    = "Linux";
+
+		if ( len( get( "conf" ) ) ) {
+			var conf = examples.btop.lib.LinuxParse::conf( get( "conf" ) );
+			variables.slow.pageSize = conf.pageSize;
+			variables.slow.clock    = conf.clock;
+		}
+		if ( len( get( "df" ) ) ) {
+			variables.slow.disks = examples.btop.lib.LinuxParse::disks( get( "df" ), get( "mounts" ) );
+		}
+		if ( len( get( "cpuinfo" ) ) ) {
+			variables.slow.cpuModel = examples.btop.lib.LinuxParse::cpuModel( get( "cpuinfo" ) );
+		}
+		if ( len( get( "host" ) ) ) {
+			variables.slow.host = trim( get( "host" ) );
+		}
+		if ( len( get( "users" ) ) ) {
+			variables.owners = examples.btop.lib.LinuxParse::users( get( "users" ) );
+		}
+		snap.host     = variables.slow.host;
+		snap.cpuModel = variables.slow.cpuModel;
+		snap.disks    = variables.slow.disks;
+
+		var cpu     = examples.btop.lib.LinuxParse::cpuStat( get( "stat" ) );
+		var hadPrev = !structIsEmpty( variables.lastCpu );
+		var load    = hadPrev ? examples.btop.lib.LinuxParse::cpuLoad( variables.lastCpu, cpu ) : { total : 0, cores : [] };
+		if ( !hadPrev ) {
+			for ( var core in cpu.cores ) {
+				load.cores.append( 0 );
+			}
+		}
+		snap.cpu = { total : load.total, cores : load.cores };
+		var cores = max( 1, arrayLen( cpu.cores ) );
+		var jiffies = hadPrev ? ( cpu.total.busy + cpu.total.idle ) - ( variables.lastCpu.total.busy + variables.lastCpu.total.idle ) : 0;
+		variables.lastCpu = cpu;
+
+		var mem = examples.btop.lib.LinuxParse::memInfo( get( "meminfo" ) );
+		snap.mem = {
+			total     : mem.total,
+			used      : max( 0, mem.total - mem.available ),
+			cached    : mem.cached + mem.buffers,
+			free      : mem.free,
+			available : mem.available
+		};
+		snap.swap = { total : mem.swapTotal, used : max( 0, mem.swapTotal - mem.swapFree ) };
+		snap.load   = examples.btop.lib.LinuxParse::loadAvg( get( "loadavg" ) );
+		snap.uptime = examples.btop.lib.LinuxParse::uptime( get( "uptime" ) );
+
+		var net     = examples.btop.lib.LinuxParse::netTotal( examples.btop.lib.LinuxParse::netDev( get( "netdev" ) ) );
+		var seconds = structKeyExists( variables.lastNet, "clock" ) ? ( arguments.clock - variables.lastNet.clock ) / 1000 : 0;
+		snap.net = {
+			iface   : net.iface,
+			rx      : seconds > 0 ? max( 0, round( ( net.rx - variables.lastNet.rx ) / seconds ) ) : 0,
+			tx      : seconds > 0 ? max( 0, round( ( net.tx - variables.lastNet.tx ) / seconds ) ) : 0,
+			rxTotal : net.rx,
+			txTotal : net.tx
+		};
+		variables.lastNet = { clock : arguments.clock, rx : net.rx, tx : net.tx };
+
+		var ticks   = {};
+		var missing = false;
+		for ( var row in examples.btop.lib.LinuxParse::procStat( get( "procs" ) ) ) {
+			var key = "p" & row.pid;
+			ticks[ key ] = row.ticks;
+			if ( row.pid == 2 || row.ppid == 2 ) {
+				continue;
+			}
+			var used = ( jiffies > 0 && structKeyExists( variables.lastTicks, key ) ) ? max( 0, row.ticks - variables.lastTicks[ key ] ) : 0;
+			var owner = structKeyExists( variables.owners, key ) ? variables.owners[ key ] : "";
+			missing = missing || owner == "";
+			var bytes = row.rssPages * variables.slow.pageSize;
+			snap.procs.append( {
+				pid     : row.pid,
+				ppid    : row.ppid,
+				user    : owner,
+				name    : row.name,
+				state   : row.state,
+				cpu     : jiffies > 0 ? round( used * cores * 1000 / jiffies ) / 10 : 0,
+				mem     : bytes,
+				memPct  : mem.total > 0 ? round( bytes * 1000 / mem.total ) / 10 : 0,
+				threads : row.threads
+			} );
+		}
+		variables.lastTicks = ticks;
+		variables.wantUsers = missing;
+		return snap;
+	}
+
+}

@@ -1,0 +1,71 @@
+/**
+ * A provider for specs that replays captured text through a real provider. It holds a LinuxProvider or a MacProvider and a list of
+ * script outputs, and feeds them to the provider's ingest() one for each sample, a second apart on the clock. So the whole path
+ * from the text of a machine to a screen runs, with no shell and no clock, on every system.
+ */
+class extends="examples.btop.lib.Provider" {
+
+	/** The real provider that turns text into snapshots. */
+	property name="inner";
+
+	/** The captured script outputs, oldest first. */
+	property name="texts" type="array";
+
+	/** How many were fed. */
+	property name="fed" type="numeric";
+
+	/**
+	 * Makes the provider.
+	 *
+	 * @inner A LinuxProvider or a MacProvider.
+	 * @texts An array of script outputs. The last one repeats when they run out.
+	 *
+	 * @return This provider.
+	 */
+	function init( required inner, required array texts ) {
+		variables.inner = arguments.inner;
+		variables.texts = arguments.texts;
+		variables.fed   = 0;
+		return this;
+	}
+
+	/**
+	 * The name of the real provider.
+	 *
+	 * @return linux or macos.
+	 */
+	function name() { return variables.inner.name(); }
+
+	/**
+	 * Where the numbers come from.
+	 *
+	 * @return A text.
+	 */
+	function source() { return "captured text (" & variables.inner.source() & ")"; }
+
+	/**
+	 * Feeds the first text, as prime() of a real provider reads once.
+	 */
+	function prime() { feed(); }
+
+	/**
+	 * Feeds the next text.
+	 *
+	 * @now The clock of the caller, ignored.
+	 *
+	 * @return The snapshot.
+	 */
+	function sample( required numeric now ) { return feed(); }
+
+	/**
+	 * Ingests the next text at a clock that moves one second for each text.
+	 *
+	 * @return The snapshot.
+	 */
+	private function feed() {
+		variables.fed++;
+		var at = min( variables.fed, arrayLen( variables.texts ) );
+		return variables.inner.ingest( variables.texts[ at ], 5000 + ( variables.fed - 1 ) * 1000 );
+	}
+
+}

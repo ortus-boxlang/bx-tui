@@ -1,0 +1,294 @@
+/**
+ * Parsers for the Linux files and commands the btop example reads: /proc/stat, /proc/meminfo, /proc/net/dev, /proc/[pid]/stat,
+ * /proc/loadavg, /proc/uptime, /proc/mounts, /proc/cpuinfo and the output of ps and getconf. Every function is pure: text in, data
+ * out. The specs run them on captured samples.
+ */
+class {
+
+	/**
+	 * Reads /proc/stat: the jiffies of the whole machine and of each core.
+	 *
+	 * @text The file.
+	 *
+	 * @return A struct: total and an array cores, each { busy, idle } in jiffies. Busy is user, nice, system, irq, softirq and
+	 *         steal; idle is idle and iowait.
+	 */
+	static function cpuStat( required string text ) {
+		var result = { total : { busy : 0, idle : 0 }, cores : [] };
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			if ( left( line, 3 ) != "cpu" ) {
+				continue;
+			}
+			var w = examples.btop.lib.Parse::words( line );
+			if ( arrayLen( w ) < 5 ) {
+				continue;
+			}
+			var field = ( n ) => arrayLen( w ) >= n ? examples.btop.lib.Parse::num( w[ n ] ) : 0;
+			var pair = {
+				busy : field( 2 ) + field( 3 ) + field( 4 ) + field( 7 ) + field( 8 ) + field( 9 ),
+				idle : field( 5 ) + field( 6 )
+			};
+			if ( w[ 1 ] == "cpu" ) {
+				result.total = pair;
+			} else {
+				result.cores.append( pair );
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * The load between two readings of cpuStat().
+	 *
+	 * @before The older reading.
+	 * @after  The newer reading.
+	 *
+	 * @return A struct: total (percent, one decimal) and cores (an array of percents). A core that has no older reading gives 0.
+	 */
+	static function cpuLoad( required struct before, required struct after ) {
+		var share = ( a, b ) => {
+			var busy  = b.busy - a.busy;
+			var total = busy + ( b.idle - a.idle );
+			return total > 0 && busy >= 0 ? round( busy * 1000 / total ) / 10 : 0;
+		};
+		var result = { total : share( arguments.before.total, arguments.after.total ), cores : [] };
+		for ( var n = 1; n <= arrayLen( arguments.after.cores ); n++ ) {
+			result.cores.append( n <= arrayLen( arguments.before.cores ) ? share( arguments.before.cores[ n ], arguments.after.cores[ n ] ) : 0 );
+		}
+		return result;
+	}
+
+	/**
+	 * Reads /proc/meminfo.
+	 *
+	 * @text The file.
+	 *
+	 * @return A struct in bytes: total, free, available, buffers, cached, swapTotal, swapFree. A missing key is 0, and an old
+	 *         kernel without MemAvailable gets free plus buffers plus cached.
+	 */
+	static function memInfo( required string text ) {
+		var kb = {};
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			var at = find( ":", line );
+			if ( at > 1 ) {
+				var w = examples.btop.lib.Parse::words( mid( line, at + 1, len( line ) ) );
+				kb[ trim( left( line, at - 1 ) ) ] = arrayLen( w ) ? examples.btop.lib.Parse::num( w[ 1 ] ) * 1024 : 0;
+			}
+		}
+		var get = ( key ) => structKeyExists( kb, key ) ? kb[ key ] : 0;
+		var result = {
+			total     : get( "MemTotal" ),
+			free      : get( "MemFree" ),
+			available : get( "MemAvailable" ),
+			buffers   : get( "Buffers" ),
+			cached    : get( "Cached" ),
+			swapTotal : get( "SwapTotal" ),
+			swapFree  : get( "SwapFree" )
+		};
+		if ( !structKeyExists( kb, "MemAvailable" ) ) {
+			result.available = result.free + result.buffers + result.cached;
+		}
+		return result;
+	}
+
+	/**
+	 * Reads /proc/net/dev.
+	 *
+	 * @text The file.
+	 *
+	 * @return An array of structs { iface, rx, tx }: the byte counters of every interface.
+	 */
+	static function netDev( required string text ) {
+		var rows = [];
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			var at = find( ":", line );
+			if ( at < 2 ) {
+				continue;
+			}
+			var w = examples.btop.lib.Parse::words( mid( line, at + 1, len( line ) ) );
+			if ( arrayLen( w ) >= 9 && isNumeric( w[ 1 ] ) ) {
+				rows.append( { iface : trim( left( line, at - 1 ) ), rx : examples.btop.lib.Parse::num( w[ 1 ] ), tx : examples.btop.lib.Parse::num( w[ 9 ] ) } );
+			}
+		}
+		return rows;
+	}
+
+	/**
+	 * Adds up the interfaces that carry traffic of the machine: loopback, bridges, veth pairs and docker interfaces are left out.
+	 *
+	 * @rows The rows of netDev().
+	 *
+	 * @return A struct { iface, rx, tx }: the name of the busiest interface (most bytes in total) and the sums.
+	 */
+	static function netTotal( required array rows ) {
+		var result = { iface : "none", rx : 0, tx : 0 };
+		var best = -1;
+		for ( var row in arguments.rows ) {
+			if ( row.iface == "lo" || reFind( "^(veth|docker|br-|virbr|ifb)", row.iface ) ) {
+				continue;
+			}
+			result.rx += row.rx;
+			result.tx += row.tx;
+			if ( row.rx + row.tx > best ) {
+				best = row.rx + row.tx;
+				result.iface = row.iface;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * Reads many /proc/[pid]/stat lines (one for each process, as cat prints them).
+	 *
+	 * @text The text.
+	 *
+	 * @return An array of structs: pid, name, state, ppid, ticks (user plus system jiffies so far), threads, rssPages. The name is
+	 *         the text between the first opening and the last closing parenthesis, so it may hold spaces and brackets.
+	 */
+	static function procStat( required string text ) {
+		var rows = [];
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			var open  = find( "(", line );
+			var close = 0;
+			for ( var n = len( line ); n > open && open > 0; n-- ) {
+				if ( mid( line, n, 1 ) == ")" ) {
+					close = n;
+					break;
+				}
+			}
+			if ( open < 2 || close == 0 ) {
+				continue;
+			}
+			var w = examples.btop.lib.Parse::words( mid( line, close + 1, len( line ) ) );
+			if ( arrayLen( w ) < 22 || !isNumeric( trim( left( line, open - 1 ) ) ) ) {
+				continue;
+			}
+			rows.append( {
+				pid      : trim( left( line, open - 1 ) ) + 0,
+				name     : mid( line, open + 1, close - open - 1 ),
+				state    : w[ 1 ],
+				ppid     : examples.btop.lib.Parse::num( w[ 2 ] ),
+				ticks    : examples.btop.lib.Parse::num( w[ 12 ] ) + examples.btop.lib.Parse::num( w[ 13 ] ),
+				threads  : examples.btop.lib.Parse::num( w[ 18 ] ),
+				rssPages : examples.btop.lib.Parse::num( w[ 22 ] )
+			} );
+		}
+		return rows;
+	}
+
+	/**
+	 * Reads the output of ps -eo pid=,user=.
+	 *
+	 * @text The output.
+	 *
+	 * @return A struct with a key "p" and the pid for each process, holding the user name.
+	 */
+	static function users( required string text ) {
+		var found = {};
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			var w = examples.btop.lib.Parse::words( line );
+			if ( arrayLen( w ) >= 2 && isNumeric( w[ 1 ] ) ) {
+				found[ "p" & w[ 1 ] ] = w[ 2 ];
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * Reads /proc/loadavg.
+	 *
+	 * @text The file.
+	 *
+	 * @return An array of the three load averages, [ 0, 0, 0 ] when unreadable.
+	 */
+	static function loadAvg( required string text ) {
+		var w = examples.btop.lib.Parse::words( arguments.text );
+		return arrayLen( w ) >= 3 ? [ examples.btop.lib.Parse::num( w[ 1 ] ), examples.btop.lib.Parse::num( w[ 2 ] ), examples.btop.lib.Parse::num( w[ 3 ] ) ] : [ 0, 0, 0 ];
+	}
+
+	/**
+	 * Reads /proc/uptime.
+	 *
+	 * @text The file.
+	 *
+	 * @return The seconds since boot, rounded down.
+	 */
+	static function uptime( required string text ) {
+		var w = examples.btop.lib.Parse::words( arguments.text );
+		return arrayLen( w ) ? int( examples.btop.lib.Parse::num( w[ 1 ] ) ) : 0;
+	}
+
+	/**
+	 * Reads /proc/mounts.
+	 *
+	 * @text The file.
+	 *
+	 * @return A struct with a key for each mount point holding the file system type. \040 in a mount point is a space.
+	 */
+	static function mountTypes( required string text ) {
+		var found = {};
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			var w = examples.btop.lib.Parse::words( line );
+			if ( arrayLen( w ) >= 3 ) {
+				found[ replace( w[ 2 ], char( 92 ) & "040", " ", "all" ) ] = w[ 3 ];
+			}
+		}
+		return found;
+	}
+
+	/**
+	 * The mounted file systems for the disk panel: df rows without the virtual ones.
+	 *
+	 * @df     The output of df -kP.
+	 * @mounts The text of /proc/mounts, or an empty string.
+	 *
+	 * @return An array of structs: device, mount, type, total, used, avail, pct.
+	 */
+	static function disks( required string df, string mounts = "" ) {
+		var types = LinuxParse::mountTypes( arguments.mounts );
+		var shown = [];
+		var seen  = {};
+		for ( var row in examples.btop.lib.Parse::df( arguments.df ) ) {
+			var type = structKeyExists( types, row.mount ) ? types[ row.mount ] : "";
+			if ( !examples.btop.lib.Parse::showDisk( row, type ) || structKeyExists( seen, "d" & row.device & row.total ) ) {
+				continue;
+			}
+			seen[ "d" & row.device & row.total ] = true;
+			row.type = type;
+			shown.append( row );
+		}
+		return shown;
+	}
+
+	/**
+	 * The model name of the first processor in /proc/cpuinfo.
+	 *
+	 * @text The line "model name : ..." or the file.
+	 *
+	 * @return The name, or an empty string.
+	 */
+	static function cpuModel( required string text ) {
+		for ( var line in examples.btop.lib.Parse::lines( arguments.text ) ) {
+			if ( left( line, 10 ) == "model name" && find( ":", line ) > 0 ) {
+				return trim( mid( line, find( ":", line ) + 1, len( line ) ) );
+			}
+		}
+		return "";
+	}
+
+	/**
+	 * Reads the two numbers of getconf PAGESIZE and getconf CLK_TCK, one on each line.
+	 *
+	 * @text The output.
+	 *
+	 * @return A struct { pageSize, clock }, 4096 and 100 when unreadable.
+	 */
+	static function conf( required string text ) {
+		var w = examples.btop.lib.Parse::words( replace( arguments.text, char( 10 ), " ", "all" ) );
+		return {
+			pageSize : arrayLen( w ) >= 1 ? examples.btop.lib.Parse::num( w[ 1 ], 4096 ) : 4096,
+			clock    : arrayLen( w ) >= 2 ? examples.btop.lib.Parse::num( w[ 2 ], 100 ) : 100
+		};
+	}
+
+}
