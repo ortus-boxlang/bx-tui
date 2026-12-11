@@ -2,6 +2,10 @@
 
 Component tags, the `Wizard`, prompts, debug mode and hot reload in one small "project setup" app.
 
+![The wizard example running](../../docs/assets/recordings/wizard.gif)
+
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh wizard`; the video is [`wizard.mp4`](../../docs/assets/recordings/wizard.mp4) and the asciicast is [`wizard.cast`](../../docs/assets/recordings/wizard.cast).
+
 ## Run
 
 From the root of the repository:

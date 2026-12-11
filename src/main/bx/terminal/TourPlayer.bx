@@ -1,0 +1,181 @@
+/**
+ * Plays a tour (see Tour) against an App on the memory engine and records what the screen shows. The clock is made up: the
+ * player moves the timers, the key chords, the windows (toasts) and the reloader of the app on by the time the tour says, in
+ * slices of 100 ms, and draws after each slice and each key. So the same tour gives the same frames on every run and on
+ * every runtime, whatever the speed of the machine, and no terminal is needed.
+ *
+ *   var app    = examples.counter.Example::make( { engine : "memory", width : 100, height : 30, environment : "test" } );
+ *   var tour   = Tour::load( "examples/counter/tour.txt" );
+ *   var player = new TourPlayer( app, tour );
+ *   fileWrite( "counter.cast", player.cast(), "utf-8" );
+ *
+ * The app must have been made at the size of the tour. Frames are only kept when the screen changed.
+ *
+ * @see Tour
+ * @see Cast
+ */
+class {
+
+	/**
+	 * Makes a player.
+	 *
+	 * @app  The App, made on the memory engine at the size of the tour.
+	 * @tour The tour that Tour::parse gives.
+	 *
+	 * @return This player.
+	 */
+	function init( required app, required struct tour ) {
+		variables.app    = arguments.app;
+		variables.tour   = arguments.tour;
+		// the time moves in slices of this many milliseconds, so timers and toasts fire close to their time
+		variables.slice  = 100;
+		variables.clock  = 0;
+		variables.pace   = arguments.tour.pace;
+		variables.gap    = arguments.tour.gap;
+		variables.live   = arguments.tour.live ? 100 : 0;
+		variables.since  = 0;
+		variables.frames = [];
+		variables.shown  = "";
+		variables.buffer = new bxModules.bxtui.core.Buffer( arguments.tour.cols, arguments.tour.rows );
+		return this;
+	}
+
+	/**
+	 * Plays every step and gives the frames.
+	 *
+	 * @return An array of structs { t, rows }: the time in milliseconds and the rows with colour escapes.
+	 */
+	function play() {
+		if ( isNull( variables.app.interaction() ) ) {
+			variables.app.run( "main" );
+		}
+		capture();
+		for ( var step in variables.tour.steps ) {
+			if ( variables.app.quitRequested() ) {
+				break;
+			}
+			playStep( step );
+		}
+		// a last pause, so a player holds the final screen for a moment
+		moveOn( 1200 );
+		return variables.frames;
+	}
+
+	/**
+	 * Plays the tour and gives the cast.
+	 *
+	 * @return The text of an asciicast v2 file.
+	 */
+	function cast() {
+		var frames = play();
+		return bxModules.bxtui.terminal.Cast::build( variables.tour.cols, variables.tour.rows, frames, { title : variables.tour.title, idleLimit : 1.5 } );
+	}
+
+	/**
+	 * How long the tour ran, in milliseconds of made up time.
+	 */
+	function duration() { return variables.clock; }
+
+	/**
+	 * Plays one step.
+	 *
+	 * @step A struct from the tour: op and its values.
+	 */
+	private function playStep( required struct step ) {
+		switch ( arguments.step.op ) {
+			case "pace":
+				variables.pace = arguments.step.ms;
+				break;
+			case "gap":
+				variables.gap = arguments.step.ms;
+				break;
+			case "live":
+				variables.live  = arguments.step.on ? arguments.step.ms : 0;
+				variables.since = 0;
+				break;
+			case "wait":
+				moveOn( arguments.step.ms );
+				break;
+			case "set":
+				variables.app.settings()[ arguments.step.name ] = arguments.step.value;
+				break;
+			case "action":
+				variables.app.runAction( arguments.step.name );
+				capture();
+				break;
+			case "key":
+				send( bxModules.bxtui.core.Event::key( arguments.step.name ) );
+				moveOn( variables.pace );
+				break;
+			case "press":
+				send( bxModules.bxtui.core.Event::mouse( "press", arguments.step.x, arguments.step.y, "left" ) );
+				moveOn( variables.pace );
+				break;
+			case "type":
+				var text = arguments.step.text;
+				for ( var n = 1; n <= len( text ); n++ ) {
+					var letter = mid( text, n, 1 );
+					send( bxModules.bxtui.core.Event::key( letter == " " ? "space" : letter ) );
+					moveOn( variables.gap );
+				}
+				moveOn( variables.pace );
+				break;
+		}
+	}
+
+	/**
+	 * Gives an event to the app and draws.
+	 *
+	 * @event The Event.
+	 */
+	private function send( required event ) {
+		variables.app.handleEvent( arguments.event );
+		capture();
+	}
+
+	/**
+	 * Moves the made up clock on, a slice at a time, and draws after each slice.
+	 *
+	 * @milliseconds How long.
+	 */
+	private function moveOn( required numeric milliseconds ) {
+		var left = arguments.milliseconds;
+		while ( left > 0 ) {
+			var part = min( left, variables.slice );
+			variables.app.timers().advance( part );
+			variables.app.keys().advance( part );
+			variables.app.windows().advance( part );
+			variables.app.reloader().advance( part );
+			variables.clock += part;
+			left -= part;
+			variables.since += part;
+			if ( variables.live > 0 && variables.since >= variables.live ) {
+				variables.since = 0;
+				variables.app.store().markDirty();
+			}
+			// drawing is the slow part: skip it when nothing can have changed (no new state, no window that counts time)
+			if ( variables.app.store().dirty() || variables.app.windows().list().len() > 0 ) {
+				capture();
+			}
+		}
+	}
+
+	/**
+	 * Draws the view, the windows and the overlay as the run loop does, and keeps the frame when it differs from the last one.
+	 */
+	private function capture() {
+		var frame = variables.buffer;
+		frame.clear();
+		variables.app.drawView( frame );
+		variables.app.windows().draw( frame, variables.app.context(), variables.app.themes().get( variables.app.themeName() ) );
+		variables.app.drawOverlay( frame );
+		variables.app.store().clean();
+		var text = frame.toAnsi();
+		if ( text == variables.shown && variables.frames.len() > 0 ) {
+			return;
+		}
+		variables.shown = text;
+		variables.frames.append( { t : variables.clock, rows : listToArray( text, char( 10 ), true ) } );
+	}
+
+}

@@ -1,0 +1,209 @@
+/**
+ * Writes and checks asciicast v2 files (https://docs.asciinema.org/manual/asciicast/v2/), the format of asciinema and of
+ * most web players. A cast is a header line of JSON and then one line for each event, [ seconds, "o", text ], where the text is
+ * what the program wrote to the terminal.
+ *
+ * Cast turns a list of screens into a cast: the first event clears the screen and draws every row, each later event moves
+ * the cursor to the rows that changed and redraws only those. The player does not need to know anything about bx-tui.
+ *
+ *   var frames = [ { t : 0, rows : [ "first row", "second row" ] }, { t : 800, rows : [ "first row", "changed" ] } ];
+ *   fileWrite( "demo.cast", Cast::build( 40, 2, frames, { title : "demo" } ), "utf-8" );
+ *   var problems = Cast::check( fileRead( "demo.cast", "utf-8" ) );   // an empty array when it is valid
+ *
+ * The same file is read by bin/cast2gif.py, which turns it into an animated GIF.
+ *
+ * @see TourPlayer
+ */
+class {
+
+	/**
+	 * The event kinds asciicast v2 knows: output, input, marker, resize and exit.
+	 *
+	 * @return An array of one letter names.
+	 */
+	static function kinds() { return [ "o", "i", "m", "r", "x" ]; }
+
+	/**
+	 * Escapes text for a JSON string: the backslash, the quote and the control characters that can be in screen text.
+	 *
+	 * @text The text.
+	 *
+	 * @return The text without quotes around it.
+	 */
+	static function escape( required string text ) {
+		var bs  = char( 92 );
+		var out = replace( arguments.text, bs, bs & bs, "all" );
+		out = replace( out, char( 34 ), bs & char( 34 ), "all" );
+		out = replace( out, char( 27 ), bs & "u001b", "all" );
+		out = replace( out, char( 10 ), bs & "n", "all" );
+		out = replace( out, char( 13 ), bs & "r", "all" );
+		out = replace( out, char( 9 ), bs & "t", "all" );
+		return out;
+	}
+
+	/**
+	 * Milliseconds as the seconds of a cast, always with three decimals.
+	 *
+	 * @milliseconds The time.
+	 *
+	 * @return Text such as 1.050.
+	 */
+	static function seconds( required numeric milliseconds ) {
+		var ms = int( arguments.milliseconds );
+		return int( ms / 1000 ) & "." & right( "00" & ( ms % 1000 ), 3 );
+	}
+
+	/**
+	 * The header line of a cast.
+	 *
+	 * @cols The width of the terminal.
+	 * @rows The height of the terminal.
+	 * @meta Optional struct: title (text) and idleLimit (seconds a player may cap a pause at).
+	 *
+	 * @return One line of JSON.
+	 */
+	static function header( required numeric cols, required numeric rows, struct meta = {} ) {
+		var q    = char( 34 );
+		var line = "{" & q & "version" & q & ":2," & q & "width" & q & ":" & int( arguments.cols ) & "," & q & "height" & q & ":" & int( arguments.rows );
+		line &= "," & q & "env" & q & ":{" & q & "SHELL" & q & ":" & q & "/bin/sh" & q & "," & q & "TERM" & q & ":" & q & "xterm-256color" & q & "}";
+		if ( len( arguments.meta.title ?: "" ) ) {
+			line &= "," & q & "title" & q & ":" & q & Cast::escape( arguments.meta.title ) & q;
+		}
+		if ( ( arguments.meta.idleLimit ?: 0 ) > 0 ) {
+			line &= "," & q & "idle_time_limit" & q & ":" & arguments.meta.idleLimit;
+		}
+		return line & "}";
+	}
+
+	/**
+	 * What to write so a terminal that shows the previous rows shows these ones. Without previous rows it hides the cursor,
+	 * clears the screen and draws every row, otherwise it moves to each changed row and draws it whole.
+	 *
+	 * @rows     The rows now: each a line of text with colour escapes, as wide as the screen.
+	 * @previous The rows on the screen now, or an empty array for a blank screen.
+	 *
+	 * @return The text, empty when nothing changed.
+	 */
+	static function frameData( required array rows, required array previous ) {
+		var esc  = char( 27 );
+		var data = "";
+		var blank = arguments.previous.len() == 0;
+		if ( blank ) {
+			data = esc & "[?25l" & esc & "[0m" & esc & "[2J";
+		}
+		for ( var y = 1; y <= arguments.rows.len(); y++ ) {
+			if ( blank || y > arguments.previous.len() || arguments.rows[ y ] != arguments.previous[ y ] ) {
+				data &= esc & "[" & y & ";1H" & esc & "[0m" & arguments.rows[ y ];
+			}
+		}
+		return data;
+	}
+
+	/**
+	 * Builds a cast.
+	 *
+	 * @cols   The width of the terminal.
+	 * @rows   The height of the terminal.
+	 * @frames An array of structs { t, rows }: the time in milliseconds, which must not go back, and the rows to show.
+	 * @meta   Optional struct for the header: title, idleLimit.
+	 *
+	 * @return The text of the file, ending in a newline.
+	 */
+	static function build( required numeric cols, required numeric rows, required array frames, struct meta = {} ) {
+		var lines    = [ Cast::header( arguments.cols, arguments.rows, arguments.meta ) ];
+		var previous = [];
+		var q        = char( 34 );
+		for ( var frame in arguments.frames ) {
+			var data = Cast::frameData( frame.rows, previous );
+			if ( len( data ) ) {
+				lines.append( "[" & Cast::seconds( frame.t ) & "," & q & "o" & q & "," & q & Cast::escape( data ) & q & "]" );
+			}
+			previous = frame.rows;
+		}
+		return lines.toList( char( 10 ) ) & char( 10 );
+	}
+
+	/**
+	 * Reads a cast.
+	 *
+	 * @text The text of the file.
+	 *
+	 * @return A struct { header, events } where an event is { time, kind, data }.
+	 */
+	static function parse( required string text ) {
+		var lines  = listToArray( arguments.text, char( 10 ) );
+		var result = { header : jsonDeserialize( lines[ 1 ] ), events : [] };
+		for ( var n = 2; n <= lines.len(); n++ ) {
+			if ( len( trim( lines[ n ] ) ) == 0 ) {
+				continue;
+			}
+			var event = jsonDeserialize( lines[ n ] );
+			result.events.append( { time : event[ 1 ], kind : event[ 2 ], data : event[ 3 ] } );
+		}
+		return result;
+	}
+
+	/**
+	 * Checks a cast against asciicast v2: a header with version 2 and a size, then events that are arrays of a time, a kind
+	 * and a text, with times that never go back.
+	 *
+	 * @text The text of the file.
+	 *
+	 * @return An array of problems, empty when the cast is valid.
+	 */
+	static function check( required string text ) {
+		var problems = [];
+		var lines    = listToArray( arguments.text, char( 10 ) );
+		if ( lines.len() == 0 ) {
+			return [ "the file is empty" ];
+		}
+		var header = "";
+		try {
+			header = jsonDeserialize( lines[ 1 ] );
+		} catch ( any error ) {
+			return [ "the header is not JSON" ];
+		}
+		if ( !isStruct( header ) ) {
+			return [ "the header is not an object" ];
+		}
+		if ( ( header.version ?: 0 ) != 2 ) {
+			problems.append( "version is not 2" );
+		}
+		if ( !isNumeric( header.width ?: "" ) || header.width < 1 ) {
+			problems.append( "width is missing" );
+		}
+		if ( !isNumeric( header.height ?: "" ) || header.height < 1 ) {
+			problems.append( "height is missing" );
+		}
+		var last = 0;
+		for ( var n = 2; n <= lines.len(); n++ ) {
+			if ( len( trim( lines[ n ] ) ) == 0 ) {
+				continue;
+			}
+			var event = "";
+			try {
+				event = jsonDeserialize( lines[ n ] );
+			} catch ( any error ) {
+				problems.append( "line " & n & " is not JSON" );
+				continue;
+			}
+			if ( !isArray( event ) || event.len() != 3 ) {
+				problems.append( "line " & n & " is not [ time, kind, data ]" );
+				continue;
+			}
+			if ( !isNumeric( event[ 1 ] ) || event[ 1 ] < last ) {
+				problems.append( "line " & n & " goes back in time" );
+			} else {
+				last = event[ 1 ];
+			}
+			if ( !arrayFind( Cast::kinds(), event[ 2 ] ) ) {
+				problems.append( "line " & n & " has the kind [" & event[ 2 ] & "]" );
+			}
+			if ( !isSimpleValue( event[ 3 ] ) ) {
+				problems.append( "line " & n & " has no text" );
+			}
+		}
+		return problems;
+	}
+
+}

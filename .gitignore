@@ -2,6 +2,9 @@
 build/**
 bin/**
 !bin/bxtui-record.bxs
+!bin/bxtui-record-examples.bxs
+!bin/record-examples.sh
+!bin/cast2gif.py
 !gradle/wrapper/gradle-wrapper.jar
 
 ### IntelliJ IDEA ###
