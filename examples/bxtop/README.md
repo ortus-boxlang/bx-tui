@@ -1,5 +1,9 @@
 # bxtop
 
+![The bxtop example running](../../docs/assets/recordings/bxtop.gif)
+
+The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh bxtop`, with the seeded fake provider and manual sampling, so it is the same on every machine; the video is [`bxtop.mp4`](../../docs/assets/recordings/bxtop.mp4) and the asciicast is [`bxtop.cast`](../../docs/assets/recordings/bxtop.cast).
+
 bxtop is a live system monitor in the style of btop: total and per core cpu with a history graph, memory and swap, mounted disks, network rates with graphs, and a sortable, filterable process list. It runs on BoxLang and on MatchBox, on Linux and macOS. On Windows it shows a notice.
 
 ## Run
