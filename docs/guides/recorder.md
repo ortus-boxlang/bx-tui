@@ -142,7 +142,7 @@ One step on each line, `#` starts a comment:
 2. In `tools/Showcase.bx` add the name to `names()` and a case to `make()` that builds the app on the memory engine at the size it is given (`engine : "memory"`, `width`, `height`, and the test environment when the example has one, so nothing is written outside the temp folder). An example with an `Example.make()` is one line.
 3. Run `bin/record-examples.sh NAME` (cast, GIF and MP4), add the GIF and the MP4 link to the readme of the example and to [Examples](examples.md), and add the name to `bin/record-examples.sh all`. `RecordingsSpec` and `TourSpec` then check the tour, the cast, the GIF size (under 1.5 MB) and the MP4 (under 2 MB).
 
-A new example such as `btop` is added the same way; its tour is the only file the author has to write.
+A new example such as `bxtop` is added the same way; its tour is the only file the author has to write.
 
 ## Recordings in specs
 

@@ -1,0 +1,98 @@
+/**
+ * The text helpers of the bxtop example as instance methods, for the view. A template cannot name a class with a dotted path in a
+ * static call on both runtimes, but it can call a model, so the view uses models.show. Each method hands over to lib/Fmt.bx
+ * or lib/Layout.bx, where the work is.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts the model. It has no state.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		return this;
+	}
+
+	/**
+	 * A percentage with one decimal.
+	 *
+	 * @value A number.
+	 */
+	function pct( required numeric value ) { return examples.bxtop.lib.Fmt::pct( arguments.value ); }
+
+	/**
+	 * A size in bytes in short form.
+	 *
+	 * @count The bytes.
+	 */
+	function bytes( required numeric count ) { return examples.bxtop.lib.Fmt::bytes( arguments.count ); }
+
+	/**
+	 * A rate in short form.
+	 *
+	 * @bytesPerSecond The rate.
+	 */
+	function rate( required numeric bytesPerSecond ) { return examples.bxtop.lib.Fmt::rate( arguments.bytesPerSecond ); }
+
+	/**
+	 * A time span as days and a clock.
+	 *
+	 * @seconds The span.
+	 */
+	function uptime( required numeric seconds ) { return examples.bxtop.lib.Fmt::uptime( arguments.seconds ); }
+
+	/**
+	 * The theme token for a load.
+	 *
+	 * @value A percentage.
+	 */
+	function level( required numeric value ) { return examples.bxtop.lib.Fmt::level( arguments.value ); }
+
+	/**
+	 * Cuts or pads text to a number of columns.
+	 *
+	 * @text  The text.
+	 * @width The columns.
+	 * @how   left, right or center.
+	 */
+	function fit( required string text, required numeric width, string how = "left" ) { return examples.bxtop.lib.Fmt::fit( arguments.text, arguments.width, arguments.how ); }
+
+	/**
+	 * Cuts a text and ends it with an ellipsis when it was cut.
+	 *
+	 * @text  The text.
+	 * @width The columns.
+	 */
+	function ellipsize( required string text, required numeric width ) { return bxModules.bxtui.core.Ui::ellipsize( arguments.text, arguments.width ); }
+
+	/**
+	 * The text of a row of key hints for the bottom of the frame.
+	 *
+	 * @pairs An array of [ key, words ] arrays.
+	 * @width The columns.
+	 */
+	function hints( required array pairs, required numeric width ) { return bxModules.bxtui.core.Ui::hints( arguments.pairs, arguments.width ); }
+
+	/**
+	 * A block graph of the last values.
+	 *
+	 * @values The numbers, oldest first.
+	 * @width  The columns.
+	 * @height The rows.
+	 * @limit  The value that fills a column.
+	 */
+	function graph( required array values, required numeric width, required numeric height, numeric limit = 0 ) {
+		return examples.bxtop.lib.Fmt::graph( arguments.values, arguments.width, arguments.height, arguments.limit );
+	}
+
+	/**
+	 * The sizes of the panels for a terminal size.
+	 *
+	 * @width  The columns.
+	 * @height The rows.
+	 */
+	function plan( required numeric width, required numeric height ) { return examples.bxtop.lib.Layout::plan( arguments.width, arguments.height ); }
+
+}
