@@ -97,6 +97,17 @@ The specs `BakerSpec`, `BakedAppSpec` and `AssetsSpec` run on BoxLang and bake t
 | macOS | The same steps and the same script; not run on a Mac yet |
 | Windows | `bin/build-native.sh` needs a POSIX shell (Git Bash); the three commands above are plain `matchbox` calls. MatchBox writes `bxtop.exe`. Not run on Windows yet |
 
+## Published binaries
+
+`.github/workflows/native.yml` builds `examples/bxtop` on five runners (Linux x86_64 and arm64, macOS arm64 and x86_64, Windows x86_64) on every push to `development` and `main`, and uploads the files to S3:
+
+```
+https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/bxtop-<os>-<arch>[.exe]
+https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/SHA256SUMS
+```
+
+`<version>` is the version of `gradle.properties`, with `-snapshot` on `development`. A push to `main` also writes the same files to `.../bxtop/latest/`. The runners get MatchBox from its `snapshot` release (refreshed by every push to MatchBox `develop`), because the resource functions and packed templates are not in a MatchBox release yet; switch to the release asset after the next MatchBox release. Linux and macOS runs also start the binary once in a pseudo-terminal. A pull request runs the builds only when it changes the workflow, and never publishes.
+
 ## Limits
 
 - The baked templates are included by `/baked/...`, the folder of the entry script, which is where the MatchBox build keys them. Keep the entry script in the app folder, or give the baker `--include` the path from the entry script's folder.
