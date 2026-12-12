@@ -214,7 +214,7 @@
 		
 		
 		
-			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#what-is-baked-and-what-is-read">What is baked and what is read</a></li><li class="toc-level-2"><a href="#build">Build</a></li><li class="toc-level-3"><a href="#what-the-baker-writes">What the baker writes</a></li><li class="toc-level-3"><a href="#the-entry-script">The entry script</a></li><li class="toc-level-2"><a href="#how-the-pieces-fit">How the pieces fit</a></li><li class="toc-level-2"><a href="#test-it">Test it</a></li><li class="toc-level-2"><a href="#platforms">Platforms</a></li><li class="toc-level-2"><a href="#limits">Limits</a></li></ul></nav>
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#what-is-baked-and-what-is-read">What is baked and what is read</a></li><li class="toc-level-2"><a href="#build">Build</a></li><li class="toc-level-3"><a href="#what-the-baker-writes">What the baker writes</a></li><li class="toc-level-3"><a href="#the-entry-script">The entry script</a></li><li class="toc-level-2"><a href="#how-the-pieces-fit">How the pieces fit</a></li><li class="toc-level-2"><a href="#test-it">Test it</a></li><li class="toc-level-2"><a href="#platforms">Platforms</a></li><li class="toc-level-2"><a href="#published-binaries">Published binaries</a></li><li class="toc-level-2"><a href="#limits">Limits</a></li></ul></nav>
 		
 		
 		
@@ -295,6 +295,12 @@ app.run( &quot;main&quot; );
 <tr><td>Windows</td><td><code>bin/build-native.sh</code> needs a POSIX shell (Git Bash); the three commands above are plain <code>matchbox</code> calls. MatchBox writes <code>bxtop.exe</code>. Not run on Windows yet</td></tr>
 </tbody>
 </table></div>
+<h2 id="published-binaries"><a href="#published-binaries" id="published-binaries" name="published-binaries" class="anchor"></a>Published binaries</h2>
+<p><code>.github/workflows/native.yml</code> builds <code>examples/bxtop</code> on five runners (Linux x86_64 and arm64, macOS arm64 and x86_64, Windows x86_64) on every push to <code>development</code> and <code>main</code>, and uploads the files to S3:</p>
+<pre><code>https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/&lt;version&gt;/bxtop-&lt;os&gt;-&lt;arch&gt;[.exe]
+https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/&lt;version&gt;/SHA256SUMS
+</code></pre>
+<p><code>&lt;version&gt;</code> is the version of <code>gradle.properties</code>, with <code>-snapshot</code> on <code>development</code>. A push to <code>main</code> also writes the same files to <code>.../bxtop/latest/</code>. The runners get MatchBox from its <code>snapshot</code> release (refreshed by every push to MatchBox <code>develop</code>), because the resource functions and packed templates are not in a MatchBox release yet; switch to the release asset after the next MatchBox release. Linux and macOS runs also start the binary once in a pseudo-terminal. A pull request runs the builds only when it changes the workflow, and never publishes.</p>
 <h2 id="limits"><a href="#limits" id="limits" name="limits" class="anchor"></a>Limits</h2>
 <ul>
 <li>The baked templates are included by <code>/baked/...</code>, the folder of the entry script, which is where the MatchBox build keys them. Keep the entry script in the app folder, or give the baker <code>--include</code> the path from the entry script's folder.</li>
