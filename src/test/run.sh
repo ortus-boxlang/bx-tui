@@ -7,6 +7,7 @@
 #   src/test/run.sh parity     only the parity scripts, on BoxLang and on MatchBox
 #   src/test/run.sh tools      only the self test of bin/cast2gif.py (needs python3 with Pillow, skipped without)
 #   src/test/run.sh templates  only the .bxm templates, compared with their golden screens
+#   src/test/run.sh native    (needs MATCHBOX, a MatchBox with packed templates and resources) builds examples/bxtop as a native binary, moves the build inputs away and runs it from an empty folder in a pseudo-terminal
 #   src/test/run.sh pty        (with MATCHBOX and MATCHBOX_TUI=1 also MatchBox with the tui feature) only the pseudo-terminal smoke test of the TamboUI engine (Linux and macOS, needs python3)
 #
 # Needs:
@@ -97,6 +98,24 @@ if [ "$MODE" = "all" ] || [ "$MODE" = "pty" ]; then
 	else
 		echo "== pty smoke skipped (needs python3 on Linux or macOS)"
 	fi
+fi
+
+if [ "$MODE" = "native" ]; then
+	# One native binary of a baked app must run from an empty folder: build it, move every build input away, run it, move them back
+	if [ -z "$MATCHBOX" ] || ! command -v python3 >/dev/null 2>&1; then
+		echo "native needs MATCHBOX and python3" >&2
+		exit 2
+	fi
+	echo "== native build of examples/bxtop"
+	MATCHBOX="$MATCHBOX" "$ROOT/bin/build-native.sh" examples.bxtop "$HOME_DIR/bxtop" || exit 1
+	AWAY="$HOME_DIR/away"
+	mkdir -p "$AWAY"
+	mv "$ROOT/examples/bxtop" "$AWAY/bxtop"
+	mv "$ROOT/build/module" "$AWAY/module"
+	echo "== native pty smoke from an empty folder"
+	python3 -I "$ROOT/src/test/pty/native.py" "$HOME_DIR/bxtop" || STATUS=1
+	mv "$AWAY/bxtop" "$ROOT/examples/bxtop"
+	mv "$AWAY/module" "$ROOT/build/module"
 fi
 
 if [ "$MODE" = "all" ] || [ "$MODE" = "tools" ]; then

@@ -1,0 +1,134 @@
+import src.test.bx.support.FakeResources;
+
+/**
+ * Specs for Assets, Resources and the theme files that read through them: the app folder on disk, and the resources of a
+ * native binary (a fake on BoxLang, which has no resource functions).
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Assets on disk", () => {
+
+			beforeEach( () => {
+				variables.dir = getTempDirectory() & "bxtui-assets-" & createUUID();
+				directoryCreate( variables.dir & "/themes", true );
+				fileWrite( variables.dir & "/themes/night.json", '{ "tokens" : { "primary" : "red" } }' );
+				fileWrite( variables.dir & "/themes/notes.txt", "x" );
+			} );
+
+			afterEach( () => {
+				directoryDelete( variables.dir, true );
+			} );
+
+			it( "reads from the folder when it exists", () => {
+				var assets = new bxModules.bxtui.mvc.Assets( variables.dir, "examples/demo" );
+				expect( assets.onDisk() ).toBeTrue();
+				expect( assets.exists( "themes/night.json" ) ).toBeTrue();
+				expect( assets.exists( "themes" ) ).toBeTrue();
+				expect( assets.exists( "themes/missing.json" ) ).toBeFalse();
+				expect( assets.read( "themes/night.json" ) ).toInclude( "primary" );
+			} );
+
+			it( "lists the names in a folder with a filter, sorted, without going into folders", () => {
+				var assets = new bxModules.bxtui.mvc.Assets( variables.dir );
+				expect( assets.names( "themes", "*.json" ) ).toBe( [ "night.json" ] );
+				expect( assets.names( "themes" ) ).toBe( [ "night.json", "notes.txt" ] );
+				expect( assets.names( "nothing", "*.json" ) ).toBe( [] );
+			} );
+
+			it( "never asks the resources while the folder exists", () => {
+				var fake   = new FakeResources( variables.dir );
+				var assets = new bxModules.bxtui.mvc.Assets( variables.dir, "examples/demo", fake );
+				assets.read( "themes/night.json" );
+				assets.names( "themes", "*.json" );
+				expect( fake.asked() ).toBe( [] );
+			} );
+
+			it( "gives a stamp that changes when the file changes, and empty when it is gone", () => {
+				var assets = new bxModules.bxtui.mvc.Assets( variables.dir );
+				var before = assets.stamp( "themes/night.json" );
+				expect( before ).notToBeEmpty();
+				fileWrite( variables.dir & "/themes/night.json", '{ "tokens" : { "primary" : "green", "danger" : "red" } }' );
+				expect( assets.stamp( "themes/night.json" ) ).notToBe( before );
+				expect( assets.stamp( "themes/gone.json" ) ).toBe( "" );
+			} );
+
+			it( "accepts backslashes and a trailing slash", () => {
+				var assets = new bxModules.bxtui.mvc.Assets( replace( variables.dir, "/", char( 92 ), "all" ) & char( 92 ) );
+				expect( assets.read( "themes\night.json" ) ).toInclude( "primary" );
+			} );
+		} );
+
+		describe( "Assets in resource mode", () => {
+
+			beforeEach( () => {
+				variables.res = getTempDirectory() & "bxtui-res-" & createUUID();
+				directoryCreate( variables.res & "/examples/demo/themes", true );
+				fileWrite( variables.res & "/examples/demo/themes/dawn.json", '{ "tokens" : { "primary" : "blue" } }' );
+				fileWrite( variables.res & "/examples/demo/themes/dusk.json", '{ "extends" : "default", "tokens" : { "primary" : "red" } }' );
+				variables.fake   = new FakeResources( variables.res );
+				variables.assets = new bxModules.bxtui.mvc.Assets( variables.res & "-no-folder", "examples\demo\", variables.fake );
+			} );
+
+			afterEach( () => {
+				directoryDelete( variables.res, true );
+			} );
+
+			it( "reads from the resources when the folder does not exist", () => {
+				expect( variables.assets.onDisk() ).toBeFalse();
+				expect( variables.assets.exists( "themes/dawn.json" ) ).toBeTrue();
+				expect( variables.assets.exists( "themes/none.json" ) ).toBeFalse();
+				expect( variables.assets.read( "themes/dawn.json" ) ).toInclude( "blue" );
+				expect( variables.assets.names( "themes", "*.json" ) ).toBe( [ "dawn.json", "dusk.json" ] );
+			} );
+
+			it( "puts the prefix in front of every path", () => {
+				variables.assets.read( "themes/dawn.json" );
+				variables.assets.names( "themes", "*.json" );
+				expect( variables.fake.asked() ).toBe( [ "read examples/demo/themes/dawn.json", "names examples/demo/themes" ] );
+			} );
+
+			it( "has no stamp, because a resource never changes", () => {
+				expect( variables.assets.stamp( "themes/dawn.json" ) ).toBe( "" );
+			} );
+
+			it( "loads the theme files through the same ThemeFiles", () => {
+				var themes = new bxModules.bxtui.core.Themes();
+				var files  = new bxModules.bxtui.mvc.ThemeFiles( themes, variables.assets );
+				expect( files.files() ).toBe( [ "themes/dawn.json", "themes/dusk.json" ] );
+				var loaded = files.loadAll();
+				expect( loaded.problems ).toBe( [] );
+				expect( loaded.names ).toBe( [ "dawn", "dusk" ] );
+				expect( themes.get( "dusk" ).style( "primary" ).getForeground().toString() ).toInclude( "red" );
+			} );
+
+			it( "loads one theme with Themes.load and assets", () => {
+				var themes = new bxModules.bxtui.core.Themes();
+				expect( themes.load( "themes/dawn.json", variables.assets ) ).toBe( "dawn" );
+				expect( () => themes.load( "themes/none.json", variables.assets ) ).toThrow( "InvalidTheme" );
+			} );
+		} );
+
+		describe( "Resources", () => {
+
+			it( "finds out once, by calling a resource function, whether this runtime has them", () => {
+				var resources = new bxModules.bxtui.mvc.Resources();
+				var first     = resources.available();
+				expect( resources.available() ).toBe( first );
+			} );
+
+			it( "answers false and empty, not an error, where there are no resources", () => {
+				var resources = new bxModules.bxtui.mvc.Resources();
+				if ( !resources.available() ) {
+					expect( resources.exists( "themes" ) ).toBeFalse();
+					expect( resources.names( "themes", "*.json" ) ).toBe( [] );
+				}
+				expect( resources.exists( "bxtui-no-such-resource-folder" ) ).toBeFalse();
+			} );
+		} );
+	}
+
+}

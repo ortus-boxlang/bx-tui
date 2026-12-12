@@ -1,0 +1,76 @@
+/**
+ * The files a native binary carries inside itself, read through the resource functions of MatchBox (resourceRead,
+ * resourceExists and resourceList). This is the only class that calls them, so the rest of the module asks a
+ * question and does not care where the answer comes from.
+ *
+ * The JVM has no resource functions yet. There, available() is false and nothing here is called. A test, or a host
+ * that serves resources in another way, passes its own object with the same methods (exists, read, names) to Assets.
+ *
+ *   resources = new Resources();
+ *   if ( resources.available() && resources.exists( "examples/bxtop/themes/night.json" ) ) {
+ *       text = resources.read( "examples/bxtop/themes/night.json" );
+ *   }
+ *
+ * @see Assets
+ */
+class {
+
+	/** Whether this runtime has the resource functions, found out once. */
+	property name="supported" type="boolean";
+
+	/**
+	 * Whether this runtime has the resource functions. It calls one, never asks for the name of the runtime: a runtime
+	 * without the function throws, and getFunctionList() is not the same on every runtime.
+	 *
+	 * @return True when resourceExists exists.
+	 */
+	function available() {
+		if ( !structKeyExists( variables, "supported" ) ) {
+			try {
+				resourceExists( "" );
+				variables.supported = true;
+			} catch ( any problem ) {
+				variables.supported = false;
+			}
+		}
+		return variables.supported;
+	}
+
+	/**
+	 * Whether a file or folder is among the resources.
+	 *
+	 * @path The resource path, such as examples/bxtop/themes.
+	 *
+	 * @return True when it exists, false when it does not or this runtime has no resources.
+	 */
+	function exists( required string path ) {
+		return available() && resourceExists( arguments.path );
+	}
+
+	/**
+	 * A resource as text.
+	 *
+	 * @path The resource path.
+	 *
+	 * @return The text, UTF-8.
+	 */
+	function read( required string path ) {
+		return resourceRead( arguments.path, "utf-8" );
+	}
+
+	/**
+	 * The names of the files in a resource folder, sorted. It does not look in the folders below.
+	 *
+	 * @path   The resource folder.
+	 * @filter A glob for the names, such as *.json.
+	 *
+	 * @return An array of file names, empty when the folder is not there or this runtime has no resources.
+	 */
+	function names( required string path, string filter = "*" ) {
+		if ( !available() || !resourceExists( arguments.path ) ) {
+			return [];
+		}
+		return resourceList( arguments.path, false, "name", arguments.filter, "name", "file" );
+	}
+
+}

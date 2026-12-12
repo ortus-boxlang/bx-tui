@@ -43,6 +43,10 @@ class {
 - Shortcuts are written in their canonical form by `Key::format( Key::parse( shortcut ) )`. Note that `Ctrl+R` with a capital R means `ctrl+shift+r`.
 - An environment is picked from the option `environment`, then the `ENVIRONMENT` variable, then the host name. The patterns are regular expressions and the first match wins.
 
+## Loading without a folder
+
+A native binary has no app folder to scan. The baker (`bin/bxtui-bake.bxs`) writes the names a scan would find into `Baked.bx`, and `new App( "myapp", { factory : Baked::factory, manifest : Baked::manifest() } )` loads from them: `AppLoader` creates the classes the manifest names and scans nothing. See [Native binaries](native-binaries.md).
+
 ## Handlers and actions
 
 An action is `handler.method`. `counter.increment` calls `increment( context )` on the `Counter` handler. `app.quit` and `app.redraw` are built in. A missing handler or method throws `UnknownAction` and the message lists what exists.

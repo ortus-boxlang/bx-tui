@@ -1,0 +1,105 @@
+import src.test.bx.support.BakedApp;
+
+/**
+ * Specs for Baker: what it writes into the build folder of an app, over a copy of src/test/resources/templateapp.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Bakes the template app once for all specs.
+	 */
+	function beforeAll() {
+		variables.baked = BakedApp::bake();
+	}
+
+	/**
+	 * Deletes the scratch folder.
+	 */
+	function afterAll() {
+		BakedApp::clean();
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Baker", () => {
+
+			it( "writes the views, components and layouts as plain templates", () => {
+				var out = variables.baked.baker.out();
+				for ( var file in [ "views/main.bxm", "layouts/frame.bxm", "components/card.bxm" ] ) {
+					expect( fileExists( out & "/" & file ) ).toBeTrue( file );
+					expect( fileRead( out & "/" & file ) ).toInclude( "<bx:set store = request.bxtui.scope.store>" );
+				}
+				expect( variables.baked.report.views ).toBe( [ "main" ] );
+				expect( variables.baked.report.components ).toBe( [ "card" ] );
+				expect( variables.baked.report.layouts ).toBe( [ "frame" ] );
+			} );
+
+			it( "writes the same text as ViewCompiler gives", () => {
+				var source = fileRead( variables.baked.folder & "/views/main.bxm", "utf-8" );
+				var names  = bxModules.bxtui.core.ViewCompiler::scopeNames();
+				expect( fileRead( variables.baked.baker.out() & "/views/main.bxm" ) ).toBe( bxModules.bxtui.core.ViewCompiler::compile( source, names ) );
+			} );
+
+			it( "copies the theme files to the resources folder under the path of the app", () => {
+				var file = variables.baked.baker.resourcesFolder() & "/src/test/resources/templateapp/themes/ocean.json";
+				expect( fileExists( file ) ).toBeTrue();
+				expect( fileRead( file ) ).toBe( fileRead( variables.baked.folder & "/themes/ocean.json" ) );
+				expect( variables.baked.report.themes ).toBe( [ "ocean" ] );
+			} );
+
+			it( "lists the names a scan would find in the manifest", () => {
+				var manifest = variables.baked.report.manifest;
+				expect( manifest.config ).toBeTrue();
+				expect( manifest.models ).toBe( [ "Counter", "Profile" ] );
+				expect( manifest.handlers ).toBe( [ "Counter", "Profile" ] );
+				expect( manifest.templates.path ).toBe( variables.baked.include );
+				expect( manifest.templates.views ).toBe( [ "main" ] );
+				expect( manifest.folders.themes ).toBe( [] );
+				var scanned = bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.templateapp" );
+				expect( structKeyArray( scanned.models ).sort( "text" ) ).toBe( manifest.models.map( ( n ) => lCase( n ) ) );
+			} );
+
+			it( "writes a factory with one literal new for every class", () => {
+				var text = fileRead( variables.baked.baker.out() & "/Baked.bx" );
+				for ( var name in [ "config.Tui", "models.Counter", "models.Profile", "handlers.Counter", "handlers.Profile" ] ) {
+					expect( text ).toInclude( 'case "src.test.resources.templateapp.' & name & '": return new src.test.resources.templateapp.' & name & "();" );
+				}
+				expect( text ).toInclude( "static function manifest()" );
+				expect( text ).toInclude( "static function factory( required string className )" );
+			} );
+
+			it( "documents the generated class", () => {
+				var text = fileRead( variables.baked.baker.out() & "/Baked.bx" );
+				expect( text ).toInclude( "@className" );
+				expect( text ).toInclude( "@return" );
+			} );
+
+			it( "empties the build folder first, so a deleted view is gone", () => {
+				var stale = variables.baked.baker.out() & "/views/old.bxm";
+				fileWrite( stale, "x" );
+				variables.baked.baker.bake();
+				expect( fileExists( stale ) ).toBeFalse();
+				expect( fileExists( variables.baked.baker.out() & "/views/main.bxm" ) ).toBeTrue();
+			} );
+
+			it( "bakes an app without views or themes", () => {
+				var dir = getTempDirectory() & "bxtui-bake-" & createUUID();
+				directoryCreate( dir & "/models", true );
+				fileWrite( dir & "/models/Thing.bx", "class { }" );
+				var report = new bxModules.bxtui.mvc.Baker( "demo.thing", dir ).bake();
+				expect( report.views ).toBe( [] );
+				expect( report.themes ).toBe( [] );
+				expect( report.manifest.config ).toBeFalse();
+				expect( report.manifest.models ).toBe( [ "Thing" ] );
+				directoryDelete( dir, true );
+			} );
+
+			it( "throws AppNotFound for a folder that is not there", () => {
+				expect( () => new bxModules.bxtui.mvc.Baker( "no.app", getTempDirectory() & "bxtui-no-" & createUUID() ).bake() ).toThrow( "AppNotFound" );
+			} );
+		} );
+	}
+
+}

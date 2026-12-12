@@ -1,0 +1,100 @@
+import src.test.bx.support.BakedApp;
+import src.test.bx.support.TemplateApp;
+
+/**
+ * Specs for an app that runs from a manifest, as a native binary does: AppLoader without a scan, ViewRenderer including the
+ * baked templates, and the template app showing the same golden screens as the unbaked app.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Bakes the template app once for all specs.
+	 */
+	function beforeAll() {
+		variables.baked = BakedApp::bake();
+	}
+
+	/**
+	 * Deletes the scratch folder.
+	 */
+	function afterAll() {
+		BakedApp::clean();
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "AppLoader with a manifest", () => {
+
+			it( "scans nothing: a folder that does not exist is fine and the factory gets the names of the manifest", () => {
+				var made = [];
+				var app  = bxModules.bxtui.mvc.AppLoader::load(
+					"demo.app",
+					getTempDirectory() & "bxtui-nothing-" & createUUID(),
+					"",
+					( className ) => { made.append( className ); return {}; },
+					{ config : false, models : [ "Cart" ], handlers : [ "Shop" ], folders : { views : [ "x" ] } }
+				);
+				expect( made ).toBe( [ "demo.app.models.Cart", "demo.app.handlers.Shop" ] );
+				expect( structKeyArray( app.models ) ).toBe( [ "cart" ] );
+				expect( structKeyArray( app.handlers ) ).toBe( [ "shop" ] );
+				expect( app.folders.views ).toBe( [ "x" ] );
+				expect( app.folders.layouts ).toBe( [] );
+				expect( app.settings ).toBe( {} );
+			} );
+
+			it( "creates and reads config/Tui.bx only when the manifest says there is one", () => {
+				var made = [];
+				bxModules.bxtui.mvc.AppLoader::load( "demo.app", "/nowhere", "", ( className ) => { made.append( className ); return { configure : () => { return { theme : "dawn" }; } }; }, { config : true, models : [], handlers : [], folders : {} } );
+				expect( made ).toBe( [ "demo.app.config.Tui" ] );
+			} );
+
+			it( "still throws AppNotFound for a folder that is not there when there is no manifest", () => {
+				expect( () => bxModules.bxtui.mvc.AppLoader::load( "src.test.resources.nothing" ) ).toThrow( "AppNotFound" );
+			} );
+		} );
+
+		describe( "a baked app", () => {
+
+			it( "gives the path to include for a template, whatever the case of the name", () => {
+				var renderer = new bxModules.bxtui.mvc.ViewRenderer( javacast( "null", 0 ), variables.baked.folder, variables.baked.report.manifest );
+				expect( renderer.locate( "views", "main" ) ).toBe( variables.baked.include & "/views/main.bxm" );
+				expect( renderer.locate( "views", "MAIN" ) ).toBe( variables.baked.include & "/views/MAIN.bxm" );
+				expect( renderer.locate( "views", "missing" ) ).toBe( "" );
+				expect( renderer.names( "layouts" ) ).toBe( [ "frame" ] );
+			} );
+
+			it( "reads and compiles nothing at run time: no cache folder is made", () => {
+				var cache = getTempDirectory() & "bxtui-views-" & hash( variables.baked.options.directory ) & "/";
+				var app   = TemplateApp::make( variables.baked.options );
+				app.terminal().engine().send( "i" );
+				app.terminal().engine().send( "q" );
+				app.run( "main" );
+				expect( app.store().model( "counter" ).count() ).toBe( 1 );
+				expect( directoryExists( cache ) ).toBeFalse();
+			} );
+
+			it( "throws ViewNotFound for a view that was not baked", () => {
+				var renderer = new bxModules.bxtui.mvc.ViewRenderer( javacast( "null", 0 ), variables.baked.folder, variables.baked.report.manifest );
+				expect( () => renderer.render( "views", "missing", renderer.scope() ) ).toThrow( "ViewNotFound" );
+			} );
+
+			it( "registers the theme files through the resources, because the folder is gone", () => {
+				var app = TemplateApp::make( variables.baked.options );
+				expect( app.assets().onDisk() ).toBeFalse();
+				expect( app.themes().names() ).toInclude( "ocean" );
+				expect( app.themeFileProblems() ).toBe( [] );
+				expect( variables.baked.resources.asked() ).toInclude( "read src/test/resources/templateapp/themes/ocean.json" );
+			} );
+
+			for ( var c in TemplateApp::cases() ) {
+				var caseName = c.name;
+				it( caseName & " shows the golden screen of the unbaked app", () => {
+					expect( TemplateApp::record( caseName, variables.baked.options ) ).toBe( TemplateApp::golden( caseName ) );
+				} );
+			}
+		} );
+	}
+
+}

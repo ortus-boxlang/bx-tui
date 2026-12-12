@@ -1,0 +1,138 @@
+/**
+ * The small files an app reads at run time (its theme files today). One question, where do they come from, has one
+ * answer here:
+ *
+ *   + the app folder, when it exists on disk. This is the JVM, a MatchBox script run from source, and a binary started
+ *     in the source tree. Files can change while the app runs.
+ *   + the resources of the binary otherwise. A native build packs them (matchbox --resources), so the binary needs no folder.
+ *
+ * Paths are relative to the app folder, such as themes/night.json. A resource path is the same path under a prefix,
+ * the dotted root of the app as a path (examples/bxtop).
+ *
+ *   assets = new Assets( "/path/to/examples/bxtop", "examples/bxtop" );
+ *   assets.names( "themes", "*.json" );   // [ "ember.json", "night.json" ]
+ *   assets.read( "themes/night.json" );
+ *
+ * Code that is not data (classes, views) is never read through here: classes are instantiated and views are included.
+ *
+ * @see Resources
+ * @see ThemeFiles
+ */
+class {
+
+	/** The app folder on disk. */
+	property name="directory" type="string";
+
+	/** The folder the same files have among the resources. */
+	property name="prefix" type="string";
+
+	/** The object that answers for the resources: exists( path ), read( path ), names( path, filter ). */
+	property name="resources";
+
+	/** True when the app folder exists, so files are read from disk. */
+	property name="diskMode" type="boolean";
+
+	/**
+	 * Create the assets of an app.
+	 *
+	 * @directory The app folder. It does not have to exist: then the resources answer.
+	 * @prefix    The resource folder of the app. Empty for resources at the top.
+	 * @resources An object with exists, read and names. Defaults to a Resources, which calls the resource functions.
+	 *
+	 * @return The assets.
+	 */
+	function init( required string directory, string prefix = "", any resources ) {
+		variables.directory = reReplace( replace( arguments.directory, char( 92 ), "/", "all" ), "/+$", "" );
+		variables.prefix    = reReplace( replace( arguments.prefix, char( 92 ), "/", "all" ), "^/+|/+$", "", "all" );
+		variables.resources = !isNull( arguments.resources ) ? arguments.resources : new bxModules.bxtui.mvc.Resources();
+		variables.diskMode    = len( variables.directory ) > 0 && directoryExists( variables.directory );
+		return this;
+	}
+
+	/**
+	 * Whether the files are read from disk (the folder exists) and not from resources.
+	 *
+	 * @return True for disk.
+	 */
+	function onDisk() {
+		return variables.diskMode;
+	}
+
+	/**
+	 * Whether a file or folder exists.
+	 *
+	 * @path The path relative to the app folder.
+	 *
+	 * @return True when it does.
+	 */
+	function exists( required string path ) {
+		if ( variables.diskMode ) {
+			var full = onDiskPath( arguments.path );
+			return fileExists( full ) || directoryExists( full );
+		}
+		return variables.resources.exists( inResources( arguments.path ) );
+	}
+
+	/**
+	 * A file as text.
+	 *
+	 * @path The path relative to the app folder.
+	 *
+	 * @return The text, UTF-8.
+	 */
+	function read( required string path ) {
+		return variables.diskMode ? fileRead( onDiskPath( arguments.path ), "utf-8" ) : variables.resources.read( inResources( arguments.path ) );
+	}
+
+	/**
+	 * The names of the files in a folder, sorted. The folders below are not listed.
+	 *
+	 * @path   The folder relative to the app folder.
+	 * @filter A glob for the names, such as *.json.
+	 *
+	 * @return An array of file names, empty when the folder is not there.
+	 */
+	function names( required string path, string filter = "*" ) {
+		if ( variables.diskMode ) {
+			var full = onDiskPath( arguments.path );
+			return directoryExists( full ) ? directoryList( full, false, "name", arguments.filter ).sort( "text" ) : [];
+		}
+		return variables.resources.names( inResources( arguments.path ), arguments.filter ).sort( "text" );
+	}
+
+	/**
+	 * A value that changes when a file is saved. Resources never change while a program runs, so they have none.
+	 *
+	 * @path The path relative to the app folder.
+	 *
+	 * @return Text, empty for a resource or a file that is gone.
+	 */
+	function stamp( required string path ) {
+		if ( !variables.diskMode ) {
+			return "";
+		}
+		var full  = onDiskPath( arguments.path );
+		var found = directoryList( getDirectoryFromPath( full ), false, "query", listLast( full, "/" ) );
+		return found.recordCount ? toString( found.dateLastModified[ 1 ] ) & "|" & found.size[ 1 ] : "";
+	}
+
+	/**
+	 * The path of a file on disk.
+	 *
+	 * @path The path relative to the app folder.
+	 */
+	private function onDiskPath( required string path ) {
+		return variables.directory & "/" & reReplace( replace( arguments.path, char( 92 ), "/", "all" ), "^/+", "" );
+	}
+
+	/**
+	 * The path of a file among the resources.
+	 *
+	 * @path The path relative to the app folder.
+	 */
+	private function inResources( required string path ) {
+		var relative = reReplace( replace( arguments.path, char( 92 ), "/", "all" ), "^/+|/+$", "", "all" );
+		return len( variables.prefix ) ? variables.prefix & ( len( relative ) ? "/" & relative : "" ) : relative;
+	}
+
+}

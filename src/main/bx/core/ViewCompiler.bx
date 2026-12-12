@@ -22,6 +22,15 @@
 class {
 
 	/**
+	 * The names of the view scope: the variables a compiled template can use. The ViewRenderer fills them, the Baker compiles with them.
+	 *
+	 * @return An array of names.
+	 */
+	static function scopeNames() {
+		return [ "store", "models", "context", "settings", "environment", "properties", "component", "state" ];
+	}
+
+	/**
 	 * Compile the source of a view.
 	 *
 	 * @source The template text.

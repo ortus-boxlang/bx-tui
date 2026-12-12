@@ -6,7 +6,7 @@ dir = getTempDirectory() & "bxtui-themefiles-" & createUUID();
 directoryCreate( dir );
 fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "red", "button.focus" : { "reverse" : true } } }' );
 themes = new bxModules.bxtui.core.Themes();
-files = new bxModules.bxtui.mvc.ThemeFiles( themes, dir );
+files = new bxModules.bxtui.mvc.ThemeFiles( themes, new bxModules.bxtui.mvc.Assets( dir ), "" );
 expect( files.loadAll().names.toList(), "night", "loaded" );
 expect( themes.get( "night" ).style( "primary" ).toString(), "Style(fg=Color(red))", "token" );
 expect( themes.get( "night" ).style( "button.focus" ).toString(), "Style(reverse)", "struct token" );

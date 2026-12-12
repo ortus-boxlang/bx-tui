@@ -26,6 +26,9 @@ class {
 	/** The Themes registered for this app. */
 	property name="themesInstance";
 
+	/** The Assets the app reads its small files from: its folder on disk, or the resources of a native binary. */
+	property name="assetSet";
+
 	/** The Tui session the app draws and reads input through. */
 	property name="session";
 
@@ -87,15 +90,16 @@ class {
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
 	 * @root    The dotted path of the app folder.
-	 * @options directory (folder on disk), environment (name), factory (see AppLoader), engine, width, height and mode for the tui() session, tui (a ready session to use instead).
+	 * @options directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead).
 	 */
 	function init( required string root, struct options = {} ) {
-		variables.loaded = bxModules.bxtui.mvc.AppLoader::load( arguments.root, arguments.options.directory ?: "", arguments.options.environment ?: "", arguments.options.factory ?: javacast( "null", 0 ) );
+		variables.loaded = bxModules.bxtui.mvc.AppLoader::load( arguments.root, arguments.options.directory ?: "", arguments.options.environment ?: "", arguments.options.factory ?: javacast( "null", 0 ), arguments.options.manifest ?: javacast( "null", 0 ) );
+		variables.assetSet       = new bxModules.bxtui.mvc.Assets( variables.loaded.directory, replace( arguments.root, ".", "/", "all" ), arguments.options.resources ?: javacast( "null", 0 ) );
 		variables.storeInstance  = new bxModules.bxtui.mvc.Store();
 		variables.eventsInstance = new bxModules.bxtui.mvc.Events();
 		variables.timersInstance = new bxModules.bxtui.mvc.Timers();
 		variables.themesInstance = new bxModules.bxtui.core.Themes();
-		variables.themeFileSet   = new bxModules.bxtui.mvc.ThemeFiles( variables.themesInstance, variables.loaded.directory & "/themes" );
+		variables.themeFileSet   = new bxModules.bxtui.mvc.ThemeFiles( variables.themesInstance, variables.assetSet );
 		variables.themeProblems  = variables.themeFileSet.loadAll().problems;
 		variables.activeTheme    = variables.loaded.theme;
 		variables.quitCode       = 0;
@@ -105,7 +109,7 @@ class {
 		variables.viewName       = "";
 		variables.lastAction     = {};
 		variables.layoutName     = variables.loaded.settings.layout ?: "";
-		variables.viewRenderer   = new bxModules.bxtui.mvc.ViewRenderer( this, variables.loaded.directory );
+		variables.viewRenderer   = new bxModules.bxtui.mvc.ViewRenderer( this, variables.loaded.directory, arguments.options.manifest ?: javacast( "null", 0 ) );
 
 		for ( var name in structKeyArray( variables.loaded.models ) ) {
 			variables.storeInstance.register( name, variables.loaded.models[ name ] );
@@ -366,6 +370,13 @@ class {
 	 * The theme registry.
 	 */
 	function themes() { return variables.themesInstance; }
+
+	/**
+	 * Where the app reads its small files from.
+	 *
+	 * @return An Assets.
+	 */
+	function assets() { return variables.assetSet; }
 
 	/**
 	 * The theme files of the app (the themes/ folder).
