@@ -216,7 +216,7 @@
 		
 		
 		
-			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init-required-string-root-required-string-directory-string-build--baked-string-include-">Any init&#x28; required string root, required string directory, string build &#x3d; &amp;quot&#x3b;baked&amp;quot&#x3b;, string include &#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-bake">Any bake&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-out">Any out&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-resourcesfolder">Any resourcesFolder&#x28;&#x29;</a></li><li class="toc-level-2"><a href="#private-methods">Private methods</a></li><li class="toc-level-3"><a href="#any-baketemplates-required-string-kind-">Any bakeTemplates&#x28; required string kind &#x29;</a></li><li class="toc-level-3"><a href="#any-bakethemes">Any bakeThemes&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-writebaked-required-struct-report-">Any writeBaked&#x28; required struct report &#x29;</a></li></ul></nav>
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#properties">Properties</a></li><li class="toc-level-2"><a href="#constructor">Constructor</a></li><li class="toc-level-3"><a href="#any-init-required-string-root-required-string-directory-string-build--baked-string-include-">Any init&#x28; required string root, required string directory, string build &#x3d; &amp;quot&#x3b;baked&amp;quot&#x3b;, string include &#x29;</a></li><li class="toc-level-2"><a href="#public-methods">Public methods</a></li><li class="toc-level-3"><a href="#any-bake">Any bake&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-out">Any out&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-resourcesfolder">Any resourcesFolder&#x28;&#x29;</a></li><li class="toc-level-2"><a href="#private-methods">Private methods</a></li><li class="toc-level-3"><a href="#any-underworkingfolder-required-string-folder-">Any underWorkingFolder&#x28; required string folder &#x29;</a></li><li class="toc-level-3"><a href="#any-baketemplates-required-string-kind-">Any bakeTemplates&#x28; required string kind &#x29;</a></li><li class="toc-level-3"><a href="#any-bakethemes">Any bakeThemes&#x28;&#x29;</a></li><li class="toc-level-3"><a href="#any-writebaked-required-struct-report-">Any writeBaked&#x28; required struct report &#x29;</a></li></ul></nav>
 		
 		
 		
@@ -250,7 +250,7 @@ report.views;   // [ &quot;main&quot; ]</p>
 <tr><td><code>root</code></td><td><code>string</code></td><td>—</td><td>The dotted path of the app, such as examples.bxtop.</td></tr>
 <tr><td><code>directory</code></td><td><code>string</code></td><td>—</td><td>The app folder.</td></tr>
 <tr><td><code>build</code></td><td><code>string</code></td><td>—</td><td>The name of the build folder inside the app folder.</td></tr>
-<tr><td><code>includePath</code></td><td><code>string</code></td><td>—</td><td>The path the entry script includes the baked templates by, such as /baked.</td></tr>
+<tr><td><code>includePath</code></td><td><code>string</code></td><td>—</td><td>The path the baked templates are included by, such as /examples/bxtop/baked: a path under the working folder of the build.</td></tr>
 </tbody>
 </table></div>
 <style>
@@ -281,7 +281,7 @@ report.views;   // [ &quot;main&quot; ]</p>
 <tr><td><code>root</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The dotted path of the app.</td></tr>
 <tr><td><code>directory</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The app folder.</td></tr>
 <tr><td><code>build</code></td><td><code>string</code></td><td>no</td><td><code>baked</code></td><td>The name of the build folder inside the app folder.</td></tr>
-<tr><td><code>include</code></td><td><code>string</code></td><td>no</td><td>—</td><td>The path the baked templates are included by. Defaults to / and the build folder, which is right when the entry            script of the binary is in the app folder. Otherwise it is the path from the entry script's folder, or from a mapping.</td></tr>
+<tr><td><code>include</code></td><td><code>string</code></td><td>no</td><td>—</td><td>The path the baked templates are included by. Defaults to the build folder as a path under the working folder,            which is what / stands for in a program run from source and in a MatchBox build, such as /examples/bxtop/baked            when the baker and the build run in the root of the repository. Give it when the build folder is not under the            working folder.</td></tr>
 </tbody>
 </table></div>
 <ul>
@@ -296,7 +296,7 @@ report.views;   // [ &quot;main&quot; ]</p>
 <p>Bake the app. The build folder is emptied first, so a view that was deleted is gone from the next binary.</p>
 <ul>
 <li><strong>Returns</strong> A struct with the names that were baked (views, components, layouts, themes, models, handlers), out (the build folder) and manifest (what Baked.bx returns).</li>
-<li><strong>@throws</strong> AppNotFound When the app folder does not exist.</li>
+<li><strong>@throws</strong> IncludePathUnknown When no include path was given and the build folder is not under the working folder.</li>
 </ul>
 </div>
 <div class="bx-filter-item" data-n="Any out()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
@@ -316,6 +316,23 @@ report.views;   // [ &quot;main&quot; ]</p>
 </div>
 <div x-show="(k==='all'||k==='private')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
 <h2 id="private-methods"><a href="#private-methods" id="private-methods" name="private-methods" class="anchor"></a>Private methods</h2>
+<div class="bx-filter-item" data-n="Any underWorkingFolder( required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<h3 id="any-underworkingfolder-required-string-folder-"><a href="#any-underworkingfolder-required-string-folder-" id="any-underworkingfolder-required-string-folder-" name="any-underworkingfolder-required-string-folder-" class="anchor"></a><code>Any underWorkingFolder( required string folder )</code></h3>
+<p>The path of a folder under the working folder, which is how an include reaches it (/ is the working folder, in a program
+run from source and in a MatchBox native build, which keys the templates it packs the same way).</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
+</thead>
+<tbody>
+<tr><td><code>folder</code></td><td><code>string</code></td><td>yes</td><td>—</td><td>The folder.</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Returns</strong> The rooted path, such as /examples/bxtop/baked.</li>
+<li><strong>@throws</strong> IncludePathUnknown When the folder is not under the working folder.</li>
+</ul>
+</div>
 <div class="bx-filter-item" data-n="Any bakeTemplates( required string kind )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 <h3 id="any-baketemplates-required-string-kind-"><a href="#any-baketemplates-required-string-kind-" id="any-baketemplates-required-string-kind-" name="any-baketemplates-required-string-kind-" class="anchor"></a><code>Any bakeTemplates( required string kind )</code></h3>
 <p>Compile the templates of one kind and write them under the build folder.</p>

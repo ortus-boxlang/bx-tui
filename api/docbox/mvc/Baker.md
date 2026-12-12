@@ -37,7 +37,7 @@ theme, a model or a handler. See docs/guides/native-binaries.md.
 | `root` | `string` | &mdash; | The dotted path of the app, such as examples.bxtop. |
 | `directory` | `string` | &mdash; | The app folder. |
 | `build` | `string` | &mdash; | The name of the build folder inside the app folder. |
-| `includePath` | `string` | &mdash; | The path the entry script includes the baked templates by, such as /baked. |
+| `includePath` | `string` | &mdash; | The path the baked templates are included by, such as /examples/bxtop/baked: a path under the working folder of the build. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -75,7 +75,7 @@ Create a baker.
 | `root` | `string` | yes | &mdash; | The dotted path of the app. |
 | `directory` | `string` | yes | &mdash; | The app folder. |
 | `build` | `string` | no | `baked` | The name of the build folder inside the app folder. |
-| `include` | `string` | no | &mdash; | The path the baked templates are included by. Defaults to / and the build folder, which is right when the entry            script of the binary is in the app folder. Otherwise it is the path from the entry script's folder, or from a mapping. |
+| `include` | `string` | no | &mdash; | The path the baked templates are included by. Defaults to the build folder as a path under the working folder,            which is what / stands for in a program run from source and in a MatchBox build, such as /examples/bxtop/baked            when the baker and the build run in the root of the repository. Give it when the build folder is not under the            working folder. |
 
 - **Returns** The baker.
 
@@ -100,7 +100,7 @@ Create a baker.
 Bake the app. The build folder is emptied first, so a view that was deleted is gone from the next binary.
 
 - **Returns** A struct with the names that were baked (views, components, layouts, themes, models, handlers), out (the build folder) and manifest (what Baked.bx returns).
-- **@throws** AppNotFound When the app folder does not exist.
+- **@throws** IncludePathUnknown When no include path was given and the build folder is not under the working folder.
 
 
 </div>
@@ -140,6 +140,25 @@ The folder to give the MatchBox build as --resources.
 
 
 ## Private methods
+
+<div class="bx-filter-item" data-n="Any underWorkingFolder( required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any underWorkingFolder( required string folder )`
+
+The path of a folder under the working folder, which is how an include reaches it (/ is the working folder, in a program
+run from source and in a MatchBox native build, which keys the templates it packs the same way).
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The folder. |
+
+- **Returns** The rooted path, such as /examples/bxtop/baked.
+- **@throws** IncludePathUnknown When the folder is not under the working folder.
+
+
+</div>
+
 
 <div class="bx-filter-item" data-n="Any bakeTemplates( required string kind )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 

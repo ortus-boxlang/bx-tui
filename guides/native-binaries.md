@@ -110,8 +110,8 @@ https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop
 
 ## Limits
 
-- The baked templates are included by `/baked/...`, the folder of the entry script, which is where the MatchBox build keys them. Keep the entry script in the app folder, or give the baker `--include` the path from the entry script's folder.
-- Run from source, MatchBox resolves `/` from the working folder, so `run-native.bxs` runs from source only from inside the app folder. From the repository root use `run.bxs`.
+- The baked templates are included by their path under the working folder, such as `/examples/bxtop/baked/views/main.bxm`. `/` is the working folder in a program run from source and in a MatchBox build, and the build keys the templates it packs by that path, so the binary finds them from any folder. Bake and build from the same folder (`bin/build-native.sh` does, from the root of the repository). A build folder outside the working folder has no such path: give the baker `--include`.
+- `run-native.bxs` runs from source from the same folder, the root of the repository, with the same paths.
 - The MatchBox build also packs the raw `views/*.bxm` of the app (it packs every template under the entry script's folder). They are not used.
 - A template the program writes while it runs cannot be compiled: the runner has no compiler. That is why the baker exists.
 - Hot reload of views and `debug` mode work only from source. A binary has no files to watch for views.
