@@ -47,7 +47,7 @@ Every example has the same shape, the [app folder](conventions.md):
 
 ## See them run
 
-Each example has a recording: an animated GIF, an MP4 video (H.264, plays in browsers and QuickTime) and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time. See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
+Each example has a recording: an animated GIF, an MP4 video (H.264, plays in browsers and QuickTime) and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time (`bxtop` uses the seeded fake provider and takes each sample with `r`). See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
 
 | Example | GIF | MP4 | Cast |
 | --- | --- | --- | --- |
@@ -58,6 +58,7 @@ Each example has a recording: an animated GIF, an MP4 video (H.264, plays in bro
 | `terminal` | ![terminal example](../assets/recordings/terminal.gif) | [terminal.mp4](../assets/recordings/terminal.mp4) | [terminal.cast](../assets/recordings/terminal.cast) |
 | `chat` | ![chat example](../assets/recordings/chat.gif) | [chat.mp4](../assets/recordings/chat.mp4) | [chat.cast](../assets/recordings/chat.cast) |
 | `settings` | ![settings example](../assets/recordings/settings.gif) | [settings.mp4](../assets/recordings/settings.mp4) | [settings.cast](../assets/recordings/settings.cast) |
+| `bxtop` | ![bxtop example](../assets/recordings/bxtop.gif) | [bxtop.mp4](../assets/recordings/bxtop.mp4) | [bxtop.cast](../assets/recordings/bxtop.cast) |
 
 ## They are tested
 

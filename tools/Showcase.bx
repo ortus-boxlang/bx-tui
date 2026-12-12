@@ -18,7 +18,7 @@ class {
 	 * @return An array of names, in the order of docs/guides/examples.md.
 	 */
 	static function names() {
-		return [ "counter", "todo", "dashboard", "wizard", "terminal", "chat", "settings" ];
+		return [ "counter", "todo", "dashboard", "wizard", "terminal", "chat", "settings", "bxtop" ];
 	}
 
 	/**
@@ -98,6 +98,12 @@ class {
 				// the tour sets the interval and starts the timer
 				all.environment = "test";
 				return examples.dashboard.Example::make( all );
+			case "bxtop":
+				// seeded data and a manual sampler (the same as BXTOP_PROVIDER=fake BXTOP_INTERVAL=0): the tour takes each sample with r, so every run draws the same screens
+				all.environment = "test";
+				all.provider    = "fake";
+				all.interval    = 0;
+				return examples.bxtop.Example::make( all );
 			case "settings":
 			case "chat":
 			case "terminal":

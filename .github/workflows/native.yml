@@ -1,0 +1,140 @@
+name: Native bxtop
+# Builds examples/bxtop as ONE native binary per platform with MatchBox and publishes the binaries to S3.
+#
+#   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/bxtop-<os>-<arch>[.exe]
+#   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/SHA256SUMS
+#   .../bxtop/latest/...   the same files again, written only by a push to main
+#
+# <version> is the version of gradle.properties, with -snapshot on development (like the module artifacts).
+# MatchBox comes from its `snapshot` release, which every push to MatchBox develop refreshes: the binary needs the
+# resource functions and packed templates (matchbox#315, #316), which the 0.13 release does not have yet.
+# A pull request runs the five builds only when it changes this file, so the workflow checks itself before it merges;
+# every other pull request skips it, and a pull request never publishes. Run it by hand with workflow_dispatch.
+on:
+  push:
+    branches:
+      - development
+      - main
+  pull_request:
+    paths:
+      - .github/workflows/native.yml
+  workflow_dispatch:
+
+# A newer push to the same branch replaces a build that is still running
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP: examples.bxtop
+  MATCHBOX_URL: https://github.com/ortus-boxlang/matchbox/releases/download/snapshot
+
+jobs:
+  build:
+    name: Build ${{ matrix.os }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, arch: x86_64, runner: ubuntu-latest, matchbox: matchbox-linux-x64, ext: "" }
+          - { os: linux, arch: arm64, runner: ubuntu-24.04-arm, matchbox: matchbox-linux-arm64, ext: "" }
+          - { os: macos, arch: arm64, runner: macos-latest, matchbox: matchbox-macos-arm64, ext: "" }
+          - { os: macos, arch: x86_64, runner: macos-15-intel, matchbox: matchbox-macos-x64, ext: "" }
+          - { os: windows, arch: x86_64, runner: windows-latest, matchbox: matchbox-windows-x64.exe, ext: ".exe" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download MatchBox
+        run: |
+          mkdir -p "$RUNNER_TEMP/mb"
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+            -o "$RUNNER_TEMP/mb/${{ matrix.matchbox }}" "$MATCHBOX_URL/${{ matrix.matchbox }}"
+          chmod +x "$RUNNER_TEMP/mb/${{ matrix.matchbox }}"
+          echo "MATCHBOX=$RUNNER_TEMP/mb/${{ matrix.matchbox }}" >> "$GITHUB_ENV"
+
+      - name: Build bxtop
+        run: |
+          mkdir -p out
+          bin/build-native.sh "$APP" "out/bxtop-${{ matrix.os }}-${{ matrix.arch }}"
+          # MatchBox adds .exe on Windows
+          ls -l out
+
+      - name: Run it once in a pseudo terminal (Linux and macOS)
+        if: matrix.os != 'windows'
+        run: python3 -I src/test/pty/native.py "out/bxtop-${{ matrix.os }}-${{ matrix.arch }}" bxtop
+
+      - name: Keep the binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: bxtop-${{ matrix.os }}-${{ matrix.arch }}
+          path: out/bxtop-${{ matrix.os }}-${{ matrix.arch }}*
+          if-no-files-found: error
+
+  publish:
+    name: Publish to S3
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      # secrets cannot be tested in `if`: expose whether the S3 credentials exist
+      HAS_S3: ${{ secrets.AWS_ACCESS_KEY != '' && secrets.AWS_ACCESS_SECRET != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        run: |
+          VERSION=$(grep '^version=' gradle.properties | cut -d'=' -f2)
+          if [[ "${{ github.ref }}" == "refs/heads/development" ]]; then
+            VERSION="$(echo "$VERSION" | sed 's/-.*$//')-snapshot"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Collect the binaries
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bxtop-*
+          path: build/s3/version
+          merge-multiple: true
+
+      - name: Checksums
+        run: |
+          cd build/s3/version
+          chmod +x bxtop-* || true
+          sha256sum bxtop-* > SHA256SUMS
+          cat SHA256SUMS
+          if [[ "${{ github.ref }}" == "refs/heads/main" ]]; then
+            mkdir -p ../latest
+            cp -R . ../latest/
+          fi
+
+      - name: Upload this version to S3
+        if: env.HAS_S3 == 'true'
+        uses: jakejarvis/s3-sync-action@master
+        with:
+          args: --acl public-read
+        env:
+          AWS_S3_BUCKET: "downloads.ortussolutions.com"
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
+          SOURCE_DIR: "build/s3/version"
+          DEST_DIR: "ortussolutions/boxlang-modules/bx-tui/bxtop/${{ env.VERSION }}"
+
+      - name: Upload latest to S3 (main only)
+        if: env.HAS_S3 == 'true' && github.ref == 'refs/heads/main'
+        uses: jakejarvis/s3-sync-action@master
+        with:
+          args: --acl public-read
+        env:
+          AWS_S3_BUCKET: "downloads.ortussolutions.com"
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
+          SOURCE_DIR: "build/s3/latest"
+          DEST_DIR: "ortussolutions/boxlang-modules/bx-tui/bxtop/latest"

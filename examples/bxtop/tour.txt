@@ -1,0 +1,40 @@
+# The tour of the bxtop example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/bxtop.cast.
+# It uses the seeded fake provider and takes each sample by hand with r, so every run shows the same numbers.
+title bx-tui bxtop example
+size 100 30
+pace 500
+wait 1200
+# a few samples: the graphs fill in
+key r r r r r r
+wait 600
+# sort by memory, by pid, by name, back to cpu
+key m
+key p
+key n
+key c
+# move through the process list
+key down down down down
+wait 600
+# filter by name
+key /
+type bx
+key enter
+wait 1200
+key / escape
+wait 600
+# more samples, then pause
+key r r r
+key space
+wait 1000
+key space
+# the other theme
+key t
+wait 1500
+key r r
+# help window with the data source
+key ?
+wait 2500
+key escape
+key t
+key r
+wait 1200
