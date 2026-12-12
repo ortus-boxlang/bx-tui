@@ -52,6 +52,12 @@ jobs:
         with:
           distribution: "temurin"
           java-version: 21
+          cache: gradle
 
       - name: Verify Java Formatting
-        run: ./gradlew spotlessCheck
+        shell: bash
+        run: |
+          retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed"; sleep $((n * 30)); done; return 1; }
+          # resolve the build plugins first: Maven Central answers 429 (too many requests) now and then
+          retry ./gradlew help --console=plain
+          ./gradlew spotlessCheck

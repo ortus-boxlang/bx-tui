@@ -1,0 +1,685 @@
+/**
+ * The checks of the bxtop example that need no screen: the Linux and macOS parsers on captured text, the real providers on
+ * fixtures, the sorting and filtering, the sampler and the number formats. Each check gives an empty string when it holds, or a
+ * text that says what differed. ExampleBxtopSpec turns each into a spec on BoxLang and parity/examplebxtop.bxs runs them on MatchBox.
+ */
+class {
+
+	/**
+	 * The names of the checks.
+	 *
+	 * @return An array of names.
+	 */
+	static function names() {
+		return [
+			"parse-sections", "parse-df", "linux-cpu", "linux-mem", "linux-net", "linux-procs", "linux-misc", "linux-disks",
+			"mac-ps", "mac-memory", "mac-net", "mac-misc", "mac-disks", "linux-ingest", "mac-ingest", "scripts", "fake-provider",
+			"fmt", "graph", "rank", "sampler", "processes", "detect", "shell-async", "linux-real"
+		];
+	}
+
+	/**
+	 * Runs one check.
+	 *
+	 * @name The check name.
+	 *
+	 * @return An empty string when it holds, otherwise what differed.
+	 */
+	static function check( required string name ) {
+		var problems = [];
+		switch ( arguments.name ) {
+			case "parse-sections": problems = BxtopChecks::parseSections(); break;
+			case "parse-df": problems = BxtopChecks::parseDf(); break;
+			case "linux-cpu": problems = BxtopChecks::linuxCpu(); break;
+			case "linux-mem": problems = BxtopChecks::linuxMem(); break;
+			case "linux-net": problems = BxtopChecks::linuxNet(); break;
+			case "linux-procs": problems = BxtopChecks::linuxProcs(); break;
+			case "linux-misc": problems = BxtopChecks::linuxMisc(); break;
+			case "linux-disks": problems = BxtopChecks::linuxDisks(); break;
+			case "mac-ps": problems = BxtopChecks::macPs(); break;
+			case "mac-memory": problems = BxtopChecks::macMemory(); break;
+			case "mac-net": problems = BxtopChecks::macNet(); break;
+			case "mac-misc": problems = BxtopChecks::macMisc(); break;
+			case "mac-disks": problems = BxtopChecks::macDisks(); break;
+			case "linux-ingest": problems = BxtopChecks::linuxIngest(); break;
+			case "mac-ingest": problems = BxtopChecks::macIngest(); break;
+			case "scripts": problems = BxtopChecks::scripts(); break;
+			case "fake-provider": problems = BxtopChecks::fakeProvider(); break;
+			case "fmt": problems = BxtopChecks::fmt(); break;
+			case "graph": problems = BxtopChecks::graph(); break;
+			case "rank": problems = BxtopChecks::rank(); break;
+			case "sampler": problems = BxtopChecks::sampler(); break;
+			case "processes": problems = BxtopChecks::processes(); break;
+			case "detect": problems = BxtopChecks::detect(); break;
+			case "shell-async": problems = BxtopChecks::shellAsync(); break;
+			case "linux-real": problems = BxtopChecks::linuxReal(); break;
+			default: problems = [ "unknown check " & arguments.name ];
+		}
+		return arrayToList( problems, char( 10 ) );
+	}
+
+	/**
+	 * A value as text that does not depend on the runtime: arrays in brackets, structs with sorted keys, numbers with at most three
+	 * decimals.
+	 *
+	 * @value Any value.
+	 *
+	 * @return The text.
+	 */
+	static function show( required value ) {
+		if ( isArray( arguments.value ) ) {
+			var parts = [];
+			for ( var item in arguments.value ) {
+				parts.append( BxtopChecks::show( item ) );
+			}
+			return "[" & arrayToList( parts, "," ) & "]";
+		}
+		if ( isStruct( arguments.value ) ) {
+			var keys  = structKeyArray( arguments.value );
+			keys.sort( "text" );
+			var parts = [];
+			for ( var key in keys ) {
+				parts.append( lCase( key ) & ":" & BxtopChecks::show( arguments.value[ key ] ) );
+			}
+			return "{" & arrayToList( parts, "," ) & "}";
+		}
+		if ( isBoolean( arguments.value ) && !isNumeric( arguments.value ) ) {
+			return arguments.value ? "true" : "false";
+		}
+		if ( isNumeric( arguments.value ) ) {
+			var rounded = round( arguments.value * 1000 ) / 1000;
+			return rounded == int( rounded ) ? int( rounded ) & "" : rounded & "";
+		}
+		return arguments.value & "";
+	}
+
+	/**
+	 * Compares an expected and an actual value.
+	 *
+	 * @problems The array of problems to add to.
+	 * @label    What is compared.
+	 * @expected The expected value.
+	 * @actual   The value found.
+	 */
+	static function same( required array problems, required string label, required expected, required actual ) {
+		var a = BxtopChecks::show( arguments.expected );
+		var b = BxtopChecks::show( arguments.actual );
+		if ( a != b ) {
+			arguments.problems.append( arguments.label & ": expected " & a & " but got " & b );
+		}
+	}
+
+	/**
+	 * A section of a fixture file.
+	 *
+	 * @file    The fixture file name.
+	 * @section The section name.
+	 *
+	 * @return The text.
+	 */
+	static function part( required string file, required string section ) {
+		var found = examples.bxtop.lib.Parse::sections( src.test.bx.support.BxtopCases::fixture( arguments.file ) );
+		return structKeyExists( found, arguments.section ) ? found[ arguments.section ] : "";
+	}
+
+	/**
+	 * A real Linux provider with a fixture, ready to ingest.
+	 */
+	static function linuxProvider() { return new examples.bxtop.lib.LinuxProvider(); }
+
+	/**
+	 * A real macOS provider.
+	 */
+	static function macProvider() { return new examples.bxtop.lib.MacProvider(); }
+
+	/**
+	 * Sections of a script output.
+	 */
+	static function parseSections() {
+		var p = [];
+		var found = examples.bxtop.lib.Parse::sections( "ignored" & char( 10 ) & "@@one" & char( 10 ) & "a" & char( 10 ) & "b" & char( 10 ) & "@@Two" & char( 10 ) & "c" & char( 13 ) & char( 10 ) );
+		BxtopChecks::same( p, "section names", [ "one", "two" ], BxtopChecks::sorted( structKeyArray( found ) ) );
+		BxtopChecks::same( p, "section one", "a" & char( 10 ) & "b", found.one );
+		BxtopChecks::same( p, "section two", "c" & char( 10 ), found.two );
+		BxtopChecks::same( p, "words", [ "a", "b", "c" ], examples.bxtop.lib.Parse::words( "  a" & char( 9 ) & "b   c " ) );
+		BxtopChecks::same( p, "num", [ 12, 0, 7 ], [ examples.bxtop.lib.Parse::num( " 12 " ), examples.bxtop.lib.Parse::num( "x" ), examples.bxtop.lib.Parse::num( "x", 7 ) ] );
+		return p;
+	}
+
+	/**
+	 * The keys of a struct in order.
+	 *
+	 * @keys An array of names.
+	 */
+	static function sorted( required array keys ) {
+		var copy = [];
+		for ( var key in arguments.keys ) {
+			copy.append( lCase( key ) );
+		}
+		copy.sort( "text" );
+		return copy;
+	}
+
+	/**
+	 * The shared df parser.
+	 */
+	static function parseDf() {
+		var p = [];
+		var rows = examples.bxtop.lib.Parse::df( BxtopChecks::part( "linux-run1.txt", "df" ) );
+		BxtopChecks::same( p, "df rows", 5, arrayLen( rows ) );
+		BxtopChecks::same( p, "df root", { device : "/dev/vda", mount : "/", total : 102400000000, used : 40960000000, avail : 61440000000, pct : 40 }, rows[ 2 ] );
+		BxtopChecks::same( p, "df mount with a space", "/mnt/my disk", rows[ 3 ].mount );
+		BxtopChecks::same( p, "df header and junk", 0, arrayLen( examples.bxtop.lib.Parse::df( "Filesystem 1 2 3 4 5" & char( 10 ) & "garbage" ) ) );
+		return p;
+	}
+
+	/**
+	 * /proc/stat.
+	 */
+	static function linuxCpu() {
+		var p = [];
+		var one = examples.bxtop.lib.LinuxParse::cpuStat( BxtopChecks::part( "linux-run1.txt", "stat" ) );
+		var two = examples.bxtop.lib.LinuxParse::cpuStat( BxtopChecks::part( "linux-run2.txt", "stat" ) );
+		BxtopChecks::same( p, "stat", { total : { busy : 1500, idle : 8500 }, cores : [ { busy : 800, idle : 4200 }, { busy : 700, idle : 4300 } ] }, one );
+		BxtopChecks::same( p, "load", { total : 52.5, cores : [ 80, 25 ] }, examples.bxtop.lib.LinuxParse::cpuLoad( one, two ) );
+		BxtopChecks::same( p, "no change", { total : 0, cores : [ 0, 0 ] }, examples.bxtop.lib.LinuxParse::cpuLoad( one, one ) );
+		BxtopChecks::same( p, "empty", { total : { busy : 0, idle : 0 }, cores : [] }, examples.bxtop.lib.LinuxParse::cpuStat( "" ) );
+		return p;
+	}
+
+	/**
+	 * /proc/meminfo.
+	 */
+	static function linuxMem() {
+		var p = [];
+		var mem = examples.bxtop.lib.LinuxParse::memInfo( BxtopChecks::part( "linux-run1.txt", "meminfo" ) );
+		BxtopChecks::same( p, "meminfo", { total : 8192000000, free : 2048000000, available : 5120000000, buffers : 102400000, cached : 2048000000, swapTotal : 2048000000, swapFree : 1536000000 }, mem );
+		var old = examples.bxtop.lib.LinuxParse::memInfo( "MemTotal: 1000 kB" & char( 10 ) & "MemFree: 100 kB" & char( 10 ) & "Buffers: 10 kB" & char( 10 ) & "Cached: 20 kB" );
+		BxtopChecks::same( p, "old kernel available", 130 * 1024, old.available );
+		return p;
+	}
+
+	/**
+	 * /proc/net/dev.
+	 */
+	static function linuxNet() {
+		var p = [];
+		var rows = examples.bxtop.lib.LinuxParse::netDev( BxtopChecks::part( "linux-run1.txt", "netdev" ) );
+		BxtopChecks::same( p, "interfaces", [ "lo", "eth0", "veth12ab" ], [ rows[ 1 ].iface, rows[ 2 ].iface, rows[ 3 ].iface ] );
+		BxtopChecks::same( p, "eth0", { iface : "eth0", rx : 10000000, tx : 2000000 }, rows[ 2 ] );
+		BxtopChecks::same( p, "total", { iface : "eth0", rx : 10000000, tx : 2000000 }, examples.bxtop.lib.LinuxParse::netTotal( rows ) );
+		BxtopChecks::same( p, "no interfaces", { iface : "none", rx : 0, tx : 0 }, examples.bxtop.lib.LinuxParse::netTotal( [] ) );
+		return p;
+	}
+
+	/**
+	 * /proc/[pid]/stat.
+	 */
+	static function linuxProcs() {
+		var p = [];
+		var rows = examples.bxtop.lib.LinuxParse::procStat( BxtopChecks::part( "linux-run1.txt", "procs" ) & char( 10 ) & "junk line" & char( 10 ) );
+		BxtopChecks::same( p, "rows", 5, arrayLen( rows ) );
+		BxtopChecks::same( p, "pids", [ 1, 2, 3, 100, 200 ], [ rows[ 1 ].pid, rows[ 2 ].pid, rows[ 3 ].pid, rows[ 4 ].pid, rows[ 5 ].pid ] );
+		BxtopChecks::same( p, "name with spaces and parentheses", { pid : 100, name : "my app (v2)", state : "R", ppid : 1, ticks : 500, threads : 4, rssPages : 25600 }, rows[ 4 ] );
+		BxtopChecks::same( p, "kernel thread", { pid : 3, name : "rcu_gp", state : "I", ppid : 2, ticks : 0, threads : 1, rssPages : 0 }, rows[ 3 ] );
+		return p;
+	}
+
+	/**
+	 * Load average, uptime, mounts, cpu model, getconf, users.
+	 */
+	static function linuxMisc() {
+		var p = [];
+		BxtopChecks::same( p, "loadavg", [ 0.52, 0.4, 0.3 ], examples.bxtop.lib.LinuxParse::loadAvg( BxtopChecks::part( "linux-run1.txt", "loadavg" ) ) );
+		BxtopChecks::same( p, "loadavg junk", [ 0, 0, 0 ], examples.bxtop.lib.LinuxParse::loadAvg( "x" ) );
+		BxtopChecks::same( p, "uptime", 12345, examples.bxtop.lib.LinuxParse::uptime( BxtopChecks::part( "linux-run1.txt", "uptime" ) ) );
+		BxtopChecks::same( p, "cpu model", "Test Xeon(R) CPU @ 2.30GHz", examples.bxtop.lib.LinuxParse::cpuModel( BxtopChecks::part( "linux-run1.txt", "cpuinfo" ) ) );
+		BxtopChecks::same( p, "getconf", { pageSize : 4096, clock : 100 }, examples.bxtop.lib.LinuxParse::conf( BxtopChecks::part( "linux-run1.txt", "conf" ) ) );
+		BxtopChecks::same( p, "getconf junk", { pageSize : 4096, clock : 100 }, examples.bxtop.lib.LinuxParse::conf( "" ) );
+		BxtopChecks::same( p, "users", { p1 : "root", p100 : "alice", p200 : "alice" }, examples.bxtop.lib.LinuxParse::users( BxtopChecks::part( "linux-run1.txt", "users" ) ) );
+		var types = examples.bxtop.lib.LinuxParse::mountTypes( BxtopChecks::part( "linux-run1.txt", "mounts" ) );
+		BxtopChecks::same( p, "mount type of a path with a space", "ext4", types[ "/mnt/my disk" ] );
+		return p;
+	}
+
+	/**
+	 * The disk rows of Linux.
+	 */
+	static function linuxDisks() {
+		var p = [];
+		var rows = examples.bxtop.lib.LinuxParse::disks( BxtopChecks::part( "linux-run1.txt", "df" ), BxtopChecks::part( "linux-run1.txt", "mounts" ) );
+		BxtopChecks::same( p, "mounts shown", [ "/", "/mnt/my disk" ], [ rows[ 1 ].mount, rows[ 2 ].mount ] );
+		BxtopChecks::same( p, "count", 2, arrayLen( rows ) );
+		BxtopChecks::same( p, "types", [ "ext4", "ext4" ], [ rows[ 1 ].type, rows[ 2 ].type ] );
+		BxtopChecks::same( p, "without /proc/mounts the type is unknown, pseudo paths still go", [ "/", "/mnt/my disk", "/mnt/tools" ], BxtopChecks::mounts( examples.bxtop.lib.LinuxParse::disks( BxtopChecks::part( "linux-run1.txt", "df" ) ) ) );
+		return p;
+	}
+
+	/**
+	 * ps on macOS.
+	 */
+	static function macPs() {
+		var p = [];
+		var rows = examples.bxtop.lib.MacParse::ps( BxtopChecks::part( "macos-run1.txt", "ps" ) );
+		BxtopChecks::same( p, "rows", 4, arrayLen( rows ) );
+		BxtopChecks::same( p, "launchd", { pid : 1, ppid : 0, user : "root", state : "Ss", seconds : 12.5, rssKb : 15120, name : "launchd" }, rows[ 1 ] );
+		BxtopChecks::same( p, "name with spaces and parentheses", "Google Chrome Helper (Renderer)", rows[ 2 ].name );
+		BxtopChecks::same( p, "hours in cpu time", 3723.45, rows[ 2 ].seconds );
+		BxtopChecks::same( p, "cpu times", [ 1.25, 754.56, 3723.45, 0 ], [ examples.bxtop.lib.MacParse::cpuTime( "0:01.25" ), examples.bxtop.lib.MacParse::cpuTime( "12:34.56" ), examples.bxtop.lib.MacParse::cpuTime( "1:02:03.45" ), examples.bxtop.lib.MacParse::cpuTime( "x" ) ] );
+		return p;
+	}
+
+	/**
+	 * vm_stat, memory and swap on macOS.
+	 */
+	static function macMemory() {
+		var p = [];
+		var vm = examples.bxtop.lib.MacParse::vmStat( BxtopChecks::part( "macos-run1.txt", "vmstat" ) );
+		BxtopChecks::same( p, "vm_stat", { pageSize : 16384, free : 1638400000, active : 3276800000, inactive : 2457600000, speculative : 163840000, wired : 1966080000, compressor : 1310720000, purgeable : 81920000 }, vm );
+		var mem = examples.bxtop.lib.MacParse::memory( vm, 17179869184 );
+		BxtopChecks::same( p, "memory", { total : 17179869184, used : 6553600000, cached : 2621440000, free : 8004829184, available : 10626269184 }, mem );
+		BxtopChecks::same( p, "swap", { total : 2147483648, used : 1237581824 }, examples.bxtop.lib.MacParse::swapUsage( BxtopChecks::part( "macos-run1.txt", "swap" ) ) );
+		BxtopChecks::same( p, "sizes", [ 1024, 1536, 2147483648, 5 ], [ examples.bxtop.lib.MacParse::sized( "1K" ), examples.bxtop.lib.MacParse::sized( "1.5k" ), examples.bxtop.lib.MacParse::sized( "2G" ), examples.bxtop.lib.MacParse::sized( "5" ) ] );
+		return p;
+	}
+
+	/**
+	 * netstat -ib.
+	 */
+	static function macNet() {
+		var p = [];
+		var rows = examples.bxtop.lib.MacParse::netstat( BxtopChecks::part( "macos-run1.txt", "netstat" ) );
+		BxtopChecks::same( p, "link rows", [ "lo0", "en0", "utun0", "awdl0" ], [ rows[ 1 ].iface, rows[ 2 ].iface, rows[ 3 ].iface, rows[ 4 ].iface ] );
+		BxtopChecks::same( p, "count", 4, arrayLen( rows ) );
+		BxtopChecks::same( p, "lo0 without an address", { iface : "lo0", rx : 412399056, tx : 412399056 }, rows[ 1 ] );
+		BxtopChecks::same( p, "en0 with a mac address", { iface : "en0", rx : 8123456789, tx : 1234567890 }, rows[ 2 ] );
+		BxtopChecks::same( p, "total without tunnels", { iface : "en0", rx : 8123456789, tx : 1234567890 }, examples.bxtop.lib.MacParse::netTotal( rows ) );
+		return p;
+	}
+
+	/**
+	 * Load average, boot time on macOS.
+	 */
+	static function macMisc() {
+		var p = [];
+		BxtopChecks::same( p, "loadavg", [ 2.35, 2.1, 1.98 ], examples.bxtop.lib.MacParse::loadAvg( BxtopChecks::part( "macos-run1.txt", "loadavg" ) ) );
+		BxtopChecks::same( p, "boot time", 1765000000, examples.bxtop.lib.MacParse::bootTime( BxtopChecks::part( "macos-run1.txt", "boottime" ) ) );
+		BxtopChecks::same( p, "boot time junk", 0, examples.bxtop.lib.MacParse::bootTime( "nothing" ) );
+		return p;
+	}
+
+	/**
+	 * Disk rows of macOS.
+	 */
+	static function macDisks() {
+		var p = [];
+		var rows = examples.bxtop.lib.MacParse::disks( BxtopChecks::part( "macos-run1.txt", "df" ) );
+		BxtopChecks::same( p, "mounts", [ "/", "/System/Volumes/Data", "/Volumes/Backup Drive" ], [ rows[ 1 ].mount, rows[ 2 ].mount, rows[ 3 ].mount ] );
+		BxtopChecks::same( p, "count", 3, arrayLen( rows ) );
+		BxtopChecks::same( p, "data volume", 47, round( rows[ 2 ].pct ) );
+		return p;
+	}
+
+	/**
+	 * Two Linux runs through the provider: rates from counters.
+	 */
+	static function linuxIngest() {
+		var p = [];
+		var provider = BxtopChecks::linuxProvider();
+		var first = provider.ingest( src.test.bx.support.BxtopCases::fixture( "linux-run1.txt" ), 5000 );
+		BxtopChecks::same( p, "first run has no rates", [ 0, 0, 0 ], [ first.cpu.total, first.net.rx, first.procs[ 2 ].cpu ] );
+		var snap = provider.ingest( src.test.bx.support.BxtopCases::fixture( "linux-run2.txt" ), 6000 );
+		BxtopChecks::same( p, "stamp", 2, snap.stamp );
+		BxtopChecks::same( p, "cpu", { total : 52.5, cores : [ 80, 25 ] }, snap.cpu );
+		BxtopChecks::same( p, "memory", { total : 8192000000, used : 3072000000, cached : 2150400000, free : 1945600000, available : 5120000000 }, snap.mem );
+		BxtopChecks::same( p, "swap", { total : 2048000000, used : 512000000 }, snap.swap );
+		BxtopChecks::same( p, "network", { iface : "eth0", rx : 500000, tx : 100000, rxTotal : 10500000, txTotal : 2100000 }, snap.net );
+		BxtopChecks::same( p, "kernel threads are left out", [ 1, 100, 200 ], [ snap.procs[ 1 ].pid, snap.procs[ 2 ].pid, snap.procs[ 3 ].pid ] );
+		BxtopChecks::same( p, "process cpu", [ 2, 40, 0 ], [ snap.procs[ 1 ].cpu, snap.procs[ 2 ].cpu, snap.procs[ 3 ].cpu ] );
+		BxtopChecks::same( p, "process", { pid : 100, ppid : 1, user : "alice", name : "my app (v2)", state : "R", cpu : 40, mem : 104857600, memPct : 1.3, threads : 4 }, snap.procs[ 2 ] );
+		BxtopChecks::same( p, "slow things stay from the full run", [ "testbox", "Test Xeon(R) CPU @ 2.30GHz", 2, 12345, "Linux" ], [ snap.host, snap.cpuModel, arrayLen( snap.disks ), snap.uptime, snap.os ] );
+		BxtopChecks::same( p, "load", [ 0.52, 0.4, 0.3 ], snap.load );
+		return p;
+	}
+
+	/**
+	 * Two macOS runs through the provider.
+	 */
+	static function macIngest() {
+		var p = [];
+		var provider = BxtopChecks::macProvider();
+		var first = provider.ingest( src.test.bx.support.BxtopCases::fixture( "macos-run1.txt" ), 5000 );
+		BxtopChecks::same( p, "first run has no rates", [ 0, 0, 0 ], [ first.cpu.total, first.net.rx, first.procs[ 2 ].cpu ] );
+		var snap = provider.ingest( src.test.bx.support.BxtopCases::fixture( "macos-run2.txt" ), 6000 );
+		BxtopChecks::same( p, "cpu total and no cores", { total : 10, cores : [] }, snap.cpu );
+		BxtopChecks::same( p, "process cpu", [ 10, 50, 20, 0 ], [ snap.procs[ 1 ].cpu, snap.procs[ 2 ].cpu, snap.procs[ 3 ].cpu, snap.procs[ 4 ].cpu ] );
+		BxtopChecks::same( p, "process", { pid : 345, ppid : 1, user : "alice", name : "Google Chrome Helper (Renderer)", state : "S", cpu : 50, mem : 493682688, memPct : 2.9, threads : 0 }, snap.procs[ 2 ] );
+		return p;
+	}
+
+	/**
+	 * The mount points of disk rows.
+	 *
+	 * @rows Disk rows.
+	 */
+	static function mounts( required array rows ) {
+		var found = [];
+		for ( var row in arguments.rows ) {
+			found.append( row.mount );
+		}
+		return found;
+	}
+
+	/**
+	 * The scripts the real providers run.
+	 */
+	static function scripts() {
+		var p = [];
+		var linux = BxtopChecks::linuxProvider();
+		var mac   = BxtopChecks::macProvider();
+		BxtopChecks::same( p, "linux reads /proc", [ true, true, true ], [ find( "/proc/stat", linux.script( false ) ) > 0, find( "/proc/meminfo", linux.script( false ) ) > 0, find( "/proc/net/dev", linux.script( false ) ) > 0 ] );
+		BxtopChecks::same( p, "linux runs df only on a full run", [ false, true ], [ find( "df -kP", linux.script( false ) ) > 0, find( "df -kP", linux.script( true ) ) > 0 ] );
+		BxtopChecks::same( p, "linux asks ps for users on the first run only", [ true, false ], [ find( "ps -eo", linux.script( false ) ) > 0, find( "ps -eo", BxtopChecks::afterUsers( linux ) ) > 0 ] );
+		BxtopChecks::same( p, "macos runs ps, vm_stat, netstat", [ true, true, true ], [ find( "ps -Aceo", mac.script( false ) ) > 0, find( "vm_stat", mac.script( false ) ) > 0, find( "netstat -ib", mac.script( false ) ) > 0 ] );
+		BxtopChecks::same( p, "macos runs df and sysctl memsize only on a full run", [ false, true ], [ find( "hw.memsize", mac.script( false ) ) > 0, find( "hw.memsize", mac.script( true ) ) > 0 ] );
+		BxtopChecks::same( p, "names", [ "linux", "macos", "fake", "none" ], [ linux.name(), mac.name(), new examples.bxtop.lib.FakeProvider( 1 ).name(), new examples.bxtop.lib.UnsupportedProvider().name() ] );
+		return p;
+	}
+
+	/**
+	 * The script of a Linux provider after an ingest that knew every user, so the user list is no longer asked for.
+	 *
+	 * @provider A LinuxProvider.
+	 */
+	static function afterUsers( required provider ) {
+		arguments.provider.ingest( src.test.bx.support.BxtopCases::fixture( "linux-run1.txt" ), 5000 );
+		return arguments.provider.script( false );
+	}
+
+	/**
+	 * The fake provider is deterministic and has the shape of a snapshot.
+	 */
+	static function fakeProvider() {
+		var p = [];
+		var one = new examples.bxtop.lib.FakeProvider( 7 );
+		var two = new examples.bxtop.lib.FakeProvider( 7 );
+		var other = new examples.bxtop.lib.FakeProvider( 8 );
+		var a = one.sample( 0 );
+		var b = two.sample( 0 );
+		var c = other.sample( 0 );
+		BxtopChecks::same( p, "same seed, same snapshot", BxtopChecks::show( a ), BxtopChecks::show( b ) );
+		BxtopChecks::same( p, "another seed differs", true, BxtopChecks::show( a ) != BxtopChecks::show( c ) );
+		BxtopChecks::same( p, "shape", [ true, 8, 4, 40, 1 ], [ a.ok, arrayLen( a.cpu.cores ), arrayLen( a.disks ), arrayLen( a.procs ), a.stamp ] );
+		var second = one.sample( 0 ).stamp;
+		var third  = one.sample( 0 ).stamp;
+		BxtopChecks::same( p, "stamps grow", [ 2, 3 ], [ second, third ] );
+		var inRange = true;
+		for ( var n = 1; n <= 50; n++ ) {
+			var snap = one.sample( 0 );
+			inRange = inRange && snap.cpu.total >= 0 && snap.cpu.total <= 100 && snap.mem.used <= snap.mem.total && snap.net.rx >= 0;
+			for ( var row in snap.procs ) {
+				inRange = inRange && row.cpu >= 0 && row.cpu <= 99 && row.mem > 0;
+			}
+		}
+		BxtopChecks::same( p, "values stay in range", true, inRange );
+		BxtopChecks::same( p, "source names the seed", "seeded fake data (seed 7)", one.source() );
+		return p;
+	}
+
+	/**
+	 * The number formats.
+	 */
+	static function fmt() {
+		var p = [];
+		BxtopChecks::same( p, "pct", [ "0.0", "42.5", "100.0", "7.0" ], [ examples.bxtop.lib.Fmt::pct( 0 ), examples.bxtop.lib.Fmt::pct( 42.46 ), examples.bxtop.lib.Fmt::pct( 100 ), examples.bxtop.lib.Fmt::pct( 7 ) ] );
+		BxtopChecks::same( p, "whole", [ "0%", "43%", "100%" ], [ examples.bxtop.lib.Fmt::whole( 0 ), examples.bxtop.lib.Fmt::whole( 42.6 ), examples.bxtop.lib.Fmt::whole( 100 ) ] );
+		BxtopChecks::same( p, "bytes", [ "0B", "512B", "1.0K", "1.5K", "12M", "3.2G", "1.1T", "999K", "1.0M", "100M" ], [
+			examples.bxtop.lib.Fmt::bytes( 0 ), examples.bxtop.lib.Fmt::bytes( 512 ), examples.bxtop.lib.Fmt::bytes( 1024 ), examples.bxtop.lib.Fmt::bytes( 1536 ),
+			examples.bxtop.lib.Fmt::bytes( 12 * 1048576 ), examples.bxtop.lib.Fmt::bytes( 3.2 * 1073741824 ), examples.bxtop.lib.Fmt::bytes( 1.1 * 1099511627776 ),
+			examples.bxtop.lib.Fmt::bytes( 999 * 1024 ), examples.bxtop.lib.Fmt::bytes( 1048576 ), examples.bxtop.lib.Fmt::bytes( 104857600 )
+		] );
+		BxtopChecks::same( p, "bytes at a unit edge", [ "1.0M", "1.0G" ], [ examples.bxtop.lib.Fmt::bytes( 1048575 ), examples.bxtop.lib.Fmt::bytes( 1073741823 ) ] );
+		BxtopChecks::same( p, "rate", "1.5K/s", examples.bxtop.lib.Fmt::rate( 1536 ) );
+		BxtopChecks::same( p, "uptime", [ "00:00:00", "01:02:03", "2d 03:04:05" ], [ examples.bxtop.lib.Fmt::uptime( 0 ), examples.bxtop.lib.Fmt::uptime( 3723 ), examples.bxtop.lib.Fmt::uptime( 2 * 86400 + 3 * 3600 + 4 * 60 + 5 ) ] );
+		BxtopChecks::same( p, "level", [ "success", "warning", "danger" ], [ examples.bxtop.lib.Fmt::level( 69.9 ), examples.bxtop.lib.Fmt::level( 70 ), examples.bxtop.lib.Fmt::level( 90 ) ] );
+		BxtopChecks::same( p, "bar", [ "[=====     ]", "[          ]", "[==========]" ], [ examples.bxtop.lib.Fmt::bar( 50, 100, 12 ), examples.bxtop.lib.Fmt::bar( 0, 100, 12 ), examples.bxtop.lib.Fmt::bar( 500, 100, 12 ) ] );
+		BxtopChecks::same( p, "fit", [ "ab   ", "   ab", "abc" ], [ examples.bxtop.lib.Fmt::fit( "ab", 5 ), examples.bxtop.lib.Fmt::fit( "ab", 5, "right" ), examples.bxtop.lib.Fmt::fit( "abcdef", 3 ) ] );
+		return p;
+	}
+
+	/**
+	 * The block graph.
+	 */
+	static function graph() {
+		var p = [];
+		BxtopChecks::same( p, "one row, flush right", [ "   ▁▄█" ], examples.bxtop.lib.Fmt::graph( [ 0, 12.5, 50, 100 ], 6, 1, 100 ) );
+		var two = examples.bxtop.lib.Fmt::graph( [ 100, 50, 25, 0 ], 4, 2, 100 );
+		BxtopChecks::same( p, "two rows", [ "█   ", "██▄ " ], two );
+		var cut = examples.bxtop.lib.Fmt::graph( [ 100, 0, 100 ], 2, 1, 100 );
+		BxtopChecks::same( p, "the last values that fit", [ " █" ], cut );
+		BxtopChecks::same( p, "no values", [ "   ", "   " ], examples.bxtop.lib.Fmt::graph( [], 3, 2, 100 ) );
+		BxtopChecks::same( p, "the largest value is the scale when none is given", [ "█" ], examples.bxtop.lib.Fmt::graph( [ 3 ], 1, 1 ) );
+		return p;
+	}
+
+	/**
+	 * Some processes for the ranking checks.
+	 */
+	static function rows() {
+		return [
+			{ pid : 30, ppid : 1, user : "root", name : "zeta", state : "S", cpu : 5, mem : 300, memPct : 1, threads : 1 },
+			{ pid : 10, ppid : 1, user : "alice", name : "Alpha", state : "R", cpu : 50, mem : 100, memPct : 1, threads : 1 },
+			{ pid : 20, ppid : 1, user : "bob", name : "beta", state : "S", cpu : 50, mem : 200, memPct : 1, threads : 1 },
+			{ pid : 40, ppid : 1, user : "alice", name : "gamma node", state : "S", cpu : 0, mem : 400, memPct : 1, threads : 1 }
+		];
+	}
+
+	/**
+	 * The pids of rows in order.
+	 *
+	 * @rows Process rows.
+	 */
+	static function pidsOf( required array rows ) {
+		var found = [];
+		for ( var row in arguments.rows ) {
+			found.append( row.pid );
+		}
+		return found;
+	}
+
+	/**
+	 * Sorting and filtering.
+	 */
+	static function rank() {
+		var p = [];
+		var rows = BxtopChecks::rows();
+		BxtopChecks::same( p, "cpu desc, ties by pid", [ 10, 20, 30, 40 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "cpu", true ) ) );
+		BxtopChecks::same( p, "cpu asc, ties by pid", [ 40, 30, 10, 20 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "cpu", false ) ) );
+		BxtopChecks::same( p, "mem desc", [ 40, 30, 20, 10 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "mem", true ) ) );
+		BxtopChecks::same( p, "pid asc", [ 10, 20, 30, 40 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "pid", false ) ) );
+		BxtopChecks::same( p, "pid desc", [ 40, 30, 20, 10 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "pid", true ) ) );
+		BxtopChecks::same( p, "name asc ignores case", [ 10, 20, 40, 30 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "name", false ) ) );
+		BxtopChecks::same( p, "name desc", [ 30, 40, 20, 10 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::order( rows, "name", true ) ) );
+		BxtopChecks::same( p, "the input is not changed", [ 30, 10, 20, 40 ], BxtopChecks::pidsOf( rows ) );
+		BxtopChecks::same( p, "filter by name", [ 40 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::filter( rows, "NODE" ) ) );
+		BxtopChecks::same( p, "filter by user", [ 10, 40 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::filter( rows, "alice" ) ) );
+		BxtopChecks::same( p, "filter by pid", [ 20 ], BxtopChecks::pidsOf( examples.bxtop.lib.Rank::filter( rows, "20" ) ) );
+		BxtopChecks::same( p, "empty filter keeps all", 4, arrayLen( examples.bxtop.lib.Rank::filter( rows, "" ) ) );
+		BxtopChecks::same( p, "no match", 0, arrayLen( examples.bxtop.lib.Rank::filter( rows, "zzz" ) ) );
+		BxtopChecks::same( p, "default direction", [ true, true, false, false ], [ examples.bxtop.lib.Rank::defaultDesc( "cpu" ), examples.bxtop.lib.Rank::defaultDesc( "mem" ), examples.bxtop.lib.Rank::defaultDesc( "pid" ), examples.bxtop.lib.Rank::defaultDesc( "name" ) ] );
+		return p;
+	}
+
+	/**
+	 * The sampler model.
+	 */
+	static function sampler() {
+		var p = [];
+		var model = new examples.bxtop.models.Sampler();
+		BxtopChecks::same( p, "before a provider", [ false, 0 ], [ model.snapshot().ok, model.samples() ] );
+		model.use( new examples.bxtop.lib.FakeProvider( 42 ), 5 );
+		BxtopChecks::same( p, "use takes the warm samples and one more", 6, model.samples() );
+		BxtopChecks::same( p, "history lengths", [ 6, 6, 6, 6, 6 ], [ arrayLen( model.history( "cpu" ) ), arrayLen( model.history( "mem" ) ), arrayLen( model.history( "swap" ) ), arrayLen( model.history( "rx" ) ), arrayLen( model.history( "tx" ) ) ] );
+		BxtopChecks::same( p, "sample is new", true, model.sample( 0 ) );
+		for ( var n = 1; n <= 200; n++ ) {
+			model.sample( 0 );
+		}
+		BxtopChecks::same( p, "history keeps 120", 120, arrayLen( model.history( "cpu" ) ) );
+		BxtopChecks::same( p, "peak has a floor", [ true, 999999999 ], [ model.peak( "cpu", 1 ) >= 1, model.peak( "tx", 999999999 ) ] );
+		var interval = [ model.interval() ];
+		interval.append( model.stepInterval( 1 ) );
+		interval.append( model.stepInterval( 1 ) );
+		interval.append( model.stepInterval( -1 ) );
+		model.setInterval( 250 );
+		interval.append( model.stepInterval( -1 ) );
+		model.setInterval( 5000 );
+		interval.append( model.stepInterval( 1 ) );
+		model.setInterval( 600000 );
+		interval.append( model.interval() );
+		model.setInterval( 10 );
+		interval.append( model.interval() );
+		BxtopChecks::same( p, "interval steps stop at the ends", [ 1000, 2000, 3000, 2000, 250, 5000, 600000, 100 ], interval );
+		var same = new examples.bxtop.models.Sampler();
+		same.use( new src.test.bx.support.FixtureProvider( BxtopChecks::linuxProvider(), [ src.test.bx.support.BxtopCases::fixture( "linux-run1.txt" ), src.test.bx.support.BxtopCases::fixture( "linux-run2.txt" ) ] ) );
+		BxtopChecks::same( p, "a fixture provider is read through the same model", [ 1, 52.5 ], [ same.samples(), same.snapshot().cpu.total ] );
+		var down = new examples.bxtop.models.Sampler();
+		down.use( examples.bxtop.Example::provider( "windows" ) );
+		BxtopChecks::same( p, "a provider with a notice gives no sample", [ false, 0, true ], [ down.snapshot().ok, down.samples(), find( "Windows", down.snapshot().notice ) > 0 ] );
+		return p;
+	}
+
+	/**
+	 * The process list model.
+	 */
+	static function processes() {
+		var p = [];
+		var list = new examples.bxtop.models.Processes();
+		list.update( BxtopChecks::rows() );
+		BxtopChecks::same( p, "default is cpu, busiest first", [ "cpu", true, [ 10, 20, 30, 40 ], 10 ], [ list.sortKey(), list.descending(), list.pids(), list.selected().pid ] );
+		list.sortBy( "cpu" );
+		BxtopChecks::same( p, "the same key again reverses", [ false, [ 40, 30, 10, 20 ] ], [ list.descending(), list.pids() ] );
+		list.sortBy( "mem" );
+		BxtopChecks::same( p, "a new key starts in its own direction", [ "mem", true, [ 40, 30, 20, 10 ] ], [ list.sortKey(), list.descending(), list.pids() ] );
+		list.sortBy( "name" );
+		BxtopChecks::same( p, "name starts ascending", [ false, [ 10, 20, 40, 30 ] ], [ list.descending(), list.pids() ] );
+		list.cycleSort();
+		BxtopChecks::same( p, "cycle goes to the next key after name: cpu", "cpu", list.sortKey() );
+		list.cycleSort();
+		list.cycleSort();
+		BxtopChecks::same( p, "cycle goes on: mem, pid", "pid", list.sortKey() );
+		list.sortBy( "pid" );
+		list.sortBy( "pid" );
+		list.sortBy( "cpu" );
+		list.first();
+		list.move( 2 );
+		BxtopChecks::same( p, "move down", [ 3, 30 ], [ list.position(), list.selected().pid ] );
+		list.move( 100 );
+		BxtopChecks::same( p, "move stops at the end", [ 4, 40 ], [ list.position(), list.selected().pid ] );
+		list.move( -100 );
+		BxtopChecks::same( p, "move stops at the start", [ 1, 10 ], [ list.position(), list.selected().pid ] );
+		list.move( 1 );
+		var moved = BxtopChecks::rows();
+		moved[ 3 ].cpu = 99;
+		list.update( moved );
+		BxtopChecks::same( p, "the selection follows the pid when the order changes", [ 20, 1, 20 ], [ list.pids()[ 1 ], list.position(), list.selected().pid ] );
+		list.move( 1 );
+		var gone = BxtopChecks::rows();
+		gone.deleteAt( 2 );
+		list.update( gone );
+		BxtopChecks::same( p, "when its process is gone the selection stays at the same place", [ 2, 30 ], [ list.position(), list.selected().pid ] );
+		list.setFilter( " node " );
+		BxtopChecks::same( p, "filter is trimmed and applied", [ "node", [ 40 ], 1, 3, 40 ], [ list.filterText(), list.pids(), list.count(), list.total(), list.selected().pid ] );
+		list.setFilter( "zzz" );
+		BxtopChecks::same( p, "no match gives an empty list and no selection", [ 0, {}, [] ], [ list.count(), list.selected(), list.visible( 5 ) ] );
+		list.move( 1 );
+		list.setFilter( "" );
+		BxtopChecks::same( p, "an empty filter shows all", 3, list.count() );
+		var many = [];
+		for ( var n = 1; n <= 30; n++ ) {
+			many.append( { pid : n, ppid : 1, user : "u", name : "p" & n, state : "S", cpu : 100 - n, mem : n, memPct : 0, threads : 1 } );
+		}
+		var big = new examples.bxtop.models.Processes();
+		big.update( many );
+		var win = big.visible( 10 );
+		BxtopChecks::same( p, "window at the top", [ 10, 1, true, false ], [ arrayLen( win ), win[ 1 ].pid, win[ 1 ].selected, win[ 2 ].selected ] );
+		big.move( 12 );
+		win = big.visible( 10 );
+		BxtopChecks::same( p, "window follows the selection down", [ 4, 13, 13 ], [ win[ 1 ].pid, big.position(), win[ 10 ].pid ] );
+		big.last();
+		win = big.visible( 10 );
+		BxtopChecks::same( p, "window at the end", [ 21, 30, true ], [ win[ 1 ].pid, win[ 10 ].pid, win[ 10 ].selected ] );
+		big.first();
+		win = big.visible( 10 );
+		BxtopChecks::same( p, "window back at the top", 1, win[ 1 ].pid );
+		return p;
+	}
+
+	/**
+	 * The system detection and the provider factory.
+	 */
+	static function detect() {
+		var p = [];
+		var found = examples.bxtop.Example::detect();
+		BxtopChecks::same( p, "detect names a known system or the uname", true, len( found ) > 0 );
+		BxtopChecks::same( p, "provider names", [ "fake", "linux", "macos", "none", "none" ], [
+			examples.bxtop.Example::provider( "fake" ).name(), examples.bxtop.Example::provider( "linux" ).name(), examples.bxtop.Example::provider( "macos" ).name(),
+			examples.bxtop.Example::provider( "windows" ).name(), examples.bxtop.Example::provider( "plan9" ).name()
+		] );
+		BxtopChecks::same( p, "the Windows notice says what to do", true, find( "BXTOP_PROVIDER=fake", examples.bxtop.Example::provider( "windows" ).sample( 0 ).notice ) > 0 );
+		BxtopChecks::same( p, "an unsupported provider is not ok", false, examples.bxtop.Example::provider( "plan9" ).sample( 0 ).ok );
+		return p;
+	}
+
+	/**
+	 * The background run of a ShellProvider: a script is started detached, its file is read on a later sample, and close() removes the folder.
+	 */
+	static function shellAsync() {
+		var p = [];
+		var provider = new src.test.bx.support.EchoProvider();
+		var first = provider.sample( 1000 );
+		BxtopChecks::same( p, "the first sample starts a run and gives the blank snapshot", [ 0, "" ], [ first.stamp, first.host ] );
+		var seen = 0;
+		var shown = "";
+		for ( var n = 1; n <= 60 && seen == 0; n++ ) {
+			sleep( 100 );
+			var snap = provider.sample( 1000 + n * 100 );
+			seen = snap.stamp;
+			shown = snap.host;
+		}
+		BxtopChecks::same( p, "a later sample reads what the run wrote", [ true, "hello" ], [ seen > 0, shown ] );
+		provider.close();
+		BxtopChecks::same( p, "close removes the folder", false, len( provider.folderPath() ) > 0 && directoryExists( provider.folderPath() ) );
+		return p;
+	}
+
+	/**
+	 * The real Linux provider on this machine. Only on Linux; elsewhere the check holds without running.
+	 */
+	static function linuxReal() {
+		var p = [];
+		if ( examples.bxtop.Example::detect() != "linux" || !directoryExists( "/proc/self" ) ) {
+			return p;
+		}
+		var provider = new examples.bxtop.lib.LinuxProvider();
+		provider.prime();
+		var snap = provider.sample( getTickCount() );
+		BxtopChecks::same( p, "real snapshot is ok", [ true, true, true, true ], [ snap.ok, arrayLen( snap.cpu.cores ) >= 1, snap.mem.total > 0, arrayLen( snap.procs ) >= 1 ] );
+		BxtopChecks::same( p, "real numbers are in range", [ true, true, true ], [ snap.cpu.total >= 0 && snap.cpu.total <= 100, snap.mem.used <= snap.mem.total, snap.uptime > 0 ] );
+		var self = 0;
+		for ( var row in snap.procs ) {
+			if ( row.pid > 0 && len( row.name ) ) {
+				self++;
+			}
+		}
+		BxtopChecks::same( p, "every process has a pid and a name", arrayLen( snap.procs ), self );
+		var later = 0;
+		for ( var n = 1; n <= 40 && later < 3; n++ ) {
+			sleep( 100 );
+			later = provider.sample( getTickCount() ).stamp;
+		}
+		BxtopChecks::same( p, "the background run delivers a new snapshot", true, later >= 3 );
+		provider.close();
+		return p;
+	}
+
+}

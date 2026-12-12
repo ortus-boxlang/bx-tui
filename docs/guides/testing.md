@@ -23,7 +23,7 @@ src/test/install-testbox.sh      # TestBox 7.2.2 and globber 3.2.0 into ./testbo
 src/test/run.sh                  # specs, then parity
 src/test/run.sh specs            # only the specs
 MATCHBOX=/path/to/matchbox src/test/run.sh parity
-MATCHBOX=/path/to/matchbox src/test/run.sh native   # builds examples/btop as a native binary and runs it from an empty folder
+MATCHBOX=/path/to/matchbox src/test/run.sh native   # builds examples/bxtop as a native binary and runs it from an empty folder
 ```
 
 `run.sh` exits 1 if a spec fails. The TestBox runner itself always exits 0, so the script reads the failure list it writes.

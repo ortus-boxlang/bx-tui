@@ -3,7 +3,7 @@
  * script outputs, and feeds them to the provider's ingest() one for each sample, a second apart on the clock. So the whole path
  * from the text of a machine to a screen runs, with no shell and no clock, on every system.
  */
-class extends="examples.btop.lib.Provider" {
+class extends="examples.bxtop.lib.Provider" {
 
 	/** The real provider that turns text into snapshots. */
 	property name="inner";

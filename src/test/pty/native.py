@@ -21,8 +21,8 @@ import termios
 import time
 
 binary = os.path.abspath(sys.argv[1])
-expected = sys.argv[2].encode() if len(sys.argv) > 2 else b"btop"
-env = dict(os.environ, BTOP_PROVIDER="fake", BTOP_INTERVAL="0", TERM="xterm-256color", COLORTERM="truecolor", LANG="en_US.UTF-8")
+expected = sys.argv[2].encode() if len(sys.argv) > 2 else b"bxtop"
+env = dict(os.environ, BXTOP_PROVIDER="fake", BXTOP_INTERVAL="0", TERM="xterm-256color", COLORTERM="truecolor", LANG="en_US.UTF-8")
 env.pop("NO_COLOR", None)
 
 empty = tempfile.mkdtemp(prefix="bxtui-native-")

@@ -1,8 +1,8 @@
 // bxtui-bake: prepare an app for a native binary. It compiles the views, layouts and components, copies the theme files and
 // writes Baked.bx (the manifest and the class factory) into a build folder inside the app. See docs/guides/native-binaries.md.
 //
-//   boxlang bin/bxtui-bake.bxs examples.btop
-//   matchbox --module build/module bin/bxtui-bake.bxs examples.btop --build baked --include /baked
+//   boxlang bin/bxtui-bake.bxs examples.bxtop
+//   matchbox --module build/module bin/bxtui-bake.bxs examples.bxtop --build baked --include /baked
 //
 // ROOT is the dotted path of the app. --directory is the app folder (default: the folder ROOT maps to), --build the name of
 // the build folder (default baked), --include the path the baked templates are included by (default /BUILD).
@@ -23,7 +23,7 @@ while ( n <= args.len() ) {
     n++;
 }
 if ( !len( root ) ) {
-    println( "usage: bxtui-bake.bxs ROOT [--directory FOLDER] [--build NAME] [--include PATH]  (ROOT is a dotted path such as examples.btop)" );
+    println( "usage: bxtui-bake.bxs ROOT [--directory FOLDER] [--build NAME] [--include PATH]  (ROOT is a dotted path such as examples.bxtop)" );
 } else {
     directory = len( options.directory ) ? options.directory : expandPath( "/" & replace( root, ".", "/", "all" ) );
     baker = new bxModules.bxtui.mvc.Baker( root, directory, options.build, options.include );

@@ -7,8 +7,8 @@
  * that serves resources in another way, passes its own object with the same methods (exists, read, names) to Assets.
  *
  *   resources = new Resources();
- *   if ( resources.available() && resources.exists( "examples/btop/themes/night.json" ) ) {
- *       text = resources.read( "examples/btop/themes/night.json" );
+ *   if ( resources.available() && resources.exists( "examples/bxtop/themes/night.json" ) ) {
+ *       text = resources.read( "examples/bxtop/themes/night.json" );
  *   }
  *
  * @see Assets
@@ -39,7 +39,7 @@ class {
 	/**
 	 * Whether a file or folder is among the resources.
 	 *
-	 * @path The resource path, such as examples/btop/themes.
+	 * @path The resource path, such as examples/bxtop/themes.
 	 *
 	 * @return True when it exists, false when it does not or this runtime has no resources.
 	 */

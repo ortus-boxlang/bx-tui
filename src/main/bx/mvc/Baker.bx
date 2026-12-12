@@ -10,15 +10,15 @@
  *
  * The entry script of the binary passes both to the App, and the build packs the folder of the entry script and the resources:
  *
- *   import examples.btop.baked.Baked;
- *   app = new bxModules.bxtui.mvc.App( "examples.btop", { factory : Baked::factory, manifest : Baked::manifest() } );
+ *   import examples.bxtop.baked.Baked;
+ *   app = new bxModules.bxtui.mvc.App( "examples.bxtop", { factory : Baked::factory, manifest : Baked::manifest() } );
  *
- *   matchbox --target native --module src/main/bx --resources examples/btop/baked/resources examples/btop/run-native.bxs
+ *   matchbox --target native --module src/main/bx --resources examples/bxtop/baked/resources examples/bxtop/run-native.bxs
  *
  * The output is generated. Keep it out of git. Run the baker again after every change of a view, a layout, a component, a
  * theme, a model or a handler. See docs/guides/native-binaries.md.
  *
- *   report = new Baker( "examples.btop", "/path/to/examples/btop" ).bake();
+ *   report = new Baker( "examples.bxtop", "/path/to/examples/bxtop" ).bake();
  *   report.views;   // [ "main" ]
  *
  * @see AppLoader
@@ -27,7 +27,7 @@
  */
 class {
 
-	/** The dotted path of the app, such as examples.btop. */
+	/** The dotted path of the app, such as examples.bxtop. */
 	property name="root" type="string";
 
 	/** The app folder. */

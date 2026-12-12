@@ -1,0 +1,88 @@
+import src.test.bx.support.BxtopCases;
+import src.test.bx.support.BxtopChecks;
+import src.test.bx.support.DocCoverage;
+
+/**
+ * The bxtop example. The parsers, providers, models and number formats run on captured text and the seeded fake provider, so the
+ * results do not depend on the machine. The screens are compared with golden files in src/test/resources/golden/examples/bxtop.
+ * parity/examplebxtop.bxs runs a part of the same on MatchBox.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * The folder of the repository.
+	 *
+	 * @return An absolute path without a slash at the end.
+	 */
+	private function root() {
+		return replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ) & "../../../..";
+	}
+
+	/**
+	 * Declares the spec of one check. A function of its own, so that each spec keeps its own check and not the last one of the loop.
+	 *
+	 * @checkName The name of the check.
+	 */
+	private function checkSpec( required string checkName ) {
+		it( "check " & arguments.checkName, () => {
+			expect( BxtopChecks::check( checkName ) ).toBe( "" );
+		} );
+	}
+
+	/**
+	 * Declares the spec of one screen. A function of its own, for the same reason as checkSpec().
+	 *
+	 * @one A case struct of BxtopCases.
+	 */
+	private function caseSpec( required struct one ) {
+		it( one.name & " matches its golden screen", () => {
+			expect( BxtopCases::check( one ) ).toBe( "" );
+		} );
+	}
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "bxtop example checks", () => {
+			for ( var name in BxtopChecks::names() ) {
+				checkSpec( name );
+			}
+		} );
+
+		describe( "bxtop example screens", () => {
+			for ( var c in BxtopCases::cases() ) {
+				caseSpec( c );
+			}
+		} );
+
+		describe( "bxtop example files", () => {
+			it( "documents every class, property and function", () => {
+				expect( DocCoverage::missing( root() & "/examples/bxtop" ) ).toBe( [] );
+			} );
+			it( "uses no em dash", () => {
+				var found = [];
+				for ( var file in directoryList( root() & "/examples/bxtop", true, "path" ) ) {
+					if ( fileExists( file ) && find( char( 8212 ), fileRead( file, "utf-8" ) ) > 0 ) {
+						found.append( file );
+					}
+				}
+				for ( var file in directoryList( root() & "/src/test/resources/bxtop", true, "path" ) ) {
+					if ( find( char( 8212 ), fileRead( file, "utf-8" ) ) > 0 ) {
+						found.append( file );
+					}
+				}
+				expect( found ).toBe( [] );
+			} );
+			it( "has the files the other examples have", () => {
+				for ( var name in [ "run.bxs", "Example.bx", "README.md", "config/Tui.bx", "handlers/Bxtop.bx", "layouts/frame.bxm", "views/main.bxm", "themes/night.json", "themes/ember.json" ] ) {
+					expect( fileExists( root() & "/examples/bxtop/" & name ) ).toBeTrue( name );
+				}
+			} );
+			it( "has a Quirks section in the readme", () => {
+				expect( fileRead( root() & "/examples/bxtop/README.md", "utf-8" ) ).toInclude( "## Quirks" );
+			} );
+		} );
+	}
+
+}

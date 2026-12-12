@@ -1,0 +1,18 @@
+// The native entry of bxtop: a program built with matchbox --target native that needs no folder, no BoxLang and no module at run time.
+// Everything is compiled into the binary: the classes (Baked::factory names them), the views and layouts (the baker compiled them,
+// the build packed them), the module itself, and the theme files (resources). Build it with bin/build-native.sh examples.bxtop.
+// The environment variables of run.bxs (BXTOP_PROVIDER, BXTOP_SEED, BXTOP_INTERVAL, BXTOP_ENGINE) work here too.
+import examples.bxtop.Example;
+import examples.bxtop.baked.Baked;
+
+app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true, factory : Baked::factory, manifest : Baked::manifest() } );
+try {
+	app.run( "main" );
+} finally {
+	// stops the background sampler and removes its temporary files
+	app.store().model( "sampler" ).provider().close();
+}
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) );
+}

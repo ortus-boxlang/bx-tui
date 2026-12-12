@@ -26,8 +26,8 @@ Only JSON and small resources are read. A class is never read and a view is neve
 The module's own build recipe is one script, `bin/build-native.sh`. Run it from the root of the repository:
 
 ```bash
-MATCHBOX=/path/to/matchbox bin/build-native.sh examples.btop      # writes build/native/btop
-build/native/btop
+MATCHBOX=/path/to/matchbox bin/build-native.sh examples.bxtop      # writes build/native/bxtop
+build/native/bxtop
 ```
 
 The script does three things, which you can run by hand:
@@ -36,24 +36,24 @@ The script does three things, which you can run by hand:
 # 1. MatchBox names a module after its folder, so copy the module to a folder named bxtui
 mkdir -p /tmp/stage/bxtui && cp -R src/main/bx/. /tmp/stage/bxtui/
 
-# 2. bake the app: compiled templates, theme resources and Baked.bx go to examples/btop/baked
-matchbox --module /tmp/stage/bxtui bin/bxtui-bake.bxs examples.btop
+# 2. bake the app: compiled templates, theme resources and Baked.bx go to examples/bxtop/baked
+matchbox --module /tmp/stage/bxtui bin/bxtui-bake.bxs examples.bxtop
 
 # 3. build, with the module embedded and the baked resources packed
-matchbox --target native --module /tmp/stage/bxtui --resources examples/btop/baked/resources \
-         --output build/native/btop examples/btop/run-native.bxs
+matchbox --target native --module /tmp/stage/bxtui --resources examples/bxtop/baked/resources \
+         --output build/native/bxtop examples/bxtop/run-native.bxs
 ```
 
-`bin/bxtui-bake.bxs` runs on BoxLang too (`boxlang bin/bxtui-bake.bxs examples.btop`) and writes the same files. Bake again after every change of a view, layout, component, theme, model or handler. The output folder, `baked/`, is generated and git-ignored.
+`bin/bxtui-bake.bxs` runs on BoxLang too (`boxlang bin/bxtui-bake.bxs examples.bxtop`) and writes the same files. Bake again after every change of a view, layout, component, theme, model or handler. The output folder, `baked/`, is generated and git-ignored.
 
 ### What the baker writes
 
 ```text
-examples/btop/baked/
+examples/bxtop/baked/
   views/main.bxm            the view after ViewCompiler: a plain template
   layouts/frame.bxm
   components/...
-  resources/examples/btop/themes/night.json     theme files, under the dotted path of the app
+  resources/examples/bxtop/themes/night.json     theme files, under the dotted path of the app
   Baked.bx                  manifest() and factory( className )
 ```
 
@@ -64,14 +64,14 @@ examples/btop/baked/
 The entry script of the binary starts the app with the manifest and the factory:
 
 ```boxlang
-import examples.btop.Example;
-import examples.btop.baked.Baked;
+import examples.bxtop.Example;
+import examples.bxtop.baked.Baked;
 
 app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } );
 app.run( "main" );
 ```
 
-`examples/btop/run-native.bxs` is a complete one. Without a `manifest` option the App scans the folder as always.
+`examples/bxtop/run-native.bxs` is a complete one. Without a `manifest` option the App scans the folder as always.
 
 ## How the pieces fit
 
@@ -85,7 +85,7 @@ A binary started inside the source tree sees the app folder and reads the themes
 
 ## Test it
 
-`src/test/run.sh native` builds `examples/btop`, moves the app folder and the module away, and runs the binary from an empty folder in a pseudo-terminal (100 by 30, the fake data provider): it checks that the alternate screen is entered, a frame is drawn, `t` switches to the colors of the second theme (so the theme file was read from the resources), `q` exits with code 0, the terminal is given back, and nothing was written next to the program. It needs `MATCHBOX` and Python 3 on Linux or macOS.
+`src/test/run.sh native` builds `examples/bxtop`, moves the app folder and the module away, and runs the binary from an empty folder in a pseudo-terminal (100 by 30, the fake data provider): it checks that the alternate screen is entered, a frame is drawn, `t` switches to the colors of the second theme (so the theme file was read from the resources), `q` exits with code 0, the terminal is given back, and nothing was written next to the program. It needs `MATCHBOX` and Python 3 on Linux or macOS.
 
 The specs `BakerSpec`, `BakedAppSpec` and `AssetsSpec` run on BoxLang and bake the template app of `src/test/resources`, run it from a manifest with a fake for the resources, and compare every screen with the same golden files as the app run from its folder. `parity/baked.bxs` does the same on BoxLang and MatchBox, and on MatchBox it also reads real resources.
 
@@ -95,7 +95,7 @@ The specs `BakerSpec`, `BakedAppSpec` and `AssetsSpec` run on BoxLang and bake t
 | --- | --- |
 | Linux | Built and run from an empty folder in a pseudo-terminal (the native smoke test) |
 | macOS | The same steps and the same script; not run on a Mac yet |
-| Windows | `bin/build-native.sh` needs a POSIX shell (Git Bash); the three commands above are plain `matchbox` calls. MatchBox writes `btop.exe`. Not run on Windows yet |
+| Windows | `bin/build-native.sh` needs a POSIX shell (Git Bash); the three commands above are plain `matchbox` calls. MatchBox writes `bxtop.exe`. Not run on Windows yet |
 
 ## Limits
 

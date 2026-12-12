@@ -7,9 +7,9 @@
  *   + the resources of the binary otherwise. A native build packs them (matchbox --resources), so the binary needs no folder.
  *
  * Paths are relative to the app folder, such as themes/night.json. A resource path is the same path under a prefix,
- * the dotted root of the app as a path (examples/btop).
+ * the dotted root of the app as a path (examples/bxtop).
  *
- *   assets = new Assets( "/path/to/examples/btop", "examples/btop" );
+ *   assets = new Assets( "/path/to/examples/bxtop", "examples/bxtop" );
  *   assets.names( "themes", "*.json" );   // [ "ember.json", "night.json" ]
  *   assets.read( "themes/night.json" );
  *

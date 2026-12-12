@@ -1,0 +1,249 @@
+/**
+ * Parsers for the macOS commands the bxtop example reads: ps, vm_stat, netstat -ib and sysctl. Every function is pure: text in,
+ * data out. There is no macOS machine in the test setup, so the specs run them on samples written after the documented output of
+ * these tools on macOS 14 and 15.
+ */
+class {
+
+	/**
+	 * Reads the output of ps -Aceo pid=,ppid=,user=,state=,time=,rss=,comm=. The command name comes last because it may hold spaces.
+	 *
+	 * @text The output.
+	 *
+	 * @return An array of structs: pid, ppid, user, state, seconds (cpu time so far, with hundredths), rssKb, name.
+	 */
+	static function ps( required string text ) {
+		var rows = [];
+		for ( var line in examples.bxtop.lib.Parse::lines( arguments.text ) ) {
+			var w = examples.bxtop.lib.Parse::words( line );
+			if ( arrayLen( w ) < 7 || !isNumeric( w[ 1 ] ) || !isNumeric( w[ 2 ] ) || !isNumeric( w[ 6 ] ) ) {
+				continue;
+			}
+			var name = w[ 7 ];
+			for ( var n = 8; n <= arrayLen( w ); n++ ) {
+				name &= " " & w[ n ];
+			}
+			rows.append( {
+				pid     : w[ 1 ] + 0,
+				ppid    : w[ 2 ] + 0,
+				user    : w[ 3 ],
+				state   : w[ 4 ],
+				seconds : MacParse::cpuTime( w[ 5 ] ),
+				rssKb   : w[ 6 ] + 0,
+				name    : name
+			} );
+		}
+		return rows;
+	}
+
+	/**
+	 * Reads a cpu time as ps prints it: 0:01.25, 12:34.56 or 1:02:03.45 (hours, minutes, seconds).
+	 *
+	 * @text The time.
+	 *
+	 * @return The seconds, with hundredths.
+	 */
+	static function cpuTime( required string text ) {
+		var total = 0;
+		for ( var part in listToArray( arguments.text, ":" ) ) {
+			total = total * 60 + examples.bxtop.lib.Parse::num( part );
+		}
+		return total;
+	}
+
+	/**
+	 * Reads the output of vm_stat.
+	 *
+	 * @text The output.
+	 *
+	 * @return A struct in bytes: pageSize, free, active, inactive, speculative, wired, compressor, purgeable. A missing line is 0.
+	 */
+	static function vmStat( required string text ) {
+		var pages = {};
+		var size  = 4096;
+		for ( var line in examples.bxtop.lib.Parse::lines( arguments.text ) ) {
+			var open = find( "page size of ", line );
+			if ( open > 0 ) {
+				var w = examples.bxtop.lib.Parse::words( mid( line, open + 13, len( line ) ) );
+				size = arrayLen( w ) ? examples.bxtop.lib.Parse::num( w[ 1 ], 4096 ) : 4096;
+				continue;
+			}
+			var at = find( ":", line );
+			if ( at > 1 ) {
+				pages[ trim( replace( left( line, at - 1 ), """", "", "all" ) ) ] = examples.bxtop.lib.Parse::num( replace( trim( mid( line, at + 1, len( line ) ) ), ".", "" ) );
+			}
+		}
+		var get = ( key ) => structKeyExists( pages, key ) ? pages[ key ] * size : 0;
+		return {
+			pageSize    : size,
+			free        : get( "Pages free" ),
+			active      : get( "Pages active" ),
+			inactive    : get( "Pages inactive" ),
+			speculative : get( "Pages speculative" ),
+			wired       : get( "Pages wired down" ),
+			compressor  : get( "Pages occupied by compressor" ),
+			purgeable   : get( "Pages purgeable" )
+		};
+	}
+
+	/**
+	 * The memory figures of the memory panel from vm_stat and the installed size, as Activity Monitor counts them: used is app
+	 * memory (active), wired and compressed; cached is inactive and speculative pages.
+	 *
+	 * @vm    The struct of vmStat().
+	 * @total The installed memory in bytes (sysctl hw.memsize).
+	 *
+	 * @return A struct in bytes: total, used, cached, free, available.
+	 */
+	static function memory( required struct vm, required numeric total ) {
+		var used   = arguments.vm.active + arguments.vm.wired + arguments.vm.compressor;
+		var cached = arguments.vm.inactive + arguments.vm.speculative;
+		return {
+			total     : arguments.total,
+			used      : min( arguments.total, used ),
+			cached    : cached,
+			free      : max( 0, arguments.total - used - cached ),
+			available : max( 0, arguments.total - used )
+		};
+	}
+
+	/**
+	 * Reads sysctl -n vm.swapusage: "total = 2048.00M  used = 1180.25M  free = 867.75M  (encrypted)".
+	 *
+	 * @text The output.
+	 *
+	 * @return A struct in bytes: total, used.
+	 */
+	static function swapUsage( required string text ) {
+		var result = { total : 0, used : 0 };
+		var w = examples.bxtop.lib.Parse::words( replace( arguments.text, "=", " = ", "all" ) );
+		for ( var n = 1; n <= arrayLen( w ) - 2; n++ ) {
+			if ( w[ n + 1 ] == "=" && ( w[ n ] == "total" || w[ n ] == "used" ) ) {
+				result[ w[ n ] ] = MacParse::sized( w[ n + 2 ] );
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * A size such as 1180.25M, 2.5G or 512K in bytes.
+	 *
+	 * @text The size with a unit letter.
+	 *
+	 * @return The bytes, rounded.
+	 */
+	static function sized( required string text ) {
+		var unit  = uCase( right( arguments.text, 1 ) );
+		var scale = { K : 1024, M : 1048576, G : 1073741824, T : 1099511627776 };
+		if ( structKeyExists( scale, unit ) ) {
+			return round( examples.bxtop.lib.Parse::num( left( arguments.text, len( arguments.text ) - 1 ) ) * scale[ unit ] );
+		}
+		return round( examples.bxtop.lib.Parse::num( arguments.text ) );
+	}
+
+	/**
+	 * Reads sysctl -n vm.loadavg: "{ 2.35 2.10 1.98 }".
+	 *
+	 * @text The output.
+	 *
+	 * @return An array of three numbers.
+	 */
+	static function loadAvg( required string text ) {
+		var w = examples.bxtop.lib.Parse::words( replace( replace( arguments.text, "{", " ", "all" ), "}", " ", "all" ) );
+		return arrayLen( w ) >= 3 ? [ examples.bxtop.lib.Parse::num( w[ 1 ] ), examples.bxtop.lib.Parse::num( w[ 2 ] ), examples.bxtop.lib.Parse::num( w[ 3 ] ) ] : [ 0, 0, 0 ];
+	}
+
+	/**
+	 * Reads sysctl -n kern.boottime: "{ sec = 1765000000, usec = 123456 } Mon Dec  8 08:00:00 2025".
+	 *
+	 * @text The output.
+	 *
+	 * @return The boot time as seconds since 1970, or 0.
+	 */
+	static function bootTime( required string text ) {
+		var at = find( "sec =", arguments.text );
+		if ( at == 0 ) {
+			return 0;
+		}
+		var w = examples.bxtop.lib.Parse::words( replace( mid( arguments.text, at + 5, len( arguments.text ) ), ",", " ", "all" ) );
+		return arrayLen( w ) ? examples.bxtop.lib.Parse::num( w[ 1 ] ) : 0;
+	}
+
+	/**
+	 * Reads netstat -ib. Only the link rows count (the network column reads <Link#n>): they carry the byte counters once for each
+	 * interface. The address column is empty on some interfaces, so the numbers are found after the link marker.
+	 *
+	 * @text The output.
+	 *
+	 * @return An array of structs { iface, rx, tx } in bytes.
+	 */
+	static function netstat( required string text ) {
+		var rows = [];
+		for ( var line in examples.bxtop.lib.Parse::lines( arguments.text ) ) {
+			var w = examples.bxtop.lib.Parse::words( line );
+			var at = 0;
+			for ( var n = 1; n <= arrayLen( w ); n++ ) {
+				if ( left( w[ n ], 6 ) == "<Link##" ) {
+					at = n;
+					break;
+				}
+			}
+			if ( at == 0 ) {
+				continue;
+			}
+			var first = at + 1;
+			if ( first <= arrayLen( w ) && find( ":", w[ first ] ) > 0 ) {
+				first++;
+			}
+			if ( arrayLen( w ) < first + 5 ) {
+				continue;
+			}
+			rows.append( { iface : w[ 1 ], rx : examples.bxtop.lib.Parse::num( w[ first + 2 ] ), tx : examples.bxtop.lib.Parse::num( w[ first + 5 ] ) } );
+		}
+		return rows;
+	}
+
+	/**
+	 * Adds up the interfaces that carry traffic of the machine: loopback, tunnels, AirDrop, bridges and the like are left out.
+	 *
+	 * @rows The rows of netstat().
+	 *
+	 * @return A struct { iface, rx, tx }: the busiest interface and the sums.
+	 */
+	static function netTotal( required array rows ) {
+		var result = { iface : "none", rx : 0, tx : 0 };
+		var best = -1;
+		for ( var row in arguments.rows ) {
+			if ( reFind( "^(lo|utun|awdl|llw|bridge|gif|stf|ap|anpi|vmenet)", row.iface ) ) {
+				continue;
+			}
+			result.rx += row.rx;
+			result.tx += row.tx;
+			if ( row.rx + row.tx > best ) {
+				best = row.rx + row.tx;
+				result.iface = row.iface;
+			}
+		}
+		return result;
+	}
+
+	/**
+	 * The mounted volumes for the disk panel: df rows without the system volumes macOS hides in the Finder.
+	 *
+	 * @df The output of df -kP.
+	 *
+	 * @return An array of structs: device, mount, type, total, used, avail, pct.
+	 */
+	static function disks( required string df ) {
+		var shown = [];
+		for ( var row in examples.bxtop.lib.Parse::df( arguments.df ) ) {
+			if ( ( left( row.device, 5 ) != "/dev/" && left( row.device, 2 ) != "//" ) || !examples.bxtop.lib.Parse::showDisk( row ) ) {
+				continue;
+			}
+			row.type = left( row.device, 2 ) == "//" ? "smb" : "apfs";
+			shown.append( row );
+		}
+		return shown;
+	}
+
+}
