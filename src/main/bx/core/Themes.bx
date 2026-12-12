@@ -60,17 +60,20 @@ class {
 	 * Register the theme of a JSON file: { "name", "extends" (optional, a registered theme), "tokens" }. The name in the
 	 * file wins over the file name. A file that does not parse changes nothing.
 	 *
-	 * @file The path of the file.
+	 * @file   The path of the file. With assets it is relative to the app folder, such as themes/night.json.
+	 * @assets The Assets that hold the file, so a native binary reads it from its resources. Without it the file is read from disk.
 	 *
 	 * @return The theme name.
 	 *
 	 * @throws InvalidTheme  When the file is not a theme file.
 	 * @throws UnknownTheme  When the file extends a theme that is not registered.
 	 */
-	function load( required string file ) {
-		var data = {};
+	function load( required string file, any assets ) {
+		var data   = {};
+		var source = !isNull( arguments.assets ) ? arguments.assets : new bxModules.bxtui.mvc.Assets( getDirectoryFromPath( arguments.file ) );
+		var path   = !isNull( arguments.assets ) ? arguments.file : listLast( replace( arguments.file, char( 92 ), "/", "all" ), "/" );
 		try {
-			data = jsonDeserialize( fileRead( arguments.file, "utf-8" ) );
+			data = jsonDeserialize( source.read( path ) );
 		} catch ( any problem ) {
 			throw( type = "InvalidTheme", message = "The theme file [#arguments.file#] is not valid JSON: #problem.message#" );
 		}

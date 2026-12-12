@@ -1,0 +1,1 @@
+{ "name" : "parity", "extends" : "default", "tokens" : { "primary" : "magenta" } }

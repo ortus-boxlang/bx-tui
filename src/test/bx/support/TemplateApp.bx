@@ -59,13 +59,14 @@ class {
 	/**
 	 * Run a case and give what it shows.
 	 *
-	 * @name The case name.
+	 * @name    The case name.
+	 * @options More options for the App, such as the manifest of a baked app.
 	 *
 	 * @return The text compared with the golden file: the screen and how the run ended.
 	 */
-	static function record( required string name ) {
+	static function record( required string name, struct options = {} ) {
 		var run = TemplateApp::cases().filter( ( c ) => c.name == name )[ 1 ];
-		var app = TemplateApp::make();
+		var app = TemplateApp::make( arguments.options );
 		TemplateApp::feed( app, run.steps );
 		var result = app.run( "main" );
 		return app.terminal().engine().toText( true ) & char( 10 ) & "-- " & result.reason & ", count " & app.store().model( "counter" ).count() & ", name [" & app.store().model( "profile" ).name() & "], saved " & app.store().model( "profile" ).saved() & ", colors [" & app.store().model( "profile" ).colors().toList() & "]" & char( 10 );

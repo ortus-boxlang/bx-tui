@@ -1,0 +1,192 @@
+/**
+ * The build step that prepares an app for a native binary. A native binary has no parser and no compiler, and it carries
+ * no app folder. So everything the JVM does while it runs is done once, here, at build time. The baker reads the app
+ * folder and writes a build folder inside it (baked/ by default):
+ *
+ *   + views/, components/ and layouts/  the templates after ViewCompiler: plain .bxm files that the MatchBox build packs.
+ *   + resources/<app path>/themes/      the theme JSON files, which the binary reads at run time through its resources.
+ *   + Baked.bx                          manifest(), the names a scan of the folder would find, and factory( className ), a
+ *                                       switch of literal new calls, so the classes are compiled into the binary.
+ *
+ * The entry script of the binary passes both to the App, and the build packs the folder of the entry script and the resources:
+ *
+ *   import examples.btop.baked.Baked;
+ *   app = new bxModules.bxtui.mvc.App( "examples.btop", { factory : Baked::factory, manifest : Baked::manifest() } );
+ *
+ *   matchbox --target native --module src/main/bx --resources examples/btop/baked/resources examples/btop/run-native.bxs
+ *
+ * The output is generated. Keep it out of git. Run the baker again after every change of a view, a layout, a component, a
+ * theme, a model or a handler. See docs/guides/native-binaries.md.
+ *
+ *   report = new Baker( "examples.btop", "/path/to/examples/btop" ).bake();
+ *   report.views;   // [ "main" ]
+ *
+ * @see AppLoader
+ * @see ViewRenderer
+ * @see Assets
+ */
+class {
+
+	/** The dotted path of the app, such as examples.btop. */
+	property name="root" type="string";
+
+	/** The app folder. */
+	property name="directory" type="string";
+
+	/** The name of the build folder inside the app folder. */
+	property name="build" type="string";
+
+	/** The path the entry script includes the baked templates by, such as /baked. */
+	property name="includePath" type="string";
+
+	/**
+	 * Create a baker.
+	 *
+	 * @root      The dotted path of the app.
+	 * @directory The app folder.
+	 * @build     The name of the build folder inside the app folder.
+	 * @include   The path the baked templates are included by. Defaults to / and the build folder, which is right when the entry
+	 *            script of the binary is in the app folder. Otherwise it is the path from the entry script's folder, or from a mapping.
+	 *
+	 * @return The baker.
+	 */
+	function init( required string root, required string directory, string build = "baked", string include = "" ) {
+		variables.root        = arguments.root;
+		variables.directory   = reReplace( replace( arguments.directory, char( 92 ), "/", "all" ), "/+$", "" );
+		variables.build       = arguments.build;
+		variables.includePath = len( arguments.include ) ? arguments.include : "/" & arguments.build;
+		return this;
+	}
+
+	/**
+	 * Bake the app. The build folder is emptied first, so a view that was deleted is gone from the next binary.
+	 *
+	 * @return A struct with the names that were baked (views, components, layouts, themes, models, handlers), out (the build folder) and manifest (what Baked.bx returns).
+	 *
+	 * @throws AppNotFound When the app folder does not exist.
+	 */
+	function bake() {
+		if ( !directoryExists( variables.directory ) ) {
+			throw( type = "AppNotFound", message = "No app folder at [#variables.directory#] for root [#variables.root#]." );
+		}
+		var out = out();
+		if ( directoryExists( out ) ) {
+			directoryDelete( out, true );
+		}
+		directoryCreate( out, true, true );
+		var report = { out : out, views : [], components : [], layouts : [], themes : [], models : [], handlers : [], manifest : {} };
+		for ( var kind in [ "views", "components", "layouts" ] ) {
+			report[ kind ] = bakeTemplates( kind );
+		}
+		report.themes = bakeThemes();
+		report.models   = bxModules.bxtui.mvc.AppLoader::classNames( variables.directory & "/models" );
+		report.handlers = bxModules.bxtui.mvc.AppLoader::classNames( variables.directory & "/handlers" );
+		writeBaked( report );
+		return report;
+	}
+
+	/**
+	 * The build folder.
+	 *
+	 * @return The path.
+	 */
+	function out() {
+		return variables.directory & "/" & variables.build;
+	}
+
+	/**
+	 * The folder to give the MatchBox build as --resources.
+	 *
+	 * @return The path.
+	 */
+	function resourcesFolder() {
+		return out() & "/resources";
+	}
+
+	/**
+	 * Compile the templates of one kind and write them under the build folder.
+	 *
+	 * @kind views, components or layouts.
+	 *
+	 * @return The template names, sorted. A template in a subfolder has a dotted name.
+	 */
+	private function bakeTemplates( required string kind ) {
+		var names  = [];
+		var source = variables.directory & "/" & arguments.kind;
+		if ( !directoryExists( source ) ) {
+			return names;
+		}
+		for ( var file in directoryList( source, true, "path", "*.bxm" ) ) {
+			var relative = reReplace( replace( replace( file, char( 92 ), "/", "all" ), source & "/", "" ), "\.bxm$", "" );
+			var target   = out() & "/" & arguments.kind & "/" & relative & ".bxm";
+			directoryCreate( getDirectoryFromPath( target ), true, true );
+			fileWrite( target, bxModules.bxtui.core.ViewCompiler::compile( fileRead( file, "utf-8" ), bxModules.bxtui.core.ViewCompiler::scopeNames() ) );
+			names.append( replace( relative, "/", ".", "all" ) );
+		}
+		return names.sort( "text" );
+	}
+
+	/**
+	 * Copy the theme files to where the resources of the binary are taken from.
+	 *
+	 * @return The file names without .json, sorted.
+	 */
+	private function bakeThemes() {
+		var names  = [];
+		var assets = new bxModules.bxtui.mvc.Assets( variables.directory );
+		var target = resourcesFolder() & "/" & replace( variables.root, ".", "/", "all" ) & "/themes";
+		for ( var file in assets.names( "themes", "*.json" ) ) {
+			directoryCreate( target, true, true );
+			fileWrite( target & "/" & file, assets.read( "themes/" & file ) );
+			names.append( reReplace( file, "\.json$", "" ) );
+		}
+		return names;
+	}
+
+	/**
+	 * Write Baked.bx: the manifest and the class factory.
+	 *
+	 * @report What was baked.
+	 */
+	private function writeBaked( required struct report ) {
+		var tab      = char( 9 );
+		var eol      = char( 10 );
+		var assets   = new bxModules.bxtui.mvc.Assets( variables.directory );
+		var hasConfig = assets.exists( "config/Tui.bx" );
+		var folders  = {};
+		for ( var folder in [ "views", "components", "layouts", "themes", "extensions" ] ) {
+			folders[ folder ] = bxModules.bxtui.mvc.AppLoader::classNames( variables.directory & "/" & folder );
+		}
+		var manifest = {
+			config    : hasConfig,
+			models    : arguments.report.models,
+			handlers  : arguments.report.handlers,
+			folders   : folders,
+			templates : { path : variables.includePath, views : arguments.report.views, components : arguments.report.components, layouts : arguments.report.layouts }
+		};
+		arguments.report.manifest = manifest;
+		var classes = [];
+		if ( hasConfig ) {
+			classes.append( variables.root & ".config.Tui" );
+		}
+		for ( var name in arguments.report.models ) {
+			classes.append( variables.root & ".models." & name );
+		}
+		for ( var name in arguments.report.handlers ) {
+			classes.append( variables.root & ".handlers." & name );
+		}
+		var text = "// Generated by the bx-tui Baker. Do not edit, and do not commit: run the baker again." & eol;
+		text &= "/**" & eol & " * The baked app " & variables.root & ": what a scan of its folder finds, and a factory for its classes." & eol & " */" & eol;
+		text &= "class {" & eol & eol;
+		text &= tab & "/**" & eol & tab & " * The names a scan of the app folder would find, for the AppLoader and the ViewRenderer." & eol & tab & " *" & eol & tab & " * @return A struct." & eol & tab & " */" & eol;
+		text &= tab & "static function manifest() { return " & jsonSerialize( manifest ) & "; }" & eol & eol;
+		text &= tab & "/**" & eol & tab & " * Creates a class of the app. The classes are named here, so a native build compiles them in." & eol & tab & " *" & eol & tab & " * @className The dotted class name." & eol & tab & " *" & eol & tab & " * @return A new instance." & eol & tab & " *" & eol & tab & " * @throws UnknownClass When the class is not one of the app." & eol & tab & " */" & eol;
+		text &= tab & "static function factory( required string className ) {" & eol & tab & tab & "switch ( arguments.className ) {" & eol;
+		for ( var c in classes ) {
+			text &= tab & tab & tab & 'case "' & c & '": return new ' & c & "();" & eol;
+		}
+		text &= tab & tab & "}" & eol & tab & tab & 'throw( type = "UnknownClass", message = arguments.className );' & eol & tab & "}" & eol & eol & "}" & eol;
+		fileWrite( out() & "/Baked.bx", text );
+	}
+
+}

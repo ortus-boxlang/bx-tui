@@ -186,7 +186,7 @@ class extends="testbox.system.BaseSpec" {
 				directoryCreate( dir );
 				fileWrite( dir & "/night.json", '{ "name" : "night", "extends" : "default", "tokens" : { "primary" : "red" } }' );
 				var themes = new bxModules.bxtui.core.Themes();
-				var files = new bxModules.bxtui.mvc.ThemeFiles( themes, dir );
+				var files = new bxModules.bxtui.mvc.ThemeFiles( themes, new bxModules.bxtui.mvc.Assets( dir ), "" );
 				expect( files.loadAll().names ).toBe( [ "night" ] );
 				expect( themes.get( "night" ).style( "primary" ).getForeground().toString() ).toInclude( "red" );
 				var renderer = { files : () => [], stampOf : ( f ) => "" };

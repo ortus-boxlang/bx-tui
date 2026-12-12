@@ -1,0 +1,42 @@
+// A baked app, as a native binary runs it, shows the same screens as the app run from its folder, on every runtime:
+// the Baker compiles the template app, the App starts from a manifest and a factory, the theme files come through the resources
+// (a fake where the runtime has no resource functions, the real ones next to this script where it has).
+import src.test.bx.support.BakedApp;
+import src.test.bx.support.TemplateApp;
+
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+
+baked = BakedApp::bake();
+try {
+    expect( baked.report.views.toList(), "main", "baked views" );
+    expect( baked.report.themes.toList(), "ocean", "baked themes" );
+    expect( fileExists( baked.baker.out() & "/Baked.bx" ), true, "Baked.bx written" );
+    for ( c in TemplateApp::cases() ) {
+        shown = TemplateApp::record( c.name, baked.options );
+        if ( shown != TemplateApp::golden( c.name ) ) {
+            throw( "failed: baked template app case [" & c.name & "] differs from its golden file. Got:" & char( 10 ) & shown );
+        }
+    }
+    app = TemplateApp::make( baked.options );
+    expect( app.assets().onDisk(), false, "no folder, so resources" );
+    expect( app.themes().names().contains( "ocean" ), true, "theme from the resources" );
+} finally {
+    BakedApp::clean();
+}
+
+// The resource functions themselves, where the runtime has them: resources/ next to this script holds bxtui-parity/themes/parity.json
+resources = new bxModules.bxtui.mvc.Resources();
+if ( resources.available() ) {
+    assets = new bxModules.bxtui.mvc.Assets( getTempDirectory() & "bxtui-no-such-" & createUUID(), "bxtui-parity" );
+    expect( assets.onDisk(), false, "resource mode" );
+    expect( assets.exists( "themes/parity.json" ), true, "real resource exists" );
+    expect( assets.names( "themes", "*.json" ).toList(), "parity.json", "real resource names" );
+    themes = new bxModules.bxtui.core.Themes();
+    files = new bxModules.bxtui.mvc.ThemeFiles( themes, assets );
+    expect( files.loadAll().names.toList(), "parity", "real theme loaded" );
+    expect( themes.get( "parity" ).style( "primary" ).toString(), "Style(fg=Color(magenta))", "real theme tokens" );
+    expect( assets.stamp( "themes/parity.json" ), "", "no stamp for a resource" );
+}
+println( "baked ok" );

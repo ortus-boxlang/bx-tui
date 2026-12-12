@@ -2,11 +2,14 @@
  * The theme files of an app: the *.json files in its themes/ folder. It registers them in a Themes registry and tells the
  * Reloader which files exist and when each was saved, so a theme can change while the app runs.
  *
- *   files = new ThemeFiles( themes, "/path/to/app/themes" );
+ * The files come from Assets: the folder on disk, or the resources of a native binary, which never change.
+ *
+ *   files = new ThemeFiles( themes, new Assets( "/path/to/app" ) );
  *   files.loadAll();          // register every file
- *   files.files();            // the paths now on disk
+ *   files.files();            // themes/ember.json, themes/night.json
  *
  * @see Themes
+ * @see Assets
  * @see Reloader
  */
 class {
@@ -14,34 +17,37 @@ class {
 	/** The Themes registry to fill. */
 	property name="themes";
 
-	/** The folder. */
+	/** Where the files are read from. */
+	property name="assets";
+
+	/** The folder, relative to the app folder. */
 	property name="folder" type="string";
 
 	/**
 	 * Create the theme files.
 	 *
 	 * @themes The Themes registry.
-	 * @folder The themes folder. It does not have to exist.
+	 * @assets The Assets of the app.
+	 * @folder The themes folder, relative to the app folder. It does not have to exist.
 	 *
 	 * @return The theme files.
 	 */
-	function init( required themes, required string folder ) {
+	function init( required themes, required assets, string folder = "themes" ) {
 		variables.themes = arguments.themes;
-		variables.folder = replace( arguments.folder, char( 92 ), "/", "all" );
+		variables.assets = arguments.assets;
+		variables.folder = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "^/+|/+$", "", "all" );
 		return this;
 	}
 
 	/**
-	 * The theme files that are on disk now, sorted.
+	 * The theme files that exist now, sorted.
 	 *
-	 * @return An array of paths, empty when the folder is missing.
+	 * @return An array of paths relative to the app folder, empty when the folder is missing.
 	 */
 	function files() {
 		var found = [];
-		if ( directoryExists( variables.folder ) ) {
-			for ( var file in directoryList( variables.folder, false, "name", "*.json" ).sort( "text" ) ) {
-				found.append( variables.folder & "/" & file );
-			}
+		for ( var file in variables.assets.names( variables.folder, "*.json" ) ) {
+			found.append( len( variables.folder ) ? variables.folder & "/" & file : file );
 		}
 		return found;
 	}
@@ -49,13 +55,12 @@ class {
 	/**
 	 * A value that changes when a file is saved: its modified time and size.
 	 *
-	 * @file The path.
+	 * @file The path from files().
 	 *
-	 * @return Text, empty when the file is gone.
+	 * @return Text, empty when the file is gone or is a resource.
 	 */
 	function stampOf( required string file ) {
-		var found = directoryList( variables.folder, false, "query", listLast( arguments.file, "/" ) );
-		return found.recordCount ? toString( found.dateLastModified[ 1 ] ) & "|" & found.size[ 1 ] : "";
+		return variables.assets.stamp( arguments.file );
 	}
 
 	/**
@@ -67,7 +72,7 @@ class {
 		var result = { names : [], problems : [] };
 		for ( var file in files() ) {
 			try {
-				result.names.append( variables.themes.load( file ) );
+				result.names.append( reload( file ) );
 			} catch ( any problem ) {
 				result.problems.append( file & ": " & problem.message );
 			}
@@ -78,12 +83,12 @@ class {
 	/**
 	 * Register one file again.
 	 *
-	 * @file The path.
+	 * @file The path from files().
 	 *
 	 * @return The theme name.
 	 */
 	function reload( required string file ) {
-		return variables.themes.load( arguments.file );
+		return variables.themes.load( arguments.file, variables.assets );
 	}
 
 }

@@ -11,6 +11,17 @@ boxlang examples/btop/run.bxs
 matchbox --module build/module examples/btop/run.bxs
 ```
 
+## Build one native binary
+
+btop also builds as a single native binary that needs no folder, no BoxLang and no module (see [Native binaries](../../docs/guides/native-binaries.md)):
+
+```bash
+MATCHBOX=/path/to/matchbox bin/build-native.sh examples.btop
+BTOP_PROVIDER=fake build/native/btop
+```
+
+`run-native.bxs` is its entry script. `bin/bxtui-bake.bxs` compiles the views and layouts and packs the theme files first; `examples/btop/baked/` is generated and git-ignored.
+
 Settings are read from the environment:
 
 | Variable | Does |

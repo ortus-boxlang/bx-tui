@@ -2,6 +2,10 @@
  * Runs the templates of an app and gives back the elements they build. A view, a component and a layout are all
  * .bxm files in the folders views/, components/ and layouts/ of the app.
  *
+ * In a native binary there is no file to read and no compiler. The build (see Baker) has already written the compiled
+ * templates as plain .bxm files under a folder of the app, and the MatchBox build packed them into the binary. With a
+ * manifest the renderer only returns the path of that template and includes it through the one path resolver.
+ *
  * A template is not run as written. ViewCompiler turns it into a plain template, which is written to a cache folder
  * under the temp folder and included by a path relative to this class, which both BoxLang and MatchBox accept. While it
  * runs, request.bxtui holds the view scope (store, models, context ...), the root collector that top level tags add to,
@@ -33,21 +37,27 @@ class {
 	/** The names of the view scope. */
 	property name="scopeNames" type="array";
 
+	/** The baked manifest (see Baker), or null when the templates are read from the app folder. */
+	property name="manifest";
+
 	/**
 	 * Create a renderer.
 	 *
 	 * @app       The App. Optional: without it the scope has only what render() is given.
 	 * @directory The folder of the app.
+	 * @manifest  The baked manifest: templates, a struct with path (the include path of the baked folder, such as /baked) and the
+	 *            names in views, components and layouts. Without it the templates are compiled from the app folder at run time.
 	 *
 	 * @return The renderer.
 	 */
-	function init( any app, required string directory ) {
+	function init( any app, required string directory, any manifest ) {
+		variables.manifest      = !isNull( arguments.manifest ) ? arguments.manifest : javacast( "null", 0 );
 		variables.owner         = isNull( arguments.app ) ? javacast( "null", 0 ) : arguments.app;
 		variables.base          = slashes( arguments.directory );
 		variables.cacheFolder   = slashes( getTempDirectory() ) & "bxtui-views-" & hash( variables.base ) & "/";
 		variables.compiledFiles = {};
 		variables.instances     = {};
-		variables.scopeNames    = [ "store", "models", "context", "settings", "environment", "properties", "component", "state" ];
+		variables.scopeNames    = bxModules.bxtui.core.ViewCompiler::scopeNames();
 		return this;
 	}
 
@@ -57,9 +67,12 @@ class {
 	 * @kind views, components or layouts.
 	 * @name The template name, such as main or forms/login.
 	 *
-	 * @return The path on disk.
+	 * @return The path on disk, or in a baked app the path to include.
 	 */
 	function locate( required string kind, required string name ) {
+		if ( !isNull( variables.manifest ) ) {
+			return arrayFindNoCase( variables.manifest.templates[ arguments.kind ] ?: [], arguments.name ) > 0 ? variables.manifest.templates.path & "/" & arguments.kind & "/" & replace( arguments.name, ".", "/", "all" ) & ".bxm" : "";
+		}
 		var file = variables.base & "/" & arguments.kind & "/" & replace( arguments.name, ".", "/", "all" ) & ".bxm";
 		return fileExists( file ) ? file : "";
 	}
@@ -72,6 +85,9 @@ class {
 	 * @return An array of names.
 	 */
 	function names( required string kind ) {
+		if ( !isNull( variables.manifest ) ) {
+			return variables.manifest.templates[ arguments.kind ] ?: [];
+		}
 		var folder = variables.base & "/" & arguments.kind;
 		if ( !directoryExists( folder ) ) {
 			return [];
@@ -198,9 +214,12 @@ class {
 	 *
 	 * @file The template on disk.
 	 *
-	 * @return A relative path.
+	 * @return A relative path. A baked template is already compiled: its path goes to include as it is, and the resolver finds it.
 	 */
 	private function compiled( required string file ) {
+		if ( !isNull( variables.manifest ) ) {
+			return arguments.file;
+		}
 		var stamp = stampOf( arguments.file );
 		if ( variables.compiledFiles.keyExists( arguments.file ) && variables.compiledFiles[ arguments.file ].stamp == stamp ) {
 			return variables.compiledFiles[ arguments.file ].path;

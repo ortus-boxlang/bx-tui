@@ -1,0 +1,72 @@
+/**
+ * Stands in for the resources of a native binary on a runtime that has none. It serves a folder on disk through the same
+ * three methods as Resources (exists, read, names), so a spec can run an app in resource mode on BoxLang.
+ */
+class {
+
+	/** The folder that holds the resources. */
+	property name="folder" type="string";
+
+	/** The paths that were asked for, in order, so a spec can see what was read. */
+	property name="asked" type="array";
+
+	/**
+	 * Create the fake.
+	 *
+	 * @folder The folder that plays the resources folder of the build.
+	 *
+	 * @return The fake.
+	 */
+	function init( required string folder ) {
+		variables.folder = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" );
+		variables.asked  = [];
+		return this;
+	}
+
+	/**
+	 * Whether a file or folder is there.
+	 *
+	 * @path The resource path.
+	 *
+	 * @return True when it is.
+	 */
+	function exists( required string path ) {
+		variables.asked.append( "exists " & arguments.path );
+		return fileExists( variables.folder & "/" & arguments.path ) || directoryExists( variables.folder & "/" & arguments.path );
+	}
+
+	/**
+	 * A resource as text.
+	 *
+	 * @path The resource path.
+	 *
+	 * @return The text.
+	 */
+	function read( required string path ) {
+		variables.asked.append( "read " & arguments.path );
+		return fileRead( variables.folder & "/" & arguments.path, "utf-8" );
+	}
+
+	/**
+	 * The names of the files in a folder.
+	 *
+	 * @path   The resource folder.
+	 * @filter A glob.
+	 *
+	 * @return An array of names.
+	 */
+	function names( required string path, string filter = "*" ) {
+		variables.asked.append( "names " & arguments.path );
+		return directoryExists( variables.folder & "/" & arguments.path ) ? directoryList( variables.folder & "/" & arguments.path, false, "name", arguments.filter ) : [];
+	}
+
+	/**
+	 * What was asked for.
+	 *
+	 * @return An array of texts such as read examples/themes/a.json.
+	 */
+	function asked() {
+		return variables.asked;
+	}
+
+}

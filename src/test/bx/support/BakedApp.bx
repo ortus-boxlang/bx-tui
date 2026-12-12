@@ -1,0 +1,49 @@
+/**
+ * Bakes the template app of src/test/resources/templateapp into a scratch folder and gives the options that run it as a
+ * native binary does: a manifest, a factory, no app folder and the theme files served as resources. The same cases and golden
+ * screens as the unbaked app must come out. It runs on every runtime, with a fake for the resources where there are none.
+ */
+class {
+
+	/** The scratch folder, relative to the folder the tests run from, so an include by /path finds it through the root mapping. */
+	static function scratch() {
+		return "build/spec-baked/templateapp";
+	}
+
+	/**
+	 * Copy the template app to the scratch folder and bake it there.
+	 *
+	 * @return A struct { report, baker, folder, include, resources, options }: options are for TemplateApp::make.
+	 */
+	static function bake() {
+		var folder = expandPath( "/" & BakedApp::scratch() );
+		if ( directoryExists( folder ) ) {
+			directoryDelete( folder, true );
+		}
+		directoryCreate( folder, true, true );
+		directoryCopy( expandPath( "/src/test/resources/templateapp" ), folder, true );
+		var includeAt = "/" & BakedApp::scratch() & "/baked";
+		var baker   = new bxModules.bxtui.mvc.Baker( "src.test.resources.templateapp", folder, "baked", includeAt );
+		var report  = baker.bake();
+		var fake    = new src.test.bx.support.FakeResources( baker.resourcesFolder() );
+		return {
+			report    : report,
+			baker     : baker,
+			folder    : folder,
+			include   : includeAt,
+			resources : fake,
+			options   : { directory : folder & "-gone", manifest : report.manifest, resources : fake }
+		};
+	}
+
+	/**
+	 * Delete the scratch folder.
+	 */
+	static function clean() {
+		var folder = expandPath( "/" & BakedApp::scratch() );
+		if ( directoryExists( folder ) ) {
+			directoryDelete( folder, true );
+		}
+	}
+
+}

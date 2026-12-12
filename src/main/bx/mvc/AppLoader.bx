@@ -3,6 +3,12 @@
  * config/Tui.bx, models/, handlers/ and the folders for views, components, layouts, themes and extensions.
  *
  * The loader only reads and builds objects. It does not start a terminal.
+ *
+ * A native binary has no folder to scan: it is given a manifest (see Baker) with the names that a scan would find, and
+ * a factory that creates the classes. Then nothing is scanned.
+ *
+ * @see Baker
+ * @see Assets
  */
 class {
 
@@ -14,15 +20,18 @@ class {
 	 * @environment The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name.
 	 * @factory     A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen
 	 *              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md).
+	 * @manifest    The names a scan of the folder would find, written by Baker: config (true when there is a config/Tui.bx), models and
+	 *              handlers (class names) and folders (the template, theme and extension names). With it nothing is scanned.
 	 *
 	 * @return A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 	 *
 	 * @throws AppNotFound When the folder does not exist.
 	 */
-	static function load( required string root, string directory = "", string environment = "", any factory ) {
+	static function load( required string root, string directory = "", string environment = "", any factory, any manifest ) {
 		var make = !isNull( arguments.factory ) ? arguments.factory : ( className ) => new "#className#"();
 		var base = len( arguments.directory ) ? arguments.directory : expandPath( "/" & replace( arguments.root, ".", "/", "all" ) );
-		if ( !directoryExists( base ) ) {
+		var baked = !isNull( arguments.manifest );
+		if ( !baked && !directoryExists( base ) ) {
 			throw( type = "AppNotFound", message = "No app folder at [#base#] for root [#arguments.root#]." );
 		}
 		var app = {
@@ -38,7 +47,8 @@ class {
 			folders     : {}
 		};
 
-		if ( fileExists( base & "/config/Tui.bx" ) ) {
+		var assets = new bxModules.bxtui.mvc.Assets( base );
+		if ( baked ? ( arguments.manifest.config ?: false ) : assets.exists( "config/Tui.bx" ) ) {
 			var config = make( "#arguments.root#.config.Tui" );
 			var read   = config.configure() ?: {};
 			app.settings = read.settings ?: {};
@@ -56,14 +66,14 @@ class {
 			}
 		}
 
-		for ( var name in AppLoader::classNames( base & "/models" ) ) {
+		for ( var name in baked ? arguments.manifest.models : AppLoader::classNames( base & "/models" ) ) {
 			app.models[ lCase( name ) ] = make( "#arguments.root#.models.#name#" );
 		}
-		for ( var name in AppLoader::classNames( base & "/handlers" ) ) {
+		for ( var name in baked ? arguments.manifest.handlers : AppLoader::classNames( base & "/handlers" ) ) {
 			app.handlers[ lCase( name ) ] = make( "#arguments.root#.handlers.#name#" );
 		}
 		for ( var folder in [ "views", "components", "layouts", "themes", "extensions" ] ) {
-			app.folders[ folder ] = AppLoader::classNames( base & "/" & folder );
+			app.folders[ folder ] = baked ? ( arguments.manifest.folders[ folder ] ?: [] ) : AppLoader::classNames( base & "/" & folder );
 		}
 		return app;
 	}
@@ -127,16 +137,18 @@ class {
 	}
 
 	/**
-	 * The class names in a folder: the .bx file names without the extension, sorted. A missing folder gives an empty array.
+	 * The class names in a folder on disk: the .bx file names without the extension, sorted. A missing folder gives an empty array. This is the scan
+	 * a baked app does not make.
 	 *
 	 * @folder The folder on disk.
 	 */
 	static function classNames( required string folder ) {
-		if ( !directoryExists( arguments.folder ) ) {
-			return [];
+		var assets = new bxModules.bxtui.mvc.Assets( arguments.folder );
+		var names  = [];
+		if ( !assets.onDisk() ) {
+			return names;
 		}
-		var names = [];
-		for ( var file in directoryList( arguments.folder, false, "name", "*.bx" ) ) {
+		for ( var file in assets.names( "", "*.bx" ) ) {
 			names.append( reReplace( file, "\.bx$", "" ) );
 		}
 		return names.sort( "text" );
