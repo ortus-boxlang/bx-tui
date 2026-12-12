@@ -38,6 +38,7 @@ jobs:
         with:
           distribution: "temurin"
           java-version: ${{ matrix.jdkVersion }}
+          cache: gradle
 
       # - name: Setup Database and Fixtures
       #   run: |
@@ -64,7 +65,11 @@ jobs:
       #    printf "DB_BUNDLENAME=com.mysql.cj\n" >> .env
 
       - name: Test Module
+        shell: bash
         run: |
+          retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed"; sleep $((n * 30)); done; return 1; }
+          # resolve the build plugins first: Maven Central answers 429 (too many requests) now and then
+          retry ./gradlew help --console=plain
           ./gradlew downloadBoxLang
           # this is done in order to build the module structure before testing
           ./gradlew shadowJar test --stacktrace --console=plain
