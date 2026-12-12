@@ -2,10 +2,11 @@
 // writes Baked.bx (the manifest and the class factory) into a build folder inside the app. See docs/guides/native-binaries.md.
 //
 //   boxlang bin/bxtui-bake.bxs examples.bxtop
-//   matchbox --module build/module bin/bxtui-bake.bxs examples.bxtop --build baked --include /baked
+//   matchbox --module build/module bin/bxtui-bake.bxs examples.bxtop --build baked --include /examples/bxtop/baked
 //
 // ROOT is the dotted path of the app. --directory is the app folder (default: the folder ROOT maps to), --build the name of
-// the build folder (default baked), --include the path the baked templates are included by (default /BUILD).
+// the build folder (default baked), --include the path the baked templates are included by
+// (default: the build folder under the working folder, such as /examples/bxtop/baked; run the bake and the build from the same folder).
 
 root = "";
 options = { directory : "", build : "baked", include : "" };

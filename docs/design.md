@@ -422,7 +422,7 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | MatchBox | `include` cannot be a variable name (`var include = ...` does not parse), although it can be an argument name | Another name |
 | MatchBox | `getFunctionList()` throws, so a function is not found by listing | `Resources` calls `resourceExists( "" )` once and catches the error |
 | MatchBox | `--module` does not load a module whose folders are symbolic links | Copy the folders, as `bin/build-native.sh` does |
-| MatchBox | From source, `include "/path"` resolves from the working folder, a native build resolves it from the entry script's folder | A baked app is built with its entry script in the app folder; from source it runs only from that folder. Use `run.bxs` from the repository root |
+| MatchBox | `include "/path"` resolves from the working folder, from source and in a native build (matchbox#323 keys the packed templates that way; before it a native build keyed them from the entry script's folder) | The baker includes the baked templates by their path under the working folder (`/examples/bxtop/baked/...`), so bake and build run from the same folder |
 | BoxLang | The JVM has no `resourceRead`, `resourceExists` or `resourceList` | A baked app runs from the app folder there; `Assets` takes the resources as an object, so specs fake them |
 | MatchBox | A class that calls its own static through its full dotted path is a circular class reference | Use the short name inside the class (`Self::fn`) and full paths only for other classes, one direction only |
 | MatchBox | `import` of a class is not seen inside static functions of another class | Use the full dotted path in the call (`src.test.bx.support.ExampleCasesA::compare`) |

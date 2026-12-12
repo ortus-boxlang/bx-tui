@@ -36,7 +36,7 @@ class {
 	/** The name of the build folder inside the app folder. */
 	property name="build" type="string";
 
-	/** The path the entry script includes the baked templates by, such as /baked. */
+	/** The path the baked templates are included by, such as /examples/bxtop/baked: a path under the working folder of the build. */
 	property name="includePath" type="string";
 
 	/**
@@ -45,17 +45,39 @@ class {
 	 * @root      The dotted path of the app.
 	 * @directory The app folder.
 	 * @build     The name of the build folder inside the app folder.
-	 * @include   The path the baked templates are included by. Defaults to / and the build folder, which is right when the entry
-	 *            script of the binary is in the app folder. Otherwise it is the path from the entry script's folder, or from a mapping.
+	 * @include   The path the baked templates are included by. Defaults to the build folder as a path under the working folder,
+	 *            which is what / stands for in a program run from source and in a MatchBox build, such as /examples/bxtop/baked
+	 *            when the baker and the build run in the root of the repository. Give it when the build folder is not under the
+	 *            working folder.
 	 *
 	 * @return The baker.
+	 *
 	 */
 	function init( required string root, required string directory, string build = "baked", string include = "" ) {
 		variables.root        = arguments.root;
 		variables.directory   = reReplace( replace( arguments.directory, char( 92 ), "/", "all" ), "/+$", "" );
 		variables.build       = arguments.build;
-		variables.includePath = len( arguments.include ) ? arguments.include : "/" & arguments.build;
+		variables.includePath = arguments.include;
 		return this;
+	}
+
+	/**
+	 * The path of a folder under the working folder, which is how an include reaches it (/ is the working folder, in a program
+	 * run from source and in a MatchBox native build, which keys the templates it packs the same way).
+	 *
+	 * @folder The folder.
+	 *
+	 * @return The rooted path, such as /examples/bxtop/baked.
+	 *
+	 * @throws IncludePathUnknown When the folder is not under the working folder.
+	 */
+	private function underWorkingFolder( required string folder ) {
+		var root   = reReplace( replace( expandPath( "/" ), char( 92 ), "/", "all" ), "/+$", "" );
+		var folder = reReplace( arguments.folder, "/{2,}", "/", "all" );
+		if ( len( root ) && compareNoCase( left( folder, len( root ) + 1 ), root & "/" ) == 0 ) {
+			return mid( folder, len( root ) + 1, len( folder ) );
+		}
+		throw( type = "IncludePathUnknown", message = "The build folder [#folder#] is not under the working folder [#root#], so its templates have no path to be included by. Bake and build from a folder that holds the app, or give the baker the include path." );
 	}
 
 	/**
@@ -64,12 +86,16 @@ class {
 	 * @return A struct with the names that were baked (views, components, layouts, themes, models, handlers), out (the build folder) and manifest (what Baked.bx returns).
 	 *
 	 * @throws AppNotFound When the app folder does not exist.
+	 * @throws IncludePathUnknown When no include path was given and the build folder is not under the working folder.
 	 */
 	function bake() {
 		if ( !directoryExists( variables.directory ) ) {
 			throw( type = "AppNotFound", message = "No app folder at [#variables.directory#] for root [#variables.root#]." );
 		}
 		var out = out();
+		if ( !len( variables.includePath ) ) {
+			variables.includePath = underWorkingFolder( out );
+		}
 		if ( directoryExists( out ) ) {
 			directoryDelete( out, true );
 		}

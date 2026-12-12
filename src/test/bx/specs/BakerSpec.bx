@@ -88,11 +88,29 @@ class extends="testbox.system.BaseSpec" {
 				var dir = getTempDirectory() & "bxtui-bake-" & createUUID();
 				directoryCreate( dir & "/models", true );
 				fileWrite( dir & "/models/Thing.bx", "class { }" );
-				var report = new bxModules.bxtui.mvc.Baker( "demo.thing", dir ).bake();
+				var report = new bxModules.bxtui.mvc.Baker( "demo.thing", dir, "baked", "/demo/baked" ).bake();
 				expect( report.views ).toBe( [] );
 				expect( report.themes ).toBe( [] );
 				expect( report.manifest.config ).toBeFalse();
 				expect( report.manifest.models ).toBe( [ "Thing" ] );
+				directoryDelete( dir, true );
+			} );
+
+			it( "includes the baked templates by their path under the working folder, which is where a MatchBox build keys them", () => {
+				var dir = expandPath( "/build/spec-baker-default" );
+				directoryCreate( dir & "/models", true, true );
+				fileWrite( dir & "/models/Thing.bx", "class { }" );
+				var report = new bxModules.bxtui.mvc.Baker( "demo.thing", dir ).bake();
+				expect( report.manifest.templates.path ).toBe( "/build/spec-baker-default/baked" );
+				report = new bxModules.bxtui.mvc.Baker( "demo.thing", dir & "/", "out" ).bake();
+				expect( report.manifest.templates.path ).toBe( "/build/spec-baker-default/out" );
+				directoryDelete( dir, true );
+			} );
+
+			it( "throws IncludePathUnknown when the build folder is outside the working folder and no include path is given", () => {
+				var dir = getTempDirectory() & "bxtui-outside-" & createUUID();
+				directoryCreate( dir & "/models", true );
+				expect( () => new bxModules.bxtui.mvc.Baker( "demo.thing", dir ).bake() ).toThrow( "IncludePathUnknown" );
 				directoryDelete( dir, true );
 			} );
 
