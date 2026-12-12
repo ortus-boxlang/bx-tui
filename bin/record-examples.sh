@@ -34,7 +34,7 @@ if [ "${#NAMES[@]}" -eq 0 ]; then
 	exit 2
 fi
 if [ "${NAMES[0]}" = "all" ]; then
-	NAMES=( counter todo dashboard wizard terminal chat settings )
+	NAMES=( counter todo dashboard wizard terminal chat settings bxtop )
 fi
 mkdir -p "$OUT"
 
