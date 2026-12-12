@@ -13,6 +13,9 @@ config/Tui.bx, models/, handlers/ and the folders for views, components, layouts
 
 The loader only reads and builds objects. It does not start a terminal.
 
+A native binary has no folder to scan: it is given a manifest (see Baker) with the names that a scan would find, and
+a factory that creates the classes. Then nothing is scanned.
+
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
 .bx-filter-search { flex: 1 1 12rem; min-width: 8rem; padding: 0.4rem 0.75rem; border: 1px solid var(--bxsites-border); border-radius: 999px; background: var(--bxsites-bg); color: var(--bxsites-text); font-size: 0.9rem; }
@@ -35,10 +38,10 @@ The loader only reads and builds objects. It does not start a terminal.
 
 ## Public methods
 
-<div class="bx-filter-item" data-n="Any load( required string root, string directory, string environment, any factory )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any load( required string root, string directory, string environment, any factory, any manifest )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any load( required string root, string directory, string environment, any factory )`
+### `Any load( required string root, string directory, string environment, any factory, any manifest )`
 
 Loads the app at a dotted path.
 
@@ -48,6 +51,7 @@ Loads the app at a dotted path.
 | `directory` | `string` | no | &mdash; | The folder on disk. Defaults to the folder the root maps to. |
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
+| `manifest` | `any` | no | &mdash; | The names a scan of the folder would find, written by Baker: config (true when there is a config/Tui.bx), models and              handlers (class names) and folders (the template, theme and extension names). With it nothing is scanned. |
 
 - **Returns** A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 - **@throws** AppNotFound When the folder does not exist.
@@ -124,7 +128,8 @@ Calls a method by name. BoxLang and MatchBox both have invoke() for an instance.
 
 ### `Any classNames( required string folder )`
 
-The class names in a folder: the .bx file names without the extension, sorted. A missing folder gives an empty array.
+The class names in a folder on disk: the .bx file names without the extension, sorted. A missing folder gives an empty array. This is the scan
+a baked app does not make.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -167,10 +172,10 @@ Picks the first environment whose pattern matches. A name given in options wins.
 </div>
 
 
-<div class="bx-filter-item" data-n="Any load( required string root, string directory, string environment, any factory )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any load( required string root, string directory, string environment, any factory, any manifest )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any load( required string root, string directory, string environment, any factory )`
+### `Any load( required string root, string directory, string environment, any factory, any manifest )`
 
 Loads the app at a dotted path.
 
@@ -180,6 +185,7 @@ Loads the app at a dotted path.
 | `directory` | `string` | no | &mdash; | The folder on disk. Defaults to the folder the root maps to. |
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
+| `manifest` | `any` | no | &mdash; | The names a scan of the folder would find, written by Baker: config (true when there is a config/Tui.bx), models and              handlers (class names) and folders (the template, theme and extension names). With it nothing is scanned. |
 
 - **Returns** A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 - **@throws** AppNotFound When the folder does not exist.
@@ -208,7 +214,8 @@ The canonical form of a keymap shortcut, so ctrl+s and Ctrl+S meet the same even
 
 ### `Any classNames( required string folder )`
 
-The class names in a folder: the .bx file names without the extension, sorted. A missing folder gives an empty array.
+The class names in a folder on disk: the .bx file names without the extension, sorted. A missing folder gives an empty array. This is the scan
+a baked app does not make.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

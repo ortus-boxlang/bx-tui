@@ -11,16 +11,19 @@ tags: [api, docbox]
 The theme files of an app: the *.json files in its themes/ folder. It registers them in a Themes registry and tells the
 Reloader which files exist and when each was saved, so a theme can change while the app runs.
 
-  files = new ThemeFiles( themes, "/path/to/app/themes" );
+The files come from Assets: the folder on disk, or the resources of a native binary, which never change.
+
+  files = new ThemeFiles( themes, new Assets( "/path/to/app" ) );
   files.loadAll();          // register every file
-  files.files();            // the paths now on disk
+  files.files();            // themes/ember.json, themes/night.json
 
 ## Properties
 
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `themes` | `any` | &mdash; | The Themes registry to fill. |
-| `folder` | `string` | &mdash; | The folder. |
+| `assets` | `any` | &mdash; | Where the files are read from. |
+| `folder` | `string` | &mdash; | The folder, relative to the app folder. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -45,17 +48,18 @@ Reloader which files exist and when each was saved, so a theme can change while 
 
 ## Constructor
 
-<div class="bx-filter-item" data-n="Any init( required Any themes, required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any init( required Any themes, required Any assets, string folder = &quot;themes&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any init( required Any themes, required string folder )`
+### `Any init( required Any themes, required Any assets, string folder = "themes" )`
 
 Create the theme files.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `themes` | `Any` | yes | &mdash; | The Themes registry. |
-| `folder` | `string` | yes | &mdash; | The themes folder. It does not have to exist. |
+| `assets` | `Any` | yes | &mdash; | The Assets of the app. |
+| `folder` | `string` | no | `themes` | The themes folder, relative to the app folder. It does not have to exist. |
 
 - **Returns** The theme files.
 
@@ -77,9 +81,9 @@ Create the theme files.
 
 ### `Any files()`
 
-The theme files that are on disk now, sorted.
+The theme files that exist now, sorted.
 
-- **Returns** An array of paths, empty when the folder is missing.
+- **Returns** An array of paths relative to the app folder, empty when the folder is missing.
 
 
 </div>
@@ -94,9 +98,9 @@ A value that changes when a file is saved: its modified time and size.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `file` | `string` | yes | &mdash; | The path. |
+| `file` | `string` | yes | &mdash; | The path from files(). |
 
-- **Returns** Text, empty when the file is gone.
+- **Returns** Text, empty when the file is gone or is a resource.
 
 
 </div>
@@ -124,7 +128,7 @@ Register one file again.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `file` | `string` | yes | &mdash; | The path. |
+| `file` | `string` | yes | &mdash; | The path from files(). |
 
 - **Returns** The theme name.
 

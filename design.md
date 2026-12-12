@@ -418,6 +418,12 @@ Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings
 | BoxLang 1.19 | `server.cli.args` starts with the script path, MatchBox's does not; there is no `exit()` function and no `asc()` | `RecordTool::parse` drops a leading `.bxs` argument, the script calls `java.lang.System.exit` when `server.java` exists, and ctrl keys use `find( letter, alphabet )` |
 | MatchBox | A variable named `case` does not parse | Another name |
 | MatchBox | A class that makes `new Itself()` inside its own static function is a circular class reference | Put the code that makes the object in another class (`TuiKitChecks` makes `TuiKitCompat`) |
+| MatchBox | `variables.keyExists( name )` is not found (the variables scope has no member functions) | `structKeyExists( variables, name )` |
+| MatchBox | `include` cannot be a variable name (`var include = ...` does not parse), although it can be an argument name | Another name |
+| MatchBox | `getFunctionList()` throws, so a function is not found by listing | `Resources` calls `resourceExists( "" )` once and catches the error |
+| MatchBox | `--module` does not load a module whose folders are symbolic links | Copy the folders, as `bin/build-native.sh` does |
+| MatchBox | From source, `include "/path"` resolves from the working folder, a native build resolves it from the entry script's folder | A baked app is built with its entry script in the app folder; from source it runs only from that folder. Use `run.bxs` from the repository root |
+| BoxLang | The JVM has no `resourceRead`, `resourceExists` or `resourceList` | A baked app runs from the app folder there; `Assets` takes the resources as an object, so specs fake them |
 | MatchBox | A class that calls its own static through its full dotted path is a circular class reference | Use the short name inside the class (`Self::fn`) and full paths only for other classes, one direction only |
 | MatchBox | `import` of a class is not seen inside static functions of another class | Use the full dotted path in the call (`src.test.bx.support.ExampleCasesA::compare`) |
 | MatchBox | A template (`.bxm`) cannot call a static by a dotted path (`bxModules...::fn`, `examples...::fn`) | Expose the helper through a model (`models.show`) |

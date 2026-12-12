@@ -107,17 +107,18 @@ Add a theme that builds on another.
 </div>
 
 
-<div class="bx-filter-item" data-n="Any load( required string file )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any load( required string file, any assets )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any load( required string file )`
+### `Any load( required string file, any assets )`
 
 Register the theme of a JSON file: { "name", "extends" (optional, a registered theme), "tokens" }. The name in the
 file wins over the file name. A file that does not parse changes nothing.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `file` | `string` | yes | &mdash; | The path of the file. |
+| `file` | `string` | yes | &mdash; | The path of the file. With assets it is relative to the app folder, such as themes/night.json. |
+| `assets` | `any` | no | &mdash; | The Assets that hold the file, so a native binary reads it from its resources. Without it the file is read from disk. |
 
 - **Returns** The theme name.
 - **@throws** UnknownTheme  When the file extends a theme that is not registered.

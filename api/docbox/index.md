@@ -14,7 +14,7 @@ tags: [api, docbox]
 | [`controls`](controls/index.md) | 56 |
 | [`core`](core/index.md) | 28 |
 | [`engines`](engines/index.md) | 4 |
-| [`mvc`](mvc/index.md) | 18 |
+| [`mvc`](mvc/index.md) | 21 |
 | [`polyfill`](polyfill/index.md) | 8 |
 | [`terminal`](terminal/index.md) | 15 |
 
@@ -178,6 +178,8 @@ tags: [api, docbox]
 - [`Actions`](mvc/Actions.md)
 - [`App`](mvc/App.md)
 - [`AppLoader`](mvc/AppLoader.md)
+- [`Assets`](mvc/Assets.md)
+- [`Baker`](mvc/Baker.md)
 - [`Component`](mvc/Component.md)
 - [`Context`](mvc/Context.md)
 - [`Events`](mvc/Events.md)
@@ -187,6 +189,7 @@ tags: [api, docbox]
 - [`Prompts`](mvc/Prompts.md)
 - [`Reactive`](mvc/Reactive.md)
 - [`Reloader`](mvc/Reloader.md)
+- [`Resources`](mvc/Resources.md)
 - [`Store`](mvc/Store.md)
 - [`ThemeFiles`](mvc/ThemeFiles.md)
 - [`Timers`](mvc/Timers.md)

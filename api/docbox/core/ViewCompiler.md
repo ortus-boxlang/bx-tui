@@ -48,6 +48,19 @@ Example:
 
 ## Public methods
 
+<div class="bx-filter-item" data-n="Any scopeNames()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any scopeNames()`
+
+The names of the view scope: the variables a compiled template can use. The ViewRenderer fills them, the Baker compiles with them.
+
+- **Returns** An array of names.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any compile( required string source, array names = [] )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -157,6 +170,19 @@ expression and becomes name="#value#", which the template evaluates, so it can u
 | `names` | `array` | yes | &mdash; | The names of the view scope. |
 
 - **Returns** The attribute text, with a space in front.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any scopeNames()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any scopeNames()`
+
+The names of the view scope: the variables a compiled template can use. The ViewRenderer fills them, the Baker compiles with them.
+
+- **Returns** An array of names.
 
 
 </div>

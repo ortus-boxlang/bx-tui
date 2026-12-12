@@ -45,14 +45,17 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/migrating/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/recorder/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/examples/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/guides/native-binaries/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Actions/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/App/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/AppLoader/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Assets/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Autocomplete/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/controls/Autocomplete/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Badge/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/controls/Badge/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Baker/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/bifs/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/controls/Box/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Breadcrumbs/index.html</loc></url>
@@ -173,6 +176,7 @@
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Rect/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Reloader/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Renderer/index.html</loc></url>
+	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Resources/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/components/Row/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/controls/Row/index.html</loc></url>
 	<url><loc>https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Scene/index.html</loc></url>

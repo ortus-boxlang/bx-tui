@@ -11,6 +11,10 @@ tags: [api, docbox]
 Runs the templates of an app and gives back the elements they build. A view, a component and a layout are all
 .bxm files in the folders views/, components/ and layouts/ of the app.
 
+In a native binary there is no file to read and no compiler. The build (see Baker) has already written the compiled
+templates as plain .bxm files under a folder of the app, and the MatchBox build packed them into the binary. With a
+manifest the renderer only returns the path of that template and includes it through the one path resolver.
+
 A template is not run as written. ViewCompiler turns it into a plain template, which is written to a cache folder
 under the temp folder and included by a path relative to this class, which both BoxLang and MatchBox accept. While it
 runs, request.bxtui holds the view scope (store, models, context ...), the root collector that top level tags add to,
@@ -29,6 +33,7 @@ and the elements a <bx:slot /> tag shows.
 | `compiledFiles` | `struct` | &mdash; | What was compiled: file to { stamp, path }. |
 | `instances` | `struct` | &mdash; | The component instances, by name and id. |
 | `scopeNames` | `array` | &mdash; | The names of the view scope. |
+| `manifest` | `any` | &mdash; | The baked manifest (see Baker), or null when the templates are read from the app folder. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -54,10 +59,10 @@ and the elements a <bx:slot /> tag shows.
 
 ## Constructor
 
-<div class="bx-filter-item" data-n="Any init( any app, required string directory )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any init( any app, required string directory, any manifest )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any init( any app, required string directory )`
+### `Any init( any app, required string directory, any manifest )`
 
 Create a renderer.
 
@@ -65,6 +70,7 @@ Create a renderer.
 |---|---|---|---|---|
 | `app` | `any` | no | &mdash; | The App. Optional: without it the scope has only what render() is given. |
 | `directory` | `string` | yes | &mdash; | The folder of the app. |
+| `manifest` | `any` | no | &mdash; | The baked manifest: templates, a struct with path (the include path of the baked folder, such as /baked) and the            names in views, components and layouts. Without it the templates are compiled from the app folder at run time. |
 
 - **Returns** The renderer.
 
@@ -93,7 +99,7 @@ The file of a template, or an empty string when there is none.
 | `kind` | `string` | yes | &mdash; | views, components or layouts. |
 | `name` | `string` | yes | &mdash; | The template name, such as main or forms/login. |
 
-- **Returns** The path on disk.
+- **Returns** The path on disk, or in a baked app the path to include.
 
 
 </div>
@@ -266,7 +272,7 @@ Compile a template file if it changed and give the path to include, relative to 
 |---|---|---|---|---|
 | `file` | `string` | yes | &mdash; | The template on disk. |
 
-- **Returns** A relative path.
+- **Returns** A relative path. A baked template is already compiled: its path goes to include as it is, and the resolver finds it.
 
 
 </div>

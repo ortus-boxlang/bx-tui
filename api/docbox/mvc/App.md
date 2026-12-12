@@ -27,6 +27,7 @@ actions app.quit and app.redraw. The method is called with the context.
 | `eventsInstance` | `any` | &mdash; | The Events bus. |
 | `timersInstance` | `any` | &mdash; | The Timers the run loop drives. |
 | `themesInstance` | `any` | &mdash; | The Themes registered for this app. |
+| `assetSet` | `any` | &mdash; | The Assets the app reads its small files from: its folder on disk, or the resources of a native binary. |
 | `session` | `any` | &mdash; | The Tui session the app draws and reads input through. |
 | `activeTheme` | `string` | &mdash; | The name of the theme in use. |
 | `quitCode` | `numeric` | &mdash; | The exit code requested by quit() or exit(). |
@@ -81,7 +82,7 @@ Loads the app and builds everything it needs. Nothing is drawn yet.
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `root` | `string` | yes | &mdash; | The dotted path of the app folder. |
-| `options` | `struct` | no | `{}` | directory (folder on disk), environment (name), factory (see AppLoader), engine, width, height and mode for the tui() session, tui (a ready session to use instead). |
+| `options` | `struct` | no | `{}` | directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead). |
 
 
 </div>
@@ -349,6 +350,19 @@ The terminal session.
 ### `Any themes()`
 
 The theme registry.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any assets()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any assets()`
+
+Where the app reads its small files from.
+
+- **Returns** An Assets.
 
 
 </div>

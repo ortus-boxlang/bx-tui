@@ -37,6 +37,7 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Debugging](debugging.md): `tui.log`, the overlay and hot reload
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Examples](examples.md): eight apps that run on both runtimes
+- [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
 
 ## Moving to bx-tui and tools
 
