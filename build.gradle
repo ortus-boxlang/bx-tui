@@ -28,6 +28,8 @@ if ( branch == 'development' ) {
 
 repositories {
     mavenLocal()
+    // the mirror of gradle.properties first, then Maven Central (see mavenCentralMirror there)
+    maven { url = mavenCentralMirror }
     mavenCentral()
 }
 
