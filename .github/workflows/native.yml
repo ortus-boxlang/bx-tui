@@ -8,8 +8,10 @@ name: Native bxtop
 # <version> is the version of gradle.properties, with -snapshot on development (like the module artifacts).
 # MatchBox comes from its `snapshot` release, which every push to MatchBox develop refreshes: the binary needs the
 # resource functions and packed templates (matchbox#315, #316), which the 0.13 release does not have yet.
-# A pull request runs the five builds only when it changes this file, so the workflow checks itself before it merges;
-# every other pull request skips it, and a pull request never publishes. Run it by hand with workflow_dispatch.
+# A pull request that changes the module, the app, the build scripts or this file builds the Linux x86_64 binary and starts it
+# in a pseudo terminal, so a change that breaks the native binary is found before it merges (a break in the include rules of
+# MatchBox went through unnoticed once). The other four platforms build on pushes only. A pull request never publishes.
+# Run it by hand with workflow_dispatch.
 on:
   push:
     branches:
@@ -18,6 +20,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/native.yml
+      - src/main/**
+      - examples/bxtop/**
+      - bin/**
+      - src/test/pty/**
   workflow_dispatch:
 
 # A newer push to the same branch replaces a build that is still running
@@ -33,19 +39,32 @@ env:
   MATCHBOX_URL: https://github.com/ortus-boxlang/matchbox/releases/download/snapshot
 
 jobs:
+  # a pull request builds one platform, a push builds all five
+  plan:
+    name: Pick the platforms
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.pick.outputs.include }}
+    steps:
+      - id: pick
+        shell: bash
+        run: |
+          linux='{"os":"linux","arch":"x86_64","runner":"ubuntu-latest","matchbox":"matchbox-linux-x64","ext":""}'
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "include=[$linux]" >> "$GITHUB_OUTPUT"
+          else
+            echo "include=[$linux,{\"os\":\"linux\",\"arch\":\"arm64\",\"runner\":\"ubuntu-24.04-arm\",\"matchbox\":\"matchbox-linux-arm64\",\"ext\":\"\"},{\"os\":\"macos\",\"arch\":\"arm64\",\"runner\":\"macos-latest\",\"matchbox\":\"matchbox-macos-arm64\",\"ext\":\"\"},{\"os\":\"macos\",\"arch\":\"x86_64\",\"runner\":\"macos-15-intel\",\"matchbox\":\"matchbox-macos-x64\",\"ext\":\"\"},{\"os\":\"windows\",\"arch\":\"x86_64\",\"runner\":\"windows-latest\",\"matchbox\":\"matchbox-windows-x64.exe\",\"ext\":\".exe\"}]" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build ${{ matrix.os }}-${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
+    needs: plan
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: linux, arch: x86_64, runner: ubuntu-latest, matchbox: matchbox-linux-x64, ext: "" }
-          - { os: linux, arch: arm64, runner: ubuntu-24.04-arm, matchbox: matchbox-linux-arm64, ext: "" }
-          - { os: macos, arch: arm64, runner: macos-latest, matchbox: matchbox-macos-arm64, ext: "" }
-          - { os: macos, arch: x86_64, runner: macos-15-intel, matchbox: matchbox-macos-x64, ext: "" }
-          - { os: windows, arch: x86_64, runner: windows-latest, matchbox: matchbox-windows-x64.exe, ext: ".exe" }
+        include: ${{ fromJSON(needs.plan.outputs.include) }}
     defaults:
       run:
         shell: bash

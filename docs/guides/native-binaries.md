@@ -106,7 +106,7 @@ https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop
 https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/SHA256SUMS
 ```
 
-`<version>` is the version of `gradle.properties`, with `-snapshot` on `development`. A push to `main` also writes the same files to `.../bxtop/latest/`. The runners get MatchBox from its `snapshot` release (refreshed by every push to MatchBox `develop`), because the resource functions and packed templates are not in a MatchBox release yet; switch to the release asset after the next MatchBox release. Linux and macOS runs also start the binary once in a pseudo-terminal. A pull request runs the builds only when it changes the workflow, and never publishes.
+`<version>` is the version of `gradle.properties`, with `-snapshot` on `development`. A push to `main` also writes the same files to `.../bxtop/latest/`. The runners get MatchBox from its `snapshot` release (refreshed by every push to MatchBox `develop`), because the resource functions and packed templates are not in a MatchBox release yet; switch to the release asset after the next MatchBox release. Linux and macOS runs also start the binary once in a pseudo-terminal. A pull request that changes `src/main`, `examples/bxtop`, `bin`, the pseudo-terminal test or the workflow builds the Linux x86_64 binary and starts it in a pseudo-terminal; it never publishes.
 
 ## Limits
 
