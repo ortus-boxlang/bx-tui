@@ -208,7 +208,7 @@ class {
 	 * @return True when both have the same settings.
 	 */
 	function equals( required other ) {
-		return toString() == arguments.other.toString();
+		return this.toString() == arguments.other.toString();
 	}
 
 	/**

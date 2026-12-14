@@ -1,6 +1,7 @@
 ---
 title: Learn bx-tui
 icon: phosphor-duotone:graduation-cap
+order: 3
 summary: A 15-lesson hands-on course that builds one terminal app, Habits, from a first screen to a native binary.
 description: A 15-lesson hands-on course on bx-tui. You build one terminal app, Habits, from a first screen to a native binary, with models, handlers, bxm views, layouts, forms, charts, themes and tests.
 tags: [course, getting-started]
