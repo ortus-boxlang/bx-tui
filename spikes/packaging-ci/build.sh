@@ -12,9 +12,9 @@ mkdir -p "$W" "$D"
 export MSYS2_ARG_CONV_EXCL='*'
 
 case "$RUNNER_OS" in
-	Linux) OSN=linux; PT=tar.gz; REL='$APPDIR/../content' ;;
-	macOS) OSN=macos; PT=tar.gz; REL='$APPDIR/../content' ;;
-	Windows) OSN=windows; PT=zip; REL='$APPDIR/../content' ;;
+	Linux) OSN=linux; PT=tar.gz;;
+	macOS) OSN=macos; PT=tar.gz;;
+	Windows) OSN=windows; PT=zip;;
 esac
 case "$RUNNER_ARCH" in
 	X64) LARCH=x86; JARCH=x64 ;;
@@ -145,6 +145,9 @@ step_stage() {
 	rm -rf "$W/input" "$W/content" "$W/gen" "$W/genhome"
 	mkdir -p "$W/input" "$W/content/bxhome/modules" "$W/gen" "$W/genhome/modules"
 	cp "$jar" "$W/input/"
+	mkdir -p "$W/classes"
+	javac --release 21 -cp "$jar" -d "$W/classes" "$SP/DemoMain.java"
+	jar --create --file "$W/input/demo-launcher.jar" -C "$W/classes" .
 	cp -R build/module "$W/content/bxhome/modules/bxtui"
 	cp -R build/module "$W/genhome/modules/bxtui"
 	genhome=$( native "$W/genhome" )
@@ -159,13 +162,11 @@ step_stage() {
 }
 
 JP_COMMON() {
-	local jarname L
-	jarname=$( cat "$W/jarname" )
+	local L
 	L=$( lite_home )
 	JPARGS=( --name demo --app-version "$APPV" --vendor "Ortus Solutions" --description "bx-tui demo app, packaging spike"
-		--input "$W/input" --main-jar "$jarname" --main-class ortus.boxlang.runtime.BoxRunner
-		--arguments "$REL/demo-app/main.bxs"
-		--java-options "-Dboxlang.home=$REL/bxhome" --java-options "-Dfile.encoding=UTF-8" --java-options "--enable-native-access=ALL-UNNAMED"
+		--input "$W/input" --main-jar demo-launcher.jar --main-class DemoMain
+		--java-options "-Ddemo.appdir=\$APPDIR" --java-options "-Dfile.encoding=UTF-8" --java-options "--enable-native-access=ALL-UNNAMED"
 		--app-content "$W/content" --runtime-image "$L" )
 }
 

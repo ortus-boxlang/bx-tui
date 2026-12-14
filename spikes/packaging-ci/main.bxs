@@ -5,7 +5,7 @@ if ( getSystemSetting( "DEMO_INFO", "" ) == "1" ) {
 	println( "java.home=" & jsys.getProperty( "java.home" ) )
 	println( "java.vendor=" & jsys.getProperty( "java.vendor" ) )
 	println( "java.version=" & jsys.getProperty( "java.version" ) )
-	println( "boxlang.home=" & jsys.getProperty( "boxlang.home" ) )
+	println( "modules=" & getBoxRuntime().getModuleService().getModuleNames().toString() )
 	println( "boxlang.version=" & server.boxlang.version )
 } else {
 	appRoot = getDirectoryFromPath( getCurrentTemplatePath() )
