@@ -66,8 +66,13 @@ jobs:
         run: |
           mkdir -p out
           bin/build-native.sh "$APP" "out/bxtop-${{ matrix.os }}-${{ matrix.arch }}"
-          # MatchBox adds .exe on Windows
+          # Windows needs .exe to run the file; MatchBox does not always add it
+          OUT="out/bxtop-${{ matrix.os }}-${{ matrix.arch }}"
+          if [[ -n "${{ matrix.ext }}" && -f "$OUT" && ! -f "$OUT${{ matrix.ext }}" ]]; then
+            mv "$OUT" "$OUT${{ matrix.ext }}"
+          fi
           ls -l out
+          test -f "$OUT${{ matrix.ext }}"
 
       - name: Run it once in a pseudo terminal (Linux and macOS)
         if: matrix.os != 'windows'
