@@ -43,7 +43,8 @@ jobs:
         run: |
           retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed"; sleep $((n * 30)); done; return 1; }
           retry ./gradlew help --console=plain
-          ./gradlew downloadBoxLang shadowJar -x test --console=plain
+          ./gradlew downloadBoxLang --console=plain
+          ./gradlew shadowJar -x test --console=plain
 
       - name: Tools
         run: $B tools
