@@ -1,0 +1,16 @@
+{
+	"name": "sampleapp",
+	"slug": "sampleapp",
+	"version": "0.1.0",
+	"shortDescription": "A bx-tui terminal app.",
+	"type": "projects",
+	"dependencies": {
+		"bx-tui": "*"
+	},
+	"devDependencies": {
+		"testbox": "*"
+	},
+	"installPaths": {
+		"testbox": "testbox/"
+	}
+}

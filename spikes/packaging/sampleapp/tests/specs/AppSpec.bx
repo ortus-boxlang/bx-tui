@@ -1,0 +1,37 @@
+/**
+ * Specs of sampleapp. They run the app on the memory engine, with no terminal, so `bxtui test` can run them anywhere.
+ * The first screen is compared with tests/golden/start.txt: run `bxtui test --update-golden` after a change you want.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * The project folder: two folders above this file.
+	 *
+	 * @return The folder as an absolute path.
+	 */
+	private function projectFolder() {
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../.." )
+	}
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "sampleapp", () => {
+
+			it( "draws its first screen", () => {
+				var app = new bxModules.bxtui.cli.AppHost().make( projectFolder(), { engine : "memory", width : 72, height : 22, environment : "test" } )
+				app.run( "main" )
+				var shown = app.terminal().engine().toText( true )
+				expect( bxModules.bxtui.cli.Golden::check( projectFolder() & "/tests/golden/start.txt", shown ) ).toBe( "" )
+			} )
+
+			it( "binds every key and button to an action that exists", () => {
+				var problems = new bxModules.bxtui.cli.Linter().check( projectFolder() ).problems
+				expect( problems ).toBe( [] )
+			} )
+
+		} )
+	}
+
+}

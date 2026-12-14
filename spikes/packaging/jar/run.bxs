@@ -1,0 +1,8 @@
+// The script of the single jar: it finds its app from its own location, not from the working directory.
+engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )
+here = getDirectoryFromPath( getCurrentTemplatePath() )
+app = new bxModules.bxtui.cli.AppHost().make( here, { engine : engineName } )
+app.run( "main" )
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) )
+}

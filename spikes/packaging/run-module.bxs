@@ -1,0 +1,2 @@
+// Runs the main() of an app module under [MatchBox](https://matchbox.boxlang.io) (RUST): there is no `module:<name>` verb, so a script calls it.
+new bxModules.sampleapp.Launcher().run( [] )

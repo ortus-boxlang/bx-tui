@@ -1,0 +1,15 @@
+// sampleapp: run it from this folder with `bxtui run`, or without the command line:
+//   boxlang run.bxs
+//   matchbox --module build/module run.bxs
+// Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal.
+engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )
+options = { engine : engineName }
+if ( getSystemSetting( "BXTUI_DEBUG", "" ) == "1" ) {
+	options.tui = tui( engine = engineName, debug = true, logLevel = "debug" )
+}
+app = new bxModules.bxtui.mvc.App( "app", options )
+app.run( "main" )
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) )
+}

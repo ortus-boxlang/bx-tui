@@ -1,0 +1,10 @@
+// sampleapp: the entry of the native binary that `bxtui build` makes with MatchBox (https://matchbox.boxlang.io).
+// The classes (Baked::factory) and the compiled views (Baked::manifest) are made by the build, in app/baked.
+import app.baked.Baked
+engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )
+app = new bxModules.bxtui.mvc.App( "app", { engine : engineName, factory : Baked::factory, manifest : Baked::manifest() } )
+app.run( "main" )
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) )
+}

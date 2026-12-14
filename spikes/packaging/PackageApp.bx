@@ -1,0 +1,501 @@
+/**
+ * Spike B: packages a bx-tui app as a folder (and an archive) that runs on the JVM with its own small JRE.
+ *
+ *   dist/<app>-<version>-<os>-<arch>/
+ *     bin/<app>          sh launcher (Linux, macOS)
+ *     <app>.cmd          cmd launcher (Windows)
+ *     lib/boxlang.jar    the BoxLang runtime
+ *     jre/               BellSoft Liberica JDK Lite 21 for that os and arch
+ *     home/modules/bxtui the bx-tui module (BOXLANG_HOME of the app)
+ *     app/               the app folder (run.bxs, app/, box.json ...)
+ *     VERSION
+ *
+ * Run it with the BoxLang CLI, from any folder:
+ *
+ *   boxlang PackageApp.bx --app=sampleapp --os=linux --arch=x86_64 --local --module-dir=/path/to/module
+ *   boxlang PackageApp.bx --app=sampleapp --target=all --dry-run
+ *
+ * Options
+ * + app         The app folder. Default: the current folder. Its box.json gives the name and the version.
+ * + os          linux, macos or windows. Default: this machine.
+ * + arch        x86_64 or aarch64. Default: this machine.
+ * + target      all: every os and arch pair, one after the other (what CI does). Overrides os and arch.
+ * + local       Use the BoxLang jar that runs this script, not a download. Without it the version comes from the
+ *               `.bvmrc` file in the app folder (one line: 1.19.0, or latest, or snapshot).
+ * + jar         A BoxLang jar to use. Overrides local and .bvmrc.
+ * + module-dir  A built bx-tui module folder (build/module). Without it the latest bx-tui is downloaded from ForgeBox.
+ * + out         Where dist goes. Default: <app>/dist.
+ * + cache       Where downloads are kept. Default: <out>/.cache.
+ * + zip         Also write a .zip on Linux and macOS (Windows always gets a zip, the others a tar.gz).
+ * + keep-folder Keep the folder after the archive is made. Default: delete it, to save disk.
+ * + keep-downloads Keep the JRE archive in the cache. Default: delete it after it is extracted.
+ * + dry-run     Resolve every download with a HEAD request and print the plan. Nothing is downloaded or written.
+ *
+ * The BoxLang runtime for the app is the core jar. The runtime zips under boxlang-runtimes/ on downloads.ortussolutions.com
+ * hold the MiniServer (a web server), which a terminal app does not need.
+ * The app can also be built as a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST): that is `bxtui build`, not this script.
+ */
+class {
+
+	static {
+		JRE_API = "https://api.bell-sw.com/v1/liberica/releases"
+		JRE_FEATURE = 21
+		JRE_BUNDLE = "jdk-lite"
+		CORE_URL = "https://downloads.ortussolutions.com/ortussolutions/boxlang/"
+		FORGEBOX_BXTUI = "https://forgebox.io/api/v1/entry/bx-tui/latest"
+		OSES = [ "linux", "macos", "windows" ]
+		ARCHES = [ "x86_64", "aarch64" ]
+		SKIP_IN_APP = [ "dist", ".git", ".cache", "build", "node_modules", ".gitignore" ]
+	}
+
+	/**
+	 * The entry point of the script.
+	 *
+	 * @args Not used: the options come from CliGetArgs().
+	 */
+	function main( args = [] ) {
+		var opts = CliGetArgs().options
+		var appDir = normalize( expandPath( opts.app ?: "." ) )
+		if ( !fileExists( appDir & "/box.json" ) ) {
+			throw( type = "PackageApp.NoApp", message = "[#appDir#] has no box.json: pass --app=<folder of a bx-tui app>." )
+		}
+		var meta = jsonDeserialize( fileRead( appDir & "/box.json" ) )
+		var ctx = {
+			appDir : appDir,
+			name : meta.slug ?: meta.name,
+			version : meta.version ?: "0.0.0",
+			outDir : normalize( expandPath( opts.out ?: ( appDir & "/dist" ) ) ),
+			dryRun : isTrue( opts[ "dry-run" ] ?: false ),
+			wantZip : isTrue( opts.zip ?: false ),
+			keepFolder : isTrue( opts[ "keep-folder" ] ?: false ),
+			keepDownloads : isTrue( opts[ "keep-downloads" ] ?: false ),
+			moduleDir : len( opts[ "module-dir" ] ?: "" ) ? normalize( expandPath( opts[ "module-dir" ] ) ) : ""
+		}
+		ctx.cacheDir = normalize( expandPath( opts.cache ?: ( ctx.outDir & "/.cache" ) ) )
+		ctx.core = resolveCore( ctx, opts )
+
+		var targets = []
+		if ( ( opts.target ?: "" ) == "all" ) {
+			for ( var o in static.OSES ) {
+				for ( var a in static.ARCHES ) {
+					targets.append( { os : o, arch : a } )
+				}
+			}
+		} else {
+			targets.append( { os : lCase( opts.os ?: hostOs() ), arch : lCase( opts.arch ?: hostArch() ) } )
+		}
+		for ( var t in targets ) {
+			if ( !static.OSES.contains( t.os ) || !static.ARCHES.contains( t.arch ) ) {
+				throw( type = "PackageApp.BadTarget", message = "Unknown target [#t.os#-#t.arch#]. os: #static.OSES.toList()#. arch: #static.ARCHES.toList()#." )
+			}
+		}
+
+		println( "App: #ctx.name# #ctx.version#. BoxLang: #ctx.core.label# (#ctx.core.source#). Targets: #targets.map( t => t.os & '-' & t.arch ).toList( ', ' )#" )
+		for ( var t in targets ) {
+			var started = getTickCount()
+			var result = packageTarget( ctx, t )
+			println( "  done #t.os#-#t.arch# in #( getTickCount() - started ) / 1000# s: #result.summary#" )
+		}
+	}
+
+	/**
+	 * Builds one target: folder, launchers, archive.
+	 *
+	 * @ctx The run settings made by main().
+	 * @target { os, arch }.
+	 *
+	 * @return { summary, folder, archive }
+	 */
+	private struct function packageTarget( required struct ctx, required struct target ) {
+		var tag = arguments.target.os & "-" & arguments.target.arch
+		var base = arguments.ctx.name & "-" & arguments.ctx.version & "-" & tag
+		var folder = arguments.ctx.outDir & "/" & base
+		var isWindows = arguments.target.os == "windows"
+		var jre = resolveJre( arguments.target.os, arguments.target.arch )
+		println( "== #tag#: Liberica #jre.version# (#round( jre.size / 1048576 * 10 ) / 10# MB) #jre.url#" )
+		if ( arguments.ctx.dryRun ) {
+			var jreHead = head( jre.url )
+			var coreHead = arguments.ctx.core.url.len() ? head( arguments.ctx.core.url ) : "local file"
+			println( "   JRE HEAD: #jreHead#. BoxLang jar HEAD: #coreHead#." )
+			println( "   would write #folder#/{bin/#arguments.ctx.name#, #arguments.ctx.name#.cmd, lib/boxlang.jar, jre/, home/modules/bxtui, app/, VERSION}" )
+			println( "   would archive #base#.#isWindows ? 'zip' : 'tar.gz'##arguments.ctx.wantZip && !isWindows ? ' and ' & base & '.zip' : ''#" )
+			return { summary : "dry run", folder : folder, archive : "" }
+		}
+
+		directoryCreate( arguments.ctx.outDir, true, true )
+		directoryCreate( arguments.ctx.cacheDir, true, true )
+		if ( directoryExists( folder ) ) {
+			directoryDelete( folder, true )
+		}
+		directoryCreate( folder & "/bin", true )
+		directoryCreate( folder & "/lib", true )
+		directoryCreate( folder & "/home/modules", true )
+
+		// 1. the JRE: download (kept in the cache until extracted), check the sha1, extract, promote to jre/
+		var archive = arguments.ctx.cacheDir & "/" & jre.filename
+		if ( !fileExists( archive ) ) {
+			download( jre.url, archive )
+		}
+		if ( sha1Of( archive ) != lCase( jre.sha1 ) ) {
+			fileDelete( archive )
+			throw( type = "PackageApp.BadChecksum", message = "The sha1 of #jre.filename# does not match the one the Liberica API gave." )
+		}
+		extractJre( archive, folder & "/jre", arguments.target.os, arguments.ctx.cacheDir & "/staging-" & tag )
+		if ( !arguments.ctx.keepDownloads ) {
+			fileDelete( archive )
+		}
+
+		// 2. the BoxLang runtime jar
+		if ( arguments.ctx.core.url.len() ) {
+			var jarCache = arguments.ctx.cacheDir & "/boxlang-" & arguments.ctx.core.label & ".jar"
+			if ( !fileExists( jarCache ) ) {
+				download( arguments.ctx.core.url, jarCache )
+			}
+			fileCopy( jarCache, folder & "/lib/boxlang.jar" )
+		} else {
+			fileCopy( arguments.ctx.core.file, folder & "/lib/boxlang.jar" )
+		}
+
+		// 3. the bx-tui module: a built folder, or the latest one from ForgeBox
+		var moduleTarget = folder & "/home/modules/bxtui"
+		if ( len( arguments.ctx.moduleDir ) ) {
+			directoryCopy( arguments.ctx.moduleDir, moduleTarget, true )
+		} else {
+			var moduleZip = arguments.ctx.cacheDir & "/bx-tui.zip"
+			if ( !fileExists( moduleZip ) ) {
+				download( latestBxTui().url, moduleZip )
+			}
+			bx:zip action="unzip" file="#moduleZip#" destination="#moduleTarget#" overwrite="true" {
+			}
+		}
+
+		// 4. the app, without build output
+		directoryCreate( folder & "/app", true )
+		for ( var entry in directoryList( arguments.ctx.appDir, false, "name" ) ) {
+			if ( static.SKIP_IN_APP.contains( entry ) ) {
+				continue
+			}
+			var src = arguments.ctx.appDir & "/" & entry
+			if ( directoryExists( src ) ) {
+				directoryCopy( src, folder & "/app/" & entry, true )
+			} else {
+				fileCopy( src, folder & "/app/" & entry )
+			}
+		}
+
+		// 5. launchers and the version file
+		fileWrite( folder & "/bin/" & arguments.ctx.name, shLauncher( arguments.ctx.name ) )
+		fileWrite( folder & "/" & arguments.ctx.name & ".cmd", cmdLauncher( arguments.ctx.name ) )
+		fileWrite( folder & "/VERSION", "#arguments.ctx.name# #arguments.ctx.version##char( 10 )#boxlang #arguments.ctx.core.label##char( 10 )#jre Liberica JDK Lite #jre.version# #tag##char( 10 )#" )
+		if ( !isWindows ) {
+			run( [ "chmod", "-R", "a+rX", folder ] )
+			run( [ "chmod", "+x", folder & "/bin/" & arguments.ctx.name ] )
+			run( [ "chmod", "-R", "+x", folder & "/jre/bin" ] )
+		}
+
+		// 6. archives: zip for Windows, tar.gz for the others, plus a zip when asked
+		var made = []
+		if ( isWindows || arguments.ctx.wantZip ) {
+			makeZip( arguments.ctx.outDir, base )
+			made.append( base & ".zip" )
+		}
+		if ( !isWindows ) {
+			run( [ "tar", "-czf", arguments.ctx.outDir & "/" & base & ".tar.gz", "-C", arguments.ctx.outDir, base ] )
+			made.append( base & ".tar.gz" )
+		}
+		var folderBytes = sizeOf( folder )
+		if ( !arguments.ctx.keepFolder ) {
+			directoryDelete( folder, true )
+		}
+		var outDir = arguments.ctx.outDir
+		var sizes = made.map( f => f & " " & round( fileInfo( outDir & "/" & f ).size / 1048576 * 10 ) / 10 & " MB" ).toList( ", " )
+		return { summary : "folder #round( folderBytes / 1048576 * 10 ) / 10# MB, #sizes#", folder : folder, archive : made.toList() }
+	}
+
+	/**
+	 * Which BoxLang jar goes into the app: --jar, the jar that runs this script (--local), or the one `.bvmrc` names.
+	 *
+	 * @ctx The run settings.
+	 * @opts The command line options.
+	 *
+	 * @return { label, source, url, file }: url is empty when the jar is a local file.
+	 */
+	private struct function resolveCore( required struct ctx, required struct opts ) {
+		if ( len( arguments.opts.jar ?: "" ) ) {
+			var given = normalize( expandPath( arguments.opts.jar ) )
+			return { label : reReplace( getFileFromPath( given ), "^boxlang-|\.jar$", "", "all" ), source : "--jar", url : "", file : given }
+		}
+		if ( isTrue( arguments.opts.local ?: false ) ) {
+			var own = createObject( "java", "ortus.boxlang.runtime.BoxRuntime" ).getClass().getProtectionDomain().getCodeSource().getLocation().getPath()
+			return { label : reReplace( getFileFromPath( own ), "^boxlang-|\.jar$", "", "all" ), source : "--local: #own#", url : "", file : own }
+		}
+		var rc = arguments.ctx.appDir & "/.bvmrc"
+		if ( !fileExists( rc ) ) {
+			throw( type = "PackageApp.NoBvmrc", message = "[#rc#] is missing. Create it with one line, the BoxLang version (1.19.0, latest or snapshot), or pass --local or --jar=<file>." )
+		}
+		var version = trim( fileRead( rc ) )
+		if ( !len( version ) ) {
+			throw( type = "PackageApp.EmptyBvmrc", message = "[#rc#] is empty." )
+		}
+		var url = static.CORE_URL & ( listFindNoCase( "latest,snapshot", version ) ? "boxlang-#version#.jar" : "#version#/boxlang-#version#.jar" )
+		return { label : version, source : ".bvmrc", url : url, file : "" }
+	}
+
+	/**
+	 * Asks the Liberica API for the newest JDK Lite 21 of an os and arch. The API lists releases in no order: the
+	 * reference script (boxlang-starter-desktop-electron, runtime/PackageJRE.bx) takes the first, which is 21.0.1+12.
+	 *
+	 * @os linux, macos or windows.
+	 * @arch x86_64 or aarch64.
+	 *
+	 * @return { version, url, sha1, size, filename }
+	 */
+	private struct function resolveJre( required string os, required string arch ) {
+		var packageType = arguments.os == "windows" ? "zip" : "tar.gz"
+		var apiArch = arguments.arch == "aarch64" ? "arm" : "x86"
+		var apiUrl = static.JRE_API & "?version-feature=#static.JRE_FEATURE#&bundle-type=#static.JRE_BUNDLE#&os=#arguments.os#&arch=#apiArch#&bitness=64&package-type=#packageType#&output=json"
+		bx:http method="GET" url="#apiUrl#" timeout="60" result="apiResult" {
+		}
+		if ( apiResult.statusCode != 200 ) {
+			throw( type = "PackageApp.JreApi", message = "The Liberica API answered #apiResult.statusCode# for #apiUrl#" )
+		}
+		var releases = jsonDeserialize( apiResult.fileContent )
+		if ( !isArray( releases ) || !releases.len() ) {
+			throw( type = "PackageApp.JreApi", message = "No Liberica JDK Lite #static.JRE_FEATURE# for #arguments.os# #arguments.arch#." )
+		}
+		var newest = releases.reduce( ( best, r ) => compareRelease( r, best ) > 0 ? r : best, releases[ 1 ] )
+		return { version : newest.version, url : newest.downloadUrl, sha1 : newest.sha1, size : newest.size, filename : newest.filename }
+	}
+
+	/**
+	 * @a A release of the API.
+	 * @b Another one.
+	 *
+	 * @return 1 when a is newer than b, -1 when older, 0 when equal.
+	 */
+	private numeric function compareRelease( required struct a, required struct b ) {
+		for ( var key in [ "featureVersion", "interimVersion", "updateVersion", "patchVersion", "buildVersion" ] ) {
+			var left = val( arguments.a[ key ] ?: 0 )
+			var right = val( arguments.b[ key ] ?: 0 )
+			if ( left != right ) {
+				return left > right ? 1 : -1
+			}
+		}
+		return 0
+	}
+
+	/**
+	 * @return { version, url } of the latest bx-tui on ForgeBox.
+	 */
+	private struct function latestBxTui() {
+		bx:http method="GET" url="#static.FORGEBOX_BXTUI#" timeout="60" result="fbResult" {
+		}
+		var data = jsonDeserialize( fbResult.fileContent ).data
+		return { version : data.version, url : data.downloadURL }
+	}
+
+	/**
+	 * Downloads a file to disk.
+	 *
+	 * @url What to get.
+	 * @dest Where to write it.
+	 */
+	private function download( required string url, required string dest ) {
+		println( "   download #arguments.url#" )
+		bx:http method="GET" url="#arguments.url#" path="#getDirectoryFromPath( arguments.dest )#" file="#getFileFromPath( arguments.dest )#" getAsBinary="yes" timeout="900" result="got" {
+		}
+		if ( got.statusCode != 200 || !fileExists( arguments.dest ) ) {
+			throw( type = "PackageApp.Download", message = "Download of #arguments.url# answered #got.statusCode# #got.statusText#." )
+		}
+	}
+
+	/**
+	 * @url What to ask.
+	 *
+	 * @return The status of a HEAD request, with the length when the server gives it.
+	 */
+	private string function head( required string url ) {
+		try {
+			bx:http method="HEAD" url="#arguments.url#" timeout="60" redirect="true" result="probe" {
+			}
+			return "#probe.statusCode# #probe.responseHeader[ 'Content-Length' ] ?: ''#".trim()
+		} catch ( any e ) {
+			return "failed: #e.message#"
+		}
+	}
+
+	/**
+	 * Unpacks a Liberica archive and moves its single top folder (or Contents/Home on macOS) to jre/.
+	 *
+	 * @archive The .tar.gz or .zip.
+	 * @jreDir Where jre/ goes.
+	 * @os The target os.
+	 * @staging A scratch folder, deleted afterwards.
+	 */
+	private function extractJre( required string archive, required string jreDir, required string os, required string staging ) {
+		if ( directoryExists( arguments.staging ) ) {
+			directoryDelete( arguments.staging, true )
+		}
+		directoryCreate( arguments.staging, true )
+		if ( arguments.archive.endsWith( ".zip" ) ) {
+			bx:zip action="unzip" file="#arguments.archive#" destination="#arguments.staging#" overwrite="true" {
+			}
+		} else {
+			run( [ "tar", "-xzf", arguments.archive, "-C", arguments.staging ] )
+		}
+		var root = directoryList( arguments.staging, false, "path" ).filter( p => directoryExists( p ) )[ 1 ]
+		if ( directoryExists( root & "/Contents/Home" ) ) {
+			root = root & "/Contents/Home"
+		}
+		directoryMove( root, arguments.jreDir )
+		directoryDelete( arguments.staging, true )
+		var javaExe = arguments.os == "windows" ? "java.exe" : "java"
+		if ( !fileExists( arguments.jreDir & "/bin/" & javaExe ) ) {
+			throw( type = "PackageApp.BadJre", message = "The JRE has no bin/#javaExe#." )
+		}
+	}
+
+	/**
+	 * The sh launcher. It follows symlinks, so `ln -s /opt/app/bin/app /usr/local/bin/app` works.
+	 *
+	 * @name The app name.
+	 */
+	private string function shLauncher( required string name ) {
+		var lines = [
+			"##!/bin/sh",
+			"## #arguments.name#: runs the app on the bundled JRE. Made by PackageApp.bx.",
+			"SELF=""$0""",
+			"while [ -L ""$SELF"" ]; do",
+			"	LINK=$( readlink ""$SELF"" )",
+			"	case ""$LINK"" in /*) SELF=""$LINK"" ;; *) SELF=""$( dirname ""$SELF"" )/$LINK"" ;; esac",
+			"done",
+			"ROOT=$( CDPATH= cd -- ""$( dirname ""$SELF"" )/.."" && pwd )",
+			"if [ ""${1:-}"" = ""--version"" ]; then cat ""$ROOT/VERSION""; exit 0; fi",
+			"## BoxLang writes its config and logs into its home, and the install folder may be read only: use a home of the user",
+			"## and link the bundled modules into it",
+			"export BOXLANG_HOME=""${XDG_DATA_HOME:-$HOME/.local/share}/#arguments.name#/home""",
+			"mkdir -p ""$BOXLANG_HOME/modules"" || exit 1",
+			"ln -sfn ""$ROOT/home/modules/bxtui"" ""$BOXLANG_HOME/modules/bxtui""",
+			"## the app finds its folders from the working directory, so run from the app folder. The caller's folder stays in APP_CALLER_DIR.",
+			"export APP_CALLER_DIR=""$PWD""",
+			"cd ""$ROOT/app"" || exit 1",
+			"exec ""$ROOT/jre/bin/java"" $JAVA_OPTS -jar ""$ROOT/lib/boxlang.jar"" ""$ROOT/app/run.bxs"" ""$@""",
+			""
+		]
+		return lines.toList( char( 10 ) )
+	}
+
+	/**
+	 * The cmd launcher for Windows.
+	 *
+	 * @name The app name.
+	 */
+	private string function cmdLauncher( required string name ) {
+		var lines = [
+			"@echo off",
+			"rem #arguments.name#: runs the app on the bundled JRE. Made by PackageApp.bx.",
+			"setlocal",
+			"set ""ROOT=%~dp0""",
+			"if ""%~1""==""--version"" ( type ""%ROOT%VERSION"" & exit /b 0 )",
+			"set ""BOXLANG_HOME=%LOCALAPPDATA%\#arguments.name#\home""",
+			"if not exist ""%BOXLANG_HOME%\modules"" mkdir ""%BOXLANG_HOME%\modules""",
+			"if not exist ""%BOXLANG_HOME%\modules\bxtui"" mklink /J ""%BOXLANG_HOME%\modules\bxtui"" ""%ROOT%home\modules\bxtui"" >nul",
+			"set ""APP_CALLER_DIR=%CD%""",
+			"cd /d ""%ROOT%app"" || exit /b 1",
+			"""%ROOT%jre\bin\java.exe"" %JAVA_OPTS% -jar ""%ROOT%lib\boxlang.jar"" ""%ROOT%app\run.bxs"" %*",
+			"exit /b %ERRORLEVEL%",
+			""
+		]
+		return lines.toList( char( 13 ) & char( 10 ) )
+	}
+
+	/**
+	 * Zips the folder `base` inside `outDir`, as `base.zip` with `base/` as the top entry. Uses the zip program when
+	 * there is one (it keeps the executable bit), else the zip component.
+	 *
+	 * @outDir The dist folder.
+	 * @base The folder name.
+	 */
+	private function makeZip( required string outDir, required string base ) {
+		var target = arguments.outDir & "/" & arguments.base & ".zip"
+		if ( fileExists( target ) ) {
+			fileDelete( target )
+		}
+		try {
+			var exit = new java:java.lang.ProcessBuilder( [ "zip", "-q", "-r", "-X", "-y", target, arguments.base ] ).directory( new java:java.io.File( arguments.outDir ) ).inheritIO().start().waitFor()
+			if ( exit == 0 ) {
+				return
+			}
+		} catch ( any e ) {
+			// no zip program: fall through to the component
+		}
+		bx:zip action="zip" file="#target#" source="#arguments.outDir#/#arguments.base#" prefix="#arguments.base#" overwrite="true" {
+		}
+	}
+
+	/**
+	 * Runs a program and fails on a non-zero exit.
+	 *
+	 * @command The program and its arguments.
+	 */
+	private function run( required array command ) {
+		var exit = new java:java.lang.ProcessBuilder( arguments.command ).inheritIO().start().waitFor()
+		if ( exit != 0 ) {
+			throw( type = "PackageApp.Command", message = "#arguments.command.toList( ' ' )# exited with #exit#." )
+		}
+	}
+
+	/**
+	 * @file A file.
+	 *
+	 * @return Its sha1 in lower case hex, read as a stream (a JRE archive is 78 MB).
+	 */
+	private string function sha1Of( required string file ) {
+		var digest = createObject( "java", "java.security.MessageDigest" ).getInstance( "SHA-1" )
+		var input = createObject( "java", "java.io.FileInputStream" ).init( arguments.file )
+		var buffer = createObject( "java", "java.lang.reflect.Array" ).newInstance( createObject( "java", "java.lang.Byte" ).TYPE, 1048576 )
+		var read = input.read( buffer )
+		while ( read != -1 ) {
+			digest.update( buffer, 0, read )
+			read = input.read( buffer )
+		}
+		input.close()
+		var out = ""
+		for ( var b in digest.digest() ) {
+			out &= right( "0" & formatBaseN( bitAnd( b, 255 ), 16 ), 2 )
+		}
+		return lCase( out )
+	}
+
+	/**
+	 * @folder A folder.
+	 *
+	 * @return The bytes of all the files in it.
+	 */
+	private numeric function sizeOf( required string folder ) {
+		var total = 0
+		for ( var f in directoryList( arguments.folder, true, "path", "", "name", "file" ) ) {
+			total += fileInfo( f ).size
+		}
+		return total
+	}
+
+	private string function normalize( required string path ) {
+		return reReplace( replace( arguments.path, char( 92 ), "/", "all" ), "/+$", "" )
+	}
+
+	private string function hostOs() {
+		var name = lCase( createObject( "java", "java.lang.System" ).getProperty( "os.name" ) )
+		return name contains "mac" || name contains "darwin" ? "macos" : name contains "win" ? "windows" : "linux"
+	}
+
+	private string function hostArch() {
+		var arch = lCase( createObject( "java", "java.lang.System" ).getProperty( "os.arch" ) )
+		return arch == "aarch64" || arch == "arm64" ? "aarch64" : "x86_64"
+	}
+
+	private boolean function isTrue( required any value ) {
+		return isBoolean( arguments.value ) ? arguments.value : false
+	}
+
+}
