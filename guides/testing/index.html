@@ -255,7 +255,7 @@ MATCHBOX=/path/to/matchbox src/test/run.sh native   # builds examples/bxtop as a
 </code></pre>
 <p>Share state through <code>variables.x</code> in <code>beforeEach</code>. Do not name a local after an imported class, BoxLang rejects it.</p>
 <h2 id="ci"><a href="#ci" id="ci" name="ci" class="anchor"></a>CI</h2>
-<p><code>tests.yml</code> runs the Gradle tests and <code>run.sh</code> on Linux, and a separate MatchBox job builds MatchBox <code>develop</code> and runs the parity scripts.</p>
+<p><code>tests.yml</code> runs the Gradle tests and <code>run.sh</code> on Linux (Gradle gets plugins and dependencies from a Maven Central mirror first, <code>mavenCentralMirror</code> in <code>gradle.properties</code>, because Maven Central answers 429 to shared runner addresses now and then), and a separate MatchBox job builds MatchBox <code>develop</code> and runs the parity scripts.</p>
 <h2 id="conformance-suite-and-golden-files"><a href="#conformance-suite-and-golden-files" id="conformance-suite-and-golden-files" name="conformance-suite-and-golden-files" class="anchor"></a>Conformance suite and golden files</h2>
 <p>Every engine must show the same screen for the same frame and follow the same contract. <code>src/test/bx/support/Conformance.bx</code> is that suite. It takes an engine and checks two things:</p>
 <ul>

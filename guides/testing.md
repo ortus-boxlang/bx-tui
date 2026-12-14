@@ -47,7 +47,7 @@ Share state through `variables.x` in `beforeEach`. Do not name a local after an 
 
 ## CI
 
-`tests.yml` runs the Gradle tests and `run.sh` on Linux, and a separate MatchBox job builds MatchBox `develop` and runs the parity scripts.
+`tests.yml` runs the Gradle tests and `run.sh` on Linux (Gradle gets plugins and dependencies from a Maven Central mirror first, `mavenCentralMirror` in `gradle.properties`, because Maven Central answers 429 to shared runner addresses now and then), and a separate MatchBox job builds MatchBox `develop` and runs the parity scripts.
 
 ## Conformance suite and golden files
 
