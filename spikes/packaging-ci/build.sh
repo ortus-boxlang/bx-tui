@@ -430,13 +430,23 @@ step_pkg-link() {
 	local r="$W/pkgroot" s="$W/pkgscripts"
 	rm -rf "$r" "$s" && mkdir -p "$r/usr/local/lib" "$s"
 	cp -R "$W/out-app-image/demo.app" "$r/usr/local/lib/demo.app"
-	printf '#!/bin/sh\nmkdir -p /usr/local/bin\nln -sf /usr/local/lib/demo.app/Contents/MacOS/demo /usr/local/bin/demo\nexit 0\n' > "$s/postinstall"
+	# a wrapper script in /usr/local/bin/demo, and a plain symlink /usr/local/bin/demo-link to compare (a symlinked jpackage launcher printed nothing and exited 0)
+	cat > "$s/postinstall" <<'POST'
+#!/bin/sh
+mkdir -p /usr/local/bin
+printf '#!/bin/sh\nexec /usr/local/lib/demo.app/Contents/MacOS/demo "$@"\n' > /usr/local/bin/demo
+chmod 755 /usr/local/bin/demo
+ln -sf /usr/local/lib/demo.app/Contents/MacOS/demo /usr/local/bin/demo-link
+exit 0
+POST
 	chmod +x "$s/postinstall"
 	timed pkgbuild-link pkgbuild --root "$r" --identifier io.boxlang.bxtui.demo.cli --version "$APPV" --scripts "$s" "$D/demo-cli-$LEG.pkg"
 	rec_size "pkg-link-demo-cli-$LEG.pkg" "$( sz "$D/demo-cli-$LEG.pkg" )" file
 	sudo installer -pkg "$D/demo-cli-$LEG.pkg" -target /
-	ls -la /usr/local/bin/demo
-	verify pkg-link-usr-local-bin-demo /usr/local/bin/demo
+	ls -la /usr/local/bin/demo /usr/local/bin/demo-link
+	cat /usr/local/bin/demo
+	verify pkg-link-wrapper-usr-local-bin-demo /usr/local/bin/demo
+	verify pkg-link-symlink-usr-local-bin-demo-link /usr/local/bin/demo-link || echo "symlinked launcher failed, recorded"
 }
 
 step_summary() {
