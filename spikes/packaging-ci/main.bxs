@@ -10,8 +10,8 @@ if ( getSystemSetting( "DEMO_INFO", "" ) == "1" ) {
 } else {
 	appRoot = getDirectoryFromPath( getCurrentTemplatePath() )
 	engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )
-	options = { engine : engineName }
-	app = new bxModules.bxtui.mvc.App( appRoot & "app", options )
+	options = { engine : engineName, directory : appRoot & "app" }
+	app = new bxModules.bxtui.mvc.App( "app", options )
 	app.run( "main" )
 	// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
 	if ( app.terminal().engine().name() == "memory" ) {
