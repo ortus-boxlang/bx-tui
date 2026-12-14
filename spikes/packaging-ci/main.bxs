@@ -1,0 +1,20 @@
+// Entry point of the packaged demo app (spike). The app itself was made by `bxtui new demo --template=counter`.
+// DEMO_INFO=1 prints where the runtime lives and stops, so a CI job can prove which Java runs.
+jsys = createObject( "java", "java.lang.System" )
+if ( getSystemSetting( "DEMO_INFO", "" ) == "1" ) {
+	println( "java.home=" & jsys.getProperty( "java.home" ) )
+	println( "java.vendor=" & jsys.getProperty( "java.vendor" ) )
+	println( "java.version=" & jsys.getProperty( "java.version" ) )
+	println( "boxlang.home=" & jsys.getProperty( "boxlang.home" ) )
+	println( "boxlang.version=" & server.boxlang.version )
+} else {
+	appRoot = getDirectoryFromPath( getCurrentTemplatePath() )
+	engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )
+	options = { engine : engineName }
+	app = new bxModules.bxtui.mvc.App( appRoot & "app", options )
+	app.run( "main" )
+	// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+	if ( app.terminal().engine().name() == "memory" ) {
+		println( app.terminal().engine().toText( true ) )
+	}
+}

@@ -1,0 +1,118 @@
+name: Spike jpackage
+# SPIKE, not for merge: can CI build installers of a bx-tui app with a bundled Liberica JDK Lite 21, on every OS, with jpackage?
+# Report: spikes/packaging-ci/REPORT.md. Runs by hand and on pushes to the spike branch only.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - spike/packaging-ci
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.leg }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { leg: linux-x64, runner: ubuntu-latest }
+          - { leg: linux-arm64, runner: ubuntu-24.04-arm }
+          - { leg: macos-arm64, runner: macos-latest }
+          - { leg: macos-x64, runner: macos-15-intel }
+          - { leg: windows-x64, runner: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    env:
+      B: bash spikes/packaging-ci/build.sh
+    steps:
+      - uses: actions/checkout@v7
+
+      # the JDK that RUNS jpackage: a full Liberica JDK 21 (the Lite bundle is the runtime that gets shipped)
+      - uses: actions/setup-java@v6
+        with:
+          distribution: liberica
+          java-version: "21"
+          java-package: jdk
+
+      - name: Build the bx-tui module and download the BoxLang runtime jar
+        run: |
+          retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed"; sleep $((n * 30)); done; return 1; }
+          retry ./gradlew help --console=plain
+          ./gradlew downloadBoxLang shadowJar -x test --console=plain
+
+      - name: Tools
+        run: $B tools
+
+      - name: Liberica JDK Lite 21
+        id: lite
+        run: $B lite
+
+      - name: Stage the app (bxtui new demo --template=counter)
+        id: stage
+        run: $B stage
+
+      - name: jpackage app-image and headless run
+        id: appimage
+        if: ${{ !cancelled() && steps.lite.outcome == 'success' && steps.stage.outcome == 'success' }}
+        run: $B app-image
+
+      - name: tar.gz or zip archive and headless run
+        if: ${{ !cancelled() && steps.appimage.outcome == 'success' }}
+        run: $B archive
+
+      # Linux
+      - name: deb
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
+        run: $B deb
+      - name: rpm (and Fedora container run)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
+        run: $B rpm
+      - name: AppImage
+        id: appimagestep
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
+        run: $B appimage
+      - name: Arch Linux container (tar.gz and AppImage)
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimagestep.outcome == 'success' }}
+        run: $B extras-linux
+      - name: deb with /usr/bin/demo
+        if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
+        run: $B pathlink-deb
+
+      # Windows
+      - name: msi
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.appimage.outcome == 'success' }}
+        run: $B msi
+      - name: exe
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.appimage.outcome == 'success' }}
+        run: $B exe
+      - name: Launcher without --win-console
+        if: ${{ !cancelled() && runner.os == 'Windows' && steps.lite.outcome == 'success' && steps.stage.outcome == 'success' }}
+        run: $B noconsole
+
+      # macOS
+      - name: dmg
+        if: ${{ !cancelled() && runner.os == 'macOS' && steps.appimage.outcome == 'success' }}
+        run: $B dmg
+      - name: pkg
+        if: ${{ !cancelled() && runner.os == 'macOS' && steps.appimage.outcome == 'success' }}
+        run: $B pkg
+      - name: pkg with /usr/local/bin/demo
+        if: ${{ !cancelled() && runner.os == 'macOS' && steps.appimage.outcome == 'success' }}
+        run: $B pkg-link
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: $B summary
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: demo-${{ matrix.leg }}
+          path: spike-dist/*
+          retention-days: 3
+          if-no-files-found: warn
