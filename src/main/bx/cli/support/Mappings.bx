@@ -1,0 +1,26 @@
+/**
+ * Registers a class mapping at run time, so a folder that is not in the module can be reached with `new name.path.Class()`.
+ *
+ * The runtime keeps its mappings in two places: the configuration of the runtime, and a copy that the current request makes the
+ * first time it reads them. A mapping added to the first one after that copy was made (which is the case as soon as any module class
+ * has run) is not seen by the request. `register()` adds the mapping to both, so it works whenever it is called.
+ */
+class {
+
+	/**
+	 * Makes a folder reachable under a name.
+	 *
+	 * @name The mapping name without slashes, such as habits.
+	 * @path The absolute folder.
+	 */
+	function register( required string name, required string path ) {
+		getBoxRuntime().getConfiguration().registerMapping( "/" & arguments.name, arguments.path )
+		var key = "/" & arguments.name & "/"
+		var shared = getBoxRuntime().getConfiguration().mappings
+		var own = getBoxContext().getConfigItem( "mappings" )
+		if ( shared.keyExists( key ) ) {
+			own.put( key, shared.get( key ) )
+		}
+	}
+
+}

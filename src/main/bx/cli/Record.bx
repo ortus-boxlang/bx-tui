@@ -1,0 +1,77 @@
+/**
+ * `record` plays a tour of an app and writes the screens as an asciicast v2 file (`.cast`), for the README of a project, a
+ * talk or the docs. A tour is a text file that says what to do, one step on a line (`key`, `type`, `wait`, `press`,
+ * `set`, `action`), as the tour of every example in this repository (see Tour for the lines).
+ *
+ * The app is made on the memory engine at the size the tour asks for and TourPlayer plays the steps on made up time, so
+ * the recording needs no terminal and gives the same file every time. It uses the same code as `bin/bxtui-record-examples.bxs`.
+ * Play the file again with `replay` in a terminal, or with `asciinema play`.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "record",
+			group : "RECORD",
+			position : 1,
+			description : "Play a tour script and write an asciicast file",
+			usage : "<script> --output=<file.cast> [options]",
+			options : [
+				{ name : "output", display : "--output=<file.cast>", description : "The file to write. Required.", takesValue : true },
+				{ name : "dir", display : "--dir=<dir>", description : "The project folder with the app. Default: the current folder.", takesValue : true },
+				{ name : "force", description : "Replace the file if it exists." }
+			],
+			examples : [ "record tour.txt --output=demo.cast", "record tours/start.txt --output=docs/start.cast --dir=habits" ],
+			note : "The script is a tour: title, size, pace, key, type, wait, press, set, action. See the guide on recording."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, file }
+	 */
+	function handle() {
+		var script = firstArgument()
+		if ( !len( script ) ) {
+			return fail( "Say which script to play: bxtui record <script> --output=<file.cast>." )
+		}
+		var output = trim( option( "output" ) )
+		if ( !len( output ) || output == "true" ) {
+			return fail( "Say where to write the recording: --output=<file.cast>." )
+		}
+		var scriptPath = resolvePath( script )
+		if ( !fileExists( scriptPath ) ) {
+			return fail( "There is no script at [#scriptPath#]." )
+		}
+		var project = resolvePath( option( "dir" ) )
+		var target = resolvePath( output )
+		if ( fileExists( target ) && !isOptionSet( "force" ) ) {
+			return fail( "[#target#] exists. Use --force to replace it." )
+		}
+		var host = new AppHost()
+		if ( !len( host.find( project ) ) ) {
+			return fail( "There is no bx-tui app in [#project#]. Run the command in a project made by `bxtui new`, or give --dir=<project>." )
+		}
+		var tour = ""
+		try {
+			tour = bxModules.bxtui.terminal.Tour::load( scriptPath )
+		} catch ( any e ) {
+			return fail( "The script [#script#] is not a valid tour: " & e.message )
+		}
+		if ( !len( tour.title ) ) {
+			tour.title = listLast( project, "/" )
+		}
+		var app = host.make( project, { engine : "memory", width : tour.cols, height : tour.rows, environment : "test" } )
+		var text = new bxModules.bxtui.terminal.TourPlayer( app, tour ).cast()
+		var problems = bxModules.bxtui.terminal.Cast::check( text )
+		if ( problems.len() ) {
+			return fail( "The recording is not a valid asciicast: " & problems[ 1 ] )
+		}
+		directoryCreate( getDirectoryFromPath( target ), true, true )
+		fileWrite( target, text )
+		return done( "Wrote #target# (#tour.cols# by #tour.rows#, #max( 0, listLen( text, char( 10 ) ) - 1 )# frames)", { file : target } )
+	}
+
+}

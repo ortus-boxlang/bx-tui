@@ -1,0 +1,424 @@
+/**
+ * What every command line verb shares. A verb is a small controller: it says what it is in `meta()`, and does its work in
+ * `handle()`, or in `handle<Action>()` when the first word after the verb picks an action (`agents sync`).
+ *
+ *   class extends="BaseVerb" {
+ *       function meta() { return { name : "doctor", group : "GET STARTED", description : "...", usage : "...", examples : [ "doctor" ] } }
+ *       function handle() { return done( "Fine" ) }
+ *   }
+ *
+ * What the base does so a verb does not:
+ *
+ * - the action is read from the first word, checked against `meta().actions` and sent to `handle<Action>()`
+ * - `--json` is answered once, by `asJson()`, so a verb only writes the text form
+ * - help, tab completion and the CLI reference page are built from `meta()`, so a flag is described once, next to the code that reads it
+ *
+ * Exit codes: 0 is success, 1 is a usage or user error (`fail()`), 2 is a problem of the environment (`envFail()`).
+ *
+ * Static state lives here, not in the verbs: a static scope is not inherited, so definitions are read through
+ * `BaseVerb::definitionOf( name )`, which asks a verb for its `meta()` once and keeps the answer.
+ *
+ * `meta()` keys: name, group, position (in its group), description, usage, actions ([ { name, description } ]),
+ * actionsHeading, options ([ { name, display, description, takesValue, hidden, choices } ]), optionsHeading, examples, note,
+ * subcommand (the first word is not a folder), dispatch (default true; false when handle() reads the words after the verb itself).
+ */
+class {
+
+	static {
+		// the order the overview shows its groups in
+		GROUP_ORDER = [ "GET STARTED", "BUILD & RUN", "GENERATE", "RECORD", "AGENT FILES" ]
+		// the verbs, in the order the overview lists them; the class of a verb is bxModules.bxtui.cli.<Name in capitals>
+		NAMES = [
+			"new", "examples", "doctor", "completions",
+			"run", "build", "test", "lint", "actions",
+			"add", "themes",
+			"record", "replay",
+			"agents"
+		]
+		// what every verb accepts besides its own options, described once for the help page
+		SHARED_OPTIONS = [
+			{ name : "verbose", display : "--verbose", description : "Print more detail." },
+			{ name : "color", display : "--no-color", description : "Print without color." }
+		]
+		definitions = {}
+		keys = [ "name", "group", "position", "description", "usage", "actions", "actionsHeading", "options", "optionsHeading", "examples", "note", "subcommand", "dispatch" ]
+		optionKeys = [ "name", "display", "description", "takesValue", "hidden", "choices" ]
+	}
+
+	// ----------------------------------------------------------------------------------
+	// What the verbs are: read by the dispatcher, the help, the completions and the reference page
+	// ----------------------------------------------------------------------------------
+
+	/**
+	 * @return The names of the verbs, in the order the overview lists them
+	 */
+	static array function verbNames() {
+		return duplicate( static.NAMES )
+	}
+
+	/**
+	 * @return The groups of the overview, in order
+	 */
+	static array function groups() {
+		return duplicate( static.GROUP_ORDER )
+	}
+
+	/**
+	 * @return The options every verb accepts, as they appear in help
+	 */
+	static array function sharedOptions() {
+		return duplicate( static.SHARED_OPTIONS )
+	}
+
+	/**
+	 * @name A verb name
+	 *
+	 * @return Whether it is one of the verbs
+	 */
+	static boolean function isVerb( required string name ) {
+		return static.NAMES.contains( arguments.name )
+	}
+
+	/**
+	 * @name A verb name
+	 *
+	 * @return The dotted path of its class
+	 */
+	static string function classOf( required string name ) {
+		return "bxModules.bxtui.cli." & uCase( left( arguments.name, 1 ) ) & mid( arguments.name, 2, len( arguments.name ) )
+	}
+
+	/**
+	 * Asks the verb what it is, the first time, and keeps the answer.
+	 *
+	 * @name A verb name
+	 *
+	 * @return Its meta(), with the defaults filled in
+	 */
+	static struct function definitionOf( required string name ) {
+		if ( !static.definitions.keyExists( arguments.name ) ) {
+			if ( !static.NAMES.contains( arguments.name ) ) {
+				throw( type = "BxTui.UnknownVerb", message = "There is no verb [#arguments.name#]." )
+			}
+			var verb = new "#static.classOf( arguments.name )#"()
+			var found = verb.meta()
+			var problems = static.problemsOf( found )
+			if ( problems.len() ) {
+				throw( type = "BxTui.BadVerbDefinition", message = "The definition of [#arguments.name#] is wrong: #problems.toList( '; ' )#" )
+			}
+			static.definitions[ arguments.name ] = static.withDefaults( found )
+		}
+		return static.definitions[ arguments.name ]
+	}
+
+	/**
+	 * @return Every definition, in the order of verbNames()
+	 */
+	static array function allDefinitions() {
+		return static.NAMES.map( name => static.definitionOf( name ) )
+	}
+
+	/**
+	 * @return { verb name : its description }
+	 */
+	static struct function descriptions() {
+		var out = {}
+		for ( var definition in static.allDefinitions() ) {
+			out[ definition.name ] = definition.description
+		}
+		return out
+	}
+
+	/**
+	 * @name A verb name
+	 *
+	 * @return The flags of the verb that need a value written as --flag=value
+	 */
+	static array function valueOptionsOf( required string name ) {
+		return static.definitionOf( arguments.name ).options.filter( option => option.takesValue ).map( option => option.name )
+	}
+
+	/**
+	 * @definition What a verb says it is
+	 *
+	 * @return Sentences about what is wrong with it; empty when it is fine
+	 */
+	static array function problemsOf( required struct definition ) {
+		var found = []
+		var definition = arguments.definition
+		for ( var key in definition.keyArray() ) {
+			if ( !static.keys.findNoCase( key ) ) {
+				found.append( "unknown key [#key#]" )
+			}
+		}
+		for ( var key in [ "name", "group", "description", "usage" ] ) {
+			if ( !len( definition[ key ] ?: "" ) ) {
+				found.append( "[#key#] is missing" )
+			}
+		}
+		if ( len( definition.group ?: "" ) && !static.GROUP_ORDER.contains( definition.group ) ) {
+			found.append( "the group [#definition.group#] is not one of: #static.GROUP_ORDER.toList( ', ' )#" )
+		}
+		var names = []
+		for ( var option in definition.options ?: [] ) {
+			for ( var key in option.keyArray() ) {
+				if ( !static.optionKeys.findNoCase( key ) ) {
+					found.append( "option [#option.name ?: '?'#] has an unknown key [#key#]" )
+				}
+			}
+			if ( !len( option.name ?: "" ) ) {
+				found.append( "an option has no name" )
+			} else if ( names.contains( option.name ) ) {
+				found.append( "option [#option.name#] is listed twice" )
+			} else {
+				names.append( option.name )
+			}
+			if ( !( option.hidden ?: false ) && !len( option.description ?: "" ) ) {
+				found.append( "option [#option.name ?: '?'#] has no description" )
+			}
+		}
+		for ( var action in definition.actions ?: [] ) {
+			if ( !len( action.name ?: "" ) ) {
+				found.append( "an action has no name" )
+			}
+		}
+		if ( !isArray( definition.examples ?: [] ) || !( definition.examples ?: [] ).len() ) {
+			found.append( "it has no examples" )
+		}
+		return found
+	}
+
+	/**
+	 * @definition What a verb says it is
+	 *
+	 * @return The same, with what it left out filled in
+	 */
+	private static struct function withDefaults( required struct definition ) {
+		var out = duplicate( arguments.definition )
+		out.position = out.position ?: 0
+		out.actions = ( out.actions ?: [] ).map( action => { name : action.name, description : action.description ?: "" } )
+		out.actionsHeading = out.actionsHeading ?: "ACTIONS"
+		out.options = ( out.options ?: [] ).map( option => {
+			name        : option.name,
+			display     : option.display ?: "--" & option.name,
+			description : option.description ?: "",
+			takesValue  : option.takesValue ?: false,
+			hidden      : option.hidden ?: false,
+			choices     : option.choices ?: []
+		} )
+		out.optionsHeading = out.optionsHeading ?: "OPTIONS"
+		out.examples = out.examples ?: []
+		out.note = out.note ?: ""
+		out.subcommand = out.subcommand ?: false
+		out.dispatch = out.dispatch ?: true
+		return out
+	}
+
+	// ----------------------------------------------------------------------------------
+	// Running a verb
+	// ----------------------------------------------------------------------------------
+
+	/**
+	 * @return What this verb is: see the key list above
+	 */
+	struct function meta() {
+		throw( type = "BxTui.VerbWithoutMeta", message = "[#getMetadata( this ).name#] has to say what it is in meta()." )
+	}
+
+	/**
+	 * Runs the verb.
+	 *
+	 * @options What was typed: { cwd, _positional, _positionals, and each flag }
+	 *
+	 * @return { exitCode, message }
+	 */
+	struct function run( struct options = {} ) {
+		variables.options = arguments.options
+		var definition = meta()
+		if ( !( definition.actions ?: [] ).len() || !( definition.dispatch ?: true ) ) {
+			return handle()
+		}
+		var action = lCase( trim( arguments.options._positional ?: "" ) )
+		var known = definition.actions.map( entry => entry.name )
+		if ( !len( action ) || !known.contains( action ) ) {
+			return fail( "`#definition.name#` needs one of: #known.toList( ', ' )#, for example `bxtui #definition.examples[ 1 ]#`." )
+		}
+		return invoke( this, "handle" & uCase( left( action, 1 ) ) & mid( action, 2, len( action ) ) )
+	}
+
+	/**
+	 * What a verb does when it has no actions.
+	 *
+	 * @return { exitCode, message }
+	 */
+	struct function handle() {
+		throw( type = "BxTui.VerbWithoutHandler", message = "[#getMetadata( this ).name#] has no handle()." )
+	}
+
+	// ----------------------------------------------------------------------------------
+	// Reading what was typed
+	// ----------------------------------------------------------------------------------
+
+	/**
+	 * @name A flag, without the dashes
+	 * @default What to give when it was not typed
+	 *
+	 * @return What was typed, as the parser gave it
+	 */
+	any function option( required string name, any default = "" ) {
+		return variables.options[ arguments.name ] ?: arguments.default
+	}
+
+	/**
+	 * @name A flag, without the dashes
+	 *
+	 * @return Whether it was typed as an on switch, such as --json
+	 */
+	boolean function isOptionSet( required string name ) {
+		return ( variables.options[ arguments.name ] ?: false ) == true
+	}
+
+	/**
+	 * @name A flag, without the dashes
+	 *
+	 * @return Whether it was typed at all, with a value or without
+	 */
+	boolean function hasOption( required string name ) {
+		return variables.options.keyExists( arguments.name )
+	}
+
+	/**
+	 * @return The first word after the verb, trimmed: an action, a name or a folder
+	 */
+	string function firstArgument() {
+		return trim( variables.options._positional ?: "" )
+	}
+
+	/**
+	 * @return The folder the command was typed in, without a trailing slash
+	 */
+	string function workingDirectory() {
+		var cwd = trim( variables.options.cwd ?: "" )
+		if ( !len( cwd ) ) {
+			cwd = getSystemSetting( "user.dir", "." )
+		}
+		return reReplace( replace( cwd, char( 92 ), "/", "all" ), "/+$", "" )
+	}
+
+	/**
+	 * Turns what was typed for a folder into an absolute path: relative to the folder the command was typed in.
+	 *
+	 * @path A folder as typed, or an empty string for the working folder
+	 *
+	 * @return An absolute path with forward slashes and no trailing slash
+	 */
+	string function resolvePath( string path = "" ) {
+		var typed = replace( trim( arguments.path ), char( 92 ), "/", "all" )
+		if ( !len( typed ) || typed == "." ) {
+			return workingDirectory()
+		}
+		var absolute = left( typed, 1 ) == "/" || reFind( "^[A-Za-z]:", typed )
+		return reReplace( absolute ? typed : workingDirectory() & "/" & typed, "/+$", "" )
+	}
+
+	/**
+	 * @return Whether color may be used: not with --no-color, not with NO_COLOR, and only at a terminal
+	 */
+	boolean function useColor() {
+		if ( ( variables.options.color ?: true ) == false || len( getSystemSetting( "NO_COLOR", "" ) ) ) {
+			return false
+		}
+		return ( variables.options._tty ?: new "bxModules.bxtui.cli.support.Terminal"().isTerminal() ) == true
+	}
+
+	/**
+	 * @return The terminal helper that answers questions about the terminal and asks questions
+	 */
+	any function terminal() {
+		return new "bxModules.bxtui.cli.support.Terminal"( variables.options )
+	}
+
+	// ----------------------------------------------------------------------------------
+	// Answering
+	// ----------------------------------------------------------------------------------
+
+	/**
+	 * @message What to print; nothing when empty
+	 * @extra More keys for the caller of the verb, such as the data it was built from
+	 *
+	 * @return A result that succeeded
+	 */
+	struct function done( string message = "", struct extra = {} ) {
+		return { exitCode : 0, message : arguments.message }.append( arguments.extra )
+	}
+
+	/**
+	 * For a verb whose exit code is decided by what happened, such as a test run or a lint.
+	 *
+	 * @exitCode What the command exits with
+	 * @message What to print
+	 * @extra More keys for the caller of the verb
+	 *
+	 * @return The result, with that exit code
+	 */
+	struct function exitWith( required numeric exitCode, required string message, struct extra = {} ) {
+		return { exitCode : arguments.exitCode, message : arguments.message }.append( arguments.extra )
+	}
+
+	/**
+	 * @message What to print
+	 * @extra More keys for the caller of the verb
+	 *
+	 * @return A result for a usage or user error: exit code 1
+	 */
+	struct function fail( required string message, struct extra = {} ) {
+		return { exitCode : 1, message : arguments.message }.append( arguments.extra )
+	}
+
+	/**
+	 * @message What to print
+	 * @extra More keys for the caller of the verb
+	 *
+	 * @return A result for a problem of the environment, such as a missing program: exit code 2
+	 */
+	struct function envFail( required string message, struct extra = {} ) {
+		return { exitCode : 2, message : arguments.message }.append( arguments.extra )
+	}
+
+	/**
+	 * @lines The lines to print
+	 * @extra More keys for the caller of the verb
+	 *
+	 * @return A result that succeeded and prints them
+	 */
+	struct function lines( required array lines, struct extra = {} ) {
+		return done( arguments.lines.toList( char( 10 ) ), arguments.extra )
+	}
+
+	/**
+	 * Answers with the data when --json was typed, else with the text.
+	 *
+	 * @data What --json prints
+	 * @text The text form: a string, or a function that gives one
+	 * @extra More keys for the caller of the verb
+	 *
+	 * @return A result that succeeded
+	 */
+	struct function asJson( required any data, required any text, struct extra = {} ) {
+		if ( isOptionSet( "json" ) ) {
+			return done( jsonSerialize( arguments.data ), arguments.extra )
+		}
+		return done( isCustomFunction( arguments.text ) || isClosure( arguments.text ) ? arguments.text() : arguments.text, arguments.extra )
+	}
+
+	/**
+	 * @text What to show in a column
+	 * @width How wide the column is
+	 *
+	 * @return The text, padded or cut to the width
+	 */
+	string function padRight( required string text, required numeric width ) {
+		return left( arguments.text & repeatString( " ", arguments.width ), arguments.width )
+	}
+
+}

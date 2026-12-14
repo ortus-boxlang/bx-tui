@@ -1,0 +1,40 @@
+/**
+ * Starts the dashboard example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * at compile time, gets its class names from one place.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.dashboard.config.Tui": return new examples.dashboard.config.Tui();
+			case "examples.dashboard.models.Metrics": return new examples.dashboard.models.Metrics();
+			case "examples.dashboard.handlers.Dashboard": return new examples.dashboard.handlers.Dashboard();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Makes the app.
+	 *
+	 * @options More options for the App: engine, width, height, tui, environment, and start (true starts the timer, as run.bxs does).
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		var app = new bxModules.bxtui.mvc.App( "examples.dashboard", all );
+		if ( arguments.options.start ?: false ) {
+			app.runAction( "dashboard.start" );
+		}
+		return app;
+	}
+
+}

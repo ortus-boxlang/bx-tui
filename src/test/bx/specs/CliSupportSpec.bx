@@ -1,0 +1,87 @@
+import src.test.bx.support.Cli;
+
+/**
+ * Specs for the small classes the verbs share: Golden (the golden screens), Sources (the form of a repository), AgentsFile (the
+ * targets), Terminal (the seams for a person at a terminal), Programs (finding a program) and AppHost (one folder, one root).
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "the shared classes", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "Golden reports a missing screen, writes it when updating, accepts the same screen and describes a difference", () => {
+				var path = work & "/golden/start.txt"
+				var screen = "one" & char( 10 ) & "two"
+				expect( bxModules.bxtui.cli.Golden::check( path, screen ) ).toInclude( "no golden file" )
+				var system = createObject( "java", "java.lang.System" )
+				system.setProperty( "bxtui.updateGolden", "true" )
+				try {
+					expect( bxModules.bxtui.cli.Golden::updating() ).toBeTrue()
+					expect( bxModules.bxtui.cli.Golden::check( path, screen ) ).toBe( "" )
+				} finally {
+					system.clearProperty( "bxtui.updateGolden" )
+				}
+				expect( bxModules.bxtui.cli.Golden::updating() ).toBeFalse()
+				expect( fileRead( path, "utf-8" ) ).toBe( screen )
+				expect( bxModules.bxtui.cli.Golden::check( path, screen ) ).toBe( "" )
+				expect( bxModules.bxtui.cli.Golden::check( path, "one" & char( 10 ) & "three" ) ).toInclude( "not the golden screen" )
+			} );
+
+			it( "Sources reads the forms of a repository", () => {
+				var sources = new bxModules.bxtui.cli.support.Sources( () => { return { status : 200 } } )
+				expect( sources.parseRepo( "acme/habits" ).url ).toBe( "https://github.com/acme/habits/archive/HEAD.zip" )
+				expect( sources.parseRepo( "acme/habits@v2" ).ref ).toBe( "v2" )
+				expect( sources.parseRepo( "https://github.com/acme/habits.git" ).repo ).toBe( "habits" )
+				expect( () => sources.parseRepo( "just words" ) ).toThrow( "BxTui.BadRepo" )
+				expect( () => sources.parseRepo( "a/b;rm -rf" ) ).toThrow( "BxTui.BadRepo" )
+			} );
+
+			it( "AgentsFile reads the list of targets", () => {
+				var file = new bxModules.bxtui.cli.support.AgentsFile()
+				expect( file.resolveTargets( "" ) ).toBe( [ "agents" ] )
+				expect( file.resolveTargets( "Claude, cursor" ) ).toBe( [ "claude", "cursor" ] )
+				expect( () => file.resolveTargets( "nope" ) ).toThrow( "BxTui.UnknownAgentTarget" )
+			} );
+
+			it( "Terminal answers from the seams a spec gives, and says no terminal otherwise", () => {
+				var asked = new bxModules.bxtui.cli.support.Terminal( { _interactive : true, _answers : [ "Name", "" , "3" ] } )
+				expect( asked.canAsk() ).toBeTrue()
+				expect( asked.ask( "App?", "x" ) ).toBe( "Name" )
+				expect( asked.ask( "Other?", "fallback" ) ).toBe( "fallback" )
+				expect( asked.choose( "Pick", [ "a", "b", "c" ], "a" ) ).toBe( "c" )
+				var none = new bxModules.bxtui.cli.support.Terminal( { _tty : false } )
+				expect( none.isTerminal() ).toBeFalse()
+				expect( none.canAsk() ).toBeFalse()
+			} );
+
+			it( "Programs finds an executable on the path it is given", () => {
+				var programs = new bxModules.bxtui.cli.support.Programs()
+				expect( programs.find( "no-such-program-here", work ) ).toBe( "" )
+				fileWrite( work & "/tool", "##!/bin/sh" & char( 10 ) & "echo hello" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( work & "/tool" ).setExecutable( true )
+				expect( programs.find( "tool", work ) ).toInclude( "/tool" )
+				var ran = programs.run( [ work & "/tool" ], work, true )
+				expect( ran.exitCode ).toBe( 0 )
+				expect( trim( ran.output ) ).toBe( "hello" )
+			} );
+
+			it( "AppHost finds the app in the folder or in its app folder, and keeps one root for a folder", () => {
+				var host = new bxModules.bxtui.cli.AppHost()
+				var flat = Cli::fixture( "lint-good" )
+				expect( host.find( flat ) ).toBe( flat )
+				Cli::run( [ "new", "nested", "--template=blank" ], { cwd : work } )
+				expect( host.find( work & "/nested" ) ).toBe( work & "/nested/app" )
+				expect( host.find( work ) ).toBe( "" )
+				expect( host.mount( work & "/nested/app" ) ).toBe( host.mount( work & "/nested/app" ) )
+			} );
+
+		} );
+	}
+
+}

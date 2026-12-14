@@ -1,0 +1,108 @@
+import src.test.bx.support.Cli;
+import bxModules.bxtui.cli.BaseVerb;
+
+/**
+ * Specs for the entry of the command line: ModuleConfig.dispatch() with the global options, the help, an unknown verb, a flag that
+ * needs a value, and the tables that say what each verb is (BaseVerb). Nothing here ends the process: dispatch() gives the exit code.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "dispatch", () => {
+
+			it( "prints the version and exits 0", () => {
+				var result = Cli::run( [ "--version" ] )
+				expect( result.exit ).toBe( 0 )
+				expect( result.out ).toMatch( "^bxtui v" )
+				expect( Cli::run( [ "-v" ] ).exit ).toBe( 0 )
+			} );
+
+			it( "prints the overview with every verb under its group", () => {
+				var result = Cli::run( [ "--help" ] )
+				expect( result.exit ).toBe( 0 )
+				for ( var group in BaseVerb::groups() ) {
+					expect( result.out ).toInclude( group )
+				}
+				for ( var verb in BaseVerb::verbNames() ) {
+					expect( result.out ).toInclude( verb )
+				}
+				expect( result.out ).toInclude( "Exit codes" )
+			} );
+
+			it( "prints the help of one verb in both spellings, and --help after a verb", () => {
+				var a = Cli::run( [ "help", "lint" ] )
+				var b = Cli::run( [ "lint", "--help" ] )
+				expect( a.exit ).toBe( 0 )
+				expect( a.out ).toBe( b.out )
+				expect( a.out ).toInclude( "bxtui lint" )
+			} );
+
+			it( "exits 1 and prints the overview for no verb", () => {
+				var result = Cli::run( [] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "USAGE" )
+			} );
+
+			it( "exits 1 for an unknown verb and says which", () => {
+				var result = Cli::run( [ "frobnicate" ] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "Unknown verb [frobnicate]" )
+			} );
+
+			it( "refuses a flag that needs a value when it has none", () => {
+				var result = Cli::run( [ "new", "habits", "--template" ] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "--template=<value>" )
+			} );
+
+			it( "turns an exception of a verb into exit 1 and a message", () => {
+				var result = Cli::run( [ "add", "model" ] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "needs a kind and a name" )
+			} );
+
+		} );
+
+		describe( "the verb tables", () => {
+
+			it( "has a class for every verb, and no verb that says it wrongly", () => {
+				for ( var name in BaseVerb::verbNames() ) {
+					var definition = BaseVerb::definitionOf( name )
+					expect( definition.name ).toBe( name )
+					expect( BaseVerb::problemsOf( definition ) ).toBe( [] )
+				}
+			} );
+
+			it( "describes every option once, with a description", () => {
+				for ( var name in BaseVerb::verbNames() ) {
+					var seen = {}
+					for ( var option in BaseVerb::definitionOf( name ).options ) {
+						expect( seen.keyExists( option.name ) ).toBeFalse( "[#name#] lists --#option.name# twice" )
+						seen[ option.name ] = true
+						expect( len( option.description ) ).toBeGT( 0, "[#name# --#option.name#] has no description" )
+					}
+				}
+			} );
+
+			it( "puts the shared flags in the help once, not in each verb", () => {
+				for ( var name in BaseVerb::verbNames() ) {
+					var options = BaseVerb::definitionOf( name ).options.map( o => o.name )
+					expect( options ).notToInclude( "verbose" )
+					expect( options ).notToInclude( "color" )
+				}
+			} );
+
+			it( "uses no em dash in what a verb says", () => {
+				var dash = char( 8212 )
+				for ( var name in BaseVerb::verbNames() ) {
+					expect( jsonSerialize( BaseVerb::definitionOf( name ) ) ).notToInclude( dash )
+				}
+			} );
+
+		} );
+	}
+
+}

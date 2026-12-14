@@ -31,9 +31,6 @@ Every file shown in the lessons was run against the module, and the output you s
 
 Anyone who writes BoxLang and wants a terminal app with a real structure: state in models, actions in handlers, screens in templates. No experience with terminal programming is needed. You need BoxLang 1.20 or later on the JVM and the module built from the repository, as in [Getting started](../getting-started.md). Lesson 15 uses [MatchBox](https://matchbox.boxlang.io) (RUST) to make the binary.
 
-!!! note
-    The `bxtui new` command of lesson 2 is not built yet. The lesson gives the same folders to make by hand, and everything after it works the same.
-
 ## What you will have built by the last lesson
 
 Habits: a table of habits with a cursor that you move with the arrow keys, a goal with a progress bar, a gauge, a sparkline and a heat strip, a window with a form to add a habit, a chord and a command palette to start the day again, two themes you switch with a key, a spec that plays the whole app with no terminal, and a baked folder that builds into one native executable.

@@ -1,0 +1,30 @@
+/**
+ * The notes of the good fixture app.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts with no notes.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init()
+		variables.items = []
+		return this
+	}
+
+	/**
+	 * The notes.
+	 */
+	function items() { return variables.items }
+
+	/**
+	 * Adds a note.
+	 */
+	function add() {
+		variables.items.append( "note" )
+		touch()
+	}
+
+}

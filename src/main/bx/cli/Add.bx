@@ -1,0 +1,212 @@
+/**
+ * `add` writes one new file into the app of a project, with the conventions of the module, so you start from code that works:
+ *
+ * | Kind | File | What it is |
+ * | --- | --- | --- |
+ * | `model` | `models/Name.bx` | A class that extends `bxModules.bxtui.mvc.Model` and calls `super.init()`. Read it in a view as `models.name`. |
+ * | `handler` | `handlers/Name.bx` | A class whose public methods take the context. Each is an action `name.method`. |
+ * | `view` | `views/name.bxm` | A template; `main` is the one the app starts with. |
+ * | `layout` | `layouts/name.bxm` | A frame around a view, with a `<bx:slot />`. Name it in `config/Tui.bx` (`layout` setting). |
+ * | `component` | `components/name.bxm` | A template that views use with `<bx:use component="name">`; it reads its attributes as `properties`. |
+ * | `theme` | `themes/name.json` | A theme file that extends `default`. Name it in `config/Tui.bx` or switch to it by its name. |
+ *
+ * A file that exists is never replaced unless you give `--force`. The command writes no semicolons and no config: it prints the
+ * line to add to `config/Tui.bx` when a new action or theme needs one.
+ */
+class extends="BaseVerb" {
+
+	static {
+		/** The kinds this verb writes. */
+		KINDS = [ "model", "handler", "view", "layout", "component", "theme" ]
+	}
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "add",
+			group : "GENERATE",
+			position : 1,
+			description : "Add a model, handler, view, layout, component or theme",
+			usage : "<kind> <name> [options]",
+			options : [
+				{ name : "dir", display : "--dir=<dir>", description : "The project folder. Default: the current folder.", takesValue : true },
+				{ name : "force", description : "Replace a file that exists." },
+				{ name : "json", description : "Print the file that was written as JSON." }
+			],
+			examples : [ "add model habits", "add handler habits", "add view settings", "add theme midnight --force" ],
+			note : "Kinds: model, handler, view, layout, component, theme. Run it in a project made by `bxtui new`."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, file }
+	 */
+	function handle() {
+		var typed = variables.options._positionals ?: []
+		if ( typed.len() < 2 ) {
+			return fail( "`add` needs a kind and a name, for example `bxtui add model habits`. Kinds: #static.KINDS.toList( ', ' )#." )
+		}
+		var kind = lCase( typed[ 1 ] )
+		var name = typed[ 2 ]
+		if ( !static.KINDS.contains( kind ) ) {
+			return fail( "[#kind#] is not a kind. Use one of: #static.KINDS.toList( ', ' )#." )
+		}
+		if ( !reFind( "^[A-Za-z][A-Za-z0-9_]*$", name ) && !( kind == "theme" && reFind( "^[a-z][a-z0-9-]*$", name ) ) ) {
+			return fail( "[#name#] is not a name that works for a #kind#. Start with a letter and use letters, digits and underscores#kind == 'theme' ? ' (a theme may use hyphens too, in lower case)' : ''#." )
+		}
+		var project = resolvePath( option( "dir" ) )
+		var appFolder = new AppHost().find( project )
+		if ( !len( appFolder ) ) {
+			return fail( "There is no bx-tui app in [#project#]. Run the command in a project made by `bxtui new`, or give --dir=<project>." )
+		}
+		var made = render( kind, name )
+		var file = appFolder & "/" & made.path
+		if ( fileExists( file ) && !isOptionSet( "force" ) ) {
+			return fail( "[#made.path#] exists. Use --force to replace it." )
+		}
+		directoryCreate( getDirectoryFromPath( file ), true, true )
+		fileWrite( file, made.text )
+		var shown = len( project ) && left( file, len( project ) ) == project ? mid( file, len( project ) + 2, len( file ) ) : file
+		var lines = [ "Wrote " & shown ]
+		if ( len( made.hint ) ) {
+			lines.append( made.hint )
+		}
+		return asJson( { file : shown, kind : kind, name : name }, lines.toList( char( 10 ) ), { file : file } )
+	}
+
+	/**
+	 * Makes the text of a file.
+	 *
+	 * @kind One of the kinds.
+	 * @name The name that was typed.
+	 *
+	 * @return A struct { path, text, hint } with the path inside the app folder.
+	 */
+	private struct function render( required string kind, required string name ) {
+		var cap = uCase( left( arguments.name, 1 ) ) & mid( arguments.name, 2, len( arguments.name ) )
+		var low = lCase( left( arguments.name, 1 ) ) & mid( arguments.name, 2, len( arguments.name ) )
+		var nl = char( 10 )
+		var t = char( 9 )
+		var hash = char( 35 )
+		switch ( arguments.kind ) {
+			case "model":
+				return {
+					path : "models/" & cap & ".bx",
+					hint : "Read it in a view as models.#lCase( cap )#, and in a handler as context.model( ""#lCase( cap )#"" ).",
+					text : [
+						"/**",
+						" * The #lCase( cap )# model: what the app knows about #lCase( cap )#. A change to it marks the store dirty, so the next frame draws again.",
+						" */",
+						"class extends=""bxModules.bxtui.mvc.Model"" {",
+						"",
+						t & "/**",
+						t & " * Starts empty.",
+						t & " *",
+						t & " * @return This model.",
+						t & " */",
+						t & "function init() {",
+						t & t & "super.init()",
+						t & t & "variables.items = []",
+						t & t & "return this",
+						t & "}",
+						"",
+						t & "/**",
+						t & " * The items.",
+						t & " */",
+						t & "function items() { return variables.items }",
+						"",
+						t & "/**",
+						t & " * Adds an item and marks the store dirty.",
+						t & " *",
+						t & " * @item What to add.",
+						t & " */",
+						t & "function add( required item ) {",
+						t & t & "variables.items.append( arguments.item )",
+						t & t & "touch()",
+						t & "}",
+						"",
+						"}",
+						""
+					].toList( nl )
+				}
+			case "handler":
+				return {
+					path : "handlers/" & cap & ".bx",
+					hint : "Bind a key in config/Tui.bx: ""n"" : ""#lCase( cap )#.run"", and give it a label in the labels struct.",
+					text : [
+						"/**",
+						" * The actions of #lCase( cap )#. Every public method is an action named #lCase( cap )#.<method>, so a key, a button and the",
+						" * command palette all reach the same code.",
+						" */",
+						"class {",
+						"",
+						t & "/**",
+						t & " * Does the work of the action.",
+						t & " *",
+						t & " * @context The call context.",
+						t & " */",
+						t & "function run( context ) {",
+						t & t & "context.toast( ""#cap# ran"", ""info"", 2000 )",
+						t & "}",
+						"",
+						"}",
+						""
+					].toList( nl )
+				}
+			case "view":
+				return {
+					path : "views/" & low & ".bxm",
+					hint : len( low ) && low == "main" ? "" : "Show it with app.run( ""#low#"" ) or put it in a window.",
+					text : [
+						"<bx:panel title=""#cap#"" border=""rounded"">",
+						t & "<bx:label text=""Edit views/#low#.bxm"" />",
+						"</bx:panel>",
+						""
+					].toList( nl )
+				}
+			case "layout":
+				return {
+					path : "layouts/" & low & ".bxm",
+					hint : "Use it with the layout setting in config/Tui.bx: layout : ""#low#"".",
+					text : [
+						"<bx:panel title=""#hash#settings.title#hash#"" border=""rounded"">",
+						t & "<bx:slot />",
+						"</bx:panel>",
+						""
+					].toList( nl )
+				}
+			case "component":
+				return {
+					path : "components/" & low & ".bxm",
+					hint : "Use it in a view: <bx:use component=""#low#"" title=""A title"">...</bx:use>",
+					text : [
+						"<bx:card title=""#hash#properties.title#hash#"" border=""rounded"">",
+						t & "<bx:slot />",
+						"</bx:card>",
+						""
+					].toList( nl )
+				}
+			case "theme":
+				var themeName = lCase( arguments.name )
+				return {
+					path : "themes/" & themeName & ".json",
+					hint : "Use it with theme : ""#themeName#"" in config/Tui.bx, or switch to it at run time.",
+					text : [
+						"{",
+						t & """name"": ""#themeName#"",",
+						t & """extends"": ""default"",",
+						t & """tokens"": {",
+						t & t & """primary"": { ""fg"": ""##5fafff"", ""bold"": true },",
+						t & t & """border.focus"": ""##5fafff"",",
+						t & t & """selected"": { ""fg"": ""##000000"", ""bg"": ""##5fafff"" }",
+						t & "}",
+						"}",
+						""
+					].toList( nl )
+				}
+		}
+	}
+
+}

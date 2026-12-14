@@ -1,0 +1,7 @@
+<bx:script>
+notes = models.notes
+</bx:script>
+<bx:panel title="#settings.title#" border="rounded">
+	<bx:label text="#notes.items().len()# notes" height="1" />
+	<bx:button id="add" label="Add" x-on:click="notes.addd" height="1" />
+</bx:panel>

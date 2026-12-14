@@ -1,0 +1,47 @@
+/**
+ * The configuration of the todo example: settings, the theme, the keys and the palette labels. In the test
+ * environment the tasks and the keys are saved in a folder under the temp folder, so a spec never touches your home.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap, palette labels and environments.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "Todo", layout : "frame", folder : "", toast : 3000 },
+			theme        : "paper",
+			keymap       : {
+				"n" : "todo.add",
+				"d" : "todo.remove",
+				"h" : "todo.hide",
+				"s" : "todo.save",
+				"l" : "todo.load",
+				"q" : "app.quit"
+			},
+			labels       : {
+				"todo.add"    : "New task",
+				"todo.remove" : "Delete the selected task",
+				"todo.toggle" : "Check or uncheck the selected task",
+				"todo.hide"   : "Hide or show finished tasks",
+				"todo.save"   : "Save the tasks and the keys",
+				"todo.load"   : "Load the saved tasks"
+			},
+			environments : { test : "^bxtui-test$" }
+		};
+	}
+
+	/**
+	 * Overrides for the test environment: a folder in the temp folder and toasts that stay.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { folder : getTempDirectory() & "bxtui-todo-example", toast : 600000 };
+	}
+
+}

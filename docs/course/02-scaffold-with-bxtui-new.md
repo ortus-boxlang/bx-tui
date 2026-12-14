@@ -2,17 +2,14 @@
 title: "Scaffold with bxtui new"
 order: 2
 icon: phosphor-duotone:magic-wand
-summary: Create the folders of an app, with the CLI that is coming or by hand.
-description: Create the folders of an app, with the CLI that is coming or by hand.
+summary: Make the folders of an app with bxtui new, then turn the blank app into Habits.
+description: Make the folders of an app with bxtui new, then turn the blank app into Habits.
 tags: [course, getting-started]
 ---
 
 # Scaffold with bxtui new
 
-From this lesson on you build one app, **Habits**: a short list of daily habits that you tick off with the keyboard. In this lesson you make the folders of the app and run it. It is a model, a handler, a view and a config file.
-
-!!! info "The bxtui CLI is coming"
-    A `bxtui new` command will make these folders for you. It is not built yet. The steps below make the same folders by hand, and they are the real thing: the scaffold is only a shortcut for them.
+From this lesson on you build one app, **Habits**: a short list of daily habits that you tick off with the keyboard. In this lesson you make the folders of the app with `bxtui new`, change the blank app into Habits and run it. It is a model, a handler, a view and a config file.
 
 ## What you will learn
 
@@ -20,26 +17,54 @@ From this lesson on you build one app, **Habits**: a short list of daily habits 
 - How a key press reaches a handler, and the handler reaches the model
 - How `App` finds your files by convention
 
-## The command that is coming
+## Make the app
+
+`bxtui` is the command line of the module. If it is not on your PATH yet, `bxtui doctor` says what is missing and how to fix it. Then make the app:
 
 ```bash
-bxtui new habits
+bxtui new habits --template=blank
 ```
 
-When the CLI is ready it will write the folders of the next section, filled with a small counter app. Skip this command for now. Make the folders yourself.
+```text
+Created habits from the blank template in /work/habits
+Next:
+  cd habits
+  bxtui run
+```
 
-## Make the folders by hand
+Without `--template` and in a terminal, `bxtui new habits` asks for the template. The templates `counter`, `dashboard`, `todo` and `wizard` are the examples of the module, so you can start from a bigger app. `blank` is the smallest app: a frame, one model, one handler and one key. The command never writes into a folder that already has files unless you give `--force`.
+
+This is what it wrote:
 
 ```text
 habits/
-├── config/Tui.bx
-├── models/Habits.bx
-├── handlers/Habits.bx
-├── views/main.bxm
-└── run.bxs
+├── app/
+│   ├── config/Tui.bx
+│   ├── models/Greeting.bx
+│   ├── handlers/Main.bx
+│   └── views/main.bxm
+├── tests/
+│   ├── golden/start.txt
+│   └── specs/AppSpec.bx
+├── run.bxs
+├── run-native.bxs
+├── box.json
+├── README.md
+└── .gitignore
 ```
 
-Make a folder `habits` and create these files. The folder name is the app name.
+The app is in the folder `app`: that name is its root, so `run.bxs` makes it with `App( "app", ... )`. `run.bxs` starts it, `run-native.bxs` is the entry of a native binary (lesson 15) and `tests/` holds a spec that draws the first screen and compares it with `tests/golden/start.txt`. Try the blank app before you change it:
+
+```bash
+cd habits
+bxtui run
+```
+
+Press `g` to greet and `q` to quit.
+
+## Turn it into Habits
+
+Habits needs its own model, handler, view and config. Delete `app/models/Greeting.bx` and `app/handlers/Main.bx`, and write these files in the `app` folder. The folder name `app` stays, because the files find each other by it.
 
 `config/Tui.bx` holds settings and the keymap. The method `configure()` returns a struct.
 
@@ -147,29 +172,18 @@ habits = models.habits
 </bx:panel>
 ```
 
-Last, `run.bxs` starts the app. Put it next to the `habits` folder, not inside it.
-
-```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "auto", width : 50, height : 8 } )
-app.run( "main" )
-// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
-if ( app.terminal().engine().name() == "memory" ) {
-	println( app.terminal().engine().toText( true ) )
-}
-```
-
-`engine = "auto"` means the same as in lesson 1: the terminal when there is one, the memory engine when there is not. `app.run( "main" )` runs the view `views/main.bxm`.
+`run.bxs` was written by `bxtui new` and needs no change. It makes the app with `engine = "auto"`, which means the same as in lesson 1: the terminal when there is one, the memory engine when there is not. `app.run( "main" )` runs the view `views/main.bxm`.
 
 ## Run it
 
 ```bash
-boxlang run.bxs
+bxtui run
 ```
 
-Press `d` twice and `q`. In a pipe the app draws one frame and prints it. This script queues the keys on the memory engine, so you can see the result without a terminal.
+Press `d` twice and `q`. `bxtui run` runs `run.bxs`, so `boxlang run.bxs` does the same. In a pipe the app draws one frame and prints it. This script queues the keys on the memory engine, so you can see the result without a terminal. Save it as `check.bxs` in the project folder and run `boxlang check.bxs`.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 50, height : 8 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 8 } )
 engine = app.terminal().engine()
 engine.send( "d" )
 engine.send( "d" )
@@ -193,7 +207,7 @@ Two habits are done, so the label says `2 of 3 done` and the bar is at 67 percen
 
 ## How the files find each other
 
-- `App( "habits", ... )` looks for the folders `config`, `models`, `handlers` and `views` under `habits`
+- `App( "app", ... )` looks for the folders `config`, `models`, `handlers` and `views` under `app`
 - Every file in `models` becomes a model with the name of its file in lower case, so `models.habits` in the view
 - Every public method of a class in `handlers` becomes an action, `habits.complete`
 - Settings from `configure()` are in the view as `settings`
@@ -203,6 +217,8 @@ Nothing is registered by hand. This is the convention over configuration of the 
 ## Try it
 
 Add a fourth habit to the list in the model, and change `goal` in the config to 4. Run the script with the keys again, and with four `d` presses.
+
+Then check your work with the command line. `bxtui lint` compiles every view and checks that the key `d` and the button name an action that exists, `bxtui actions` lists `habits.complete` with its key and button, and `bxtui test` fails until you run `bxtui test --update-golden` to accept the new first screen (it needs TestBox, see lesson 14).
 
 ## Check yourself
 

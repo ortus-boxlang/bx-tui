@@ -1,0 +1,18 @@
+/**
+ * The configuration of the bad fixture app: a key bound to an action that does not exist.
+ */
+class {
+
+	/**
+	 * Settings, keymap and labels.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings : { title : "Bad" },
+			keymap   : { "n" : "notes.ad", "q" : "app.quit" }
+		}
+	}
+
+}

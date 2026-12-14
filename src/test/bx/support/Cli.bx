@@ -1,0 +1,61 @@
+/**
+ * Helpers for the specs of the command line: run a command with its output captured, make a temporary folder, and read the
+ * fixture apps.
+ */
+class {
+
+	/**
+	 * Runs one command through ModuleConfig.dispatch(), which never ends the process, and captures what it prints.
+	 *
+	 * @args The words typed after bxtui.
+	 * @context The seams and the working folder: cwd, _tty, _interactive, _answers, _path and the others a verb documents.
+	 *
+	 * @return A struct { exit, out } where out is the printed lines joined with new lines.
+	 */
+	static function run( required array args, struct context = {} ) {
+		var lines = []
+		var all = duplicate( arguments.context )
+		all._out = ( text ) => lines.append( text )
+		var exit = new bxModules.bxtui.ModuleConfig().dispatch( arguments.args, all )
+		return { exit : exit, out : lines.toList( char( 10 ) ) }
+	}
+
+	/**
+	 * Makes an empty folder in the temp folder.
+	 *
+	 * @return The absolute path with forward slashes.
+	 */
+	static function tempFolder() {
+		var path = replace( getTempDirectory(), char( 92 ), "/", "all" ).reReplace( "/+$", "" ) & "/bxtui-spec-" & createUUID()
+		directoryCreate( path, true, true )
+		return path
+	}
+
+	/**
+	 * Removes a folder made by tempFolder().
+	 *
+	 * @path The folder.
+	 */
+	static function remove( required string path ) {
+		if ( directoryExists( arguments.path ) && findNoCase( "bxtui-spec-", arguments.path ) ) {
+			directoryDelete( arguments.path, true )
+		}
+	}
+
+	/**
+	 * @return The folder of the repository (the one with src/test)
+	 */
+	static function root() {
+		return getCurrentTemplatePath().reReplace( "[/\\]src[/\\]test[/\\]bx[/\\]support[/\\][^/\\]+$", "" )
+	}
+
+	/**
+	 * @name The name of a fixture app: lint-good or lint-bad.
+	 *
+	 * @return The absolute folder of the fixture.
+	 */
+	static function fixture( required string name ) {
+		return Cli::root() & "/src/test/bx/fixtures/cli/" & arguments.name
+	}
+
+}

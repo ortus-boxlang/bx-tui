@@ -1,0 +1,133 @@
+/**
+ * `new` creates an app in a folder, one of three ways that exclude each other:
+ *
+ * 1. a built-in template (`--template`): blank, counter, dashboard, todo or wizard (see Scaffolder)
+ * 2. a GitHub repository (`--repo=owner/repo`): its archive is downloaded and unpacked (no `git` program is needed)
+ * 3. a ForgeBox package (`--forgebox=<slug>`)
+ *
+ * The last two are checked to hold a bx-tui app before anything is written (see Sources).
+ *
+ * In a terminal, with no flag that says what to make, `new` asks two plain questions: the app name and the template. Any of
+ * `--template`, `--repo`, `--forgebox` or `--yes` skips them. With no terminal to answer, it never guesses: it stops with exit
+ * code 1 and says which flag to pass. It never overwrites a file without `--force`.
+ *
+ * Specs reach the network and the questions through the `_download` and `_forgeBox` options and the terminal options of
+ * `Terminal`.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "new",
+			group : "GET STARTED",
+			position : 1,
+			description : "Create an app",
+			usage : "<dir> [options]",
+			options : [
+				{ name : "template", display : "--template=<name>", description : "Start from a built-in template. Default with --yes: blank.", takesValue : true, choices : new Scaffolder().names() },
+				{ name : "repo", display : "--repo=<owner/repo>", description : "Start from a GitHub repository (owner/repo, owner/repo@branch or its address).", takesValue : true },
+				{ name : "forgebox", display : "--forgebox=<slug>", description : "Start from a ForgeBox package.", takesValue : true },
+				{ name : "name", display : "--name=<name>", description : "The name of the app. Default: the name of the folder.", takesValue : true },
+				{ name : "yes", description : "Ask nothing: take the defaults." },
+				{ name : "tui", display : "--no-tui", description : "Use plain prompts. They are the only kind there is, so this changes nothing yet." },
+				{ name : "force", description : "Replace files that already exist." }
+			],
+			examples : [ "new habits --template=counter", "new habits", "new habits --repo=owner/repo", "new habits --yes" ],
+			note : "Built-in templates: " & new Scaffolder().templates().map( t => "`#t.name#`" ).toList( ", " ) & ". The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var repo = trim( option( "repo" ) )
+		var forgebox = trim( option( "forgebox" ) )
+		var template = trim( option( "template" ) )
+		var scaffolder = new Scaffolder()
+		var given = ( len( repo ) ? 1 : 0 ) + ( len( forgebox ) ? 1 : 0 ) + ( len( template ) ? 1 : 0 )
+		if ( given > 1 ) {
+			return fail( "Use only one of --template, --repo and --forgebox: each says where the app comes from." )
+		}
+		if ( len( template ) && !scaffolder.has( template ) ) {
+			return fail( "There is no template [#template#]. The templates are: #scaffolder.names().toList( ', ' )#." )
+		}
+		var terminal = terminal()
+		// questions are for a person at a terminal, and only when no flag says what to make
+		var asking = given == 0 && !isOptionSet( "yes" ) && terminal.canAsk()
+		if ( given == 0 && !isOptionSet( "yes" ) && !asking ) {
+			return fail( "`new` cannot ask what to make because there is no terminal to answer. Pass --template=<#scaffolder.names().toList( '|' )#>, --repo or --forgebox, or --yes for a blank app." )
+		}
+		var dir = firstArgument()
+		var name = trim( option( "name" ) )
+		try {
+			if ( !len( dir ) ) {
+				if ( !terminal.canAsk() || isOptionSet( "yes" ) ) {
+					return fail( "`new` needs a folder: bxtui new <dir>." )
+				}
+				name = len( name ) ? name : terminal.ask( "App name?", "myapp" )
+				dir = name
+			}
+			var target = resolvePath( dir )
+			var folderName = listLast( target, "/" )
+			if ( asking ) {
+				name = len( name ) ? name : terminal.ask( "App name?", folderName )
+				template = terminal.choose( "Which template?", scaffolder.names(), "counter" )
+			}
+			name = len( name ) ? name : folderName
+			if ( !reFind( "^[A-Za-z][A-Za-z0-9_-]*$", name ) ) {
+				return fail( "[#name#] is not a good app name: start with a letter and use letters, digits, dashes and underscores. Pass --name=<name> to choose another." )
+			}
+			if ( !len( repo ) && !len( forgebox ) && !len( template ) ) {
+				template = "blank"
+			}
+			if ( directoryExists( target ) && directoryList( target, false, "path" ).len() && !isOptionSet( "force" ) ) {
+				return fail( "[#target#] is not empty. Pick another folder, or use --force to write into it." )
+			}
+			if ( len( repo ) || len( forgebox ) ) {
+				var sources = new bxModules.bxtui.cli.support.Sources( option( "_download" ), option( "_forgeBox" ) )
+				var fetched = len( repo ) ? sources.fromRepo( repo, target, isOptionSet( "force" ) ) : sources.fromForgeBox( forgebox, target, isOptionSet( "force" ) )
+				return done( "Created #folderName# from #fetched.source# in #target#" & char( 10 ) & nextSteps( dir ) )
+			}
+			var result = scaffolder.scaffold( target, name, template, isOptionSet( "force" ) )
+			var lines = [ "Created #name# from the #template# template in #target#" ]
+			if ( isOptionSet( "verbose" ) ) {
+				lines.append( result.files.map( file => "  " & file ), true )
+			}
+			if ( !result.golden ) {
+				lines.append( "Note: the golden screen of the spec was not made. Run `bxtui test --update-golden` to make it." )
+			}
+			lines.append( nextSteps( dir ) )
+			return done( lines.toList( char( 10 ) ), { folder : target, template : template, files : result.files } )
+		} catch ( BxTui.NoAnswer e ) {
+			return fail( "`new` stopped: #e.message#" )
+		} catch ( BxTui.WouldOverwrite e ) {
+			return fail( e.message )
+		} catch ( BxTui.BadRepo e ) {
+			return fail( e.message )
+		} catch ( BxTui.BadSlug e ) {
+			return fail( e.message )
+		} catch ( BxTui.PackageNotFound e ) {
+			return fail( e.message )
+		} catch ( BxTui.NotAnApp e ) {
+			return fail( e.message )
+		} catch ( BxTui.DownloadFailed e ) {
+			return envFail( e.message )
+		} catch ( BxTui.ForgeBoxFailed e ) {
+			return envFail( e.message )
+		}
+	}
+
+	/**
+	 * @dir The folder as typed.
+	 *
+	 * @return The lines that say what to do next.
+	 */
+	private string function nextSteps( required string dir ) {
+		return "Next:" & char( 10 ) & "  cd #arguments.dir#" & char( 10 ) & "  bxtui run"
+	}
+
+}

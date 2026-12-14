@@ -1,0 +1,83 @@
+/**
+ * `build` makes a native binary of an app with MatchBox (https://matchbox.boxlang.io): it bakes the app (the views, layouts and
+ * components are compiled once, the theme files become resources and `Baked.bx` names the classes, see Baker), copies the module
+ * into a folder named `bxtui` (MatchBox names a module after its folder) and runs
+ *
+ *   matchbox --target native --module <staged module> --resources app/baked/resources --output <name> run-native.bxs
+ *
+ * in the project folder. It is the same recipe as `bin/build-native.sh` of the repository, for a project made by `new`: the app
+ * is in an `app` folder next to `run-native.bxs`, the entry of the binary. Only the native target exists. The JVM folder, module
+ * and jar targets are not part of the command yet, so there is no option for them.
+ *
+ * Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "build",
+			group : "BUILD & RUN",
+			position : 2,
+			description : "Build a native binary with MatchBox",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "output", display : "--output=<name>", description : "The file to write, relative to the project folder. Default: build/<project name>.", takesValue : true }
+			],
+			examples : [ "build", "build --output=bin/habits", "build habits --verbose" ],
+			note : "Needs matchbox on the PATH. The binary needs no BoxLang, no module folder and no app folder."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var folder = resolvePath( firstArgument() )
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var matchbox = programs.find( "matchbox", option( "_path", "" ) )
+		if ( !len( matchbox ) ) {
+			return envFail( "`build` needs matchbox on the PATH to make a native binary, and it is not there. Install MatchBox from https://matchbox.boxlang.io, or run the app with `bxtui run`." )
+		}
+		if ( !fileExists( folder & "/app/config/Tui.bx" ) ) {
+			return fail( "There is no app in [#folder#/app]. `build` expects a project made by `bxtui new`: the app in an app folder, next to run-native.bxs." )
+		}
+		if ( !fileExists( folder & "/run-native.bxs" ) ) {
+			return fail( "There is no run-native.bxs in [#folder#]. It is the entry of the binary (see docs/guides/native-binaries.md); `bxtui new` writes one." )
+		}
+		var project = listLast( folder, "/" )
+		var output = len( trim( option( "output" ) ) ) ? trim( option( "output" ) ) : "build/" & project
+		var stage = getTempDirectory() & "bxtui-build-" & createUUID()
+		try {
+			directoryCreate( stage & "/bxtui", true, true )
+			directoryCopy( moduleFolder(), stage & "/bxtui", true )
+			var baker = new bxModules.bxtui.mvc.Baker( "app", folder & "/app", "baked", "/app/baked" )
+			var report = baker.bake()
+			directoryCreate( getDirectoryFromPath( folder & "/" & output ), true, true )
+			var command = [ matchbox, "--target", "native", "--module", stage & "/bxtui", "--resources", "app/baked/resources", "--output", output, "run-native.bxs" ]
+			if ( isOptionSet( "verbose" ) ) {
+				println( "Baked " & ( report.views.len() + report.components.len() + report.layouts.len() ) & " templates, " & report.themes.len() & " themes" )
+				println( "Running " & command.toList( " " ) & " in " & folder )
+			}
+			var result = programs.run( command, folder, option( "_capture", false ) == true )
+			if ( result.exitCode != 0 ) {
+				return exitWith( 1, trim( result.output & char( 10 ) & "matchbox failed with exit code #result.exitCode#." ) )
+			}
+			return done( trim( result.output & char( 10 ) & "Built #folder#/#output#" ), { output : folder & "/" & output, command : command } )
+		} finally {
+			if ( directoryExists( stage ) ) {
+				directoryDelete( stage, true )
+			}
+		}
+	}
+
+	/**
+	 * @return The folder of the module that is running: the parent of the cli folder
+	 */
+	private string function moduleFolder() {
+		return reReplace( reReplace( replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ), "/+$", "" ), "/cli$", "" )
+	}
+
+}

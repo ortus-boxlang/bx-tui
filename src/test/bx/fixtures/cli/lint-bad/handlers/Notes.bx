@@ -1,0 +1,15 @@
+/**
+ * The actions of the good fixture app.
+ */
+class {
+
+	/**
+	 * Adds a note.
+	 *
+	 * @context The call context.
+	 */
+	function add( context ) {
+		context.model( "notes" ).add()
+	}
+
+}

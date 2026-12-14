@@ -1,0 +1,119 @@
+/**
+ * `actions` prints every handler action of an app (`handler.method`) with what is bound to it: the keys of the keymap, the
+ * buttons and other tags of the views that name it in `x-on`, and its entry in the command palette. It answers "what runs when
+ * I press this" and "which actions has nothing bound to them". The built in `app.*` actions are not listed.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "actions",
+			group : "BUILD & RUN",
+			position : 5,
+			description : "List the actions with their keys, buttons and palette entries",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "json", description : "Print the actions as JSON." }
+			],
+			examples : [ "actions", "actions habits --json" ]
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, actions }
+	 */
+	function handle() {
+		var folder = resolvePath( firstArgument() )
+		var host = new bxModules.bxtui.cli.AppHost()
+		var app = ""
+		try {
+			app = host.make( folder, { engine : "memory" } )
+		} catch ( BxTui.NoApp e ) {
+			return fail( e.message )
+		}
+		var tags = viewTags( host.find( folder ) )
+		var handlers = app.handlers().keyArray()
+		var rows = []
+		for ( var action in app.actions().list() ) {
+			if ( !handlers.contains( listFirst( action.name, "." ) ) ) {
+				continue
+			}
+			var name = action.name
+			rows.append( {
+				action : name,
+				keys : app.keys().forAction( name ).map( b => b.scope == "global" ? b.keys : b.keys & " (" & b.scope & ")" ),
+				buttons : tags.filter( t => lCase( t.target ) == lCase( name ) && t.tag == "button" ).map( t => t.label ),
+				events : tags.filter( t => lCase( t.target ) == lCase( name ) && t.tag != "button" ).map( t => t.tag & ( len( t.id ) ? "##" & t.id : "" ) & " " & t.event ),
+				palette : action.label
+			} )
+		}
+		rows.sort( ( a, b ) => compareNoCase( a.action, b.action ) )
+		var text = function() {
+			if ( !rows.len() ) {
+				return "No handler actions in this app."
+			}
+			var width = 6
+			for ( var row in rows ) {
+				width = max( width, len( row.action ) )
+			}
+			var out = [ padRight( "ACTION", width + 2 ) & padRight( "KEYS", 22 ) & padRight( "BUTTONS", 22 ) & padRight( "EVENTS", 22 ) & "PALETTE" ]
+			for ( var row in rows ) {
+				out.append( padRight( row.action, width + 2 ) & padRight( row.keys.toList( ", " ), 22 ) & padRight( row.buttons.toList( ", " ), 22 ) & padRight( row.events.toList( ", " ), 22 ) & row.palette )
+			}
+			return out.toList( char( 10 ) )
+		}
+		return asJson( rows, text, { actions : rows } )
+	}
+
+	/**
+	 * Reads the tags of the views that have an x-on target.
+	 *
+	 * @appFolder The folder of the app.
+	 *
+	 * @return An array of { tag, id, label, event, target }.
+	 */
+	private array function viewTags( required string appFolder ) {
+		var found = []
+		for ( var kind in [ "views", "layouts", "components" ] ) {
+			var folder = arguments.appFolder & "/" & kind
+			if ( !directoryExists( folder ) ) {
+				continue
+			}
+			for ( var file in directoryList( folder, true, "path", "*.bxm" ).sort( "text" ) ) {
+				for ( var tag in reMatchNoCase( "<bx:[a-z]+\b[^>]*>", fileRead( file, "utf-8" ) ) ) {
+					for ( var handler in reMatchNoCase( "(x-on:[a-z-]+|@[a-z-]+)\s*=\s*""[^""]*""", tag ) ) {
+						var target = trim( reReplace( listRest( handler, "=" ), """", "", "all" ) )
+						if ( !reFind( "^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]+$", target ) ) {
+							continue
+						}
+						var name = lCase( reReplace( tag, "^<bx:([a-zA-Z]+).*$", "\1" ) )
+						var id = attributeOf( tag, "id" )
+						found.append( {
+							tag : name,
+							id : id,
+							label : len( attributeOf( tag, "label" ) ) ? attributeOf( tag, "label" ) : ( len( id ) ? id : name ),
+							event : reReplace( listFirst( handler, "=" ), "^(x-on:|@)", "" ),
+							target : target
+						} )
+					}
+				}
+			}
+		}
+		return found
+	}
+
+	/**
+	 * @tag The text of a tag.
+	 * @name An attribute name.
+	 *
+	 * @return The value of the attribute, or an empty string.
+	 */
+	private string function attributeOf( required string tag, required string name ) {
+		var match = reMatchNoCase( "\s#arguments.name#\s*=\s*""[^""]*""", arguments.tag )
+		return match.len() ? reReplace( listRest( match[ 1 ], "=" ), """", "", "all" ) : ""
+	}
+
+}

@@ -121,7 +121,7 @@ habits = models.habits
 Press space, `j`, space, `j`, space and `q`. The script below does it on the memory engine.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 50, height : 8 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 8 } )
 engine = app.terminal().engine()
 for ( key in [ "space", "j", "space", "j", "space", "q" ] ) {
 	engine.send( key )

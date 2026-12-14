@@ -1,0 +1,19 @@
+/**
+ * The configuration of the good fixture app: one key bound to a real action.
+ */
+class {
+
+	/**
+	 * Settings, keymap and labels.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings : { title : "Good" },
+			keymap   : { "n" : "notes.add", "q" : "app.quit" },
+			labels   : { "notes.add" : "Add a note" }
+		}
+	}
+
+}

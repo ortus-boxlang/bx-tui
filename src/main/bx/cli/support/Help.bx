@@ -1,0 +1,91 @@
+import bxModules.bxtui.cli.BaseVerb;
+
+/**
+ * Writes the help of the command line: the overview of every verb by group, and the page of one verb. Both are built from
+ * what each verb says in `meta()`, so the help cannot disagree with the verbs.
+ */
+class {
+
+	/**
+	 * The overview of the command: its usage, every verb under its group and the global options.
+	 *
+	 * @definitions The definitions of every verb, in the order of BaseVerb::allDefinitions().
+	 *
+	 * @return The text to print.
+	 */
+	string function overview( required array definitions ) {
+		var out = [ "USAGE", "  bxtui <verb> [options]", "  bxtui help <verb>", "" ]
+		for ( var group in BaseVerb::groups() ) {
+			var members = arguments.definitions.filter( d => d.group == group )
+			members.sort( ( a, b ) => a.position - b.position )
+			if ( !members.len() ) {
+				continue
+			}
+			out.append( group )
+			for ( var definition in members ) {
+				out.append( "  " & padRight( definition.name, 13 ) & definition.description )
+			}
+			out.append( "" )
+		}
+		out.append( "GLOBAL OPTIONS" )
+		out.append( "  " & padRight( "-h, --help", 14 ) & "Show the help of the command or of one verb." )
+		out.append( "  " & padRight( "-v, --version", 14 ) & "Show the module version." )
+		for ( var option in BaseVerb::sharedOptions() ) {
+			out.append( "  " & padRight( option.display, 14 ) & option.description )
+		}
+		out.append( "" )
+		out.append( "Exit codes: 0 done, 1 a usage or user error, 2 a problem of the environment." )
+		return out.toList( char( 10 ) )
+	}
+
+	/**
+	 * The help page of one verb.
+	 *
+	 * @definition What the verb says it is.
+	 *
+	 * @return The text to print.
+	 */
+	string function command( required struct definition ) {
+		var definition = arguments.definition
+		var out = [ definition.description, "", "USAGE", "  bxtui #definition.name# #definition.usage#", "" ]
+		if ( definition.actions.len() ) {
+			out.append( definition.actionsHeading )
+			for ( var action in definition.actions ) {
+				out.append( "  " & padRight( action.name, 13 ) & action.description )
+			}
+			out.append( "" )
+		}
+		var shown = definition.options.filter( option => !option.hidden )
+		if ( shown.len() ) {
+			out.append( definition.optionsHeading )
+			var width = 4
+			for ( var option in shown ) {
+				width = max( width, len( option.display ) + 2 )
+			}
+			for ( var option in shown ) {
+				out.append( "  " & padRight( option.display, width ) & option.description )
+			}
+			out.append( "" )
+		}
+		out.append( "EXAMPLES" )
+		for ( var example in definition.examples ) {
+			out.append( "  bxtui " & example )
+		}
+		if ( len( definition.note ) ) {
+			out.append( "" )
+			out.append( definition.note )
+		}
+		return out.toList( char( 10 ) )
+	}
+
+	/**
+	 * @text What to show in a column.
+	 * @width How wide the column is.
+	 *
+	 * @return The text padded or cut to the width.
+	 */
+	private string function padRight( required string text, required numeric width ) {
+		return left( arguments.text & repeatString( " ", arguments.width ), arguments.width )
+	}
+
+}

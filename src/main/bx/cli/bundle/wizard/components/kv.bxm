@@ -1,0 +1,4 @@
+<bx:row height="1" gap="1">
+	<bx:label text="#properties.key#" width="11" style="muted" />
+	<bx:label text="#properties.value#" style="#properties.style ?: 'text'#" />
+</bx:row>

@@ -1,7 +1,7 @@
 ---
 title: Reference
 order: 6
-summary: The lookup pages: controls, polyfill controls, themes, events and keys, configuration and the command line tools.
+summary: The lookup pages: controls, polyfill controls, themes, events and keys, configuration, the command line and the recorder tool.
 ---
 
 # Reference
@@ -15,5 +15,6 @@ Lookup pages. For the explanation of how the parts work together, read the [guid
 | [Themes](themes.md) | The style tokens controls use, the fallback and theme files |
 | [Events and keys](events-and-keys.md) | `Event` accessors, shortcut strings and `Key` |
 | [Configuration](configuration.md) | The arguments of `tui()`, `config/Tui.bx` and the environment variables |
+| [Command line](cli.md) | Every `bxtui` verb, its options and its exit codes |
 | [bxtui-record](bxtui-record.md) | The recorder tool: `record`, `frames` and `info` |
 | [Version files](version-files.md) | `version-snapshot.properties` and `version-latest.properties` on the downloads server |

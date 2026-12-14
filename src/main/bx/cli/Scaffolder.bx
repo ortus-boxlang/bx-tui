@@ -1,0 +1,506 @@
+/**
+ * Writes the folders of a new app. Four of the five templates are built from the examples of this repository: the module
+ * ships a copy of each example in `cli/bundle` (kept equal to `examples/` by `tools/sync-cli-bundle.bxs` and a spec), and the
+ * scaffold is that copy with three changes:
+ *
+ * - the app folders (`config`, `models`, `handlers`, `views`, `layouts`, `components`, `themes`) go into `app/`, next to the
+ *   `run.bxs` that starts them, so the dotted path of the app is `app` on the JVM and on [MatchBox](https://matchbox.boxlang.io), and a native build can bake it
+ * - the title in `config/Tui.bx` becomes the name of the app
+ * - the trailing semicolons of the `.bx` and `.bxm` files are removed, because new code is written without them
+ *
+ * `Example.bx`, the example's own `run.bxs`, its `tour.txt` and its readme are not copied: the scaffold has its own
+ * `run.bxs`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`. The `blank` template is not an example:
+ * it is the smallest app that has a model, a handler, a view and a key.
+ *
+ *   var scaffolder = new Scaffolder()
+ *   scaffolder.scaffold( "/work/habits", "habits", "counter", false )
+ *
+ * `render()` gives the files without writing them, which is how a spec checks that a template still equals its example.
+ */
+class {
+
+	static {
+		/** The built-in templates: name, example it is built from (empty for blank) and what it is. */
+		CATALOG = [
+			{ name : "blank", example : "", description : "A frame, one model, one handler and one key: the smallest app." },
+			{ name : "counter", example : "counter", description : "A counter with buttons, a goal, a toast, windows and two themes." },
+			{ name : "dashboard", example : "dashboard", description : "Tabs, gauges, sparklines, a table and a log, updated by a timer." },
+			{ name : "todo", example : "todo", description : "A task list with a form, a confirm window, saving and loading." },
+			{ name : "wizard", example : "wizard", description : "A multi step setup wizard, components and the debug overlay." }
+		]
+		/** The folders of an example that become the folders of the app. */
+		APP_FOLDERS = [ "config", "models", "handlers", "views", "layouts", "components", "themes" ]
+		/** The screen size the spec and the golden screen use, by template. */
+		SIZES = { blank : { width : 60, height : 16 }, counter : { width : 72, height : 22 }, todo : { width : 72, height : 22 }, dashboard : { width : 100, height : 30 }, wizard : { width : 80, height : 24 } }
+	}
+
+	/**
+	 * @return The templates as { name, example, description }, in the order they are offered
+	 */
+	array function templates() {
+		return duplicate( static.CATALOG )
+	}
+
+	/**
+	 * @return The names of the templates
+	 */
+	array function names() {
+		return static.CATALOG.map( entry => entry.name )
+	}
+
+	/**
+	 * @name A template name.
+	 *
+	 * @return Whether it is a built-in template.
+	 */
+	boolean function has( required string name ) {
+		return names().contains( arguments.name )
+	}
+
+	/**
+	 * @return The folder in the module that holds the copies of the examples
+	 */
+	string function bundleFolder() {
+		return reReplace( replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ), "/+$", "" ) & "/bundle"
+	}
+
+	/**
+	 * @return The size of the memory screen the spec and the golden screen of a template use
+	 */
+	struct function sizeOf( required string template ) {
+		return duplicate( static.SIZES[ arguments.template ] )
+	}
+
+	/**
+	 * Gives the files of a scaffold without writing them.
+	 *
+	 * @template A template name.
+	 * @name The name of the app.
+	 *
+	 * @return A struct of relative path to the text of the file, in the order they are written. The golden screen is not in it: it needs the app to run.
+	 */
+	struct function render( required string template, required string name ) {
+		if ( !has( arguments.template ) ) {
+			throw( type = "BxTui.UnknownTemplate", message = "There is no template [#arguments.template#]. The templates are: #names().toList( ', ' )#." )
+		}
+		var files = [:]
+		var wanted = arguments.template
+		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
+		if ( len( entry.example ) ) {
+			var source = bundleFolder() & "/" & entry.example
+			for ( var file in bundleFiles( entry.example ) ) {
+				var text = fileRead( source & "/" & file, "utf-8" )
+				if ( file == "config/Tui.bx" ) {
+					text = retitle( text, arguments.name )
+				}
+				if ( reFind( "\.(bx|bxm)$", file ) ) {
+					text = withoutSemicolons( text )
+				}
+				files[ "app/" & file ] = text
+			}
+		} else {
+			for ( var pair in blankFiles( arguments.name ) ) {
+				files[ pair.path ] = pair.text
+			}
+		}
+		files[ "run.bxs" ] = runScript( arguments.template, arguments.name )
+		files[ "run-native.bxs" ] = nativeScript( arguments.template, arguments.name )
+		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
+		files[ "README.md" ] = readmeText( arguments.template, arguments.name )
+		files[ ".gitignore" ] = gitignoreText()
+		files[ "box.json" ] = boxJsonText( arguments.name )
+		return files
+	}
+
+	/**
+	 * Writes a scaffold, then draws the first screen of the new app on the memory engine and stores it as the golden
+	 * screen of the spec.
+	 *
+	 * @folder The project folder, as an absolute path. It is made when it is missing.
+	 * @name The name of the app.
+	 * @template A template name.
+	 * @force Whether to overwrite files that are already there.
+	 *
+	 * @return A struct { folder, files, golden } with the relative paths written and whether the golden screen was made.
+	 *
+	 * @throws BxTui.WouldOverwrite When a file exists and force is false.
+	 */
+	struct function scaffold( required string folder, required string name, required string template, boolean force = false ) {
+		var files = render( arguments.template, arguments.name )
+		var root = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		if ( !arguments.force ) {
+			var clashes = files.keyArray().filter( path => fileExists( root & "/" & path ) )
+			if ( clashes.len() ) {
+				throw( type = "BxTui.WouldOverwrite", message = "Not overwriting #clashes.toList( ', ' )#. Use --force to replace them." )
+			}
+		}
+		directoryCreate( root, true, true )
+		for ( var path in files.keyArray() ) {
+			directoryCreate( getDirectoryFromPath( root & "/" & path ), true, true )
+			fileWrite( root & "/" & path, files[ path ], "utf-8" )
+		}
+		var written = files.keyArray()
+		var golden = writeGolden( root, arguments.template )
+		if ( golden ) {
+			written.append( "tests/golden/start.txt" )
+		}
+		return { folder : root, files : written, golden : golden }
+	}
+
+	/**
+	 * Draws the first screen of a scaffolded app and writes it to tests/golden/start.txt. A failure here is not an error of
+	 * `new`: the app is complete without it, and `bxtui test --update-golden` makes the file.
+	 *
+	 * @root The project folder.
+	 * @template The template name.
+	 *
+	 * @return Whether the file was written.
+	 */
+	private boolean function writeGolden( required string root, required string template ) {
+		try {
+			var size = sizeOf( arguments.template )
+			var app = new bxModules.bxtui.cli.AppHost().make( arguments.root, { engine : "memory", width : size.width, height : size.height, environment : "test" } )
+			app.run( "main" )
+			directoryCreate( arguments.root & "/tests/golden", true, true )
+			fileWrite( arguments.root & "/tests/golden/start.txt", app.terminal().engine().toText( true ), "utf-8" )
+			return true
+		} catch ( any e ) {
+			return false
+		}
+	}
+
+	/**
+	 * The files of an example in the bundle that the scaffold keeps.
+	 *
+	 * @example The example name.
+	 *
+	 * @return Relative paths with forward slashes, sorted.
+	 */
+	array function bundleFiles( required string example ) {
+		var source = bundleFolder() & "/" & arguments.example
+		var found = []
+		for ( var path in directoryList( source, true, "path" ) ) {
+			if ( fileExists( path ) ) {
+				var relative = mid( replace( path, char( 92 ), "/", "all" ), len( source ) + 2, len( path ) )
+				if ( static.APP_FOLDERS.contains( listFirst( relative, "/" ) ) ) {
+					found.append( relative )
+				}
+			}
+		}
+		return found.sort( "text" )
+	}
+
+	/**
+	 * Puts the name of the app in the title setting of config/Tui.bx.
+	 *
+	 * @text The text of the file.
+	 * @name The name of the app.
+	 *
+	 * @return The text with the new title.
+	 */
+	private string function retitle( required string text, required string name ) {
+		return reReplace( arguments.text, "(settings\s*:\s*\{\s*title\s*:\s*"")[^""]*("")", "\1" & arguments.name & "\2" )
+	}
+
+	/**
+	 * Removes the semicolon that ends a line. Comment lines are kept as they are, and so is any semicolon that does not end
+	 * the line, such as the ones in a for header.
+	 *
+	 * @text The text of a .bx or .bxm file.
+	 *
+	 * @return The text without end of line semicolons.
+	 */
+	string function withoutSemicolons( required string text ) {
+		var out = []
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true ) ) {
+			var trimmed = trim( line )
+			if ( right( trimmed, 1 ) == ";" && !reFind( "^(\*|/\*|//|<!)", trimmed ) ) {
+				line = reReplace( line, "\s*;\s*$", "" )
+			}
+			out.append( line )
+		}
+		return out.toList( char( 10 ) )
+	}
+
+	/**
+	 * The lines that a template adds to run.bxs before the first screen: the dashboard starts its timer and the todo app reads
+	 * what it saved, as their examples do.
+	 *
+	 * @template The template name.
+	 * @name The name of the app.
+	 *
+	 * @return The lines, or an empty string.
+	 */
+	private string function startup( required string template, required string name ) {
+		var extra = ""
+		if ( arguments.template == "dashboard" ) {
+			extra = "// the dashboard starts its timer here, as the example does" & char( 10 ) & "app.runAction( ""dashboard.start"" )" & char( 10 )
+		} else if ( arguments.template == "todo" ) {
+			extra = "// read the saved tasks and keys, as the example does" & char( 10 ) &
+				"folder = app.settings().folder" & char( 10 ) &
+				"folder = len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( ""#arguments.name#"" )" & char( 10 ) &
+				"app.store().model( ""todos"" ).load( folder )" & char( 10 ) &
+				"app.load( folder )" & char( 10 )
+		}
+		return extra
+	}
+
+	/**
+	 * @template The template name.
+	 * @name The name of the app.
+	 *
+	 * @return The text of run-native.bxs, the entry of the binary that `bxtui build` makes: the same start as run.bxs, with the classes and the compiled templates that `build` bakes into the binary
+	 */
+	private string function nativeScript( required string template, required string name ) {
+		var nl = char( 10 )
+		return "// #arguments.name#: the entry of the native binary that `bxtui build` makes with MatchBox (https://matchbox.boxlang.io)." & nl &
+			"// The classes (Baked::factory) and the compiled views (Baked::manifest) are made by the build, in app/baked." & nl &
+			"import app.baked.Baked" & nl &
+			"engineName = getSystemSetting( ""BXTUI_ENGINE"", ""auto"" )" & nl &
+			"app = new bxModules.bxtui.mvc.App( ""app"", { engine : engineName, factory : Baked::factory, manifest : Baked::manifest() } )" & nl &
+			startup( arguments.template, arguments.name ) &
+			"app.run( ""main"" )" & nl &
+			"// Without a terminal (a pipe, CI) the memory engine draws one frame: print it" & nl &
+			"if ( app.terminal().engine().name() == ""memory"" ) {" & nl &
+			"	println( app.terminal().engine().toText( true ) )" & nl &
+			"}" & nl
+	}
+
+	/**
+	 * @template The template name.
+	 * @name The name of the app.
+	 *
+	 * @return The text of run.bxs
+	 */
+	private string function runScript( required string template, required string name ) {
+		var extra = startup( arguments.template, arguments.name )
+		return "// #arguments.name#: run it from this folder with `bxtui run`, or without the command line:" & char( 10 ) &
+			"//   boxlang run.bxs" & char( 10 ) &
+			"//   matchbox --module build/module run.bxs" & char( 10 ) &
+			"// Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & char( 10 ) &
+			"engineName = getSystemSetting( ""BXTUI_ENGINE"", ""auto"" )" & char( 10 ) &
+			"options = { engine : engineName }" & char( 10 ) &
+			"if ( getSystemSetting( ""BXTUI_DEBUG"", """" ) == ""1"" ) {" & char( 10 ) &
+			"	options.tui = tui( engine = engineName, debug = true, logLevel = ""debug"" )" & char( 10 ) &
+			"}" & char( 10 ) &
+			"app = new bxModules.bxtui.mvc.App( ""app"", options )" & char( 10 ) &
+			extra &
+			"app.run( ""main"" )" & char( 10 ) &
+			"// Without a terminal (a pipe, CI) the memory engine draws one frame: print it" & char( 10 ) &
+			"if ( app.terminal().engine().name() == ""memory"" ) {" & char( 10 ) &
+			"	println( app.terminal().engine().toText( true ) )" & char( 10 ) &
+			"}" & char( 10 )
+	}
+
+	/**
+	 * @template The template name.
+	 * @name The name of the app.
+	 *
+	 * @return The text of tests/specs/AppSpec.bx
+	 */
+	private string function specText( required string template, required string name ) {
+		var size = sizeOf( arguments.template )
+		var nl = char( 10 )
+		return "/**" & nl &
+			" * Specs of #arguments.name#. They run the app on the memory engine, with no terminal, so `bxtui test` can run them anywhere." & nl &
+			" * The first screen is compared with tests/golden/start.txt: run `bxtui test --update-golden` after a change you want." & nl &
+			" */" & nl &
+			"class extends=""testbox.system.BaseSpec"" {" & nl & nl &
+			"	/**" & nl &
+			"	 * The project folder: two folders above this file." & nl &
+			"	 *" & nl &
+			"	 * @return The folder as an absolute path." & nl &
+			"	 */" & nl &
+			"	private function projectFolder() {" & nl &
+			"		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & ""../.."" )" & nl &
+			"	}" & nl & nl &
+			"	/**" & nl &
+			"	 * Declares the specs." & nl &
+			"	 */" & nl &
+			"	function run( testResults, testBox ) {" & nl &
+			"		describe( ""#arguments.name#"", () => {" & nl & nl &
+			"			it( ""draws its first screen"", () => {" & nl &
+			"				var app = new bxModules.bxtui.cli.AppHost().make( projectFolder(), { engine : ""memory"", width : #size.width#, height : #size.height#, environment : ""test"" } )" & nl &
+			"				app.run( ""main"" )" & nl &
+			"				var shown = app.terminal().engine().toText( true )" & nl &
+			"				expect( bxModules.bxtui.cli.Golden::check( projectFolder() & ""/tests/golden/start.txt"", shown ) ).toBe( """" )" & nl &
+			"			} )" & nl & nl &
+			"			it( ""binds every key and button to an action that exists"", () => {" & nl &
+			"				var problems = new bxModules.bxtui.cli.Linter().check( projectFolder() ).problems" & nl &
+			"				expect( problems ).toBe( [] )" & nl &
+			"			} )" & nl & nl &
+			"		} )" & nl &
+			"	}" & nl & nl &
+			"}" & nl
+	}
+
+	/**
+	 * @template The template name.
+	 * @name The name of the app.
+	 *
+	 * @return The text of README.md
+	 */
+	private string function readmeText( required string template, required string name ) {
+		var nl = char( 10 )
+		var wanted = arguments.template
+		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
+		return "## #arguments.name#" & nl & nl &
+			"A bx-tui app made with `bxtui new --template=#arguments.template#`. #entry.description#" & nl & nl &
+			"```text" & nl &
+			"app/" & nl &
+			"  config/Tui.bx    settings, theme, keymap and palette labels" & nl &
+			"  models/          state: each file is a model, named after its file" & nl &
+			"  handlers/        actions: every public method is handler.method" & nl &
+			"  views/main.bxm   the screen" & nl &
+			"run.bxs            starts the app on the JVM" & nl &
+			"run-native.bxs     the entry of the native binary (bxtui build)" & nl &
+			"tests/specs/       TestBox specs, and tests/golden/ the screens they compare" & nl &
+			"```" & nl & nl &
+			"#### Commands" & nl & nl &
+			"```bash" & nl &
+			"bxtui run                    ## run it" & nl &
+			"bxtui run --debug            ## with the log, the f12 overlay and hot reload" & nl &
+			"bxtui test                   ## run the specs and the golden screens" & nl &
+			"bxtui test --update-golden   ## accept the screens as they are now" & nl &
+			"bxtui lint                   ## check the views and the keys" & nl &
+			"bxtui actions                ## list every action and what is bound to it" & nl &
+			"bxtui add handler orders     ## add a handler, model, view, layout, component or theme" & nl &
+			"```" & nl & nl &
+			"The specs need [TestBox](https://www.ortussolutions.com/products/testbox): `box install` puts it in `testbox/`." & nl
+	}
+
+	/**
+	 * @return The text of .gitignore
+	 */
+	private string function gitignoreText() {
+		return "testbox/" & nl() & "tui.log" & nl() & "build/" & nl() & "app/baked/" & nl()
+	}
+
+	/**
+	 * @name The name of the app.
+	 *
+	 * @return The text of box.json
+	 */
+	private string function boxJsonText( required string name ) {
+		var tab = char( 9 )
+		var nl = char( 10 )
+		return "{" & nl &
+			tab & """name"": ""#arguments.name#""," & nl &
+			tab & """slug"": ""#arguments.name#""," & nl &
+			tab & """version"": ""0.1.0""," & nl &
+			tab & """shortDescription"": ""A bx-tui terminal app.""," & nl &
+			tab & """type"": ""projects""," & nl &
+			tab & """dependencies"": {" & nl &
+			tab & tab & """bx-tui"": ""*""" & nl &
+			tab & "}," & nl &
+			tab & """devDependencies"": {" & nl &
+			tab & tab & """testbox"": ""*""" & nl &
+			tab & "}," & nl &
+			tab & """installPaths"": {" & nl &
+			tab & tab & """testbox"": ""testbox/""" & nl &
+			tab & "}" & nl &
+			"}" & nl
+	}
+
+	/**
+	 * @return A line break
+	 */
+	private string function nl() {
+		return char( 10 )
+	}
+
+	/**
+	 * The files of the blank template that are in the app folder.
+	 *
+	 * @name The name of the app.
+	 *
+	 * @return An array of { path, text }.
+	 */
+	private array function blankFiles( required string name ) {
+		var nl = char( 10 )
+		var tab = char( 9 )
+		var config = "/**" & nl &
+			" * The configuration of #arguments.name#: settings, the keys and the labels the command palette shows." & nl &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Settings, theme, keymap and palette labels." & nl &
+			tab & " *" & nl &
+			tab & " * @return A struct the app loader reads." & nl &
+			tab & " */" & nl &
+			tab & "function configure() {" & nl &
+			tab & tab & "return {" & nl &
+			tab & tab & tab & "settings : { title : ""#arguments.name#"" }," & nl &
+			tab & tab & tab & "keymap   : { ""g"" : ""main.greet"", ""q"" : ""app.quit"" }," & nl &
+			tab & tab & tab & "labels   : { ""main.greet"" : ""Say hello"" }," & nl &
+			tab & tab & tab & "environments : { test : ""^bxtui-test$"" }" & nl &
+			tab & tab & "}" & nl &
+			tab & "}" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Overrides for the test environment (the specs run in it). None are needed here." & nl &
+			tab & " *" & nl &
+			tab & " * @app The loaded app struct." & nl &
+			tab & " *" & nl &
+			tab & " * @return Settings to merge." & nl &
+			tab & " */" & nl &
+			tab & "function test( app ) {" & nl &
+			tab & tab & "return {}" & nl &
+			tab & "}" & nl & nl &
+			"}" & nl
+		var model = "/**" & nl &
+			" * The state of the screen: one message. A change to it marks the store dirty, so the next frame draws again." & nl &
+			" */" & nl &
+			"class extends=""bxModules.bxtui.mvc.Model"" {" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Starts with a short invitation." & nl &
+			tab & " *" & nl &
+			tab & " * @return This model." & nl &
+			tab & " */" & nl &
+			tab & "function init() {" & nl &
+			tab & tab & "super.init()" & nl &
+			tab & tab & "variables.message = ""Press g to say hello, q to quit.""" & nl &
+			tab & tab & "return this" & nl &
+			tab & "}" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * The message on the screen." & nl &
+			tab & " */" & nl &
+			tab & "function message() { return variables.message }" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Changes the message." & nl &
+			tab & " *" & nl &
+			tab & " * @text The new message." & nl &
+			tab & " */" & nl &
+			tab & "function say( required string text ) {" & nl &
+			tab & tab & "variables.message = arguments.text" & nl &
+			tab & "}" & nl & nl &
+			"}" & nl
+		var handler = "/**" & nl &
+			" * The actions of the screen. Every public method is an action named main.<method>, so a key, a button and the" & nl &
+			" * command palette all reach the same code." & nl &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Says hello." & nl &
+			tab & " *" & nl &
+			tab & " * @context The call context." & nl &
+			tab & " */" & nl &
+			tab & "function greet( context ) {" & nl &
+			tab & tab & "context.model( ""greeting"" ).say( ""Hello from #arguments.name#."" )" & nl &
+			tab & "}" & nl & nl &
+			"}" & nl
+		var view = "<bx:script>" & nl &
+			"greeting = models.greeting" & nl &
+			"</bx:script>" & nl &
+			"<bx:panel title=""##settings.title##"" border=""rounded"">" & nl &
+			tab & "<bx:label text=""##greeting.message()##"" height=""1"" />" & nl &
+			tab & "<bx:button id=""greet"" label=""Greet"" x-on:click=""main.greet"" height=""1"" />" & nl &
+			"</bx:panel>" & nl
+		return [
+			{ path : "app/config/Tui.bx", text : config },
+			{ path : "app/models/Greeting.bx", text : model },
+			{ path : "app/handlers/Main.bx", text : handler },
+			{ path : "app/views/main.bxm", text : view }
+		]
+	}
+
+}

@@ -1,0 +1,40 @@
+/**
+ * The configuration of the wizard example: the title, the theme, the keys and the palette labels. The test environment
+ * keeps toasts on screen so a golden screen does not depend on the clock.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap, palette labels and environments.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "Project setup", layout : "frame", toast : 3000 },
+			theme        : "forest",
+			keymap       : {
+				"w" : "setup.wizard",
+				"r" : "setup.reset",
+				"q" : "app.quit"
+			},
+			labels       : {
+				"setup.wizard" : "Run the setup wizard",
+				"setup.reset"  : "Forget the project"
+			},
+			environments : { test : "^bxtui-test$" }
+		};
+	}
+
+	/**
+	 * Overrides for the test environment.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { toast : 600000 };
+	}
+
+}

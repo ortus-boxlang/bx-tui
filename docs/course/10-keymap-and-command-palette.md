@@ -99,7 +99,7 @@ Add the new keys to the hint line of `layouts/frame.bxm`, so you can see them.
 `ctrl+p` opens the command palette, bound to the action `app.palette`. Type a few letters of a label and press enter. This script marks a habit, opens the palette, types `reset`, chooses the action and answers `y`.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 50, height : 16 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 16 } )
 engine = app.terminal().engine()
 for ( key in [ "space", "ctrl+p" ] ) {
 	engine.send( key )

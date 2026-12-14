@@ -170,7 +170,7 @@ left   = settings.goal - habits.doneCount()
 The script presses `n`, types `Stretch`, tabs twice to the submit button and presses enter.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 60, height : 17 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 60, height : 17 } )
 engine = app.terminal().engine()
 engine.send( "n" )
 for ( character in "Stretch".listToArray( "" ) ) {

@@ -26,6 +26,7 @@ repo:
 docbox:
     projectTitle: "Class reference"
     mappings:
+        cli: src/main/bx/cli
         core: src/main/bx/core
         engines: src/main/bx/engines
         bifs: src/main/bx/bifs

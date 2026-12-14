@@ -1,0 +1,26 @@
+import tools.CliReferenceGenerator;
+
+/**
+ * Writes the usage, actions and options of every verb into docs/reference/cli.md.
+ *
+ *   boxlang tools/generate-cli-reference.bxs           write the page
+ *   boxlang tools/generate-cli-reference.bxs --check   fail if the page is out of date
+ *
+ * Run it from the root of the repository, with the module installed as bxtui (see src/test/run.sh), after changing what a verb says
+ * it is in its meta().
+ */
+root = getDirectoryFromPath( getCurrentTemplatePath() ).reReplace( "[\\\/]tools[\\\/]?$", "" )
+path = root & "/docs/reference/cli.md"
+current = fileRead( path, "utf-8" ).replace( char( 13 ), "", "all" )
+updated = CliReferenceGenerator::apply( current )
+
+if ( server.cli.parsed.options.keyExists( "check" ) ) {
+	if ( updated != current ) {
+		println( "Out of date: " & path & ". Run tools/generate-cli-reference.bxs." )
+		cliExit( 1 )
+	}
+	println( "The CLI reference is up to date." )
+} else {
+	fileWrite( path, updated, "utf-8" )
+	println( "Wrote " & path )
+}
