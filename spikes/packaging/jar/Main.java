@@ -1,3 +1,4 @@
+import java.io.IOException;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
@@ -30,7 +31,10 @@ public class Main {
 					if ( !e.getName().startsWith( "bundle/" ) || e.isDirectory() ) {
 						continue;
 					}
-					Path out = dir.resolve( e.getName().substring( "bundle/".length() ) );
+					Path out = dir.resolve( e.getName().substring( "bundle/".length() ) ).normalize();
+					if ( !out.startsWith( dir.normalize() ) ) {
+						throw new IOException( "Blocked archive entry outside target: " + e.getName() );
+					}
 					Files.createDirectories( out.getParent() );
 					try ( InputStream in = jf.getInputStream( e ) ) {
 						Files.copy( in, out, StandardCopyOption.REPLACE_EXISTING );
