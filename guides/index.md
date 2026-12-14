@@ -38,6 +38,7 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Examples](examples.md): eight apps that run on both runtimes
 - [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
+- [Version files](version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
 
 ## Moving to bx-tui and tools
 

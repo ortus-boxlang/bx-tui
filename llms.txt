@@ -50,6 +50,7 @@
 - [The recorder tool](https://ortus-boxlang.github.io/bx-tui/guides/recorder.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/recorder/index.html))
 - [Examples](https://ortus-boxlang.github.io/bx-tui/guides/examples.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/examples/index.html))
 - [Native binaries](https://ortus-boxlang.github.io/bx-tui/guides/native-binaries.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/native-binaries/index.html))
+- [Version files](https://ortus-boxlang.github.io/bx-tui/guides/version-files.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/guides/version-files/index.html))
 - [Actions](https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Actions.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/Actions/index.html))
 - [Ansi](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/core/Ansi/index.html))
 - [App](https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/App.md) ([HTML](https://ortus-boxlang.github.io/bx-tui/api/docbox/mvc/App/index.html))
