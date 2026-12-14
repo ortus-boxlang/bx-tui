@@ -10,14 +10,14 @@ This page is for people who keep a terminal app on `TuiKit` (BxOS) or write thei
 
 ## What TuiKit is
 
-`TuiKit` is a class in `src/bxos/TuiKit.bx` of [BxOS](https://github.com/ortus-boxlang/bx-os) (BxOS was called BxRig before). It is one object per screen, made with the canvas of MatchBox (`tui = createObject( "rust", "tui.TUI" )`, then `new bxos.TuiKit( tui )`). It draws text, fills and borders on that canvas with hex colours from a palette struct, and it keeps a list of click regions that the screen paints as it paints. A test reads the frame back with `tui.render_to_string( w, h )`.
+`TuiKit` is a class in `src/bxos/TuiKit.bx` of [BxOS](https://github.com/ortus-boxlang/bx-os) (BxOS was called BxRig before). It is one object per screen, made with the canvas of [MatchBox](https://matchbox.boxlang.io) (RUST) (`tui = createObject( "rust", "tui.TUI" )`, then `new bxos.TuiKit( tui )`). It draws text, fills and borders on that canvas with hex colours from a palette struct, and it keeps a list of click regions that the screen paints as it paints. A test reads the frame back with `tui.render_to_string( w, h )`.
 
 bx-tui differs in three ways that shape the whole migration:
 
 | TuiKit | bx-tui |
 | --- | --- |
 | Immediate mode: each frame the screen calls `put`, `fillRect`, `panel` and records `hit` regions by hand | Retained: a view returns an element tree, the controls draw themselves, keep their own state and take their own mouse and keys. You can also draw into a `Buffer` by hand |
-| One engine, the MatchBox canvas | Engines: `TamboEngine` on the JVM, `RatatuiEngine` on MatchBox, `MemoryEngine` for tests |
+| One engine, the [MatchBox](https://matchbox.boxlang.io) canvas | Engines: `TamboEngine` on the JVM, `RatatuiEngine` on [MatchBox](https://matchbox.boxlang.io), `MemoryEngine` for tests |
 | Colours are `"#rrggbb"` strings from a `Palette` struct (`BASE`, `MANTLE`, `GREEN`, ...) | Colours are `Color` values, controls ask a theme for tokens (`primary`, `button.focus`, ...) |
 
 TuiKit is used in 25 files of BxOS (14 under `src/bxos`: `Brand`, `BrandPixels`, `ControlCenterView`, `InstallView`, `KeyCaps`, `LookPreview`, `Palette`, `Screensaver`, `ScreensaverEffects`, `ShortcutsPage`, `ThemesPage`, `TimeMachineView`, `TuiKit` itself and `WizardView`, and 11 under `tests`). It works with two more classes: `TuiList` (cursor, scroll and filter of a list, no drawing) and `TuiRunner` (the event loop, with background jobs).
@@ -90,7 +90,7 @@ themes.register( "frappe", {
 
 | TuiKit | bx-tui | Verdict | Notes |
 | --- | --- | --- | --- |
-| `image( x, y, w, h, path, opts )` | `<bx:image src="path" />`, attributes `src`, `mode`, `protocol`, `alt` | close | `src` takes a path or binary and decodes PNG and JPEG with `Decoder` (ImageIO on the JVM, the `imageDecode` BIF on MatchBox). `protocol` is `auto`, `kitty`, `sixel`, `halfblocks` or `text`. TuiKit returns true or false for drawn, the control always draws something (the `alt` text when it cannot decode) |
+| `image( x, y, w, h, path, opts )` | `<bx:image src="path" />`, attributes `src`, `mode`, `protocol`, `alt` | close | `src` takes a path or binary and decodes PNG and JPEG with `Decoder` (ImageIO on the JVM, the `imageDecode` BIF on [MatchBox](https://matchbox.boxlang.io)). `protocol` is `auto`, `kitty`, `sixel`, `halfblocks` or `text`. TuiKit returns true or false for drawn, the control always draws something (the `alt` text when it cannot decode) |
 | `imagesDefault()`, `setImages( on )`, `hasImages()` | `context.capabilities().images`, `protocol` on the control | close | `protocol="auto"` picks kitty, sixel or half blocks from the engine capabilities. There is no off switch: read your own `BXOS_IMAGES` and build a `label` instead of the `image` |
 | `iconTile( x, y, w, h, name, fg )` | none | missing | A letter on a tinted square. Draw a `fill` and one `write` of the first letter |
 | `imageOrTile( ... )` | `image` with `alt` | close | When the picture cannot be decoded the control draws the `alt` text in the `muted` token. Check the file first if you want a tile |
@@ -131,7 +131,7 @@ themes.register( "frappe", {
 
 ## Check the claims
 
-`src/test/bx/specs/TuiKitCompatSpec.bx` runs `src/test/bx/support/TuiKitChecks.bx`. It draws one screen (a title, a list of names cut to 18 columns with their sizes, a wrapped note and a key bar) with the TuiKit port and with bx-tui and compares the cells. It also compares each function marked equal on its own: `trunc` on seven inputs, `wrap` on four, `size` on nine, `mix` and `rgb` on five, and the keybar text at three widths. A parity script `src/test/bx/parity/tuikit.bxs` runs the same list on MatchBox. The rows marked close are covered by cases that show the difference, so the page cannot drift.
+`src/test/bx/specs/TuiKitCompatSpec.bx` runs `src/test/bx/support/TuiKitChecks.bx`. It draws one screen (a title, a list of names cut to 18 columns with their sizes, a wrapped note and a key bar) with the TuiKit port and with bx-tui and compares the cells. It also compares each function marked equal on its own: `trunc` on seven inputs, `wrap` on four, `size` on nine, `mix` and `rgb` on five, and the keybar text at three widths. A parity script `src/test/bx/parity/tuikit.bxs` runs the same list on [MatchBox](https://matchbox.boxlang.io). The rows marked close are covered by cases that show the difference, so the page cannot drift.
 
 ## Recorders
 

@@ -6,7 +6,7 @@ summary: How the recordings on the gallery page and the home page are declared, 
 
 # The replay gallery
 
-The [gallery](../gallery.md) and the first screen of the home page replay recordings of the example apps. Nothing on the site runs a program: a recording is an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) file in `docs/assets/recordings`, and a small player draws its output in an [xterm.js](https://xtermjs.org/) terminal.
+The [gallery](../gallery.md) replays recordings of the example apps. The [bxtop page](../bxtop.md) plays the video of the bxtop recording. Nothing on the site runs a program: a recording is an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) file in `docs/assets/recordings`, and a small player draws its output in an [xterm.js](https://xtermjs.org/) terminal.
 
 ## Parts
 
@@ -14,8 +14,10 @@ The [gallery](../gallery.md) and the first screen of the home page replay record
 |---|---|
 | `docs/data/recordings.yaml` | The list of recordings. The one place to edit |
 | `docs/assets/recordings/NAME.cast` | The recording. Made by `bin/record-examples.sh` |
-| `docs/.overrides/bootstrap/gallery.bxm` | Page template of the gallery: one card for every entry of the data file |
-| `docs/.overrides/bootstrap/home.bxm` | Page template of the home page: the hero replays the entry `bxtop` |
+| `docs/.overrides/bootstrap/includes/gallery-body.bxm` | Body of the gallery page: the entry `bxtop` as the featured player, then one card for every other entry, with a filter by `category` |
+| `docs/.overrides/bootstrap/includes/*-body.bxm`, `shell.bxm` | The wide pages (home, tour, bxtop, gallery), in a shell without the docs tree |
+| `docs/.overrides/bootstrap/slots/` | The header and the footer of every page |
+| `docs/.overrides/bootstrap/includes/sprite.bxm` | The Phosphor icons of the site, as an inline sprite |
 | `docs/.overrides/bootstrap/includes/replay-helpers.bxm` | `renderReplay()`, the markup of one player, used by both templates |
 | `docs/assets/js/bxtui-replay.js` | The player |
 | `docs/assets/css/bxtui-site.css` | Styles of the site and the player |
@@ -32,6 +34,7 @@ The theme comes from BxSites (`bootstrap`). Files under `docs/.overrides/bootstr
 - id: counter
   title: Counter
   description: The smallest app that uses the whole model.
+  category: interactive
   cast: counter.cast
   source: examples/counter
   tags: [ store, actions, keymap ]
@@ -46,6 +49,7 @@ The theme comes from BxSites (`bootstrap`). Files under `docs/.overrides/bootstr
 | `title`, `description` | Text of the card |
 | `cast` | File name under `docs/assets/recordings` |
 | `source` | Folder of the example, linked to GitHub |
+| `category` | `dashboards`, `forms` or `interactive`. The gallery filter uses it |
 | `tags` | Short labels |
 | `cols`, `rows` | The size in the header of the cast (`width` and `height`). They reserve the space before the file is loaded, so the page does not move |
 | `poster` | 0 to 1. The point of the recording that is shown while it is paused. Default 0.5 |

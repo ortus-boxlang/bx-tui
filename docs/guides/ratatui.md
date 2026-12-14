@@ -1,12 +1,12 @@
 ---
 title: The ratatui engine
 order: 22
-summary: Real terminal apps on MatchBox.
+summary: Real terminal apps as native binaries.
 ---
 
 # The ratatui engine
 
-On MatchBox, `tui()` draws through the built-in `tui.TUI` object (the `matchbox-tui` crate, built on ratatui and crossterm). It needs a MatchBox built with the `bif-tui` feature.
+On [MatchBox](https://matchbox.boxlang.io) (RUST), `tui()` draws through the built-in `tui.TUI` object (the `matchbox-tui` crate, built on ratatui and crossterm). It needs a [MatchBox](https://matchbox.boxlang.io) built with the `bif-tui` feature.
 
 ```boxlang
 app = tui( engine = "ratatui" );
@@ -16,7 +16,7 @@ app.run(
 );
 ```
 
-`engine = "auto"` picks it when the process is attached to a terminal (`cliIsTerminal()`). Forcing it on the JVM, or on a MatchBox without the feature, throws `EngineUnavailableException`.
+`engine = "auto"` picks it when the process is attached to a terminal (`cliIsTerminal()`). Forcing it on the JVM, or on a [MatchBox](https://matchbox.boxlang.io) without the feature, throws `EngineUnavailableException`.
 
 ## Headless
 

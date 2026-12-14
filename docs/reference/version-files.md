@@ -32,7 +32,7 @@ It is a Java `.properties` file with one key per line:
 | --- | --- |
 | `version` | the module version, for example `1.0.0` or `1.0.0-snapshot` |
 | `buildDate` | UTC, `yyyy-MM-dd HH:mm:ss`, the format of the BoxLang file |
-| `matchbox` | the MatchBox build the module was built and started with: the `version` of the `version-snapshot.properties` that MatchBox publishes with its `snapshot` release. Left out when that file cannot be read |
+| `matchbox` | the [MatchBox](https://matchbox.boxlang.io) (RUST) build the module was built and started with: the `version` of the `version-snapshot.properties` that [MatchBox](https://matchbox.boxlang.io) publishes with its `snapshot` release. Left out when that file cannot be read |
 | `boxlang` | `boxlangVersion` of `gradle.properties` (with `-snapshot` on `development`), the BoxLang the module is built against |
 
 An example:

@@ -1,0 +1,2 @@
+<bx:script>variables.wideBody = "includes/bxtop-body.bxm"</bx:script>
+<bx:include template="#variables.themeDir#/shell.bxm">

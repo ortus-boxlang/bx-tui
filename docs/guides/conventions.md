@@ -55,9 +55,9 @@ An action is `handler.method`. `counter.increment` calls `increment( context )` 
 
 Files in `themes/` are loaded in file name order. A theme can extend only a theme that was loaded before it (or `default`), so name a child after its parent in the alphabet.
 
-## MatchBox
+## [MatchBox](https://matchbox.boxlang.io) (RUST)
 
-MatchBox compiles the classes it can see, so `new "#name#"()` cannot reach a class that only exists on disk. Pass a `factory` that names the classes:
+[MatchBox](https://matchbox.boxlang.io) compiles the classes it can see, so `new "#name#"()` cannot reach a class that only exists on disk. Pass a `factory` that names the classes:
 
 ```boxlang
 function factory( className ) {
@@ -70,4 +70,4 @@ function factory( className ) {
 new App( "myapp", { factory : factory } );
 ```
 
-The factory is optional on the JVM. Calling handler methods by name uses `invoke( instance, name, args )`, which MatchBox gets from its `develop` branch.
+The factory is optional on the JVM. Calling handler methods by name uses `invoke( instance, name, args )`, which [MatchBox](https://matchbox.boxlang.io) gets from its `develop` branch.

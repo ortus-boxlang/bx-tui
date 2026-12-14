@@ -21,7 +21,7 @@ A single class can be both: it has `register( app )` and event methods.
 
 ## 2. Event points
 
-Points use BoxLang's interceptor service on both runtimes (**spike**: MatchBox documents interceptor registration and announcement support, and M5 starts by proving the same interceptor class on both). Names are camelCase and prefixed with `tui` so they never clash with other modules.
+Points use BoxLang's interceptor service on both runtimes (**spike**: [MatchBox](https://matchbox.boxlang.io) (RUST) documents interceptor registration and announcement support, and M5 starts by proving the same interceptor class on both). Names are camelCase and prefixed with `tui` so they never clash with other modules.
 
 The dotted name is the display and docs name. The interception point is its camelCase form.
 

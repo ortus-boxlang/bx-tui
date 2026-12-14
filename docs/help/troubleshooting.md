@@ -14,7 +14,7 @@ Each entry names what you see, the cause and the fix. All of it comes from the b
 
 ## EngineUnavailableException
 
-You forced an engine this runtime does not have: `ratatui` on the JVM, `tamboui` on MatchBox. Use `engine = "auto"`. On MatchBox the real terminal engine also needs a MatchBox build with the `tui` feature. On MatchBox `mode = "inline"` is not available yet. See [ratatui engine](../guides/ratatui.md#limits-today).
+You forced an engine this runtime does not have: `ratatui` on the JVM, `tamboui` on [MatchBox](https://matchbox.boxlang.io) (RUST). Use `engine = "auto"`. On [MatchBox](https://matchbox.boxlang.io) the real terminal engine also needs a [MatchBox](https://matchbox.boxlang.io) build with the `tui` feature. On [MatchBox](https://matchbox.boxlang.io) `mode = "inline"` is not available yet. See [ratatui engine](../guides/ratatui.md#limits-today).
 
 ## InvalidArgument from tui()
 
@@ -72,12 +72,12 @@ A live shell in the terminal pane echoes the typed line differently per shell: m
 
 ## Examples cannot find their classes
 
-The examples resolve their classes from the working folder. Run them from the root of the repository: `boxlang examples/counter/run.bxs`. On MatchBox pass the module: `matchbox --module build/module examples/counter/run.bxs`.
+The examples resolve their classes from the working folder. Run them from the root of the repository: `boxlang examples/counter/run.bxs`. On [MatchBox](https://matchbox.boxlang.io) pass the module: `matchbox --module build/module examples/counter/run.bxs`.
 
 ## A native binary cannot find a template or a theme
 
 - Bake and build from the same folder, because the baked templates are included by their path under the working folder. `bin/build-native.sh` does this from the root of the repository.
-- MatchBox names a module after its folder, so copy the module to a folder named `bxtui`. `--module` does not load a module whose folders are symbolic links, so copy the folders.
+- [MatchBox](https://matchbox.boxlang.io) names a module after its folder, so copy the module to a folder named `bxtui`. `--module` does not load a module whose folders are symbolic links, so copy the folders.
 - Debug mode and hot reload work only from source. A binary has no files to watch.
 - A template written while the program runs cannot be compiled: the runner has no compiler.
 
@@ -85,7 +85,7 @@ See [Native binaries](../guides/native-binaries.md#limits).
 
 ## A view works on one runtime and not on the other
 
-Known differences between BoxLang 1.19 and MatchBox, with the workaround for each, are in the known issues table of the [design](../project/design.md). Keep loop bodies flat on MatchBox, double a literal hash (`"##"`) in strings, and use `char( n )` where `chr()` does not exist.
+Known differences between BoxLang 1.19 and [MatchBox](https://matchbox.boxlang.io), with the workaround for each, are in the known issues table of the [design](../project/design.md). Keep loop bodies flat on [MatchBox](https://matchbox.boxlang.io), double a literal hash (`"##"`) in strings, and use `char( n )` where `chr()` does not exist.
 
 ## Finding out what the app did
 

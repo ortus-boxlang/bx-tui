@@ -6,7 +6,7 @@ summary: Tags that build a view, and the tag reference.
 
 # Components
 
-Views can be written as tags. The tags build an element tree, and `Renderer` draws it into a `Buffer`. The same template gives the same screen on BoxLang and MatchBox.
+Views can be written as tags. The tags build an element tree, and `Renderer` draws it into a `Buffer`. The same template gives the same screen on BoxLang and [MatchBox](https://matchbox.boxlang.io) (RUST).
 
 ```html
 <bx:window title="Monitor" width="40" height="12">
@@ -39,4 +39,4 @@ A container tag opens a collection with `Elements::open`, runs its body, then ad
 
 ## Testing
 
-`src/test/bx/templates/*.bxm` print a screen. `src/test/run.sh templates` runs each on BoxLang and MatchBox and diffs it with `src/test/resources/golden/<name>.txt`. Refresh a golden with `UPDATE_GOLDEN=1`.
+`src/test/bx/templates/*.bxm` print a screen. `src/test/run.sh templates` runs each on BoxLang and [MatchBox](https://matchbox.boxlang.io) and diffs it with `src/test/resources/golden/<name>.txt`. Refresh a golden with `UPDATE_GOLDEN=1`.

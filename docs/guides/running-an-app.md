@@ -41,7 +41,7 @@ result = app.run(
 | `auto` | The real engine of the runtime when a terminal is attached, otherwise `memory`. On the JVM the real engine is `tamboui`. |
 | `memory` | The `MemoryEngine`, always. |
 | `tamboui` | The `TamboEngine`. JVM only. |
-| `ratatui` | The MatchBox engine, on a MatchBox built with the tui feature. No inline mode yet. See [ratatui](ratatui.md). |
+| `ratatui` | The [MatchBox](https://matchbox.boxlang.io) (RUST) engine, on a [MatchBox](https://matchbox.boxlang.io) built with the tui feature. No inline mode yet. See [ratatui](ratatui.md). |
 
 Forcing an engine the runtime does not have throws `EngineUnavailableException`. It never switches silently. Any other name throws `InvalidArgument`. The rule is `Engines::choose`.
 

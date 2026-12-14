@@ -1,17 +1,17 @@
 ---
 title: Getting Started
 order: 2
-summary: Build the module, draw a first screen, run an example on BoxLang and MatchBox, and run the tests.
+summary: Build the module, draw a first screen, run an example on the JVM and natively, and run the tests.
 ---
 
 # Getting started
 
-bx-tui is a module for BoxLang. The same code runs on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://github.com/ortus-boxlang/matchbox). Nothing is published yet, so you build the module from the repository.
+bx-tui is a module for BoxLang. The same code runs on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://matchbox.boxlang.io) (RUST). Nothing is published yet, so you build the module from the repository.
 
 ## Requirements
 
 - BoxLang 1.20 or later on the JVM (the declared minimum, the specs also pass on 1.19), with JDK 21 to build
-- Optional: a MatchBox binary, to run the same code natively. The real terminal engine of MatchBox needs a build with the `tui` feature; the memory engine needs nothing
+- Optional: a [MatchBox](https://matchbox.boxlang.io) binary, to run the same code natively. The real terminal engine of [MatchBox](https://matchbox.boxlang.io) needs a build with the `tui` feature; the memory engine needs nothing
 - Optional: `python3` on Linux or macOS, for the [terminal pane](guides/terminal.md) and the [recorder tool](reference/bxtui-record.md)
 
 ## Build the module
@@ -32,7 +32,7 @@ ln -s "$PWD/build/module" /tmp/bxhome/modules/bxtui
 export BOXLANG_HOME=/tmp/bxhome
 ```
 
-**On MatchBox** pass the folder with `--module`:
+**On [MatchBox](https://matchbox.boxlang.io)** pass the folder with `--module`:
 
 ```bash
 matchbox --module build/module script.bxs

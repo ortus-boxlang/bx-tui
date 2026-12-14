@@ -66,4 +66,4 @@ Key::format( Event::key( "esc" ) );   // "escape"
 
 `format` always writes the canonical text, so two spellings of the same shortcut compare equal as text: `parse` then `format` of `Ctrl+Option+Left` gives `ctrl+alt+left`. A bad modifier, an unknown key, an empty shortcut or a repeated modifier throws `InvalidArgument`.
 
-The shortcut table is `src/test/resources/key-cases.json`. `KeySpec` runs it on BoxLang and `src/test/bx/parity/events.bxs` runs it on MatchBox.
+The shortcut table is `src/test/resources/key-cases.json`. `KeySpec` runs it on BoxLang and `src/test/bx/parity/events.bxs` runs it on [MatchBox](https://matchbox.boxlang.io) (RUST).

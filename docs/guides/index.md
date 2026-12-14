@@ -37,7 +37,7 @@ Start with [Getting started](../getting-started.md). Lookup pages (controls, the
 - [Debugging](debugging.md): `tui.log`, the overlay and hot reload
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Examples](examples.md): eight apps that run on both runtimes
-- [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
+- [Native binaries](native-binaries.md): bake an app and build it as one [MatchBox](https://matchbox.boxlang.io) (RUST) binary
 - [Version files](../reference/version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
 - [The replay gallery](replay-gallery.md): how the recordings of the site are declared, played and recorded again
 
@@ -49,9 +49,26 @@ Start with [Getting started](../getting-started.md). Lookup pages (controls, the
 ## Engines
 
 - [TamboUI engine](tamboui.md): the real terminal engine of the JVM
-- [ratatui engine](ratatui.md): the real terminal engine of MatchBox
+- [ratatui engine](ratatui.md): the real terminal engine of [MatchBox](https://matchbox.boxlang.io)
 
 ## Working on the module
 
-- [Testing](testing.md): TestBox specs and MatchBox parity scripts
+- [Testing](testing.md): TestBox specs and [MatchBox](https://matchbox.boxlang.io) parity scripts
 - [Documenting code](documenting.md): the DocBox rules
+
+## What it has
+
+| Area | Types | Guide |
+|---|---|---|
+| Core | `Rect`, `Size`, `Color`, `Style`, `Text`, `Cell`, `Buffer`, `Layout` | [Geometry](geometry.md), [Styling](styling.md), [Buffer](buffer.md), [Layout](layout.md) |
+| Engines | `MemoryEngine`, `TamboEngine` (JVM), `RatatuiEngine` ([MatchBox](https://matchbox.boxlang.io)), `tui()` | [Engines](engines.md), [Running an app](running-an-app.md) |
+| Controls | Core, polyfill and tag controls, themes | [Controls](../reference/controls.md), [Polyfill controls](../reference/polyfill-controls.md), [Views](views.md), [Themes](../reference/themes.md) |
+| App framework | Models, store, actions, keymap, windows, prompts, wizard, debug mode | [Models](mvc.md), [Actions](actions.md), [Windows](windows.md), [Prompts](prompts.md), [Debugging](debugging.md) |
+| Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](terminal.md) |
+| Examples | Eight apps for both runtimes | [Examples](examples.md) |
+| Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](../reference/bxtui-record.md), [Migrating from TuiKit](migrating.md) |
+| Reference | Controls, themes, events and keys, the `tui()` function, configuration, the recorder tool | [Reference](../reference/index.md) |
+
+## The rule
+
+BoxLang on the JVM is the reference. When [MatchBox](https://matchbox.boxlang.io) behaves differently, [MatchBox](https://matchbox.boxlang.io) changes to match, unless the feature can only exist on the JVM. Every behavior is proven by a TestBox spec on BoxLang and a small parity script on [MatchBox](https://matchbox.boxlang.io). See [Testing](testing.md).
