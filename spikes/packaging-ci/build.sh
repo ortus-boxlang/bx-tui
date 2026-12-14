@@ -369,17 +369,24 @@ ensure_wix() {
 	fi
 	command -v candle || { echo "WiX candle still missing"; return 1; }
 }
+# winrun EXE COMMA_SEPARATED_ARGS: start a Windows program and wait for it (msiexec is a GUI program: bash would not wait)
+winrun() {
+	powershell -NoProfile -Command "\$p = Start-Process -FilePath '$1' -ArgumentList '$2'.Split(',') -Wait -PassThru; Write-Host \"exit code: \$(\$p.ExitCode)\"; exit \$p.ExitCode"
+}
 step_msi() {
 	rm -rf "$W/out-msi"
 	ensure_wix
 	timed jpackage-msi jp msi --dest "$W/out-msi" --win-console --win-menu
 	cp "$W/out-msi"/*.msi "$D/"
 	rec_size "msi-$( basename "$W"/out-msi/*.msi )" "$( sz "$W"/out-msi/*.msi )" file
-	cmd //c "msiexec /i $( cygpath -w "$PWD/$W/out-msi/demo-$APPV.msi" ) /qn /l*v $( cygpath -w "$PWD/$D/msi-install.log" )"
+	winrun msiexec.exe "/i,$( cygpath -w "$PWD/$W/out-msi/demo-$APPV.msi" ),/qn,/l*v,$( cygpath -w "$PWD/$D/msi-install.log" )"
 	ls -la "/c/Program Files/demo" || true
-	verify msi-installed "/c/Program Files/demo/demo.exe"
-	rec_size "msi-installed-kb" "$( dirkb "/c/Program Files/demo" )" dir
-	cmd //c "msiexec /x $( cygpath -w "$PWD/$W/out-msi/demo-$APPV.msi" ) /qn"
+	local rc=0
+	verify msi-installed "/c/Program Files/demo/demo.exe" || rc=$?
+	rec_size "msi-installed-kb" "$( dirkb "/c/Program Files/demo" )" dir || true
+	winrun msiexec.exe "/x,$( cygpath -w "$PWD/$W/out-msi/demo-$APPV.msi" ),/qn" || true
+	ls "/c/Program Files/demo" 2>&1 | head -3 || true
+	return $rc
 }
 step_exe() {
 	rm -rf "$W/out-exe"
@@ -387,7 +394,7 @@ step_exe() {
 	timed jpackage-exe jp exe --dest "$W/out-exe" --win-console --win-menu
 	cp "$W/out-exe"/*.exe "$D/"
 	rec_size "exe-$( basename "$W"/out-exe/*.exe )" "$( sz "$W"/out-exe/*.exe )" file
-	cmd //c "$( cygpath -w "$PWD/$W/out-exe/demo-$APPV.exe" ) /quiet /log $( cygpath -w "$PWD/$D/exe-install.log" )"
+	winrun "$( cygpath -w "$PWD/$W/out-exe/demo-$APPV.exe" )" "/quiet,/log,$( cygpath -w "$PWD/$D/exe-install.log" )"
 	ls -la "/c/Program Files/demo" || true
 	verify exe-installed "/c/Program Files/demo/demo.exe"
 }
