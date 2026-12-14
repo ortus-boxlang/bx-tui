@@ -12,9 +12,9 @@ mkdir -p "$W" "$D"
 export MSYS2_ARG_CONV_EXCL='*'
 
 case "$RUNNER_OS" in
-	Linux) OSN=linux; PT=tar.gz; REL='$APPDIR/../..' ;;
-	macOS) OSN=macos; PT=tar.gz; REL='$APPDIR/..' ;;
-	Windows) OSN=windows; PT=zip; REL='$APPDIR/..' ;;
+	Linux) OSN=linux; PT=tar.gz; REL='$APPDIR/../content' ;;
+	macOS) OSN=macos; PT=tar.gz; REL='$APPDIR/../content' ;;
+	Windows) OSN=windows; PT=zip; REL='$APPDIR/../content' ;;
 esac
 case "$RUNNER_ARCH" in
 	X64) LARCH=x86; JARCH=x64 ;;
@@ -23,7 +23,7 @@ esac
 LEG="$OSN-$JARCH"
 
 now() { date +%s; }
-native() { if [ "$OSN" = windows ]; then cygpath -m "$1"; else ( cd "$( dirname "$1" )" && echo "$PWD/$( basename "$1" )" ); fi; }
+native() { if [ "$OSN" = windows ]; then cygpath -am "$1"; else ( cd "$( dirname "$1" )" && echo "$PWD/$( basename "$1" )" ); fi; }
 sz() { wc -c < "$1" | tr -d ' '; }
 dirkb() { du -sk "$1" | cut -f1; }
 rec_size() { printf '%s\t%s\t%s\n' "$1" "$2" "$3" >> "$D/sizes.tsv"; }
