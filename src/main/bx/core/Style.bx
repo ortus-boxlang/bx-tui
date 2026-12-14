@@ -18,6 +18,12 @@ class {
 	/** The settings that were set. Possible keys: foreground, background, and the flag names from flags(). */
 	property name="state" type="struct";
 
+	/** The text of toString(), kept once it is built: a Style does not change after init. Empty until then. */
+	property name="key" type="string";
+
+	/** The results of merge(), by the text of the other style: a Style does not change, so the same merge gives the same Style. */
+	property name="merges" type="struct";
+
 	/**
 	 * The names of the six flags: bold, italic, underline, dim, reverse and strike.
 	 *
@@ -36,6 +42,8 @@ class {
 	 */
 	function init( struct state = {} ) {
 		variables.state = arguments.state;
+		variables.key   = "";
+		variables.merges = {};
 		return this;
 	}
 
@@ -168,13 +176,17 @@ class {
 	 *
 	 * @other The Style to apply on top of this one.
 	 *
-	 * @return A new Style.
+	 * @return A Style. The same merge again gives the same object.
 	 */
 	function merge( required other ) {
-		var combined = {};
-		combined.append( variables.state );
-		combined.append( arguments.other.settings() );
-		return new Style( combined );
+		var name = arguments.other.toString();
+		if ( !variables.merges.keyExists( name ) ) {
+			var combined = {};
+			combined.append( variables.state );
+			combined.append( arguments.other.settings() );
+			variables.merges[ name ] = new Style( combined );
+		}
+		return variables.merges[ name ];
 	}
 
 	/**
@@ -196,7 +208,7 @@ class {
 	 * @return True when both have the same settings.
 	 */
 	function equals( required other ) {
-		return this.toString() == arguments.other.toString();
+		return toString() == arguments.other.toString();
 	}
 
 	/**
@@ -206,6 +218,9 @@ class {
 	 * @return The text.
 	 */
 	function toString() {
+		if ( len( variables.key ) ) {
+			return variables.key;
+		}
 		var parts = [];
 		if ( variables.state.keyExists( "foreground" ) ) {
 			parts.append( "fg=" & variables.state.foreground.toString() );
@@ -218,7 +233,8 @@ class {
 				parts.append( ( variables.state[ name ] ? "" : "-" ) & name );
 			}
 		}
-		return "Style(" & arrayToList( parts, " " ) & ")";
+		variables.key = "Style(" & arrayToList( parts, " " ) & ")";
+		return variables.key;
 	}
 
 	// ---- Internals

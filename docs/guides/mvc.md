@@ -70,7 +70,7 @@ store.version();                        // sum of the model versions and the sta
 
 ## Timers
 
-Time moves only when the run loop calls `timers.advance( ms )`. The run loop does this before every frame with the elapsed milliseconds, so timers never run on another thread and tests can move time by hand. A jump of 350 ms runs an `every( 100 )` timer three times.
+Time moves only when the run loop calls `timers.advance( ms )`. The run loop does this on every pass with the elapsed milliseconds, so timers never run on another thread and tests can move time by hand. A jump of 350 ms runs an `every( 100 )` timer three times. `advance()` returns true when a timer ran, and the next frame is drawn then.
 
 ## Components
 

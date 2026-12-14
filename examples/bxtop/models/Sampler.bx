@@ -19,6 +19,7 @@ class extends="bxModules.bxtui.mvc.Model" {
 		variables.limit    = 120;
 		variables.interval = 1000;
 		variables.history  = { cpu : [], mem : [], swap : [], rx : [], tx : [] };
+		variables.warmLeft = 0;
 		return this;
 	}
 
@@ -41,6 +42,23 @@ class extends="bxModules.bxtui.mvc.Model" {
 	}
 
 	/**
+	 * Sets the provider and starts its readings without waiting, so the first screen can show at once. The warm samples and the
+	 * first reading are taken by the first sample() call.
+	 *
+	 * @provider A provider.
+	 * @warm     How many samples the first sample() takes at once, so the graphs start full. Only the fake provider is meant for that.
+	 */
+	function begin( required provider, numeric warm = 0 ) {
+		variables.provider = arguments.provider;
+		variables.seen     = 0;
+		variables.samples  = 0;
+		variables.history  = { cpu : [], mem : [], swap : [], rx : [], tx : [] };
+		variables.snap     = examples.bxtop.lib.Snapshot::blank();
+		variables.warmLeft = arguments.warm;
+		variables.provider.begin();
+	}
+
+	/**
 	 * Asks the provider for its newest snapshot and adds it to the history when it is new.
 	 *
 	 * @now The clock in milliseconds.
@@ -48,6 +66,11 @@ class extends="bxModules.bxtui.mvc.Model" {
 	 * @return True when there was a new snapshot.
 	 */
 	function sample( required numeric now ) {
+		// the warm samples that begin() left for the first call
+		while ( variables.warmLeft > 0 ) {
+			variables.warmLeft--;
+			sample( 0 );
+		}
 		var fresh = variables.provider.sample( arguments.now );
 		if ( !fresh.ok ) {
 			variables.snap = fresh;

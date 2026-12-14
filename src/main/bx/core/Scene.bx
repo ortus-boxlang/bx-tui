@@ -167,7 +167,9 @@ class {
 			for ( var column = arguments.area.x(); column < arguments.area.right(); column++ ) {
 				if ( variables.buffer.inBounds( column, row ) ) {
 					var cell = variables.buffer.get( column, row );
-					variables.buffer.set( column, row, cell.withStyle( cell.style().merge( arguments.style ) ) );
+					if ( !cell.isContinuation() ) {
+						variables.buffer.set( column, row, bxModules.bxtui.core.Cell::shared( cell.symbol(), cell.style().merge( arguments.style ), cell.width() ) );
+					}
 				}
 			}
 		}

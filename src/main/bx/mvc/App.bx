@@ -490,6 +490,13 @@ class {
 	}
 
 	/**
+	 * Whether the debug overlay is shown. While it is, every pass draws, so new log lines show.
+	 *
+	 * @return True when the overlay is shown.
+	 */
+	function debugShown() { return variables.debugShown; }
+
+	/**
 	 * Shows or hides the debug overlay: the last lines of the log along the bottom of the screen. Bound to f12 in debug mode.
 	 *
 	 * @return True when the overlay is now shown.
@@ -876,12 +883,6 @@ class {
 		var draw  = arguments.view;
 		var result = variables.session.run(
 			( frame ) => {
-				var now = getTickCount();
-				self.timers().advance( now - last );
-				self.keys().advance( now - last );
-				self.windows().advance( now - last );
-				self.reloader().advance( now - last );
-				last = now;
 				draw( frame, self.context() );
 				self.windows().draw( frame, self.context(), self.themes().get( self.themeName() ) );
 				self.drawOverlay( frame );
@@ -890,6 +891,17 @@ class {
 			( event ) => {
 				self.handleEvent( event );
 				return self.quitRequested() ? "quit" : "";
+			},
+			// time moves on every pass; a frame is due when a timer ran, the store changed, a toast closed, or the debug log shows
+			() => {
+				var now     = getTickCount();
+				var windows = arrayLen( self.windows().list() );
+				var fired   = self.timers().advance( now - last );
+				self.keys().advance( now - last );
+				self.windows().advance( now - last );
+				self.reloader().advance( now - last );
+				last = now;
+				return fired || self.store().dirty() || windows != arrayLen( self.windows().list() ) || self.debugShown();
 			}
 		);
 		result.exitCode = variables.quitCode;

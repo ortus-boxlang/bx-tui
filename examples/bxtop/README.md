@@ -50,7 +50,8 @@ A recorder or a script can drive it with no surprises: `BXTOP_PROVIDER=fake BXTO
 
 | Part | Where | What to look at |
 | --- | --- | --- |
-| Provider interface | `lib/Provider.bx` | `prime()`, `sample()`, `close()` and one snapshot struct. Linux, macOS, fake and unsupported providers fill it |
+| Provider interface | `lib/Provider.bx` | `prime()`, `begin()`, `sample()`, `close()` and one snapshot struct. Linux, macOS, fake and unsupported providers fill it |
+| Quick start | `Example.bx` | `run.bxs` and `run-native.bxs` pass `quick : true`: the first screen shows at once with empty meters, `begin()` starts the first shell run in the background, and two early ticks fill the meters. Without it (the specs, and manual mode) `make()` waits for the first readings |
 | Parsers | `lib/LinuxParse.bx`, `lib/MacParse.bx`, `lib/Parse.bx` | Pure functions on text; the specs run them on fixtures of both systems |
 | Async sampling | `lib/ShellProvider.bx` | A detached shell writes one temp file per sample and the next sample reads it, so drawing never waits for `ps` or `df` |
 | Sampler | `models/Sampler.bx` | One sample per interval, histories for the graphs, interval steps |
@@ -84,7 +85,7 @@ The smallest supported size is 80 by 24.
 - Results lag one interval: a sample reads the output of the shell run that the previous sample started.
 - Linux cpu is read from `/proc/stat` and `/proc/<pid>/stat` ticks. macOS has no per core data in the commands used, so the per core bars are not drawn there; the process cpu comes from the change of `ps time` over the wall clock.
 - Kernel threads are hidden. Kill and signal are not offered.
-- Drawing costs about a second a frame on a loaded machine (the framework redraws the whole tree, as the dashboard does); sampling is cheap.
+- The framework redraws the whole tree on each frame, but only when a frame is due (a key, a tick), so a frame costs about 0.1 to 0.3 s on a slow machine and nothing between ticks.
 - On MatchBox a class that calls its own static through the full path is a circular reference: the code uses the short name inside a class.
 - A `.bxm` template cannot call a static by a dotted path on MatchBox, so `models/Show.bx` wraps the helpers.
 - A tag nested in a tag inside a `bx:loop` repeats the last item on MatchBox, so the core gauges are one flat loop in a two column grid. A grid `gap` also spaces the rows, so there is none.

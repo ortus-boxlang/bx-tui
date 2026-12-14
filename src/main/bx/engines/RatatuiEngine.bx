@@ -43,6 +43,15 @@ class {
 	/** The window title that was last set. */
 	property name="windowTitle" type="string";
 
+	/** For each style seen, by its text: { codes, look }, the escape codes that tell runs apart and the style for tui.text(). */
+	property name="styleCache" type="struct";
+
+	/** The color level styleCache was built for. A different level starts the cache again. */
+	property name="styleCacheLevel" type="string";
+
+	/** For each row of the last frame: { cells, runs }, its cells and the tui.text() calls they made. A row with the same cells makes the same calls. */
+	property name="rowRuns" type="array";
+
 	/**
 	 * Create the engine. Nothing touches the terminal until enter().
 	 *
@@ -65,6 +74,9 @@ class {
 		variables.options     = arguments.options;
 		variables.mode        = "";
 		variables.windowTitle = "";
+		variables.styleCache  = {};
+		variables.styleCacheLevel = "";
+		variables.rowRuns     = [];
 		if ( structKeyExists( variables.options, "tui" ) ) {
 			variables.tuiObject = variables.options.tui;
 		} else {
@@ -200,40 +212,24 @@ class {
 			throw( type = "InvalidState", message = "Call enter() before present()." );
 		}
 		var level = variables.caps.color;
+		if ( level != variables.styleCacheLevel ) {
+			variables.styleCache = {};
+			variables.styleCacheLevel = level;
+			variables.rowRuns = [];
+		}
+		var width = arguments.buffer.width();
+		var kept  = variables.rowRuns;
+		var made  = [];
 		variables.tuiObject.begin_frame();
 		for ( var y = 0; y < arguments.buffer.height(); y++ ) {
-			var run     = "";
-			var runX    = 0;
-			var nextX   = -1;
-			var runKey  = "";
-			var runStyle = javacast( "null", 0 );
-			for ( var x = 0; x < arguments.buffer.width(); x++ ) {
-				var cell = arguments.buffer.get( x, y );
-				if ( cell.isContinuation() ) {
-					continue;
-				}
-				var key   = bxModules.bxtui.core.Ansi::codes( cell.style(), level );
-				var blank = cell.symbol() == " " && key == "";
-				// a run ends at a blank, at a style change, or after a gap
-				if ( len( run ) && ( blank || key != runKey || x != nextX ) ) {
-					variables.tuiObject.text( runX, y, run, RatatuiEngine::styleOf( runStyle, level ) );
-					run = "";
-				}
-				if ( blank ) {
-					continue;
-				}
-				if ( !len( run ) ) {
-					runX     = x;
-					runKey   = key;
-					runStyle = cell.style();
-				}
-				run  &= cell.symbol();
-				nextX = x + max( 1, cell.width() );
+			var cells = arguments.buffer.row( y );
+			var runs  = y < arrayLen( kept ) && arrayLen( kept[ y + 1 ].cells ) == width && kept[ y + 1 ].cells == cells ? kept[ y + 1 ].runs : runsOf( cells, level );
+			for ( var one in runs ) {
+				variables.tuiObject.text( one.x, y, one.text, one.look );
 			}
-			if ( len( run ) ) {
-				variables.tuiObject.text( runX, y, run, RatatuiEngine::styleOf( runStyle, level ) );
-			}
+			made.append( { cells : cells, runs : runs } );
 		}
+		variables.rowRuns = made;
 		if ( !( variables.options.headless ?: false ) ) {
 			variables.tuiObject.end_frame();
 		}
@@ -468,6 +464,76 @@ class {
 			result[ name ] = getSystemSetting( name, "" );
 		}
 		return result;
+	}
+
+	/**
+	 * The escape codes and the tui.text() style of a Style, built once for each style and kept in styleCache.
+	 *
+	 * @style The Style.
+	 * @level The color level.
+	 *
+	 * @return A struct { codes, look }.
+	 */
+	private function lookOf( required style, required string level ) {
+		var name = arguments.style.toString();
+		if ( !variables.styleCache.keyExists( name ) ) {
+			variables.styleCache[ name ] = {
+				codes : bxModules.bxtui.core.Ansi::codes( arguments.style, arguments.level ),
+				look  : RatatuiEngine::styleOf( arguments.style, arguments.level )
+			};
+		}
+		return variables.styleCache[ name ];
+	}
+
+	/**
+	 * The tui.text() calls that draw one row: a run of cells with the same style ends at a blank, at a style change, or
+	 * after a gap.
+	 *
+	 * @cells The Cells of the row.
+	 * @level The color level.
+	 *
+	 * @return An array of structs { x, text, look }.
+	 */
+	private function runsOf( required array cells, required string level ) {
+		var runs   = [];
+		var run    = "";
+		var runX   = 0;
+		var nextX  = -1;
+		var runKey = "";
+		var runLook = {};
+		var lastStyle = javacast( "null", 0 );
+		var known   = {};
+		for ( var x = 0; x < arrayLen( arguments.cells ); x++ ) {
+			var cell = arguments.cells[ x + 1 ];
+			if ( cell.isContinuation() ) {
+				continue;
+			}
+			// neighbours usually share one Style object: look it up only when it changes
+			var style = cell.style();
+			if ( isNull( lastStyle ) || !( style == lastStyle ) ) {
+				known     = lookOf( style, arguments.level );
+				lastStyle = style;
+			}
+			var blank = cell.symbol() == " " && known.codes == "";
+			if ( len( run ) && ( blank || known.codes != runKey || x != nextX ) ) {
+				runs.append( { x : runX, text : run, look : runLook } );
+				run = "";
+			}
+			if ( blank ) {
+				continue;
+			}
+			if ( !len( run ) ) {
+				runX    = x;
+				runKey  = known.codes;
+				runLook = known.look;
+			}
+			run  &= cell.symbol();
+			nextX = x + max( 1, cell.width() );
+		}
+		if ( len( run ) ) {
+			runs.append( { x : runX, text : run, look : runLook } );
+		}
+		return runs;
 	}
 
 }

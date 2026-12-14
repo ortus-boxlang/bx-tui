@@ -5,7 +5,7 @@
 import examples.bxtop.Example;
 import examples.bxtop.baked.Baked;
 
-app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true, factory : Baked::factory, manifest : Baked::manifest() } );
+app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true, quick : true, factory : Baked::factory, manifest : Baked::manifest() } );
 try {
 	app.run( "main" );
 } finally {

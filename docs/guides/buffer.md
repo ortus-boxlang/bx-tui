@@ -44,6 +44,12 @@ A wide character occupies two cells: the symbol in the left cell, a continuation
 
 `diff()` skips continuation cells, because their wide cell draws them. If the sizes differ, it returns every cell, so the screen repaints.
 
+`row( y )` gives the array of cells of one row, for code that walks the whole grid, such as an engine. Read it, do not change it.
+
+## Speed
+
+A frame is drawn from scratch every time, so the Buffer keeps the work per cell small. It stores one array of cells per row, and `write()` turns a text in one style into cells once (kept by text and style) and puts them into the row as one slice. Cells never change, so equal cells are one shared object (`Cell::shared()`, `Cell::blank()`), and `diff()` skips a row of the same cells with one comparison. Code that makes many cells should use `Cell::shared()` too.
+
 ## Copying and resizing
 
 `copy()` gives an independent Buffer (cells are immutable, so they are shared safely). `resize( w, h )` keeps what fits and fills the rest with blanks.
