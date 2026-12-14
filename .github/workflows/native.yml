@@ -4,6 +4,8 @@ name: Native bxtop
 #   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/bxtop-<os>-<arch>[.exe]
 #   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop/<version>/SHA256SUMS
 #   .../bxtop/latest/...   the same files again, written only by a push to main
+#   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/version-snapshot.properties   development
+#   https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/version-latest.properties     main
 #
 # <version> is the version of gradle.properties, with -snapshot on development (like the module artifacts).
 # MatchBox comes from its `snapshot` release, which every push to MatchBox develop refreshes: the binary needs the
@@ -138,3 +140,30 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
           SOURCE_DIR: "build/s3/latest"
           DEST_DIR: "ortussolutions/boxlang-modules/bx-tui/bxtop/latest"
+
+      # The version file goes to the ROOT of the module folder, like BoxLang's version-snapshot.properties and
+      # version-latest.properties. It is written after the five builds passed, so its `matchbox` value is the MatchBox
+      # the module was just built and started with. See docs/guides/version-files.md.
+      - name: Write the version file
+        if: github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main'
+        run: |
+          CHANNEL=latest
+          if [[ "${{ github.ref }}" == "refs/heads/development" ]]; then CHANNEL=snapshot; fi
+          # MatchBox publishes the version of its snapshot release next to the binaries; without it `matchbox` is left out
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+            -o "$RUNNER_TEMP/matchbox.properties" "$MATCHBOX_URL/version-snapshot.properties" \
+            || echo "::warning::MatchBox version file not found, matchbox is left out"
+          bin/version-properties.sh generate "$CHANNEL" build/s3/root "$RUNNER_TEMP/matchbox.properties"
+          bin/version-properties.sh check "$CHANNEL" "build/s3/root/version-$CHANNEL.properties"
+
+      - name: Upload the version file to S3
+        if: env.HAS_S3 == 'true' && (github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main')
+        uses: jakejarvis/s3-sync-action@master
+        with:
+          args: --acl public-read
+        env:
+          AWS_S3_BUCKET: "downloads.ortussolutions.com"
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_ACCESS_SECRET }}
+          SOURCE_DIR: "build/s3/root"
+          DEST_DIR: "ortussolutions/boxlang-modules/bx-tui"
