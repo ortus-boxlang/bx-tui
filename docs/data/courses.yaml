@@ -1,0 +1,22 @@
+# The lessons of the course, in order. docs/course/index.md shows the list with the course directive.
+bx-tui:
+  title: "Learn bx-tui"
+  description: >-
+    A 15-lesson, hands-on course on bx-tui. You build one terminal app, Habits, from a first
+    screen to a native binary: models, handlers, bxm views, layouts, forms, charts, themes and tests.
+  lessons:
+    - course/01-hello-terminal.md
+    - course/02-scaffold-with-bxtui-new.md
+    - course/03-the-frame-and-the-widget-tree.md
+    - course/04-rows-columns-and-grids.md
+    - course/05-models.md
+    - course/06-handlers.md
+    - course/07-bxm-views.md
+    - course/08-bindings-and-events.md
+    - course/09-layouts-and-components.md
+    - course/10-keymap-and-command-palette.md
+    - course/11-forms-and-inputs.md
+    - course/12-tables-lists-and-charts.md
+    - course/13-themes.md
+    - course/14-test-with-the-memory-engine.md
+    - course/15-ship-a-native-binary.md

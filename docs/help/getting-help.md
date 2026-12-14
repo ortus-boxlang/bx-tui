@@ -12,7 +12,7 @@ Open an issue in [ortus-boxlang/bx-tui](https://github.com/ortus-boxlang/bx-tui/
 
 Useful details for a bx-tui issue:
 
-- the runtime and version: BoxLang on the JVM, or MatchBox;
+- the runtime and version: BoxLang on the JVM, or [MatchBox](https://matchbox.boxlang.io) (RUST);
 - the engine (`tamboui`, `ratatui` or `memory`) and the terminal, with `TERM`, `COLORTERM` and the operating system for display problems;
 - a short app or a `bxtui-record` recording that shows it, and the lines of `tui.log` from `tui( debug = true )`.
 
@@ -38,5 +38,5 @@ Read [Contributing](contributing.md). The module is Apache-2.0 licensed and open
 ## More documentation
 
 - [BoxLang documentation](https://boxlang.ortusbooks.com)
-- [MatchBox](https://github.com/ortus-boxlang/matchbox), the native runtime
+- [MatchBox](https://matchbox.boxlang.io), the native runtime
 - [CommandBox](../commandbox.md), and how bx-tui fits it

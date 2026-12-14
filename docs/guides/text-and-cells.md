@@ -16,9 +16,9 @@ Text::width( "世界" );     // 4
 Text::graphemes( "a世" );  // [ { symbol: "a", width: 1 }, { symbol: "世", width: 2 } ]
 ```
 
-The width tables are fixed ranges inside the module, so BoxLang and MatchBox always agree. Control characters such as newline count as 0 and are dropped.
+The width tables are fixed ranges inside the module, so BoxLang and [MatchBox](https://matchbox.boxlang.io) (RUST) always agree. Control characters such as newline count as 0 and are dropped.
 
-BoxLang reads an emoji as two UTF-16 units and MatchBox reads it as one code point. `Text.graphemes()` accepts both and gives the same cells.
+BoxLang reads an emoji as two UTF-16 units and [MatchBox](https://matchbox.boxlang.io) reads it as one code point. `Text.graphemes()` accepts both and gives the same cells.
 
 ## Ui helpers
 

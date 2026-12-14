@@ -1,5 +1,5 @@
 name: "bx-tui"
-description: "The terminal UI module for BoxLang on the JVM and MatchBox (Rust). One design, one API."
+description: "The terminal UI module for BoxLang. Models, handlers and bxm views on the JVM and as native binaries."
 baseURL: "https://bxtui.boxlang.io/"
 source: docs
 theme:
@@ -10,8 +10,8 @@ theme:
         colorMode: dark
         navCollapsible: true
         navExpandAll: false
-        accentColor: "#00855a"
-        accentColorDark: "#34d399"
+        accentColor: "#00804a"
+        accentColorDark: "#00ff78"
 search: true
 # the site look and the replay player (docs/assets/css, docs/assets/js); see docs/guides/replay-gallery.md
 extraCss:

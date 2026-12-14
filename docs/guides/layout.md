@@ -6,7 +6,7 @@ summary: Split a Rect into smaller Rects with Constraint and Layout.split.
 
 # Layout
 
-`Layout::split` cuts a `Rect` into one `Rect` per item. You describe each item with a `Constraint`. The answer is exact whole cells and is the same on BoxLang and MatchBox.
+`Layout::split` cuts a `Rect` into one `Rect` per item. You describe each item with a `Constraint`. The answer is exact whole cells and is the same on BoxLang and [MatchBox](https://matchbox.boxlang.io) (RUST).
 
 ```boxlang
 import bxModules.bxtui.core.Layout;
@@ -68,4 +68,4 @@ Rects always lie inside the area and never overlap.
 | `fill, fill` with `gap : 2` | `0:4`, `6:4` |
 | `fixed:4` with `align : "center"` | `3:4` |
 
-The full table is `src/test/resources/layout-cases.json`. `LayoutSpec` runs it on BoxLang and `src/test/bx/parity/layout.bxs` runs it on MatchBox.
+The full table is `src/test/resources/layout-cases.json`. `LayoutSpec` runs it on BoxLang and `src/test/bx/parity/layout.bxs` runs it on [MatchBox](https://matchbox.boxlang.io).

@@ -1,37 +1,78 @@
 <bx:include template="replay-helpers.bxm">
 <bx:script>
 	variables.ghBase = "https://github.com/ortus-boxlang/bx-tui/tree/development/"
+	variables.galleryFeatured = replayById( "bxtop" )
+	variables.galleryCats = [
+		{ id : "dashboards", title : "Dashboards", icon : "gauge" },
+		{ id : "forms", title : "Forms and lists", icon : "list" },
+		{ id : "interactive", title : "Interactive", icon : "chat" }
+	]
+	variables.galleryIcons = { dashboards : "gauge", forms : "list", interactive : "chat" }
 </bx:script>
 <bx:output>
-<div class="bx-wide bx-gallery-page">
-	<header class="bx-gallery-head">
-		<div class="bx-wrap">
-			<h1>#encodeForHTML( variables.page.title )#</h1>
-			<p class="bx-lede">#encodeForHTML( variables.page.summary )#</p>
-		</div>
-	</header>
-	<div class="bx-wrap">
-		<div class="bx-gallery">
-			<bx:loop array="#replayList()#" item="rec">
-				<article class="bx-gallery__item" id="#encodeForHTMLAttribute( rec.id )#">
-					#renderReplay( rec )#
-					<div class="bx-gallery__meta">
-						<h2>#encodeForHTML( rec.title )#</h2>
-						<p>#encodeForHTML( rec.description )#</p>
-						<ul class="bx-tags" aria-label="Tags">
-							<bx:loop array="#( rec.tags ?: [] )#" item="tag"><li>#encodeForHTML( tag )#</li></bx:loop>
-						</ul>
-						<ul class="bx-links">
-							<li><a href="#encodeForHTMLAttribute( variables.ghBase & rec.source )#">Source in #encodeForHTML( rec.source )#</a></li>
-							<li><a href="#encodeForHTMLAttribute( variables.basePath & 'assets/recordings/' & rec.cast )#" download>Cast file</a></li>
-						</ul>
-					</div>
-				</article>
+<div class="bt-page bt-gallery">
+	<section class="bt-wrap" style="padding-top:64px;padding-bottom:8px">
+		<h1 style="margin:0;font-size:52px;line-height:1.1;color:var(--bt-h);font-weight:700">#encodeForHTML( variables.page.title )#</h1>
+		<p style="margin:14px 0 0;max-width:680px;color:var(--bt-mut);font-size:18px;line-height:1.6">Recorded sessions of the example apps, replayed right here. Every recording comes from the same source that runs on BoxLang (JVM) and on <a href="https://matchbox.boxlang.io" rel="noopener">MatchBox</a> (RUST).</p>
+		<div class="bt-chips" role="group" aria-label="Filter the recordings" data-gallery-filter hidden>
+			<button type="button" class="bt-tab bt-on" data-filter="all" aria-pressed="true">All</button>
+			<bx:loop array="#variables.galleryCats#" item="cat">
+				<button type="button" class="bt-tab" data-filter="#cat.id#" aria-pressed="false"><svg class="bt-i" aria-hidden="true"><use href="##i-#cat.icon#"/></svg>#encodeForHTML( cat.title )#</button>
 			</bx:loop>
 		</div>
-	</div>
-	<div class="bx-prose">
+	</section>
+
+	<bx:if structCount( variables.galleryFeatured )>
+		<section class="bt-wrap" style="padding-top:24px" data-gallery-item data-category="#encodeForHTMLAttribute( variables.galleryFeatured.category ?: '' )#" id="#encodeForHTMLAttribute( variables.galleryFeatured.id )#">
+			<div class="bt-feature">
+				<div class="bt-feature__player">#renderReplay( variables.galleryFeatured, true, true, true )#</div>
+				<div class="bt-feature__side">
+					<div class="bt-card" style="padding:22px">
+						<div style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--bt-g)">Now playing</div>
+						<h2 style="font-weight:600;color:var(--bt-h);font-size:24px;margin:6px 0 0">#encodeForHTML( variables.galleryFeatured.title )#</h2>
+						<p style="margin:8px 0 0;font-size:15px;line-height:1.6;color:var(--bt-mut)">#encodeForHTML( variables.galleryFeatured.description )#</p>
+					</div>
+					<div class="bt-card" style="padding:22px">
+						<div style="font-weight:600;color:var(--bt-h);display:flex;align-items:center;gap:8px"><svg class="bt-i" aria-hidden="true" style="color:var(--bt-c);font-size:20px"><use href="##i-code"/></svg>Source</div>
+						<p style="margin:8px 0 12px;font-size:14px;line-height:1.6;color:var(--bt-mut)">Read the code behind this recording.</p>
+						<a href="#encodeForHTMLAttribute( variables.ghBase & variables.galleryFeatured.source )#" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;font-size:15px"><svg class="bt-i" aria-hidden="true"><use href="##i-gh"/></svg>View on GitHub</a>
+						<a href="#variables.basePath#assets/recordings/#encodeForHTMLAttribute( variables.galleryFeatured.cast )#" download style="display:inline-flex;align-items:center;gap:8px;font-size:15px;margin-left:18px"><svg class="bt-i" aria-hidden="true"><use href="##i-dl"/></svg>Cast file</a>
+					</div>
+					<div class="bt-card" style="padding:22px">
+						<div style="font-weight:600;color:var(--bt-h)">Runs on</div>
+						<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><span class="bt-tab bt-on" style="font-size:13px">BoxLang JVM</span><span class="bt-tab" style="font-size:13px;border-color:rgba(var(--bt-cr),.5)"><a href="https://matchbox.boxlang.io" rel="noopener" style="color:var(--bt-c)">MatchBox</a>&nbsp;(RUST)</span></div>
+					</div>
+				</div>
+			</div>
+		</section>
+	</bx:if>
+
+	<section class="bt-wrap" style="padding-top:36px;padding-bottom:72px">
+		<div class="bt-gallery-grid">
+			<bx:loop array="#replayList()#" item="rec">
+				<bx:if rec.id neq variables.galleryFeatured.id ?: ''>
+					<article class="bt-card bt-gcard" id="#encodeForHTMLAttribute( rec.id )#" data-gallery-item data-category="#encodeForHTMLAttribute( rec.category ?: '' )#">
+						#renderReplay( rec )#
+						<div class="bt-gcard__meta">
+							<h2><svg class="bt-i" aria-hidden="true"><use href="##i-#variables.galleryIcons[ rec.category ?: 'interactive' ] ?: 'term'#"/></svg>#encodeForHTML( rec.title )#</h2>
+							<p>#encodeForHTML( rec.description )#</p>
+							<ul class="bt-taglist" aria-label="Tags">
+								<bx:loop array="#( rec.tags ?: [] )#" item="tag"><li>#encodeForHTML( tag )#</li></bx:loop>
+							</ul>
+							<p class="bt-gcard__links">
+								<a href="#encodeForHTMLAttribute( variables.ghBase & rec.source )#" rel="noopener"><svg class="bt-i" aria-hidden="true"><use href="##i-gh"/></svg>Source</a>
+								<a href="#encodeForHTMLAttribute( variables.basePath & 'assets/recordings/' & rec.cast )#" download><svg class="bt-i" aria-hidden="true"><use href="##i-dl"/></svg>Cast file</a>
+							</p>
+						</div>
+					</article>
+				</bx:if>
+			</bx:loop>
+		</div>
+		<p class="bt-gallery-none" hidden>No recording in this group.</p>
+	</section>
+
+	<section class="bt-wrap bt-prose" style="padding-bottom:88px">
 		#variables.page.contentHtml#
-	</div>
+	</section>
 </div>
 </bx:output>
