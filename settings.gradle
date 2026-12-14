@@ -1,2 +1,11 @@
+// Where the build plugins and their dependencies come from: the Maven Central mirror of gradle.properties first, then the
+// Gradle plugin portal (it has the plugin markers, which the mirror does not).
+pluginManagement {
+    repositories {
+        maven { url = providers.gradleProperty( 'mavenCentralMirror' ).get() }
+        gradlePluginPortal()
+    }
+}
+
 // The name of the module
 rootProject.name = 'bx-tui'
