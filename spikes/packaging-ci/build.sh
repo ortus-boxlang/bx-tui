@@ -210,7 +210,7 @@ step_archive() {
 
 # ---- Linux
 step_deb() {
-	# the stock jpackage deb. On a runner without a desktop its postinst (xdg-desktop-menu) fails: that is recorded, not hidden
+	# the stock jpackage deb, without --linux-shortcut (with it the postinst runs xdg-desktop-menu, which fails on a runner without a desktop: see REPORT)
 	local rc=0
 	rm -rf "$W/out-deb"
 	command -v fakeroot > /dev/null || sudo apt-get install -y fakeroot
@@ -332,7 +332,15 @@ step_host-run() {
 	# diagnostic: the same app on the plain JDK of the runner, no packaging. Tells a packaging problem from a module problem.
 	local jar
 	jar=$( ls src/test/resources/libs/boxlang-*.jar | head -1 )
-	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/content/bxhome" )" "$W/content/demo-app/main.bxs" || true
+	# own copy of the home: running BoxLang writes a class cache into it, and that must not end up in the package
+	rm -rf "$W/hostrun-home" && cp -R "$W/content/bxhome" "$W/hostrun-home"
+	if [ "$OSN" = windows ]; then
+		echo "-- jlinenative entries in the module jars"
+		for j in build/module/lib/*.jar; do jar tf "$j" | grep -i "jlinenative\|nativ/Kernel32" | sed "s|^|$j: |"; done | head -20
+		echo "-- probe"
+		java -cp "build/module/lib/*" "$SP/Probe.java" || true
+	fi
+	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
 }
 
 # ---- Windows
