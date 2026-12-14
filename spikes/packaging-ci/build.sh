@@ -62,6 +62,9 @@ verify() {
 	out="$D/verify-$label.log"
 	info="$D/verify-$label-info.log"
 	t0=$( now )
+	# a fresh user: the per-user BoxLang home of the app is made again by this run
+	rm -rf "$HOME/.local/share/demo" "$HOME/Library/Application Support/demo"
+	[ -n "${LOCALAPPDATA:-}" ] && rm -rf "$( cygpath -u "$LOCALAPPDATA" )/demo"
 	echo "== verify $label: $*"
 	BXTUI_ENGINE=memory run_to 240 "$@" < /dev/null > "$out" 2>&1 || rc=$?
 	head -c 3000 "$out"
