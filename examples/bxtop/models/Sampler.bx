@@ -12,6 +12,8 @@ class extends="bxModules.bxtui.mvc.Model" {
 	 */
 	function init() {
 		super.init();
+		// a snapshot is replaced whole on each sample, and holds a struct for each process
+		shallow( "snap" );
 		variables.provider = new examples.bxtop.lib.UnsupportedProvider( "No data source was set." );
 		variables.snap     = examples.bxtop.lib.Snapshot::blank( "No data source was set." );
 		variables.seen     = 0;

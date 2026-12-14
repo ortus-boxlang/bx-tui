@@ -15,6 +15,12 @@ boxlang examples/bxtop/run.bxs
 matchbox --module build/module examples/bxtop/run.bxs
 ```
 
+The `boxlang` launcher limits the JVM to its quick first compiler (`-XX:TieredStopAtLevel=1`), which suits short scripts. bxtop runs for long, and with the full compiler it uses about half the cpu:
+
+```bash
+BOXLANG_OPTS="-XX:TieredStopAtLevel=4" boxlang examples/bxtop/run.bxs
+```
+
 ## Build one native binary
 
 bxtop also builds as a single native binary that needs no folder, no BoxLang and no module (see [Native binaries](../../docs/guides/native-binaries.md)):
@@ -86,6 +92,7 @@ The smallest supported size is 80 by 24.
 - Linux cpu is read from `/proc/stat` and `/proc/<pid>/stat` ticks. macOS has no per core data in the commands used, so the per core bars are not drawn there; the process cpu comes from the change of `ps time` over the wall clock.
 - Kernel threads are hidden. Kill and signal are not offered.
 - The framework redraws the whole tree on each frame, but only when a frame is due (a key, a tick), so a frame costs about 0.1 to 0.3 s on a slow machine and nothing between ticks.
+- A Mac has hundreds of processes, so the work for each process is kept small: `Rank.order()` sorts text keys with `listSort()` (an array sort calls back into the runtime for each comparison, slow on MatchBox), the parsers make no static call per process, and the models mark the process list and the snapshot `shallow()` so the store does not watch hundreds of structs. With 500 processes a sample costs about 60 ms on MatchBox.
 - On MatchBox a class that calls its own static through the full path is a circular reference: the code uses the short name inside a class.
 - A `.bxm` template cannot call a static by a dotted path on MatchBox, so `models/Show.bx` wraps the helpers.
 - A tag nested in a tag inside a `bx:loop` repeats the last item on MatchBox, so the core gauges are one flat loop in a two column grid. A grid `gap` also spaces the rows, so there is none.

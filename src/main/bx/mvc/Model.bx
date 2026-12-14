@@ -37,6 +37,19 @@ class {
 	}
 
 	/**
+	 * Track variables by assignment only: a new value counts as a change, but the structs and arrays inside it are not
+	 * watched. Call it in init() for a big value that the model replaces whole, such as the rows of a table.
+	 *
+	 * Example:
+	 *
+	 *   super.init();
+	 *   shallow( "rows" );
+	 *
+	 * @keys A comma separated list of variable names.
+	 */
+	function shallow( required string keys ) { variables.reactive.shallow( arguments.keys ); }
+
+	/**
 	 * The number of changes so far.
 	 *
 	 * @return A number that only grows.

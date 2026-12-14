@@ -14,6 +14,13 @@
  */
 class {
 
+	static {
+		// The answers of codes(), by level and style text: { text, codes }. A frame asks for the same few styles thousands of times.
+		codesCache = {};
+		// The most answers codesCache keeps before it starts again
+		codesLimit = 4000;
+	}
+
 	/**
 	 * The escape character, code 27, that starts every ANSI sequence.
 	 *
@@ -34,6 +41,29 @@ class {
 	 * @return The parameters joined with semicolons, such as "1;31". An empty string when the style draws nothing special.
 	 */
 	static function codes( required style, string level = "truecolor" ) {
+		var text = arguments.style.toString();
+		var name = arguments.level & "|" & text;
+		// struct keys ignore case, so the text is checked as well
+		if ( static.codesCache.keyExists( name ) && compare( static.codesCache[ name ].text, text ) == 0 ) {
+			return static.codesCache[ name ].codes;
+		}
+		var found = Ansi::work( arguments.style, arguments.level );
+		if ( static.codesCache.count() >= static.codesLimit ) {
+			static.codesCache = {};
+		}
+		static.codesCache[ name ] = { text : text, codes : found };
+		return found;
+	}
+
+	/**
+	 * The work of codes(), without the cache.
+	 *
+	 * @style The Style to translate.
+	 * @level The color level.
+	 *
+	 * @return The parameters joined with semicolons.
+	 */
+	private static function work( required style, required string level ) {
 		var parts = [];
 		if ( arguments.style.flag( "bold" ) ) { parts.append( "1" ); }
 		if ( arguments.style.flag( "dim" ) ) { parts.append( "2" ); }

@@ -26,6 +26,9 @@ class {
 	/** Cached values by name: { version, value }. */
 	property name="cache" type="struct";
 
+	/** The keys of the watched target whose new values are not watched inside, as a struct of key to true. */
+	property name="shallowKeys" type="struct";
+
 	/**
 	 * Create a tracker with nothing watched.
 	 *
@@ -34,8 +37,23 @@ class {
 	function init() {
 		variables.counter   = 0;
 		variables.listeners = [];
-		variables.cache     = {};
+		variables.cache       = {};
+		variables.shallowKeys = {};
 		return this;
+	}
+
+	/**
+	 * Track keys of the watched target by assignment only. Assigning a new value still counts as a change, but the structs
+	 * and arrays inside the value are not watched, so a write inside it later goes unseen. Use it for a big value that is
+	 * replaced whole, such as the rows of a table: watching 500 structs costs about 25 milliseconds on MatchBox and 100 on
+	 * the JVM, every time the rows are assigned.
+	 *
+	 * @keys A comma separated list of key names.
+	 */
+	function shallow( required string keys ) {
+		for ( var key in listToArray( arguments.keys ) ) {
+			variables.shallowKeys[ trim( key ) ] = true;
+		}
 	}
 
 	/**
@@ -49,8 +67,9 @@ class {
 			return;
 		}
 		var self = this;
+		var top  = arguments.depth == 0;
 		arguments.target.$bx.registerChangeListener( ( key, newValue, oldValue ) => {
-			self.changed( key, newValue, oldValue );
+			self.changed( key, newValue, oldValue, top );
 			return newValue;
 		} );
 		if ( isArray( arguments.target ) ) {
@@ -80,10 +99,12 @@ class {
 	 * @key      The key or index that changed.
 	 * @newValue The new value.
 	 * @oldValue The old value.
+	 * @top      True when the key belongs to the target given to watch() itself, where shallow() keys apply.
 	 */
-	function changed( required key, newValue, oldValue ) {
+	function changed( required key, newValue, oldValue, boolean top = false ) {
 		variables.counter++;
-		if ( !isNull( arguments.newValue ) && !isObject( arguments.newValue ) && ( isStruct( arguments.newValue ) || isArray( arguments.newValue ) ) ) {
+		var deep = !arguments.top || !structKeyExists( variables.shallowKeys, arguments.key & "" );
+		if ( deep && !isNull( arguments.newValue ) && !isObject( arguments.newValue ) && ( isStruct( arguments.newValue ) || isArray( arguments.newValue ) ) ) {
 			watch( arguments.newValue, 1 );
 		}
 		for ( var listener in variables.listeners ) {

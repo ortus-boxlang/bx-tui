@@ -11,6 +11,8 @@ class extends="bxModules.bxtui.mvc.Model" {
 	 */
 	function init() {
 		super.init();
+		// the rows are replaced whole on each sample: watching hundreds of structs inside them would cost more than the sample
+		shallow( "rows,shown" );
 		variables.rows   = [];
 		variables.shown  = [];
 		variables.key    = "cpu";

@@ -34,8 +34,11 @@ class extends="bxModules.bxtui.mvc.Model" {
 | `touch()` | Goes up by hand, for changes the listener cannot see |
 | `onChange( ( key, newValue, oldValue ) => ... )` | Called after a change |
 | `cached( name, producer )` | Runs `producer` again only when the version changed |
+| `shallow( "rows,shown" )` | Tracks these variables by assignment only: a new value is a change, a write inside it is not seen |
 
 Reads are not tracked. A cached value depends on the whole model version.
+
+Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 25 ms on MatchBox and 100 ms on the JVM for an array of 500 structs. A model that replaces a big list whole on each update, such as the rows of a table, calls `shallow()` in `init()` for it.
 
 ## Store
 
