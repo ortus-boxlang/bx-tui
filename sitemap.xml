@@ -1,43 +1,60 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url><loc>https://bxtui.boxlang.io/guides/geometry/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/01-hello-terminal/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/controls/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/project/design/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/faq/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/getting-started/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/02-scaffold-with-bxtui-new/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/styling/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/project/extensions/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/gallery/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/polyfill-controls/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/text-and-cells/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/03-the-frame-and-the-widget-tree/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/tour/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/troubleshooting/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/buffer/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/commandbox/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/getting-help/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/04-rows-columns-and-grids/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/themes/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/bxtop/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/contributing/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/engines/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/events-and-keys/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/05-models/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/configuration/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/06-handlers/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/layout/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/release-notes/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/07-bxm-views/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/bxtui-record/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/project/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/running-an-app/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/08-bindings-and-events/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/components/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/help/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/version-files/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/09-layouts-and-components/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/views/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/10-keymap-and-command-palette/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/mvc/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/conventions/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/11-forms-and-inputs/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/actions/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/12-tables-lists-and-charts/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/13-themes/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/windows/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/prompts/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/14-test-with-the-memory-engine/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/debugging/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/15-ship-a-native-binary/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/terminal/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/examples/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/native-binaries/index.html</loc></url>
@@ -127,6 +144,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Label/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Label/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Layout/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/List/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Listbox/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/ListBox/index.html</loc></url>

@@ -46,7 +46,7 @@ pty.close()          // kills the child, removes the spool folder
 
 ### How it works on each runtime
 
-Neither BoxLang nor MatchBox can open a pseudo-terminal, and MatchBox cannot stream a process. So both start the same small Python 3 helper with `systemExecute` and talk to it through numbered files in a temp folder (`out.000001` for output, `in.000001` for input and resizes, `exit` for the code). The helper opens the pty with the standard library, runs your command as a session leader, and stops when you call `close()`, when the folder disappears, or after 120 seconds without a sign of life from the app.
+Neither BoxLang nor [MatchBox](https://matchbox.boxlang.io) (RUST) can open a pseudo-terminal, and [MatchBox](https://matchbox.boxlang.io) cannot stream a process. So both start the same small Python 3 helper with `systemExecute` and talk to it through numbered files in a temp folder (`out.000001` for output, `in.000001` for input and resizes, `exit` for the code). The helper opens the pty with the standard library, runs your command as a session leader, and stops when you call `close()`, when the folder disappears, or after 120 seconds without a sign of life from the app.
 
 - Output reaches you after about 15 ms plus your frame or tick interval.
 - Windows is not supported yet (the helper needs the `pty` module). Recordings and `ScriptedPty` work everywhere.
@@ -120,4 +120,4 @@ Put recordings in `src/test/resources/recordings`, add a case to `src/test/bx/su
 
 ## Transports
 
-`Pty::open` uses `StreamPty` on the JVM (the python helper under `ProcessBuilder`, pipes in both directions, no polling delay) and `HelperPty` on MatchBox (spool files, polled on the tick). Force one with the option `transport` (`"stream"` or `"files"`). Both keep the same contract and the same specs run over both. Windows has no live pty.
+`Pty::open` uses `StreamPty` on the JVM (the python helper under `ProcessBuilder`, pipes in both directions, no polling delay) and `HelperPty` on [MatchBox](https://matchbox.boxlang.io) (spool files, polled on the tick). Force one with the option `transport` (`"stream"` or `"files"`). Both keep the same contract and the same specs run over both. Windows has no live pty.

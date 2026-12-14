@@ -17,7 +17,7 @@ Three places configure an app: the arguments of `tui()`, the file `config/Tui.bx
 | `debug` | `false` | Turns on debug mode: the log file, the `f12` overlay and hot reload |
 | `logLevel` | `"info"` | With `debug`: `error`, `info`, `debug` or `trace` |
 | `logFile` | `"tui.log"` | With `debug`: the log file, lines are appended |
-| `engine` | `"auto"` | `auto`, `memory`, `tamboui` (JVM) or `ratatui` (MatchBox). `auto` picks the real engine when a terminal is attached, else `memory` |
+| `engine` | `"auto"` | `auto`, `memory`, `tamboui` (JVM) or `ratatui` ([MatchBox](https://matchbox.boxlang.io) (RUST)). `auto` picks the real engine when a terminal is attached, else `memory` |
 | `mode` | `"fullscreen"` | `fullscreen` (the alternate screen) or `inline` (the scrollback) |
 | `theme` | `"default"` | The starting theme name |
 | `color` | `"auto"` | `auto`, `truecolor`, `256`, `16` or `none`. `auto` gives `none` when `NO_COLOR` is set |

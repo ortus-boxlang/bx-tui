@@ -31,7 +31,7 @@ The view scope is `store` (the reactive state), `models`, `context`, `settings`,
 
 ### What the compiler does
 
-A template is not run as written. `ViewCompiler` turns it into a plain template first, so one text runs the same on BoxLang and MatchBox.
+A template is not run as written. `ViewCompiler` turns it into a plain template first, so one text runs the same on BoxLang and [MatchBox](https://matchbox.boxlang.io) (RUST).
 
 | Written | Becomes |
 | --- | --- |

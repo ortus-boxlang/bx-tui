@@ -1,7 +1,7 @@
 ---
 title: Examples
 order: 17
-summary: Eight small apps that run on BoxLang and MatchBox, what each one shows and how it is built.
+summary: Eight small apps that run on the JVM and as native binaries, what each one shows and how it is built.
 ---
 
 # Examples
@@ -30,7 +30,7 @@ BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
 matchbox --module build/module examples/counter/run.bxs
 ```
 
-`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The MatchBox debug build draws slowly, about a second a frame.
+`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The [MatchBox](https://matchbox.boxlang.io) (RUST) debug build draws slowly, about a second a frame.
 
 ## How an example is built
 
@@ -64,7 +64,7 @@ Each example has a recording: an animated GIF, an MP4 video (H.264, plays in bro
 
 ## They are tested
 
-Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws the app in the memory engine at a fixed size and compares the screen with a golden file in `src/test/resources/golden/examples/<name>/`. A parity script, `src/test/bx/parity/example<name>.bxs`, does the same on MatchBox with a few frames. A change to a control that breaks an example fails the build. See [Testing](testing.md).
+Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws the app in the memory engine at a fixed size and compares the screen with a golden file in `src/test/resources/golden/examples/<name>/`. A parity script, `src/test/bx/parity/example<name>.bxs`, does the same on [MatchBox](https://matchbox.boxlang.io) with a few frames. A change to a control that breaks an example fails the build. See [Testing](testing.md).
 
 ## Where to start
 

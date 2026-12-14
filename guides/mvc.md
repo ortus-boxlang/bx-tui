@@ -6,7 +6,7 @@ summary: Reactive models, the store, the context handed to every call, component
 
 # Models, store and context
 
-A model is a class that extends `bxModules.bxtui.mvc.Model`. Changing anything inside it bumps its version and marks the store dirty, so the next frame draws again. This uses `$bx.registerChangeListener`, which BoxLang 1.19 and the MatchBox `develop` branch both have.
+A model is a class that extends `bxModules.bxtui.mvc.Model`. Changing anything inside it bumps its version and marks the store dirty, so the next frame draws again. This uses `$bx.registerChangeListener`, which BoxLang 1.19 and the [MatchBox](https://matchbox.boxlang.io) (RUST) `develop` branch both have.
 
 ```boxlang
 class extends="bxModules.bxtui.mvc.Model" {
