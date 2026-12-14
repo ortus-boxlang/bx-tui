@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+* Docs site structure: the milestone plans (M1 to M10), the deferred items plan and the bx-ui-forms name clash page are no longer published (the facts that were still useful moved into the terminal guide and the design); new Help section (FAQ, troubleshooting, getting help, contributing, release notes), new Reference section (controls, polyfill controls, themes, events and keys, configuration, `bxtui-record`, version files), a Project section (design, extensions), and the API landing page; the docs tree starts closed (`navExpandAll: false`)
+* Docs site header and footer: the standard Ortus product header and footer on every page (skip link, primary links, search, theme toggle, BoxLang ecosystem menu, four footer columns, social links), responsive and keyboard accessible
+* `DocLinks::unlisted` takes a section, and `DocsSpec` checks the index of the reference, help and project sections
 * First iteration of this module
 * M7: component tags for every control, the `ui` closure API, template views, layouts and components, prompts, the wizard, debug mode with `tui.log`, the `f12` overlay and hot reload
 * M8 polyfill controls: `textarea`, `number`, `masked`, `password`, `slider`, `datagrid`, `tree`, `datepicker`, `timepicker`, `form`, `markdown`, `syntax` and `image`
@@ -22,4 +25,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Build: Gradle tries a Maven Central mirror (`mavenCentralMirror` in `gradle.properties`) before Maven Central for plugins and dependencies, because Maven Central answers 429 to shared CI runner addresses now and then
 * `native.yml` publishes `version-snapshot.properties` (push to `development`) and `version-latest.properties` (push to `main`) to the root of `.../boxlang-modules/bx-tui/` on S3, like BoxLang does, with `version`, `buildDate`, `matchbox` (the MatchBox snapshot the build used) and `boxlang`. `bin/version-properties.sh` writes and checks them, `pr.yml` runs the check, and the Version files guide says how to read them
 * Site: a new home page (a hero that replays the bxtop recording, features, quick start and the bxtop download table with the version files), a gallery page that replays the recordings of all eight examples in the browser, a short and honest CommandBox page, and a bx-sites look with the BoxLang brand colors and a light theme. The gallery is the list `docs/data/recordings.yaml`, the player is `docs/assets/js/bxtui-replay.js` (xterm.js 5.5.0 from jsdelivr, lazy loaded, idle time limit, reduced motion respected, keyboard controls, scales to a phone), and the guide "The replay gallery" says how to add a recording and record again
-* Docs workflow: the site is published for the custom domain `bxtui.matchbox.io` (`docs/CNAME` is copied into `site/`), `baseURL` of `bxsites.yaml` is that domain
+* Docs workflow: the site is published for the custom domain `bxtui.boxlang.io` (`docs/CNAME` is copied into `site/`), `baseURL` of `bxsites.yaml` is that domain

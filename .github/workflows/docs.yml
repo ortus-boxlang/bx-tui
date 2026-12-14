@@ -3,7 +3,7 @@ name: Publish Docs
 # Builds docs/ with bx-sites, generates the API reference from the DocBox comments, and
 # publishes site/ to the gh-pages branch. In Settings -> Pages, set the source to
 # "Deploy from a branch" -> gh-pages -> / (root). The first successful run creates the branch.
-# The custom domain (bxtui.matchbox.io) is the docs/CNAME file, copied into site/ before the publish step.
+# The custom domain (bxtui.boxlang.io) is the docs/CNAME file, copied into site/ before the publish step.
 
 on:
   push:

@@ -1,6 +1,6 @@
 ---
 title: Debugging
-order: 21
+order: 15
 summary: Debug mode: the log, the overlay and hot reload.
 ---
 
@@ -44,4 +44,4 @@ In debug mode the app polls the view, layout and component files it used every 5
 
 ## Theme files
 
-Hot reload also watches the `themes` folder of the app, see the [themes guide](themes.md).
+Hot reload also watches the `themes` folder of the app, see the [themes guide](../reference/themes.md).

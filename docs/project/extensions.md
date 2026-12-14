@@ -1,6 +1,6 @@
 ---
 title: Extensions
-order: 11
+order: 3
 summary: Events, interceptors and plugins.
 ---
 

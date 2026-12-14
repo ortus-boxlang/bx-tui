@@ -4,7 +4,7 @@
 //   boxlang bin/bxtui-record-examples.bxs all --out docs/assets/recordings
 //
 // Without --out the files go to docs/assets/recordings of the repository. A relative --out is relative to the repository
-// root. The GIFs are made from the casts by bin/cast2gif.py; bin/record-examples.sh does both. See docs/guides/recorder.md.
+// root. The GIFs are made from the casts by bin/cast2gif.py; bin/record-examples.sh does both. See docs/reference/bxtui-record.md.
 import tools.Showcase;
 
 names = [];

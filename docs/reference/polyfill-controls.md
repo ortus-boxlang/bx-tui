@@ -1,6 +1,6 @@
 ---
 title: Polyfill controls
-order: 20
+order: 3
 summary: Text areas, number and masked inputs, sliders, data grid, tree, date and time pickers, forms, Markdown, syntax highlighting and images.
 ---
 
@@ -129,10 +129,10 @@ The default theme is not changed. A token the theme does not define falls back t
 
 ## Not in M8
 
-Sixel and kitty drawing, a range slider with two handles, a tree table, autocomplete, a search box, a file picker, breadcrumbs, a pager. The reasons are in the [M8 plan](../m8.md).
+Sixel and kitty drawing, a range slider with two handles, a tree table, autocomplete, a search box, a file picker, breadcrumbs, a pager.
 
 ## Controls added after M8
 
 `rangeslider` (low, high, min, max, step; space switches the handle), `breadcrumbs` (items, folding with `...`), `pager` (page, pages or total and size), `searchbox` (a `/` prompt, a count and a clear key), `treetable` (tree nodes with `column` children), `autocomplete` (options, `match` contains or prefix, `free`) and `filepicker` (path, filter globs, `dirsonly`, `hidden`). Each is a tag of the same name and each has DocBox comments in `controls/`. Markdown tables in the `markdown` control are drawn as real tables with the column alignment of the delimiter line.
 
-Images: the `image` control takes `src` (a path or binary) next to `pixels` and `ppm`. `Decoder::decode( source, maxWidth, maxHeight )` returns `{ width, height, rows }`: ImageIO on the JVM, the `imageDecode` BIF on MatchBox. `protocol` picks `auto`, `kitty`, `sixel`, `halfblocks` or `text`. See [deferred.md](../deferred.md).
+Images: the `image` control takes `src` (a path or binary) next to `pixels` and `ppm`. `Decoder::decode( source, maxWidth, maxHeight )` returns `{ width, height, rows }`: ImageIO on the JVM, the `imageDecode` BIF on MatchBox. `protocol` picks `auto`, `kitty`, `sixel`, `halfblocks` or `text`.

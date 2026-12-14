@@ -1,6 +1,6 @@
 ---
 title: Actions and keys
-order: 17
+order: 12
 summary: Named actions, key bindings with scopes and chords, the command palette and saved keys.
 ---
 

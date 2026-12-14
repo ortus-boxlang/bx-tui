@@ -1,6 +1,6 @@
 ---
 title: Themes
-order: 9
+order: 4
 summary: Named styles that controls ask for, and how to add your own.
 ---
 
@@ -33,7 +33,7 @@ Tokens are dotted. `button.focus` falls back to `button`, then to `text`, then t
 | `selected` | The chosen row in lists, tables, menus |
 | `header` | Table headings |
 | `tooltip` | Tooltip |
-| `syntax.*`, `md.*`, `error`, `calendar.*` | The [polyfill controls](polyfill.md). They have built in defaults, so a theme only sets them to change them |
+| `syntax.*`, `md.*`, `error`, `calendar.*` | The [polyfill controls](polyfill-controls.md). They have built in defaults, so a theme only sets them to change them |
 
 Registering, extending and loading a folder of themes is covered by `Themes`. Saving the chosen theme per app comes with the keymap work in M6.
 

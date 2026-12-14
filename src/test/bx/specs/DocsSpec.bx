@@ -98,6 +98,13 @@ class extends="testbox.system.BaseSpec" {
 				expect( missing ).toBe( [], "Not on guides/index.md: " & missing.toList( ", " ) );
 			} );
 
+			it( "lists every reference, help and project page on the index of its section", () => {
+				for ( var section in [ "reference", "help", "project" ] ) {
+					var missing = DocLinks::unlisted( root() & "/docs", section );
+					expect( missing ).toBe( [], "Not on " & section & "/index.md: " & missing.toList( ", " ) );
+				}
+			} );
+
 		} );
 	}
 

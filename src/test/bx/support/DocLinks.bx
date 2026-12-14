@@ -109,6 +109,9 @@ class {
 		for ( var page in DocLinks::pages( base ) ) {
 			var text = replace( fileRead( page, "utf-8" ), char( 13 ), "", "all" );
 			var name = mid( page, len( base ) + 2, len( page ) );
+			if ( left( name, 11 ) == "api/docbox/" ) {
+				continue;
+			}
 			if ( left( text, 4 ) != "---" & char( 10 ) || find( char( 10 ) & "---" & char( 10 ), text, 5 ) == 0 ) {
 				found.append( name & ": no front matter" );
 				continue;
@@ -124,16 +127,17 @@ class {
 	}
 
 	/**
-	 * The guides that the guide index does not link to.
+	 * The pages of a section (guides, reference, help or project) that the index of the section does not link to.
 	 *
-	 * @folder The docs folder, an absolute path.
+	 * @folder  The docs folder, an absolute path.
+	 * @section The folder of the section under the docs folder. Defaults to guides.
 	 *
 	 * @return An array of file names.
 	 */
-	static function unlisted( required string folder ) {
-		var index = fileRead( arguments.folder & "/guides/index.md", "utf-8" );
+	static function unlisted( required string folder, string section = "guides" ) {
+		var index = fileRead( arguments.folder & "/" & arguments.section & "/index.md", "utf-8" );
 		var found = [];
-		for ( var page in DocLinks::pages( arguments.folder & "/guides" ) ) {
+		for ( var page in DocLinks::pages( arguments.folder & "/" & arguments.section ) ) {
 			var name = listLast( page, "/" );
 			if ( name != "index.md" && find( "](" & name & ")", index ) == 0 ) {
 				found.append( name );

@@ -1,6 +1,6 @@
 ---
 title: Layout
-order: 5
+order: 6
 summary: Split a Rect into smaller Rects with Constraint and Layout.split.
 ---
 

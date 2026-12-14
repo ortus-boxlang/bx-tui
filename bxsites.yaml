@@ -1,6 +1,6 @@
 name: "bx-tui"
 description: "The terminal UI module for BoxLang on the JVM and MatchBox (Rust). One design, one API."
-baseURL: "https://bxtui.matchbox.io/"
+baseURL: "https://bxtui.boxlang.io/"
 source: docs
 theme:
     name: bootstrap
@@ -9,6 +9,7 @@ theme:
     options:
         colorMode: dark
         navCollapsible: true
+        navExpandAll: false
         accentColor: "#00855a"
         accentColorDark: "#34d399"
 search: true
@@ -16,13 +17,14 @@ search: true
 extraCss:
     - assets/css/bxtui-site.css
 extraJs:
+    - assets/js/bxtui-site.js
     - assets/js/bxtui-replay.js
 repo:
     url: "https://github.com/ortus-boxlang/bx-tui"
     editUri: "edit/development/docs/"
 # the DocBox API reference is generated into docs/api/docbox by `bxSites docbox`
 docbox:
-    projectTitle: "bx-tui API"
+    projectTitle: "Class reference"
     mappings:
         core: src/main/bx/core
         engines: src/main/bx/engines

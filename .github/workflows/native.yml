@@ -143,7 +143,7 @@ jobs:
 
       # The version file goes to the ROOT of the module folder, like BoxLang's version-snapshot.properties and
       # version-latest.properties. It is written after the five builds passed, so its `matchbox` value is the MatchBox
-      # the module was just built and started with. See docs/guides/version-files.md.
+      # the module was just built and started with. See docs/reference/version-files.md.
       - name: Write the version file
         if: github.ref == 'refs/heads/development' || github.ref == 'refs/heads/main'
         run: |

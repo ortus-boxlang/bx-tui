@@ -1,6 +1,6 @@
 ---
 title: Conventions
-order: 16
+order: 11
 summary: The folder layout of an app and how the loader reads it.
 ---
 

@@ -1,72 +1,91 @@
-<bx:output><nav class="navbar navbar-expand-lg brand-navbar">
-		<div class="container-fluid navbar-row">
-			<!--- Navbar toggler button --->
-			<button
-				class="navbar-toggler"
-				type="button"
-				@click="navOpen = !navOpen"
-				:aria-expanded="navOpen.toString()"
-				aria-controls="bxsites-sidebar"
-				aria-label="#encodeForHTML( variables.strings.toggleNavigation )#">
-				<span class="navbar-toggler-icon"></span>
-			</button>
+<!---
+	The standard Ortus product header, on every page (docs, home, gallery, API): logo and product name, the primary links,
+	the search, GitHub, the theme toggle and a menu of the BoxLang ecosystem. Used by layout.bxm (pages with the docs tree)
+	and by shell.bxm (the wide pages). Styles: docs/assets/css/bxtui-site.css. Script: docs/assets/js/bxtui-site.js.
+--->
+<bx:script>
+	variables.bxPath = lCase( variables.page.urlPath ?: "" );
+	if ( left( variables.bxPath, 1 ) == "/" ) {
+		variables.bxPath = mid( variables.bxPath, 2, len( variables.bxPath ) );
+	}
+	// "match" lists the folders or pages that count as inside the section, for aria-current
+	variables.bxLinks = [
+		{ title : "Docs", path : "getting-started/", match : [ "getting-started/", "commandbox/", "project/" ] },
+		{ title : "Gallery", path : "gallery/", match : [ "gallery/" ] },
+		{ title : "Guides", path : "guides/", match : [ "guides/" ] },
+		{ title : "Reference", path : "reference/", match : [ "reference/" ] },
+		{ title : "API", path : "api/", match : [ "api/" ] },
+		{ title : "Help", path : "help/", match : [ "help/" ] }
+	];
+	variables.bxEcosystem = [
+		{ title : "BoxLang", url : "https://boxlang.io", note : "The language and runtime" },
+		{ title : "MatchBox", url : "https://github.com/ortus-boxlang/matchbox", note : "BoxLang as a native binary" },
+		{ title : "CommandBox", url : "https://commandbox.boxlang.io", note : "CLI, package manager and server" },
+		{ title : "BxSites", url : "https://bxsites.io", note : "Documentation sites" },
+		{ title : "BxAgents", url : "https://bxagents.ai", note : "AI agents for BoxLang" },
+		{ title : "BxPlaywright", url : "https://bxplaywright.boxlang.io", note : "Browser automation and testing" },
+		{ title : "BxAudio", url : "https://bxaudio.boxlang.io", note : "Audio from BoxLang" },
+		{ title : "Ortus Solutions", url : "https://www.ortussolutions.com", note : "The company behind BoxLang" }
+	];
+	function bxIsHere( required struct lnk ) {
+		for ( var m in lnk.match ) {
+			if ( left( variables.bxPath, len( m ) ) == m ) {
+				return true;
+			}
+		}
+		return false;
+	}
+</bx:script>
+<bx:output><a class="bx-skip" href="##main-content">Skip to the content</a>
+	<header class="bx-header" x-data="{ menu: false }" @keydown.escape.window="menu = false">
+		<div class="bx-header__row">
+			<!--- the docs tree: only the pages that have a sidebar --->
+			<bx:if !structKeyExists( variables, "wideBody" )>
+				<button class="bx-header__tree" type="button" @click="navOpen = !navOpen" :aria-expanded="navOpen.toString()" aria-controls="bxsites-sidebar" aria-label="#encodeForHTML( variables.strings.toggleNavigation )#">
+					<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+				</button>
+			</bx:if>
 
-			<!--- Brand mark --->
-			<a class="navbar-brand brand-mark" href="#variables.basePath#">#renderBrandMark()#</a>
+			<a class="bx-brand" href="#variables.basePath#" aria-label="bx-tui, home">
+				<img class="bx-brand__logo" src="#variables.basePath#assets/img/logo.svg" alt="" width="28" height="28">
+				<span class="bx-brand__name">bx-tui</span>
+			</a>
 
-			<!--- Site links --->
-			<bx:script>
-				variables.bxLinks = [
-					{ title : "Gallery", path : "gallery/" },
-					{ title : "Getting started", path : "getting-started/" },
-					{ title : "Guides", path : "guides/" },
-					{ title : "API", path : "api/docbox/" },
-					{ title : "CommandBox", path : "commandbox/" }
-				]
-				variables.bxHere = lCase( variables.page.urlPath ?: "" )
-			</bx:script>
-			<ul class="bx-nav" aria-label="Site">
-				<bx:loop array="#variables.bxLinks#" item="lnk">
-					<li><a href="#variables.basePath##lnk.path#"<bx:if len( variables.bxHere ) and left( variables.bxHere, len( lnk.path ) ) == lnk.path> aria-current="page"</bx:if>>#encodeForHTML( lnk.title )#</a></li>
-				</bx:loop>
-			</ul>
+			<nav class="bx-primary" id="bx-primary" aria-label="Primary" :class="{ 'is-open': menu }">
+				<ul class="bx-primary__list">
+					<bx:loop array="#variables.bxLinks#" item="lnk">
+						<li><a href="#variables.basePath##lnk.path#"<bx:if bxIsHere( lnk )> aria-current="page"</bx:if>>#encodeForHTML( lnk.title )#</a></li>
+					</bx:loop>
+					<li class="bx-primary__github"><a href="https://github.com/ortus-boxlang/bx-tui" rel="noopener">GitHub<span class="bx-ext" aria-hidden="true">&nearr;</span></a></li>
+				</ul>
+				<details class="bx-eco">
+					<summary>BoxLang <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+					<ul class="bx-eco__list" aria-label="The BoxLang ecosystem">
+						<bx:loop array="#variables.bxEcosystem#" item="eco">
+							<li><a href="#encodeForHTMLAttribute( eco.url )#" rel="noopener"><strong>#encodeForHTML( eco.title )#</strong><span>#encodeForHTML( eco.note )#</span></a></li>
+						</bx:loop>
+					</ul>
+				</details>
+			</nav>
 
-			<!--- Navbar controls --->
-			<div class="navbar-controls">
-				<!--- Search --->
-				<bx:if variables.searchEnabled>
-					<bx:include template="#variables.themeDir#/search.bxm">
-				</bx:if>
+		<bx:if variables.searchEnabled>
+			<div class="bx-header__search"><bx:include template="#variables.themeDir#/search.bxm"></div>
+		</bx:if>
 
-				<!--- Locale dropdown --->
+			<div class="bx-header__tools">
 				<bx:if variables.locales.len() gt 1>
 					#renderLocaleDropdown( variables.locales, variables.currentLocale )#
 				</bx:if>
-
-				<!--- Repository link --->
-				<bx:if len( variables.repoUrl )>
-					<a
-						class="repo-link"
-						href="#bxsitesUrlAttr( variables.repoUrl )#"
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label="#encodeForHTML( variables.strings.repository )#"
-						title="#encodeForHTML( variables.strings.repository )#">
-						#bxsitesIcon( "github" )#
-					</a>
-				</bx:if>
-
-				<!--- Theme toggle button --->
-				<button
-					type="button"
-					class="theme-toggle"
-					@click="dark = !dark"
-					aria-label="#encodeForHTML( variables.strings.toggleDarkMode )#">
+				<a class="bx-icon-btn bx-header__star" href="https://github.com/ortus-boxlang/bx-tui" rel="noopener" aria-label="bx-tui on GitHub" title="bx-tui on GitHub">#bxsitesIcon( "github" )#</a>
+				<button type="button" class="bx-icon-btn theme-toggle" @click="dark = !dark" aria-label="#encodeForHTML( variables.strings.toggleDarkMode )#">
 					<span x-show="!dark">#bxsitesIcon( "moon" )#</span>
 					<span x-show="dark" x-cloak>#bxsitesIcon( "sun" )#</span>
 				</button>
+				<button class="bx-icon-btn bx-header__menu" type="button" @click="menu = !menu" :aria-expanded="menu.toString()" aria-controls="bx-primary" aria-label="Menu">
+					<svg x-show="!menu" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+					<svg x-show="menu" x-cloak viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+				</button>
 			</div>
-			<!--- End of navbar controls --->
 		</div>
-		<!--- End of navbar --->
-	</nav></bx:output>
+	</header>
+	<span id="main-content" class="bx-skip-target"></span></bx:output>

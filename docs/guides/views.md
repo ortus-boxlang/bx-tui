@@ -1,6 +1,6 @@
 ---
 title: Views
-order: 19
+order: 9
 summary: Template views, layouts, components and the closure API.
 ---
 
@@ -45,7 +45,7 @@ Use the portable forms in your own views: `x-bind:`, `x-on:` and `#expr#`. The `
 
 ### Tags
 
-One tag per control, named after the control: `panel card row column grid stack split scroll spacer divider label text paragraph logview button checkbox checkboxgroup radiogroup toggle segmented select listbox list multiselect textinput input table tabs menubar progress spinner gauge sparkline heat badge toast tooltip window`. A tag takes the attributes of its control (see the [element reference](controls.md)). The log control is `<bx:logview>`, because `<bx:log>` is a built-in component. Plus `<bx:slot />` (the layout content) and `<bx:use>` (a component).
+One tag per control, named after the control: `panel card row column grid stack split scroll spacer divider label text paragraph logview button checkbox checkboxgroup radiogroup toggle segmented select listbox list multiselect textinput input table tabs menubar progress spinner gauge sparkline heat badge toast tooltip window`. A tag takes the attributes of its control (see the [element reference](../reference/controls.md)). The log control is `<bx:logview>`, because `<bx:log>` is a built-in component. Plus `<bx:slot />` (the layout content) and `<bx:use>` (a component).
 
 ### Events
 

@@ -18,7 +18,7 @@
 
 **The terminal UI module for BoxLang.** One design and one API that behave the same on the JVM (`boxlang`) and on native binaries built with MatchBox (Rust).
 
-> Status: milestones M1 to M10 are built (core, engines, app framework, controls, views and tags, polyfill controls, terminal pane, examples, docs). Nothing is published yet: build the module from this repository. The design is in [docs/design.md](docs/design.md).
+> Status: milestones M1 to M10 are built (core, engines, app framework, controls, views and tags, polyfill controls, terminal pane, examples, docs). Nothing is published yet: build the module from this repository. The design is in [docs/project/design.md](docs/project/design.md).
 
 What it is for:
 
@@ -52,9 +52,9 @@ session.run(
 | [Guides](docs/guides/index.md) | Every part of the module |
 | [Examples](docs/guides/examples.md) | Seven apps in `examples/` that run on both runtimes |
 | [Migrating from TuiKit](docs/guides/migrating.md) | BxOS screens and the terminal code of bx-agents |
-| [The recorder tool](docs/guides/recorder.md) | `bin/bxtui-record.bxs`: record, frames, info |
-| [Design](docs/design.md) and [extensions](docs/extensions.md) | The plan, the rules and the known issues |
-| [Contributing](docs/contributing.md) | How to work on the module |
+| [The recorder tool](docs/reference/bxtui-record.md) | `bin/bxtui-record.bxs`: record, frames, info |
+| [Design](docs/project/design.md) and [extensions](docs/project/extensions.md) | The plan, the rules and the known issues |
+| [Contributing](docs/help/contributing.md) | How to work on the module |
 
 The site is built from `docs/` with bx-sites and published to GitHub Pages; the API reference is generated from the DocBox comments.
 
