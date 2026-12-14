@@ -1,6 +1,6 @@
 ---
 title: Version files
-order: 26
+order: 8
 summary: Where the version-snapshot.properties and version-latest.properties files of the module live and how a tool reads them.
 ---
 

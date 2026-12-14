@@ -1,6 +1,6 @@
 ---
 title: Windows
-order: 18
+order: 13
 summary: The in-app window manager: modals, popovers, toasts, drawers and the palette, with move and resize.
 ---
 

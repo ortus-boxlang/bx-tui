@@ -1,13 +1,78 @@
+<!---
+	The standard Ortus product footer, on every page: the brand and social links, four link columns (Learn, Reference,
+	Project, Community) and the bottom bar. Styles: docs/assets/css/bxtui-site.css.
+--->
+<bx:script>
+	variables.bxFooterCols = [
+		{ title : "Learn", links : [
+			{ t : "Getting started", u : "getting-started/" },
+			{ t : "Guides", u : "guides/" },
+			{ t : "Gallery", u : "gallery/" },
+			{ t : "Examples", u : "guides/examples/" }
+		] },
+		{ title : "Reference", links : [
+			{ t : "Controls", u : "reference/controls/" },
+			{ t : "Events and keys", u : "reference/events-and-keys/" },
+			{ t : "Configuration", u : "reference/configuration/" },
+			{ t : "API", u : "api/" }
+		] },
+		{ title : "Project", links : [
+			{ t : "Design", u : "project/design/" },
+			{ t : "Release notes", u : "help/release-notes/" },
+			{ t : "Contributing", u : "help/contributing/" },
+			{ t : "GitHub", u : "https://github.com/ortus-boxlang/bx-tui" }
+		] },
+		{ title : "Community", links : [
+			{ t : "Help", u : "help/" },
+			{ t : "Slack", u : "https://www.ortussolutions.com/community/slack" },
+			{ t : "Forums", u : "https://community.ortussolutions.com" },
+			{ t : "Report an issue", u : "https://github.com/ortus-boxlang/bx-tui/issues" },
+			{ t : "Consulting", u : "https://www.ortussolutions.com/services" }
+		] }
+	];
+	variables.bxSocial = [
+		{ icon : "github", label : "bx-tui on GitHub", url : "https://github.com/ortus-boxlang/bx-tui" },
+		{ icon : "github", label : "BoxLang on GitHub", url : "https://github.com/ortus-boxlang/BoxLang" },
+		{ icon : "x", label : "BoxLang on X", url : "https://x.com/TryBoxLang" },
+		{ icon : "youtube", label : "Ortus Solutions on YouTube", url : "https://www.youtube.com/@OrtusSolutions" },
+		{ icon : "linkedin", label : "BoxLang on LinkedIn", url : "https://www.linkedin.com/company/tryboxlang" },
+		{ icon : "bluesky", label : "BoxLang on Bluesky", url : "https://bsky.app/profile/boxlang.bsky.social" },
+		{ icon : "slack", label : "The Ortus community on Slack", url : "https://www.ortussolutions.com/community/slack" }
+	];
+	function bxFooterHref( required string u ) {
+		return encodeForHTMLAttribute( left( arguments.u, 4 ) == "http" ? arguments.u : variables.basePath & arguments.u );
+	}
+</bx:script>
 <bx:output><footer class="bx-footer">
 	<div class="bx-footer__inner">
-		<div>&copy; #year( now() )# Ortus Solutions. bx-tui is Apache-2.0 licensed.</div>
-		<ul aria-label="Footer">
-			<li><a href="#variables.basePath#gallery/">Gallery</a></li>
-			<li><a href="#variables.basePath#guides/">Guides</a></li>
-			<li><a href="https://github.com/ortus-boxlang/bx-tui">GitHub</a></li>
-			<li><a href="https://github.com/ortus-boxlang/bx-tui/issues">Issues</a></li>
-			<li><a href="https://boxlang.io">BoxLang</a></li>
-			<li><a href="https://github.com/ortus-boxlang/matchbox">MatchBox</a></li>
-		</ul>
+		<div class="bx-footer__brand">
+			<a class="bx-brand" href="#variables.basePath#" aria-label="bx-tui, home">
+				<img class="bx-brand__logo" src="#variables.basePath#assets/img/logo.svg" alt="" width="28" height="28">
+				<span class="bx-brand__name">bx-tui</span>
+			</a>
+			<p>Terminal UIs for BoxLang. One design and one API on the JVM and on MatchBox.</p>
+			<p class="bx-footer__dev">Developed by <a href="https://www.ortussolutions.com" rel="noopener">Ortus Solutions</a>.</p>
+			<ul class="bx-social" aria-label="Social links">
+				<bx:loop array="#variables.bxSocial#" item="s">
+					<li><a href="#encodeForHTMLAttribute( s.url )#" rel="noopener" aria-label="#encodeForHTML( s.label )#" title="#encodeForHTML( s.label )#">#bxsitesIcon( s.icon )#</a></li>
+				</bx:loop>
+			</ul>
+		</div>
+		<bx:loop array="#variables.bxFooterCols#" item="col">
+			<nav class="bx-footer__col" aria-label="#encodeForHTML( col.title )#">
+				<h2>#encodeForHTML( col.title )#</h2>
+				<ul>
+					<bx:loop array="#col.links#" item="l">
+						<li><a href="#bxFooterHref( l.u )#"<bx:if left( l.u, 4 ) == 'http'> rel="noopener"</bx:if>>#encodeForHTML( l.t )#</a></li>
+					</bx:loop>
+				</ul>
+			</nav>
+		</bx:loop>
+	</div>
+	<div class="bx-footer__bar">
+		<div class="bx-footer__bar-inner">
+			<span>&copy; #year( now() )# Ortus Solutions, Corp. Apache-2.0.</span>
+			<span><a href="https://boxlang.io" rel="noopener">Part of the BoxLang ecosystem</a> &middot; Built with <a href="https://bxsites.io" rel="noopener">BxSites</a></span>
+		</div>
 	</div>
 </footer></bx:output>

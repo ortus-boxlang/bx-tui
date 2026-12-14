@@ -1,6 +1,6 @@
 ---
 title: Models, store and context
-order: 15
+order: 10
 summary: Reactive models, the store, the context handed to every call, components and timers.
 ---
 

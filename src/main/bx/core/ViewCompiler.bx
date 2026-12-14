@@ -2,7 +2,7 @@
  * Turns the source of a view template into a plain template that runs the same on BoxLang and MatchBox.
  *
  * A view is written with tags such as <bx:panel> and the short attribute forms of the design. The runtimes differ in
- * what they accept (see docs/m7.md, T1 findings), so the loader compiles the text first:
+ * what they accept (see the known issues in docs/project/design.md), so the loader compiles the text first:
  *
  *   - text between tags and comments are removed, so a view never prints anything. Only tags and the body of
  *     <bx:script> are kept.

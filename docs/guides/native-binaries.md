@@ -1,6 +1,6 @@
 ---
 title: Native binaries
-order: 25
+order: 18
 summary: Build an app as one native binary with MatchBox, what is baked at build time and what is read at run time.
 ---
 

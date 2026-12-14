@@ -1,6 +1,6 @@
 ---
 title: CommandBox
-order: 3
+order: 4
 summary: What bx-tui can do for CommandBox modules today, what is only likely to work, and how to find out.
 ---
 

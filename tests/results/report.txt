@@ -1,0 +1,34 @@
+█▓▒▒░░░ TestBox v7.2.2+23 ░░░▒▒▓█
+_____________________________________________________________
+ 
+√src.test.bx.specs.DocsSpec (3053 ms)
+[Passed: 12] [Failed: 0] [Errors: 0] [Skipped: 0] [Suites/Specs: 2/12]
+ 
+( √ ) DocBox coverage 
+    ( √ ) finds a function, a property and a class without a comment (229 ms) 
+    ( √ ) accepts a comment with annotations between it and the declaration (7 ms) 
+    ( √ ) does not accept a plain block comment (7 ms) 
+    ( √ ) maps every source folder in bxsites.yaml so the API reference has a page for it (7 ms) 
+    ( √ ) finds no class, property or function in src/main/bx without a DocBox comment (1530 ms) 
+( √ ) Documentation pages 
+    ( √ ) finds a broken link (57 ms) 
+    ( √ ) reports a link to a page that does not exist (14 ms) 
+    ( √ ) has no relative link that does not resolve (1072 ms) 
+    ( √ ) gives every page a title, an order and a summary (43 ms) 
+    ( √ ) maps every function of TuiKit in the migration guide (4 ms) 
+    ( √ ) lists every guide on the guide index (5 ms) 
+    ( √ ) lists every reference, help and project page on the index of its section (8 ms) 
+ 
+ 
+=================================================================================
+Final Stats
+=================================================================================
+ 
+[Passed: 12] [Failed: 0] [Errors: 0] [Skipped: 0] [Bundles/Suites/Specs: 1/2/12]
+ 
+TestBox:        v7.2.2+23
+Duration:       4100 ms
+CFML Engine:    BoxLang 1.19.0+67
+Labels:         None
+ 
+√ Passed    - Skipped    !! Exception/Error    X Failure

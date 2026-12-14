@@ -12,7 +12,7 @@ bx-tui is a module for BoxLang. The same code runs on the JVM (`boxlang`) and on
 
 - BoxLang 1.20 or later on the JVM (the declared minimum, the specs also pass on 1.19), with JDK 21 to build
 - Optional: a MatchBox binary, to run the same code natively. The real terminal engine of MatchBox needs a build with the `tui` feature; the memory engine needs nothing
-- Optional: `python3` on Linux or macOS, for the [terminal pane](guides/terminal.md) and the [recorder tool](guides/recorder.md)
+- Optional: `python3` on Linux or macOS, for the [terminal pane](guides/terminal.md) and the [recorder tool](reference/bxtui-record.md)
 
 ## Build the module
 
@@ -87,7 +87,7 @@ println( frame.toText( true ) );
 ╰──────────────────────╯
 ```
 
-Write the same tree as tags in a view and the app folder takes care of models, actions and keys. The guides on [controls](guides/controls.md), [views](guides/views.md), [models and the store](guides/mvc.md), [conventions](guides/conventions.md) and [actions](guides/actions.md) go in that order.
+Write the same tree as tags in a view and the app folder takes care of models, actions and keys. The guides on [controls](reference/controls.md), [views](guides/views.md), [models and the store](guides/mvc.md), [conventions](guides/conventions.md) and [actions](guides/actions.md) go in that order.
 
 ## Run an example
 
@@ -114,6 +114,6 @@ MATCHBOX=/path/to/matchbox src/test/run.sh all
 
 - [Guides](guides/index.md): every guide, in reading order
 - [Migrating from TuiKit](guides/migrating.md), for BxOS and bx-agents
-- [The recorder tool](guides/recorder.md)
-- [Design](design.md), the plan every milestone follows
-- [API reference](api/docbox/index.md)
+- [The recorder tool](reference/bxtui-record.md)
+- [Design](project/design.md), the plan every milestone follows
+- [API reference](api/index.md)

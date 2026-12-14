@@ -6,7 +6,7 @@
 //   boxlang bin/bxtui-record.bxs info session.rec
 //
 // On MatchBox: matchbox --module build/module bin/bxtui-record.bxs info session.rec
-// The module must be installed so that bxModules.bxtui resolves. The logic is in the RecordTool class; see docs/guides/recorder.md.
+// The module must be installed so that bxModules.bxtui resolves. The logic is in the RecordTool class; see docs/reference/bxtui-record.md.
 import bxModules.bxtui.terminal.RecordTool;
 
 code = RecordTool::run( server.cli.args );

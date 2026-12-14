@@ -1,12 +1,12 @@
 ---
 title: Guides
-order: 3
+order: 5
 summary: How each part of the module works, in the order to read them.
 ---
 
 # Guides
 
-Start with [Getting started](../getting-started.md). The guides below go from the core types up to whole apps, then to the tools.
+Start with [Getting started](../getting-started.md). Lookup pages (controls, themes, keys, configuration, tools) are in the [reference](../reference/index.md). The guides below go from the core types up to whole apps, then to the tools.
 
 ## Core
 
@@ -14,16 +14,16 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Styling](styling.md): `Color`, `Style` and `Ansi`
 - [Text and cells](text-and-cells.md): `Text` and `Cell`
 - [Buffer](buffer.md): drawing, clipping, wide characters and output
-- [Events and keys](events.md): `Event` and `Key`
+- [Events and keys](../reference/events-and-keys.md): `Event` and `Key`
 - [Engines](engines.md): `Engine` and `MemoryEngine`
 - [Layout](layout.md): `Constraint` and `Layout::split`
 - [Running an app](running-an-app.md): `tui()` and the run loop
 
 ## Controls and views
 
-- [Element reference](controls.md): every core control
-- [Themes](themes.md): named styles for controls
-- [Polyfill controls](polyfill.md): text area, number, masked, slider, data grid, tree, date and time, form, markdown, syntax, image
+- [Controls](../reference/controls.md): every core control
+- [Themes](../reference/themes.md): named styles for controls
+- [Polyfill controls](../reference/polyfill-controls.md): text area, number, masked, slider, data grid, tree, date and time, form, markdown, syntax, image
 - [Components](components.md): tags that build a view
 - [Views](views.md): template views, layouts, components, the closure API
 
@@ -38,13 +38,13 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
 - [Examples](examples.md): eight apps that run on both runtimes
 - [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
-- [Version files](version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
+- [Version files](../reference/version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
 - [The replay gallery](replay-gallery.md): how the recordings of the site are declared, played and recorded again
 
 ## Moving to bx-tui and tools
 
 - [Migrating from TuiKit](migrating.md): BxOS function by function, and the terminal code of bx-agents
-- [The recorder tool](recorder.md): `bxtui-record` records, replays and describes terminal sessions; the examples are recorded as casts and GIFs
+- [The recorder tool](../reference/bxtui-record.md): `bxtui-record` records, replays and describes terminal sessions; the examples are recorded as casts and GIFs
 
 ## Engines
 
@@ -55,4 +55,3 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 
 - [Testing](testing.md): TestBox specs and MatchBox parity scripts
 - [Documenting code](documenting.md): the DocBox rules
-- [bx-ui-forms name clash](../bx-ui-forms-clash.md): result of the T11 check

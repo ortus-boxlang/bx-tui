@@ -1,6 +1,6 @@
 ---
 title: Examples
-order: 24
+order: 17
 summary: Eight small apps that run on BoxLang and MatchBox, what each one shows and how it is built.
 ---
 
@@ -49,7 +49,7 @@ Every example has the same shape, the [app folder](conventions.md):
 
 The [gallery](../gallery.md) of the site replays every recording in the browser, with play, pause, seek and speed controls.
 
-Each example has a recording: an animated GIF, an MP4 video (H.264, plays in browsers and QuickTime) and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time (`bxtop` uses the seeded fake provider and takes each sample with `r`). See [The recorder tool](recorder.md#recording-the-examples) for how they are made and how to add one.
+Each example has a recording: an animated GIF, an MP4 video (H.264, plays in browsers and QuickTime) and an [asciicast](https://docs.asciinema.org/manual/asciicast/v2/) file (`.cast`, for asciinema players). They are played from the tour of the example, `examples/NAME/tour.txt`, by the real app on the memory engine, so they are the same every time (`bxtop` uses the seeded fake provider and takes each sample with `r`). See [The recorder tool](../reference/bxtui-record.md#recording-the-examples) for how they are made and how to add one.
 
 | Example | GIF | MP4 | Cast |
 | --- | --- | --- | --- |

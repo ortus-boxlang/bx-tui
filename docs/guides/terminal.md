@@ -1,6 +1,6 @@
 ---
 title: Terminal pane
-order: 21
+order: 16
 summary: Run a child process in a pseudo-terminal and show it, with the emulator, the key encoder and the recorder.
 ---
 
@@ -64,7 +64,22 @@ emu.drain();               // replies the program asked for (cursor position, at
 emu.resize( 100, 30 );
 ```
 
-It handles printing with wide and combining characters, cursor movement, erase and edit, scroll regions and scrollback, the alternate screen, SGR (16, 256 and true colors, bold, dim, italic, underline, reverse, strike), line drawing, the common modes, window titles and replies. It never throws: unknown sequences are dropped. The full list is in the [M9 plan](../m9.md).
+It handles printing with wide and combining characters, cursor movement, erase and edit, scroll regions and scrollback, the alternate screen, SGR (16, 256 and true colors, bold, dim, italic, underline, reverse, strike), line drawing, the common modes, window titles and replies. It never throws: unknown sequences are dropped. The list follows.
+
+### What the emulator handles
+
+- Printing: UTF-8 text, wide characters (two cells), combining marks, autowrap with the pending wrap rule, tabs every 8 columns, `BS`, `CR`, `LF`, `VT`, `FF`, `BEL` (ignored), DEC special graphics (line drawing) through `ESC ( 0`.
+- Cursor: `CUU CUD CUF CUB CNL CPL CHA CUP HVP VPA`, `DECSC DECRC` (`ESC 7`, `ESC 8`, `CSI s`, `CSI u`), `IND NEL RI`, `DECTCEM` (`?25`).
+- Erase and edit: `ED EL ECH ICH DCH IL DL`, `SU SD`.
+- Scroll regions: `DECSTBM`, scrolling inside the region, scrollback only when the region is the whole main screen.
+- Alternate screen: `?47`, `?1047`, `?1049` (with cursor save and restore), cleared on entry.
+- Style: `SGR` 0 to 9, 21 to 29 (bold, dim, italic, underline, blink ignored, reverse, hidden ignored, strike), 30 to 37, 90 to 97, 40 to 47, 100 to 107, 38 and 48 with `5;n` and `2;r;g;b` (also the colon form), 39, 49.
+- Modes: `?1` (application cursor keys), `?7` (autowrap), `?2004` (bracketed paste), `?1000 ?1002 ?1003 ?1006` (mouse), `?1004` focus (recorded only).
+- Replies: `DSR 5` and `6`, `DA` (`CSI c`), `CSI > c`.
+- Strings: `OSC` ended by `BEL` or `ST` (title kept, others skipped), `DCS`, `APC`, `PM` skipped.
+- Reset: `RIS` (`ESC c`) and `DECSTR`.
+- Out of scope: sixel and images, double width or height lines, left and right margins, rectangular operations, charset G2 and G3.
+
 
 ## The control
 
@@ -91,7 +106,7 @@ recording.replay();                         // a ScriptedPty
 { type : "terminal", attributes : { id : "shell", recording : recording } }
 ```
 
-The command line tool [bxtui-record](recorder.md) records a program, prints the screen of a recording at given times and shows facts about it.
+The command line tool [bxtui-record](../reference/bxtui-record.md) records a program, prints the screen of a recording at given times and shows facts about it.
 
 A recording is JSON lines: a header with the size, then events `out` (what the child wrote), `in` (what the app sent), `size` and `exit`. Replay plays one output chunk for each read, so golden screens do not depend on timing or on a live process.
 

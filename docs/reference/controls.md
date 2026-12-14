@@ -1,12 +1,12 @@
 ---
-title: Element reference
-order: 8
+title: Controls
+order: 2
 summary: Every core control, its attributes, keys, mouse and actions.
 ---
 
-# Element reference
+# Controls
 
-Every core control is a class in `src/main/bx/controls/`. An element is a struct `{ type, attributes, children }` and the type is the control name. The reference below is taken from the class comments, so it stays true to the code. Each control has a golden record in `src/test/resources/golden/controls/` that checks what it draws, its keys, its mouse and its disabled state on BoxLang and on MatchBox. See [testing](testing.md).
+Every core control is a class in `src/main/bx/controls/`. An element is a struct `{ type, attributes, children }` and the type is the control name. The reference below is taken from the class comments, so it stays true to the code. Each control has a golden record in `src/test/resources/golden/controls/` that checks what it draws, its keys, its mouse and its disabled state on BoxLang and on MatchBox. See [testing](../guides/testing.md).
 
 ## Common to every control
 
@@ -233,7 +233,7 @@ Wraps its first child and shows a tip on the last row of its area while the poin
 
 ## Polyfill controls
 
-The text area, number, masked and password inputs, slider, data grid, tree, date and time pickers, form, Markdown, syntax view and image are in [Polyfill controls](polyfill.md).
+The text area, number, masked and password inputs, slider, data grid, tree, date and time pickers, form, Markdown, syntax view and image are in [Polyfill controls](polyfill-controls.md).
 
 ## Notes
 
@@ -244,4 +244,4 @@ The text area, number, masked and password inputs, slider, data grid, tree, date
 
 ## More controls
 
-The range slider, breadcrumbs, pager, search box, tree table, autocomplete and file picker are listed in the [polyfill guide](polyfill.md). Their actions follow the rule of the others: `change` carries the new value, `activate` or `select` a pick, `submit` a confirmed text.
+The range slider, breadcrumbs, pager, search box, tree table, autocomplete and file picker are listed in the [polyfill guide](polyfill-controls.md). Their actions follow the rule of the others: `change` carries the new value, `activate` or `select` a pick, `submit` a confirmed text.

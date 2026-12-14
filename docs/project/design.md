@@ -1,6 +1,6 @@
 ---
 title: Design
-order: 10
+order: 2
 summary: The approved design for bx-tui.
 ---
 
@@ -224,7 +224,7 @@ bx-tui is a module. Each control is a component class in its `components/` folde
 
 - Loops and conditions use `<bx:loop>` and `<bx:if>`.
 - **Attribute style: portable first.** `x-on:click` and `x-bind:rows` work on both runtimes. `@click` and `:rows` parse on MatchBox but not on BoxLang 1.19 (BoxLang#745, 1.21). `ViewCompiler` rewrites all of them before the template runs, so view templates may use either form; examples use `x-` and `#expr#`.
-- Tag names share one namespace with core and other modules. None of our names collide with the 49 core components. bx-ui-forms is a web module, so we keep the natural names.
+- Tag names share one namespace with core and other modules. None of our names collide with the 49 core components. bx-ui-forms is a web module. Tested with bx-ui-forms 1.2.2 on BoxLang 1.19: its tags `form`, `input`, `select`, `slider` and `textarea` do not overlap the tags of bx-tui, and a template can use both. If bx-tui added components with those names, the tag would go to one of the two modules with no error and no warning, and the winner depends on how the modules sit in the modules folder. So bx-tui ships no component named `input`, `select`, `textarea`, `slider` or `form` in the `bx` namespace, and any future input widget gets a name that cannot clash. Revisit if bx-ui-forms adds `window`, `row`, `panel`, `table` or `column`.
 
 ### Closure API
 
@@ -317,7 +317,7 @@ In debug mode views, components and themes are watched, redrawn on change, and s
 
 ## 16. Pseudo-terminal
 
-A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig. Built in M9, see [m9.md](m9.md) and the [terminal guide](guides/terminal.md): neither runtime opens a pty, so both start a Python 3 helper with `systemExecute` and talk to it through spool files.
+A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the `tools/` recorders in BxRig. See the [terminal guide](../guides/terminal.md): neither runtime opens a pty, so both start a Python 3 helper with `systemExecute` and talk to it through spool files.
 
 ## 17. Demos at release
 
@@ -373,14 +373,14 @@ The extensions design is written before M5 starts. Windows OS CI runs from M2.
 
 ## 21. Risks
 
-- Tag name clashes with other modules. M1 tests it.
+- Tag name clashes with other modules. Checked against bx-ui-forms, see the note on tag names in the view section.
 - Module component behavior on 1.20 and MatchBox could diverge on edge cases (async bodies, error paths). The conformance suite covers them.
 - Reactivity limits above (no read tracking, `arrayClear()` and friends).
 - Windows legacy console support is limited by choice.
 
 ## 22. Known issues
 
-Found while building M7 and M8. Each is worked around in bx-tui. The M8 findings are also in [m8.md](m8.md).
+Found while building M7 and M8. Each is worked around in bx-tui.
 
 | Runtime | Issue | Workaround |
 | --- | --- | --- |

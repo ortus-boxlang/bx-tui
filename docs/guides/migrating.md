@@ -1,6 +1,6 @@
 ---
 title: Migrating from TuiKit
-order: 22
+order: 20
 summary: Move a BxOS screen from TuiKit to bx-tui function by function, and a checklist for the terminal code of bx-agents.
 ---
 
@@ -137,7 +137,7 @@ themes.register( "frappe", {
 
 BxOS keeps four recorders in `tools/`: `record-controlcenter.py`, `record-timemachine.py`, `record-wizard.py` and `record-term.py`. Each is a Python script that runs a command in a pty, plays scripted keys, emulates the screen with `pyte`, draws each frame with Pillow and encodes an MP4 and a GIF with `ffmpeg`. `record-term.py` is the general one (`--cmd`, `--script` with `[ seconds, action, screenshot ]` steps, `--cols`, `--rows`); the other three are fixed to one screen. The rest of `tools/` (`gen-*.py`, `render-icon-theme.js` and others) makes assets and is not a recorder.
 
-`bin/bxtui-record.bxs` replaces the pty, key script and emulator part: `record` runs the command and writes the session, `frames` prints the screen at the times you give. It stays out of image encoding on purpose. To keep the Pillow and `ffmpeg` step, ask for the frames as JSON (`--format json`: one line per frame with the cell grid, colours and flags) and feed them to the drawing code of `record-term.py` in place of its `pyte` screen. See [the recorder tool](recorder.md). `record` takes the same idea as the `--script` of `record-term.py`, as a text file of `wait`, `keys` and `key` lines.
+`bin/bxtui-record.bxs` replaces the pty, key script and emulator part: `record` runs the command and writes the session, `frames` prints the screen at the times you give. It stays out of image encoding on purpose. To keep the Pillow and `ffmpeg` step, ask for the frames as JSON (`--format json`: one line per frame with the cell grid, colours and flags) and feed them to the drawing code of `record-term.py` in place of its `pyte` screen. See [the recorder tool](../reference/bxtui-record.md). `record` takes the same idea as the `--script` of `record-term.py`, as a text file of `wait`, `keys` and `key` lines.
 
 ## bx-agents
 
@@ -157,7 +157,7 @@ BxOS keeps four recorders in `tools/`: `record-controlcenter.py`, `record-timema
 | Esc and Ctrl+C give `BxAgents.WizardAbort` | `Prompts.cancelled()` is true after Escape | close | Translate `cancelled()` into your abort |
 | Chat screen: header, scrolling transcript, message box, hint row, slash menu, `/settings`, notes, sessions, `@file` and pictures, context meter, prompt styles | `log`, `textarea`, `markdown`, `syntax`, `listbox`, the command palette, windows, `image` | close | Every part has a control. The chat itself is not a control: see [the chat example](examples.md) for the shape. Keys are the [keymap](actions.md): bind `ctrl+p` and friends to actions |
 | Markdown answers with rounded tables and coloured code blocks | `markdown` and `syntax` | close | bx-tui draws Markdown tables as box tables and highlights code; the theme tokens are `md.*` and `syntax.*` |
-| `CastRecorder`, `--record=demo.cast` (asciicast v2: `[ seconds, "o", text ]`, header, `r` for resize) | `Recorder`, [`bxtui-record`](recorder.md) | close | Both keep only terminal output and size. The bx-tui file is its own JSON line format (`t` in milliseconds, kinds `out`, `in`, `size`, `exit`) and has no asciicast reader or writer yet |
+| `CastRecorder`, `--record=demo.cast` (asciicast v2: `[ seconds, "o", text ]`, header, `r` for resize) | `Recorder`, [`bxtui-record`](../reference/bxtui-record.md) | close | Both keep only terminal output and size. The bx-tui file is its own JSON line format (`t` in milliseconds, kinds `out`, `in`, `size`, `exit`) and has no asciicast reader or writer yet |
 | `StartupSpinner` | `spinner` | equal | One line with a frame that moves on each tick |
 
 Not covered by bx-tui: the vault, the sessions store, `@file` search (`FileIndex`) and clipboard pictures (`ClipboardImage`) are bx-agents features. bx-tui has the `filepicker` control for choosing a path.

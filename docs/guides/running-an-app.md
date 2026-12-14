@@ -1,6 +1,6 @@
 ---
 title: Running an app
-order: 8
+order: 7
 summary: The tui() function, engine selection and the run loop.
 ---
 
@@ -23,7 +23,7 @@ result = app.run(
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `debug` | `false` | Reserved for `tui.log` and hot reload. Stored in the options, no effect yet |
+| `debug` | `false` | Turns on `tui.log`, the `f12` overlay and hot reload, see [Debugging](debugging.md) |
 | `engine` | `"auto"` | `auto`, `memory`, `tamboui` or `ratatui` |
 | `mode` | `"fullscreen"` | `fullscreen` (alternate screen) or `inline` (scrollback) |
 | `theme` | `"default"` | Starting theme. Stored in the options |

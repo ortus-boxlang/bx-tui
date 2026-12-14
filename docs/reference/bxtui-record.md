@@ -1,12 +1,12 @@
 ---
-title: The recorder tool
-order: 23
+title: bxtui-record
+order: 7
 summary: bxtui-record records a program in a pseudo-terminal, prints the screen of a recording at given times, and shows facts about it.
 ---
 
 # The recorder tool
 
-`bin/bxtui-record.bxs` is a command line tool over `Recorder` and `Recording` (see [Terminal pane](terminal.md)). It replaces the pty, key script and emulator part of the recorders that BxOS keeps in `tools/` (see [Migrating from TuiKit](migrating.md)). It runs on BoxLang and on MatchBox. The logic is in the `RecordTool` class, so the commands are tested without a process.
+`bin/bxtui-record.bxs` is a command line tool over `Recorder` and `Recording` (see [Terminal pane](../guides/terminal.md)). It replaces the pty, key script and emulator part of the recorders that BxOS keeps in `tools/` (see [Migrating from TuiKit](../guides/migrating.md)). It runs on BoxLang and on MatchBox. The logic is in the `RecordTool` class, so the commands are tested without a process.
 
 ```bash
 boxlang bin/bxtui-record.bxs record --out session.rec --cols 100 --rows 30 --shell ls -l
@@ -98,7 +98,7 @@ The times in the recording are real unless `--step` was given, so pick frame tim
 
 ## Recording the examples
 
-The recordings of the [examples](examples.md) (a `.cast`, a `.gif` and an `.mp4` each, in `docs/assets/recordings/`) are made without a terminal and without a pseudo-terminal. Three pieces do it:
+The recordings of the [examples](../guides/examples.md) (a `.cast`, a `.gif` and an `.mp4` each, in `docs/assets/recordings/`) are made without a terminal and without a pseudo-terminal. Three pieces do it:
 
 | Piece | Does |
 | --- | --- |
@@ -140,14 +140,14 @@ One step on each line, `#` starts a comment:
 
 1. Write `examples/NAME/tour.txt`. Try it with `boxlang bin/bxtui-record-examples.bxs NAME --out /tmp/casts` and turn the cast into a GIF to look at it.
 2. In `tools/Showcase.bx` add the name to `names()` and a case to `make()` that builds the app on the memory engine at the size it is given (`engine : "memory"`, `width`, `height`, and the test environment when the example has one, so nothing is written outside the temp folder). An example with an `Example.make()` is one line.
-3. Run `bin/record-examples.sh NAME` (cast, GIF and MP4), add the GIF and the MP4 link to the readme of the example and to [Examples](examples.md), and add the name to `bin/record-examples.sh all`. `RecordingsSpec` and `TourSpec` then check the tour, the cast, the GIF size (under 1.5 MB) and the MP4 (under 2 MB).
+3. Run `bin/record-examples.sh NAME` (cast, GIF and MP4), add the GIF and the MP4 link to the readme of the example and to [Examples](../guides/examples.md), and add the name to `bin/record-examples.sh all`. `RecordingsSpec` and `TourSpec` then check the tour, the cast, the GIF size (under 1.5 MB) and the MP4 (under 2 MB).
 
 `bxtop` is recorded this way. Its case in `Showcase::make()` uses the seeded fake provider and the manual interval (the same as `BXTOP_PROVIDER=fake BXTOP_INTERVAL=0`), so the tour takes each sample with `r` and every machine draws the same frames.
 
 ## Recordings in specs
 
-A recording replays without a process, so a spec can draw it and compare the screen with a golden file. See [Terminal pane](terminal.md) for `Recorder::load`, `Recording.finalScreen()` and the `terminal` control, and [Testing](testing.md) for goldens. `Recording` also has `duration()` and `emulatorAt( ms )`, which `frames` uses.
+A recording replays without a process, so a spec can draw it and compare the screen with a golden file. See [Terminal pane](../guides/terminal.md) for `Recorder::load`, `Recording.finalScreen()` and the `terminal` control, and [Testing](../guides/testing.md) for goldens. `Recording` also has `duration()` and `emulatorAt( ms )`, which `frames` uses.
 
 bx-agents records its chat as an asciicast v2 file (`bxAgents chat --record=demo.cast`). That is a different format from this one and bx-tui has no reader for it.
 
-The site plays these casts in the [replay gallery](replay-gallery.md); the guide there says how to add a recording to it.
+The site plays these casts in the [replay gallery](../guides/replay-gallery.md); the guide there says how to add a recording to it.

@@ -1,6 +1,6 @@
 ---
 title: Events and keys
-order: 6
+order: 5
 summary: Event, the record of what happened, and Key, which reads and writes shortcut strings.
 ---
 

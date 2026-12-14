@@ -1,6 +1,6 @@
 ---
 title: Prompts and wizard
-order: 20
+order: 14
 summary: Inline prompts and the wizard.
 ---
 

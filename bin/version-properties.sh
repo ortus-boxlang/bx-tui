@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# version-properties: write and check the version file of the module, like BoxLang does. See docs/guides/version-files.md.
+# version-properties: write and check the version file of the module, like BoxLang does. See docs/reference/version-files.md.
 #
 #   bin/version-properties.sh generate snapshot|latest OUTDIR [MATCHBOX_PROPERTIES]
 #       writes OUTDIR/version-snapshot.properties or OUTDIR/version-latest.properties

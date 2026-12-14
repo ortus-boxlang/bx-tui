@@ -1,6 +1,6 @@
 /**
  * Makes the apps of the examples for a recording and records them. It lives in tools/ and not in the module because it
- * needs the example folders. bin/bxtui-record-examples.bxs is the command line over it; see docs/guides/recorder.md.
+ * needs the example folders. bin/bxtui-record-examples.bxs is the command line over it; see docs/reference/bxtui-record.md.
  *
  * Every example is made on the memory engine at the size its tour asks for, in the test environment where the example has
  * one (so nothing is written outside the temp folder), and then played by TourPlayer.
