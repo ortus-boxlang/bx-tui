@@ -24,7 +24,7 @@ Example:
   engine.toText();
 
 What matchbox-tui cannot do yet shows here: there is no inline mode (enter throws EngineUnavailableException), no mouse
-release or drag events, and no reverse or strike styles. See docs/m3.md.
+release or drag events, and no reverse or strike styles. See docs/guides/ratatui.md.
 
 Like the other engines, this class follows the Engine interface method for method without writing implements, and
 RatatuiEngineSpec checks that every method of the interface exists here.

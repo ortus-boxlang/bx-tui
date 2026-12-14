@@ -1,6 +1,6 @@
 ---
 title: Documenting Code
-order: 6
+order: 24
 summary: The DocBox rules every class follows.
 ---
 
@@ -41,7 +41,7 @@ State goes in `property` declarations with a doc comment. Internal helpers are `
 
 ## API reference
 
-The [API reference](../api/docbox/index.md) is generated from these comments by `bxSites docbox`, so a missing comment is a missing page section.
+The [API reference](../api/index.md) is generated from these comments by `bxSites docbox`, so a missing comment is a missing page section.
 
 ```bash
 bxSites docbox

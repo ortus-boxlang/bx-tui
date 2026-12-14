@@ -1,6 +1,6 @@
 ---
 title: Engines
-order: 7
+order: 5
 summary: The Engine contract and the MemoryEngine used for tests, goldens and recordings.
 ---
 

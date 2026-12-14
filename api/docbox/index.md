@@ -1,9 +1,9 @@
 ---
-title: "bx-tui API"
+title: "Class reference"
 tags: [api, docbox]
 ---
 
-# bx-tui API
+# Class reference
 
 ## Packages
 

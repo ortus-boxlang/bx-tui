@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bxtui.matchbox.io/sitemap.xml
+Sitemap: https://bxtui.boxlang.io/sitemap.xml

@@ -1,0 +1,882 @@
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Design - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Design">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;bxtui.boxlang.io&#x2f;project&#x2f;design&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="The approved design for bx-tui.">
+		<meta property="og:description" content="The approved design for bx-tui.">
+	
+
+	
+	
+
+	
+	
+		<link rel="icon" href="/assets/img/logo.svg">
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/assets/theme/style.d8f8956e.css">
+
+	
+	<link rel="stylesheet" href="/assets/bundle.3a39e822.css">
+
+	
+	
+		<style>
+			
+			
+				:root {
+					--bxsites-accent: #00855a;
+					--bxsites-link: #00855a;
+					--bxsites-link-hover: color-mix( in srgb, #00855a 85%, black );
+				}
+			
+			
+			
+				[data-theme="dark"] {
+					--bxsites-accent: #34d399;
+					--bxsites-link: #34d399;
+					--bxsites-link-hover: color-mix( in srgb, #34d399 85%, white );
+				}
+			
+		</style>
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/assets/vendor/alpine/cdn.min.js" defer></script>
+	<link rel="preload" href="/assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+	<style>
+		/* JetBrains Mono (OFL, assets/fonts/jetbrains-mono) is hosted here, with the box drawing and block glyphs the recordings need. */
+		@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("/assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2"); }
+		@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("/assets/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2"); }
+	</style>
+	<meta name="theme-color" content="#04121a">
+
+</head>
+
+
+<body
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	
+
+<a class="bx-skip" href="#main-content">Skip to the content</a>
+	<header class="bx-header" x-data="{ menu: false }" @keydown.escape.window="menu = false">
+		<div class="bx-header__row">
+			
+			
+				<button class="bx-header__tree" type="button" @click="navOpen = !navOpen" :aria-expanded="navOpen.toString()" aria-controls="bxsites-sidebar" aria-label="Toggle navigation">
+					<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+				</button>
+			
+
+			<a class="bx-brand" href="/" aria-label="bx-tui, home">
+				<img class="bx-brand__logo" src="/assets/img/logo.svg" alt="" width="28" height="28">
+				<span class="bx-brand__name">bx-tui</span>
+			</a>
+
+			<nav class="bx-primary" id="bx-primary" aria-label="Primary" :class="{ 'is-open': menu }">
+				<ul class="bx-primary__list">
+					
+						<li><a href="/getting-started/" aria-current="page">Docs</a></li>
+					
+						<li><a href="/gallery/">Gallery</a></li>
+					
+						<li><a href="/guides/">Guides</a></li>
+					
+						<li><a href="/reference/">Reference</a></li>
+					
+						<li><a href="/api/">API</a></li>
+					
+						<li><a href="/help/">Help</a></li>
+					
+					<li class="bx-primary__github"><a href="https://github.com/ortus-boxlang/bx-tui" rel="noopener">GitHub<span class="bx-ext" aria-hidden="true">&nearr;</span></a></li>
+				</ul>
+				<details class="bx-eco">
+					<summary>BoxLang <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></summary>
+					<ul class="bx-eco__list" aria-label="The BoxLang ecosystem">
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;boxlang.io" rel="noopener"><strong>BoxLang</strong><span>The language and runtime</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;matchbox" rel="noopener"><strong>MatchBox</strong><span>BoxLang as a native binary</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;commandbox.boxlang.io" rel="noopener"><strong>CommandBox</strong><span>CLI, package manager and server</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;bxsites.io" rel="noopener"><strong>BxSites</strong><span>Documentation sites</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;bxagents.ai" rel="noopener"><strong>BxAgents</strong><span>AI agents for BoxLang</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;bxplaywright.boxlang.io" rel="noopener"><strong>BxPlaywright</strong><span>Browser automation and testing</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;bxaudio.boxlang.io" rel="noopener"><strong>BxAudio</strong><span>Audio from BoxLang</span></a></li>
+						
+							<li><a href="https&#x3a;&#x2f;&#x2f;www.ortussolutions.com" rel="noopener"><strong>Ortus Solutions</strong><span>The company behind BoxLang</span></a></li>
+						
+					</ul>
+				</details>
+			</nav>
+
+		
+			<div class="bx-header__search">
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+</div>
+		
+
+			<div class="bx-header__tools">
+				
+				<a class="bx-icon-btn bx-header__star" href="https://github.com/ortus-boxlang/bx-tui" rel="noopener" aria-label="bx-tui on GitHub" title="bx-tui on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg></a>
+				<button type="button" class="bx-icon-btn theme-toggle" @click="dark = !dark" aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+				<button class="bx-icon-btn bx-header__menu" type="button" @click="menu = !menu" :aria-expanded="menu.toString()" aria-controls="bx-primary" aria-label="Menu">
+					<svg x-show="!menu" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+					<svg x-show="menu" x-cloak viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+				</button>
+			</div>
+		</div>
+	</header>
+	<span id="main-content" class="bx-skip-target"></span>
+
+
+	
+	<div class="container-fluid">
+		
+		<div class="row" :class="{ 'bxsites-nav-collapsed' : !navOpen }">
+			
+			<aside class="col-lg-3 col-xl-2 sidebar" id="bxsites-sidebar" x-show="navOpen" x-cloak>
+				
+				
+				<ul class="nav flex-column"><li class="nav-item"><a class="nav-link" href="/index.html">Home</a></li><li class="nav-item"><a class="nav-link" href="/getting-started/index.html">Getting Started</a></li><li class="nav-item"><a class="nav-link" href="/gallery/index.html">Gallery</a></li><li class="nav-item"><a class="nav-link" href="/commandbox/index.html">CommandBox</a></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/guides/index.html">Guides</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle Guides section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/guides/geometry/index.html">Geometry</a></li><li class="nav-item"><a class="nav-link" href="/guides/styling/index.html">Styling</a></li><li class="nav-item"><a class="nav-link" href="/guides/text-and-cells/index.html">Text and Cells</a></li><li class="nav-item"><a class="nav-link" href="/guides/buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/guides/engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/guides/layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/guides/running-an-app/index.html">Running an app</a></li><li class="nav-item"><a class="nav-link" href="/guides/components/index.html">Components</a></li><li class="nav-item"><a class="nav-link" href="/guides/views/index.html">Views</a></li><li class="nav-item"><a class="nav-link" href="/guides/mvc/index.html">Models, store and context</a></li><li class="nav-item"><a class="nav-link" href="/guides/conventions/index.html">Conventions</a></li><li class="nav-item"><a class="nav-link" href="/guides/actions/index.html">Actions and keys</a></li><li class="nav-item"><a class="nav-link" href="/guides/windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/guides/prompts/index.html">Prompts and wizard</a></li><li class="nav-item"><a class="nav-link" href="/guides/debugging/index.html">Debugging</a></li><li class="nav-item"><a class="nav-link" href="/guides/terminal/index.html">Terminal pane</a></li><li class="nav-item"><a class="nav-link" href="/guides/examples/index.html">Examples</a></li><li class="nav-item"><a class="nav-link" href="/guides/native-binaries/index.html">Native binaries</a></li><li class="nav-item"><a class="nav-link" href="/guides/replay-gallery/index.html">The replay gallery</a></li><li class="nav-item"><a class="nav-link" href="/guides/migrating/index.html">Migrating from TuiKit</a></li><li class="nav-item"><a class="nav-link" href="/guides/tamboui/index.html">TamboUI engine</a></li><li class="nav-item"><a class="nav-link" href="/guides/ratatui/index.html">The ratatui engine</a></li><li class="nav-item"><a class="nav-link" href="/guides/testing/index.html">Testing</a></li><li class="nav-item"><a class="nav-link" href="/guides/documenting/index.html">Documenting Code</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/reference/index.html">Reference</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle Reference section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/reference/controls/index.html">Controls</a></li><li class="nav-item"><a class="nav-link" href="/reference/polyfill-controls/index.html">Polyfill controls</a></li><li class="nav-item"><a class="nav-link" href="/reference/themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/reference/events-and-keys/index.html">Events and keys</a></li><li class="nav-item"><a class="nav-link" href="/reference/configuration/index.html">Configuration</a></li><li class="nav-item"><a class="nav-link" href="/reference/bxtui-record/index.html">bxtui-record</a></li><li class="nav-item"><a class="nav-link" href="/reference/version-files/index.html">Version files</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/project/index.html">Project</a><button type="button" class="nav-toggle" aria-expanded="true" aria-label="Toggle Project section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested"><li class="nav-item"><a class="nav-link active" href="/project/design/index.html">Design</a></li><li class="nav-item"><a class="nav-link" href="/project/extensions/index.html">Extensions</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/help/index.html">Help</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle Help section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/help/faq/index.html">FAQ</a></li><li class="nav-item"><a class="nav-link" href="/help/troubleshooting/index.html">Troubleshooting</a></li><li class="nav-item"><a class="nav-link" href="/help/getting-help/index.html">Getting help</a></li><li class="nav-item"><a class="nav-link" href="/help/contributing/index.html">Contributing</a></li><li class="nav-item"><a class="nav-link" href="/help/release-notes/index.html">Release notes</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/index.html">API</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle API section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/index.html">Class reference</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle Class reference section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/bifs/index.html">bifs</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle bifs section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/bifs/Tui/index.html">Tui</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/components/index.html">components</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle components section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Card/index.html">Card</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Checkboxgroup/index.html">Checkboxgroup</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Code/index.html">Code</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Datagrid/index.html">Datagrid</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Datepicker/index.html">Datepicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Filepicker/index.html">Filepicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Formsubmit/index.html">Formsubmit</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/List/index.html">List</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Listbox/index.html">Listbox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Logview/index.html">Logview</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Maskedinput/index.html">Maskedinput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Md/index.html">Md</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Menubar/index.html">Menubar</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Multiselect/index.html">Multiselect</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Numberinput/index.html">Numberinput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Panel/index.html">Panel</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Radiogroup/index.html">Radiogroup</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Rangeslider/index.html">Rangeslider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Searchbox/index.html">Searchbox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Slot/index.html">Slot</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Stepper/index.html">Stepper</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Syntaxview/index.html">Syntaxview</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Term/index.html">Term</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Textarea/index.html">Textarea</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Textinput/index.html">Textinput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Timepicker/index.html">Timepicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Treetable/index.html">Treetable</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Use/index.html">Use</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/components/Window/index.html">Window</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/controls/index.html">controls</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle controls section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Autocomplete/index.html">Autocomplete</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Badge/index.html">Badge</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Box/index.html">Box</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Breadcrumbs/index.html">Breadcrumbs</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Button/index.html">Button</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Checkbox/index.html">Checkbox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/CheckboxGroup/index.html">CheckboxGroup</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Column/index.html">Column</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/DataGrid/index.html">DataGrid</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/DatePicker/index.html">DatePicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Divider/index.html">Divider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/FilePicker/index.html">FilePicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Form/index.html">Form</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/FormSubmit/index.html">FormSubmit</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Gauge/index.html">Gauge</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Grid/index.html">Grid</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Heat/index.html">Heat</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Image/index.html">Image</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Label/index.html">Label</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/ListBox/index.html">ListBox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Log/index.html">Log</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Markdown/index.html">Markdown</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/MaskedInput/index.html">MaskedInput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/MenuBar/index.html">MenuBar</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/MultiSelect/index.html">MultiSelect</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/NumberInput/index.html">NumberInput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Pager/index.html">Pager</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Paragraph/index.html">Paragraph</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Password/index.html">Password</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Progress/index.html">Progress</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/RadioGroup/index.html">RadioGroup</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/RangeSlider/index.html">RangeSlider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Row/index.html">Row</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Scroll/index.html">Scroll</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/SearchBox/index.html">SearchBox</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Segmented/index.html">Segmented</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Select/index.html">Select</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Slider/index.html">Slider</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Spacer/index.html">Spacer</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Sparkline/index.html">Sparkline</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Spinner/index.html">Spinner</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Split/index.html">Split</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Stack/index.html">Stack</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/SyntaxView/index.html">SyntaxView</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Table/index.html">Table</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Tabs/index.html">Tabs</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Terminal/index.html">Terminal</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/TextArea/index.html">TextArea</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/TextInput/index.html">TextInput</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/TimePicker/index.html">TimePicker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Toast/index.html">Toast</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Toggle/index.html">Toggle</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Tooltip/index.html">Tooltip</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/Tree/index.html">Tree</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/controls/TreeTable/index.html">TreeTable</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/core/index.html">core</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle core section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Ansi/index.html">Ansi</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Buffer/index.html">Buffer</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Cell/index.html">Cell</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Color/index.html">Color</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Constraint/index.html">Constraint</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Control/index.html">Control</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Controls/index.html">Controls</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/DebugLog/index.html">DebugLog</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Elements/index.html">Elements</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Engine/index.html">Engine</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Engines/index.html">Engines</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Event/index.html">Event</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Interaction/index.html">Interaction</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Key/index.html">Key</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Layout/index.html">Layout</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Painter/index.html">Painter</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Rect/index.html">Rect</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Renderer/index.html">Renderer</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Scene/index.html">Scene</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Size/index.html">Size</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Style/index.html">Style</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Text/index.html">Text</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Theme/index.html">Theme</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Themes/index.html">Themes</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Tui/index.html">Tui</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/Ui/index.html">Ui</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/ViewBuilder/index.html">ViewBuilder</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/core/ViewCompiler/index.html">ViewCompiler</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/engines/index.html">engines</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle engines section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/engines/Capabilities/index.html">Capabilities</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/engines/MemoryEngine/index.html">MemoryEngine</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/engines/RatatuiEngine/index.html">RatatuiEngine</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/engines/TamboEngine/index.html">TamboEngine</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/mvc/index.html">mvc</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle mvc section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Actions/index.html">Actions</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/App/index.html">App</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/AppLoader/index.html">AppLoader</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Assets/index.html">Assets</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Baker/index.html">Baker</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Component/index.html">Component</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Context/index.html">Context</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Events/index.html">Events</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Keymap/index.html">Keymap</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Model/index.html">Model</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Palette/index.html">Palette</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Prompts/index.html">Prompts</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Reactive/index.html">Reactive</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Reloader/index.html">Reloader</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Resources/index.html">Resources</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Store/index.html">Store</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/ThemeFiles/index.html">ThemeFiles</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Timers/index.html">Timers</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/ViewRenderer/index.html">ViewRenderer</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Windows/index.html">Windows</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/mvc/Wizard/index.html">Wizard</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/polyfill/index.html">polyfill</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle polyfill section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Calendar/index.html">Calendar</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Decoder/index.html">Decoder</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Graphics/index.html">Graphics</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Inline/index.html">Inline</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Kit/index.html">Kit</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Markup/index.html">Markup</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Pixels/index.html">Pixels</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/polyfill/Tokenizer/index.html">Tokenizer</a></li></ul></li><li class="nav-item nav-item--group"><div class="nav-group-header"><a class="nav-link" href="/api/docbox/terminal/index.html">terminal</a><button type="button" class="nav-toggle" aria-expanded="false" aria-label="Toggle terminal section"><span class="nav-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span></button></div><ul class="nav flex-column nav--nested bxsites-nav-nested" hidden><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Cast/index.html">Cast</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Emulator/index.html">Emulator</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/HelperPty/index.html">HelperPty</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Input/index.html">Input</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Pty/index.html">Pty</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/PtyHelper/index.html">PtyHelper</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/PtyStreamHelper/index.html">PtyStreamHelper</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Recorder/index.html">Recorder</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Recording/index.html">Recording</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/RecordingPty/index.html">RecordingPty</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/RecordTool/index.html">RecordTool</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/ScriptedPty/index.html">ScriptedPty</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/StreamPty/index.html">StreamPty</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/Tour/index.html">Tour</a></li><li class="nav-item"><a class="nav-link" href="/api/docbox/terminal/TourPlayer/index.html">TourPlayer</a></li></ul></li></ul></li></ul></li></ul>
+				<a class="bxsites-powered-by" href="https://bxsites.io" target="_blank" rel="noopener noreferrer">
+					<img class="bxsites-powered-by__logo" src="/assets/bxsites-logo.svg" alt="" aria-hidden="true"> <span>Powered by BxSites</span>
+				</a>
+			</aside>
+
+			
+			<main class="col-lg-9 col-xl-10 content">
+					
+
+	
+	<article class="page-content">
+		
+		
+		
+		
+		
+		
+			<nav class="breadcrumb-nav mb-3" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="/project/index.html">Project</a></li><li class="breadcrumb-item active" aria-current="page">Design</li></ol></nav>
+		
+		
+		<h1 class="page-title" id="page-title">
+			<a href="#page-title" id="page-title" class="anchor"></a>
+			
+			Design
+		</h1>
+		
+		
+			<p class="page-summary">The approved design for bx-tui.</p>
+		
+		
+		
+		
+		
+		
+		
+			<nav class="toc bxsites-toc mb-4" aria-label="On this page"><div class="toc-title bxsites-toc__title"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v16"/><path d="M6 8h6"/><path d="M6 14h9"/><path d="M6 20h4"/></svg> On this page</div><ul class="list-unstyled"><li class="toc-level-2"><a href="#1-goal">1. Goal</a></li><li class="toc-level-3"><a href="#non-goals">Non-goals</a></li><li class="toc-level-3"><a href="#principles">Principles</a></li><li class="toc-level-3"><a href="#naming">Naming</a></li><li class="toc-level-2"><a href="#2-what-is-verified">2. What is verified</a></li><li class="toc-level-2"><a href="#3-entry-point">3. Entry point</a></li><li class="toc-level-2"><a href="#4-engines-and-layers">4. Engines and layers</a></li><li class="toc-level-3"><a href="#memory-engine">Memory engine</a></li><li class="toc-level-3"><a href="#terminal-detection">Terminal detection</a></li><li class="toc-level-3"><a href="#screen-modes">Screen modes</a></li><li class="toc-level-2"><a href="#5-mouse">5. Mouse</a></li><li class="toc-level-2"><a href="#6-conventions-coldbox-style">6. Conventions &#x28;ColdBox style&#x29;</a></li><li class="toc-level-2"><a href="#7-mvc">7. MVC</a></li><li class="toc-level-3"><a href="#injected-references">Injected references</a></li><li class="toc-level-3"><a href="#reactivity-through-bx">Reactivity through &#x24;bx</a></li><li class="toc-level-2"><a href="#8-context">8. Context</a></li><li class="toc-level-2"><a href="#9-views">9. Views</a></li><li class="toc-level-3"><a href="#component-tags-module-components">Component tags &#x28;module components&#x29;</a></li><li class="toc-level-3"><a href="#closure-api">Closure API</a></li><li class="toc-level-3"><a href="#layout">Layout</a></li><li class="toc-level-3"><a href="#events-from-controls">Events from controls</a></li><li class="toc-level-2"><a href="#10-controls">10. Controls</a></li><li class="toc-level-2"><a href="#11-actions-and-shortcuts">11. Actions and shortcuts</a></li><li class="toc-level-2"><a href="#12-windows-in-app">12. Windows &#x28;in-app&#x29;</a></li><li class="toc-level-2"><a href="#13-themes">13. Themes</a></li><li class="toc-level-2"><a href="#14-events-and-extensions">14. Events and extensions</a></li><li class="toc-level-2"><a href="#15-debug-mode-and-hot-reload">15. Debug mode and hot reload</a></li><li class="toc-level-2"><a href="#16-pseudo-terminal">16. Pseudo-terminal</a></li><li class="toc-level-2"><a href="#17-demos-at-release">17. Demos at release</a></li><li class="toc-level-2"><a href="#18-migration">18. Migration</a></li><li class="toc-level-2"><a href="#19-gap-list">19. Gap list</a></li><li class="toc-level-2"><a href="#20-milestones">20. Milestones</a></li><li class="toc-level-2"><a href="#21-risks">21. Risks</a></li><li class="toc-level-2"><a href="#22-known-issues">22. Known issues</a></li></ul></nav>
+		
+		
+		
+
+		
+		<h1 id="bx-tui-design"><a href="#bx-tui-design" id="bx-tui-design" name="bx-tui-design" class="anchor"></a>bx-tui design</h1>
+<p>Status: approved plan v5, not built yet. Nothing here is code. Items marked <strong>spike</strong> must be proven before we rely on them. The event and extension design is in <a href="/project/extensions/index.html">extensions.md</a>.</p>
+<h2 id="1-goal"><a href="#1-goal" id="1-goal" name="1-goal" class="anchor"></a>1. Goal</h2>
+<p><code>bx-tui</code> is <strong>the</strong> terminal UI module for BoxLang. One API and one design that behave the same on:</p>
+<ul>
+<li>the JVM (<code>boxlang</code>, <code>bx</code>, MiniServer, any JVM host), and</li>
+<li>native binaries built with MatchBox (the Rust runtime).</li>
+</ul>
+<p>An app written against <code>bx-tui</code> must not know which runtime it runs on. When the two runtimes differ, MatchBox changes to match BoxLang, unless the feature is a blatant JVM-only one.</p>
+<p>First consumers: BxRig (replaces its <code>TuiKit</code>), bx-agents, and the BxRig developer tools (the terminal recorders).</p>
+<h3 id="non-goals"><a href="#non-goals" id="non-goals" name="non-goals" class="anchor"></a>Non-goals</h3>
+<ul>
+<li>A web or GUI toolkit.</li>
+<li>Wrapping ratatui one to one. We use its ideas (cell buffer, layout constraints, stateful widgets), not its Rust types.</li>
+<li>Terminals without cursor addressing. They get plain text at most.</li>
+</ul>
+<h3 id="principles"><a href="#principles" id="principles" name="principles" class="anchor"></a>Principles</h3>
+<ol>
+<li><strong>One contract.</strong> The <code>bx-tui</code> API is the only documented way to build a TUI. MatchBox's <code>tui.TUI</code> becomes an internal backend.</li>
+<li><strong>Parity with BoxLang.</strong> Same behavior on both runtimes. Any difference is a bug in MatchBox unless it is JVM-only by nature.</li>
+<li><strong>Conformance over promises.</strong> One shared test suite runs on every engine. An engine is supported only if it passes.</li>
+<li><strong>Headless first.</strong> Everything renders into memory. Tests, docs and recordings use that, not a real terminal.</li>
+<li><strong>Capabilities are negotiated.</strong> Apps ask what the terminal supports and degrade the same way on every engine.</li>
+<li><strong>Convention over configuration</strong>, in the ColdBox style. Every convention folder is optional.</li>
+<li><strong>Stable.</strong> Semver, a deprecation policy and a changelog from the first release.</li>
+</ol>
+<h3 id="naming"><a href="#naming" id="naming" name="naming" class="anchor"></a>Naming</h3>
+<ul>
+<li>Module slug <code>bx-tui</code>, Java and BoxLang package <code>ortus.boxlang.modules.tui</code>, one global BIF <code>tui()</code>.</li>
+<li>No obscure abbreviations in public names. Mutable builders, immutable value types.</li>
+<li>Minimum BoxLang version: <strong>1.20</strong>. The attribute shorthand (<code>@click</code>, <code>:rows</code>) needs BoxLang 1.21 (BoxLang#745) and is optional until then.</li>
+</ul>
+<h2 id="2-what-is-verified"><a href="#2-what-is-verified" id="2-what-is-verified" name="2-what-is-verified" class="anchor"></a>2. What is verified</h2>
+<p>All checked by running the same script on BoxLang 1.20 and on MatchBox, except where noted.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Area</th><th>Result</th></tr>
+</thead>
+<tbody>
+<tr><td>Change listeners</td><td>Structs, arrays and class <code>variables</code> scopes work on both runtimes through <code>value.$bx.registerChangeListener( [key], listener )</code>. One listener per key, a key listener wins over the catch-all, listener return value is stored. Merged in MatchBox (#208, #209, #211).</td></tr>
+<tr><td>Not listenable</td><td>Queries and class <code>this</code> scope (JVM). <code>arrayClear()</code>, <code>arrayPop()</code> and <code>arrayDelete()</code> do not notify (both runtimes).</td></tr>
+<tr><td><code>&#x24;bx&#x60; convention &#x7c; &#x60;meta&#x60;, &#x60;&#x24;class</code>, <code>getTarget()</code>, <code>registerChangeListener()</code>, <code>removeChangeListener()</code> on structs, arrays, instances.</td><td></td></tr>
+<tr><td>Template output</td><td><code>bx:savecontent</code> with <code>variable</code>, <code>trim</code>, <code>append</code>, <code>return</code> matches on both (matchbox#212).</td></tr>
+<tr><td>Custom tag files</td><td><code>&lt;bx:_name /&gt;</code> loads <code>name.bxm</code> with <code>attributes</code>, <code>caller</code>, <code>thisComponent</code>, start and end modes. Same on both (matchbox#212).</td></tr>
+<tr><td>Module components</td><td>A module's <code>components/Window.bx</code> class gives a plain <code>&lt;bx:window /&gt;</code> tag. Identical output on both for self-closing, with body, inside <code>savecontent</code>, and parent to child through <code>context.findClosestComponent()</code> and <code>dataCollection</code>.</td></tr>
+<tr><td>Custom prefixes</td><td><code>&lt;tui:panel&gt;</code> with <code>&lt;bx:import&gt;</code> or <code>&lt;cfimport&gt;</code> does <strong>not</strong> work on 1.20.</td></tr>
+<tr><td>Attribute names</td><td><code>x-on:click</code> works on both. <code>@click</code>, <code>:rows</code>, <code>.prop</code> work on MatchBox, and need BoxLang 1.21.</td></tr>
+<tr><td>Body output</td><td>Portable with <code>newBuffer()</code> plus <code>processBody( context, body, buffer )</code>. <code>context.getBuffer()</code> is JVM only.</td></tr>
+</tbody>
+</table></div>
+<p>Known BoxLang oddity: <code>arrayDeleteAt()</code> notifies after the removal and ignores the listener result. MatchBox copies it. Report upstream.</p>
+<h2 id="3-entry-point"><a href="#3-entry-point" id="3-entry-point" name="3-entry-point" class="anchor"></a>3. Entry point</h2>
+<p><code>tui()</code> is the only global BIF. Every argument is optional.</p>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Argument</th><th>Default</th><th>Purpose</th></tr>
+</thead>
+<tbody>
+<tr><td><code>debug</code></td><td><code>false</code></td><td>Writes <code>tui.log</code> in the working directory, turns on hot reload</td></tr>
+<tr><td><code>engine</code></td><td><code>&quot;auto&quot;</code></td><td><code>&quot;auto&quot;</code>, <code>&quot;memory&quot;</code>, or force <code>&quot;tamboui&quot;</code> / <code>&quot;ratatui&quot;</code></td></tr>
+<tr><td><code>mode</code></td><td><code>&quot;fullscreen&quot;</code></td><td><code>&quot;fullscreen&quot;</code> (alternate screen) or <code>&quot;inline&quot;</code> (scrollback)</td></tr>
+<tr><td><code>theme</code></td><td><code>&quot;default&quot;</code></td><td>Starting theme</td></tr>
+<tr><td><code>color</code></td><td><code>&quot;auto&quot;</code></td><td><code>&quot;auto&quot;</code>, <code>&quot;truecolor&quot;</code>, <code>&quot;256&quot;</code>, <code>&quot;16&quot;</code>, <code>&quot;none&quot;</code> (honors <code>NO_COLOR</code>)</td></tr>
+<tr><td><code>unicode</code></td><td><code>&quot;auto&quot;</code></td><td><code>true</code>, <code>false</code> (ASCII fallback)</td></tr>
+<tr><td><code>keymap</code></td><td>none</td><td>A struct or a file path</td></tr>
+</tbody>
+</table></div>
+<pre><code class="language-boxlang">tui( debug = true, theme = &quot;tokyo&quot; ).run( view )   // quick script
+tui( engine = &quot;memory&quot; )                           // tests
+</code></pre>
+<p>A real app is a folder (section 6). The call that starts it, for example <code>tui().app( path ).run()</code>, is a proposal to settle in M1.</p>
+<p>Forcing an engine the runtime does not have throws <code>EngineUnavailableException</code> with a clear message.</p>
+<h2 id="4-engines-and-layers"><a href="#4-engines-and-layers" id="4-engines-and-layers" name="4-engines-and-layers" class="anchor"></a>4. Engines and layers</h2>
+<pre><code> Views: component tags, closures
+ MVC: store, models, handlers, context
+ Elements, window manager, themes        (draw into a Buffer)
+ Core contract: Buffer, Style, Layout, Event
+ Engine strategy: TamboUI | ratatui | memory     (shaded jar, hidden)
+</code></pre>
+<ul>
+<li><strong>TamboUI</strong> on the JVM. The module jar is shaded so TamboUI and JLine stay invisible.</li>
+<li><strong>ratatui</strong> on MatchBox, through <code>matchbox-tui</code>.</li>
+<li><strong>memory</strong> everywhere. A pure BoxLang terminal with an in-memory grid of cells.</li>
+</ul>
+<h3 id="memory-engine"><a href="#memory-engine" id="memory-engine" name="memory-engine" class="anchor"></a>Memory engine</h3>
+<ul>
+<li>Tests: render a view and compare <code>toText()</code> with a golden snapshot.</li>
+<li>Conformance: the reference the other engines are compared with.</li>
+<li>Docs and recordings: <code>toPng()</code>, <code>toAnsi()</code>, asciicast output.</li>
+<li>Simulation: <code>send( &quot;ctrl+k&quot; )</code> and mouse events drive a whole app headless in CI.</li>
+</ul>
+<h3 id="terminal-detection"><a href="#terminal-detection" id="terminal-detection" name="terminal-detection" class="anchor"></a>Terminal detection</h3>
+<ul>
+<li>Capabilities are detected, never assumed: color depth, unicode, mouse, image protocols, size.</li>
+<li><strong>No terminal</strong> (pipe, CI, dumb terminal): inline mode prints plain text. Fullscreen fails with a clear error unless <code>engine = &quot;memory&quot;</code>.</li>
+<li><strong>Windows OS</strong>: Windows Terminal and modern consoles (Windows 10 1809+). Legacy ConHost gets the ASCII and 16 color fallback. Windows CI from M2.</li>
+</ul>
+<h3 id="screen-modes"><a href="#screen-modes" id="screen-modes" name="screen-modes" class="anchor"></a>Screen modes</h3>
+<p>Fullscreen and inline are both in v1. Fullscreen is the default and restores the terminal on exit. Inline renders in the scrollback and serves prompts, progress and spinners.</p>
+<h2 id="5-mouse"><a href="#5-mouse" id="5-mouse" name="5-mouse" class="anchor"></a>5. Mouse</h2>
+<p>Mouse input is in v1 from the start and built into every control: click, double click, scroll wheel, drag, and window move and resize. Keyboard always works too. Engines report mouse capability, and the memory engine can simulate it.</p>
+<h2 id="6-conventions-coldbox-style"><a href="#6-conventions-coldbox-style" id="6-conventions-coldbox-style" name="6-conventions-coldbox-style" class="anchor"></a>6. Conventions (ColdBox style)</h2>
+<pre><code>myapp/
+  config/Tui.bx        configure(): settings, theme, keymap, windows, environment overrides
+  handlers/            action classes
+  models/              reactive model classes
+  views/               .bxm templates (or closures)
+  components/          reusable view plus state
+  layouts/             window and screen frames
+  themes/              theme JSON or structs
+  extensions/          see extensions.md
+</code></pre>
+<pre><code class="language-boxlang">// config/Tui.bx
+class {
+    function configure() {
+        settings = { refreshRate: 1000, title: &quot;Monitor&quot; }
+        theme    = &quot;midnight&quot;
+        keymap   = { &quot;ctrl+k&quot;: &quot;process.kill&quot;, &quot;q&quot;: &quot;app.quit&quot; }
+        environments = { development: &quot;.*dev.*&quot; }
+    }
+    function development() { settings.debug = true }
+}
+</code></pre>
+<p>Read settings with <code>context.getSetting( &quot;title&quot; )</code>.</p>
+<h2 id="7-mvc"><a href="#7-mvc" id="7-mvc" name="7-mvc" class="anchor"></a>7. MVC</h2>
+<div class="bxsites-table-wrap"><table class="table">
+<thead>
+<tr><th>Piece</th><th>Role</th><th>Familiar from</th></tr>
+</thead>
+<tbody>
+<tr><td>Model</td><td>Class with reactive properties and domain logic</td><td>ColdBox model, Pinia store</td></tr>
+<tr><td>View</td><td>Declarative description of what to show</td><td>Vue template, Alpine markup</td></tr>
+<tr><td>Handler</td><td>Actions that react to input and call models</td><td>ColdBox handler</td></tr>
+<tr><td>Component</td><td>View plus local state, properties, lifecycle</td><td>Vue component</td></tr>
+<tr><td>Store</td><td>Application-wide state container (holds models)</td><td>Pinia, <code>Alpine.store</code></td></tr>
+<tr><td>Context</td><td>Per-call object giving access to all of the above</td><td>ColdBox request context</td></tr>
+</tbody>
+</table></div>
+<p>Rules: properties flow down, events flow up, models own logic, views never mutate state directly (they call actions).</p>
+<h3 id="injected-references"><a href="#injected-references" id="injected-references" name="injected-references" class="anchor"></a>Injected references</h3>
+<p>Every component gets plain references: <code>variables</code> (private reactive state), <code>properties</code> (read-only, from the parent), <code>parent</code>, <code>store</code> (global), <code>environment</code> (read-only, seeded from process environment variables) and <code>context</code>.</p>
+<p>Names containing <code>KEY</code>, <code>TOKEN</code>, <code>SECRET</code> or <code>PASSWORD</code> are redacted in <code>tui.log</code>.</p>
+<h3 id="reactivity-through-bx"><a href="#reactivity-through-bx" id="reactivity-through-bx" name="reactivity-through-bx" class="anchor"></a>Reactivity through <code>$bx</code></h3>
+<p>One mechanism on both runtimes. A model's <code>variables.$bx.registerChangeListener( listener )</code> catches setters, <code>obj.x = y</code> and direct writes.</p>
+<ul>
+<li>Any change bumps the model's version counter and marks the application dirty. The next frame redraws.</li>
+<li>When a struct or array is assigned, the model attaches a listener to it, so nested changes count.</li>
+<li><code>@computed</code> functions are cached and recomputed when the model's version changes. Reads are not observable, so there is no exact dependency tracking.</li>
+<li>Models reassign arrays or call <code>touch()</code> after <code>arrayClear()</code>, <code>arrayPop()</code> or <code>arrayDelete()</code>, and keep arrays of structs instead of queries.</li>
+</ul>
+<pre><code class="language-boxlang">// models/ProcessList.bx
+class extends=&quot;ortus.boxlang.modules.tui.Model&quot; {
+    property name=&quot;processes&quot; default=&quot;&quot;;
+
+    @computed
+    function busiest() { return variables.processes.sort( ... ).first() }
+
+    function kill( id ) { variables.processes = variables.processes.filter( ( p ) =&gt; p.id != id ) }
+}
+</code></pre>
+<h2 id="8-context"><a href="#8-context" id="8-context" name="8-context" class="anchor"></a>8. Context</h2>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>Group</th><th>Methods</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>State</td><td><code>store</code>, <code>variables</code>, <code>properties</code>, <code>parent</code>, <code>environment</code>, <code>model( name )</code>, <code>getSetting( name )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>App</td><td><code>quit()</code>, <code>exit( code )</code>, <code>redraw()</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Windows</td><td><code>openWindow( name, properties )</code>, <code>closeWindow()</code>, <code>toast( message, level )</code>, <code>confirm( message )</code>, <code>prompt( ... )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Events</td><td><code>emit( name, data )</code> (to parent), <code>announce( name, data )</code> (application-wide), <code>on( name, handler )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Input</td><td><code>focus( id )</code>, <code>focused()</code>, <code>runAction( name )</code>, <code>keys</code> (the registry)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Terminal</td><td><code>size()</code>, <code>capabilities()</code>, <code>engine()</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Theme</td><td><code>theme()</code>, <code>setTheme( name )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Timing</td><td><code>after( milliseconds, handler )</code>, <code>every( milliseconds, handler )</code>, <code>cancel( handle )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Background</td><td><code>background( () =&gt; work, ( result ) =&gt; ... )</code> runs off the interface thread and applies the result on it</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Logging</td><td><code>log( message )</code>, <code>debug( message )</code></td></tr>
+</tbody>
+</table></div>
+<p>State changes only happen on the interface thread, so there are no races.</p>
+<h2 id="9-views"><a href="#9-views" id="9-views" name="9-views" class="anchor"></a>9. Views</h2>
+<p>Two ways, both on both runtimes.</p>
+<h3 id="component-tags-module-components"><a href="#component-tags-module-components" id="component-tags-module-components" name="component-tags-module-components" class="anchor"></a>Component tags (module components)</h3>
+<p>bx-tui is a module. Each control is a component class in its <code>components/</code> folder (<code>Window.bx</code>, <code>Row.bx</code>, <code>Panel.bx</code>, <code>Table.bx</code>, ...). A component adds its element to its parent's <code>dataCollection</code>, and the root renders the finished tree. No underscore, no second parser.</p>
+<pre><code class="language-xml">&lt;bx:window title=&quot;Monitor&quot;&gt;
+  &lt;bx:row&gt;
+    &lt;bx:panel title=&quot;CPU&quot; fill=&quot;1&quot;&gt;&lt;bx:sparkline x-bind:data=&quot;store.cpu&quot; /&gt;&lt;/bx:panel&gt;
+    &lt;bx:table x-bind:rows=&quot;models.processes.items&quot; x-on:select=&quot;select&quot;&gt;
+      &lt;bx:column key=&quot;name&quot; heading=&quot;Name&quot; /&gt;
+    &lt;/bx:table&gt;
+  &lt;/bx:row&gt;
+&lt;/bx:window&gt;
+</code></pre>
+<ul>
+<li>Loops and conditions use <code>&lt;bx:loop&gt;</code> and <code>&lt;bx:if&gt;</code>.</li>
+<li><strong>Attribute style: portable first.</strong> <code>x-on:click</code> and <code>x-bind:rows</code> work on both runtimes. <code>@click</code> and <code>:rows</code> parse on MatchBox but not on BoxLang 1.19 (BoxLang#745, 1.21). <code>ViewCompiler</code> rewrites all of them before the template runs, so view templates may use either form; examples use <code>x-</code> and <code>#expr#</code>.</li>
+<li>Tag names share one namespace with core and other modules. None of our names collide with the 49 core components. bx-ui-forms is a web module. Tested with bx-ui-forms 1.2.2 on BoxLang 1.19: its tags <code>form</code>, <code>input</code>, <code>select</code>, <code>slider</code> and <code>textarea</code> do not overlap the tags of bx-tui, and a template can use both. If bx-tui added components with those names, the tag would go to one of the two modules with no error and no warning, and the winner depends on how the modules sit in the modules folder. So bx-tui ships no component named <code>input</code>, <code>select</code>, <code>textarea</code>, <code>slider</code> or <code>form</code> in the <code>bx</code> namespace, and any future input widget gets a name that cannot clash. Revisit if bx-ui-forms adds <code>window</code>, <code>row</code>, <code>panel</code>, <code>table</code> or <code>column</code>.</li>
+</ul>
+<h3 id="closure-api"><a href="#closure-api" id="closure-api" name="closure-api" class="anchor"></a>Closure API</h3>
+<p>Nested closures, mirroring the markup:</p>
+<pre><code class="language-boxlang">.view( ( ui ) =&gt; ui.panel( &quot;Load&quot;, () =&gt; ui.gauge( store.load ) ) )
+</code></pre>
+<h3 id="layout"><a href="#layout" id="layout" name="layout" class="anchor"></a>Layout</h3>
+<p>Both models. Flex-style is the default: <code>fill</code>, <code>width</code>, <code>height</code>, <code>min</code>, <code>max</code>, <code>gap</code>, <code>padding</code>, <code>align</code>. A raw constraints escape hatch (lengths, percentages, ratios) maps straight onto engine layout.</p>
+<h3 id="events-from-controls"><a href="#events-from-controls" id="events-from-controls" name="events-from-controls" class="anchor"></a>Events from controls</h3>
+<p>An event attribute takes an action name or a closure:</p>
+<pre><code class="language-xml">&lt;bx:table x-on:select=&quot;process.select&quot; /&gt;
+&lt;bx:table x-on:select=&quot;( e ) =&gt; context.model( 'processes' ).select( e.row )&quot; /&gt;
+</code></pre>
+<p>Closure form is the same in the closure API.</p>
+<h2 id="10-controls"><a href="#10-controls" id="10-controls" name="10-controls" class="anchor"></a>10. Controls</h2>
+<p>One element library. &quot;Core&quot; ships in M4, &quot;polyfill&quot; controls are built in BoxLang on top of core ones in M8.</p>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>Category</th><th>Controls</th><th>Tier</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Layout</td><td>row, column, grid, stack, split pane, scroll view, spacer, panel, card, divider</td><td>core</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Text</td><td>label, styled text, paragraph, markdown viewer, code viewer with syntax highlight, log viewer (tail, filter)</td><td>core. markdown and syntax: polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Text input</td><td>text, password, textarea, search box, autocomplete, masked input</td><td>text core, rest polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Numeric</td><td>number stepper, slider, range slider</td><td>polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Date and time</td><td>date picker, time picker</td><td>polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Choice</td><td>select (dropdown), list box, multi select, checkbox, checkbox group, radio group, toggle switch, segmented control</td><td>core</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Collections</td><td>list, table, sortable table, data grid (virtual scrolling, column resize, cell edit), tree, tree table</td><td>list and table core, grid and tree polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Navigation</td><td>tabs, menu bar, context menu, breadcrumbs, pager, stepper (wizard), command palette</td><td>tabs and menu core, rest polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Feedback</td><td>progress bar, spinner, gauge, sparkline, bar and line chart, heat strip, badge, toast, tooltip</td><td>core</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Windows</td><td>modal, popover, drawer, confirm, prompt</td><td>window manager (M6)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Files</td><td>file picker, directory tree</td><td>polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Forms</td><td>form with validation, field groups, error summary</td><td>polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Media</td><td>image (sixel or kitty where supported, block fallback)</td><td>polyfill</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Terminal</td><td>terminal pane (runs a child process in a pseudo-terminal)</td><td>M9</td></tr>
+</tbody>
+</table></div>
+<p>Every control takes keyboard and mouse input, theme tokens, focus and disabled state, and has a golden snapshot in the memory engine. The element reference (attributes, events, keys) is written as each control lands.</p>
+<h2 id="11-actions-and-shortcuts"><a href="#11-actions-and-shortcuts" id="11-actions-and-shortcuts" name="11-actions-and-shortcuts" class="anchor"></a>11. Actions and shortcuts</h2>
+<p>Everything is a named action with a label, group and <code>when</code> condition. Shortcuts bind to actions. The command palette lists actions.</p>
+<pre><code class="language-boxlang">app.action( &quot;process.kill&quot;, {
+    label: &quot;Kill process&quot;, group: &quot;Processes&quot;,
+    when: ( context ) =&gt; context.variables.selected != 0,
+    run:  ( context ) =&gt; context.model( &quot;processes&quot; ).kill( context.variables.selected )
+} )
+app.bind( &quot;ctrl+k&quot;, &quot;process.kill&quot; )
+app.bind( &quot;g g&quot;, &quot;list.top&quot; )     // chords
+</code></pre>
+<ul>
+<li>Scopes: global, window, focused component. The most specific wins.</li>
+<li><code>tui().keys</code> has <code>list()</code>, <code>forScope()</code>, <code>forAction()</code>, <code>conflicts()</code>, <code>rebind()</code> and <code>save()</code>.</li>
+<li>Built on it: key help panel, footer hints, command palette, rebinding editor.</li>
+<li><strong>Persistence:</strong> rebound keys and the chosen theme are saved per app in the user's config folder (for example <code>~/.config/&lt;appName&gt;/tui.json</code>, AppData on Windows). <code>config/Tui.bx</code> supplies defaults.</li>
+</ul>
+<h2 id="12-windows-in-app"><a href="#12-windows-in-app" id="12-windows-in-app" name="12-windows-in-app" class="anchor"></a>12. Windows (in-app)</h2>
+<p>OpenCode style windows. A window manager polyfill provides z-order, focus trapping, drag, resize, minimize and close. Kinds: modal, popover, toast, palette, drawer. A window is a template or a closure with its own state and key scope.</p>
+<h2 id="13-themes"><a href="#13-themes" id="13-themes" name="13-themes" class="anchor"></a>13. Themes</h2>
+<pre><code class="language-boxlang">tui().themes.register( &quot;midnight&quot;, { primary: &quot;#7aa2f7&quot;, danger: &quot;#f7768e&quot; } )
+tui().themes.extend( &quot;tokyo&quot;, &quot;midnight&quot;, { accent: &quot;#bb9af7&quot; } )
+tui().themes.load( &quot;themes/&quot; )
+</code></pre>
+<p>Shipped themes come from BxRig and bx-agents after an inventory. <code>theme.registered</code> and <code>theme.changed</code> are announced.</p>
+<h2 id="14-events-and-extensions"><a href="#14-events-and-extensions" id="14-events-and-extensions" name="14-events-and-extensions" class="anchor"></a>14. Events and extensions</h2>
+<p>Both extension styles ship: interceptor classes for events, and plugin objects with <code>register()</code> for contributing controls, themes and actions. See <a href="/project/extensions/index.html">extensions.md</a>.</p>
+<h2 id="15-debug-mode-and-hot-reload"><a href="#15-debug-mode-and-hot-reload" id="15-debug-mode-and-hot-reload" name="15-debug-mode-and-hot-reload" class="anchor"></a>15. Debug mode and hot reload</h2>
+<p><code>tui( debug = true )</code> writes <code>tui.log</code> in the working directory, never to the terminal. It records the engine and capabilities, input events, actions, state changes with their source, frame timings and dirty reasons, window and focus changes, and errors with stack traces. Levels <code>info</code>, <code>debug</code>, <code>trace</code>. Secrets are redacted. An optional on-screen overlay is toggled by a shortcut.</p>
+<p>In debug mode views, components and themes are watched, redrawn on change, and state is kept.</p>
+<h2 id="16-pseudo-terminal"><a href="#16-pseudo-terminal" id="16-pseudo-terminal" name="16-pseudo-terminal" class="anchor"></a>16. Pseudo-terminal</h2>
+<p>A terminal pane control that runs a child process in a pty and shows it, plus an emulator and a recorder. The recorder replaces the <code>tools/</code> recorders in BxRig. See the <a href="/guides/terminal/index.html">terminal guide</a>: neither runtime opens a pty, so both start a Python 3 helper with <code>systemExecute</code> and talk to it through spool files.</p>
+<h2 id="17-demos-at-release"><a href="#17-demos-at-release" id="17-demos-at-release" name="17-demos-at-release" class="anchor"></a>17. Demos at release</h2>
+<ul>
+<li>bxtop clone, two builds: JVM using OSHI (shipped with the demo, not with bx-tui), and a MatchBox build producing a single Rust binary. One <code>SystemSource</code> interface with a deterministic fake for golden tests.</li>
+<li>Chat and agent UI (replaces the bx-agents interface).</li>
+<li>File manager.</li>
+<li>Form wizard.</li>
+<li>Log viewer.</li>
+</ul>
+<h2 id="18-migration"><a href="#18-migration" id="18-migration" name="18-migration" class="anchor"></a>18. Migration</h2>
+<p>bx-agents and BxRig migrate together in M10, after an inventory of their elements and themes.</p>
+<h2 id="19-gap-list"><a href="#19-gap-list" id="19-gap-list" name="19-gap-list" class="anchor"></a>19. Gap list</h2>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>Runtime</th><th>Gap</th><th>Plan</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>exit</code> component in custom tags, <code>customComponentsDirectory</code>, <code>&lt;bx:module&gt;</code></td><td>Match BoxLang when an app needs them</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>break</code> or <code>continue</code> inside <code>bx:savecontent</code> that targets an outer loop</td><td>Documented limit</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>$bx.meta</code> for classes has empty properties, annotations, documentation and path</td><td>Fill in if a model needs them</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>Some BIFs missing (for example <code>structKeyList</code>)</td><td>Add as controls need them, each with a parity test</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>Tree-shaking for prelude functions used only by <code>bx:include</code> files is unchecked</td><td>Test, then fix</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>JVM</td><td><code>@click</code>, <code>:rows</code>, <code>.prop</code> attribute names</td><td>Handled by <code>ViewCompiler</code>; native in BoxLang 1.21 (BoxLang#745)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>JVM</td><td>Queries and the <code>this</code> scope are not listenable</td><td>Arrays of structs, or <code>touch()</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>JVM</td><td><code>arrayDeleteAt()</code> notification order</td><td>Report to BoxLang</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>No pseudo-terminal API (BoxLang has none, MatchBox and <code>matchbox-tui</code> neither)</td><td>Python 3 helper through <code>systemExecute</code> and spool files. Windows unsupported until ConPTY</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>No process stream. <code>systemExecute</code> blocks until the process ends and <code>createObject( &quot;java&quot;, &quot;java.lang.ProcessBuilder&quot; )</code> cannot be constructed (no <code>String[]</code>)</td><td>The helper is started detached, output is polled from files</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A struct with a numeric key (<code>tabs[ 8 ] = true</code>) panics the VM</td><td>Use string keys such as <code>&quot;c8&quot;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>a ?: b ? c : d</code> groups as <code>a ?: ( b ? c : d )</code>, BoxLang as <code>( a ?: b ) ? c : d</code></td><td>Use a variable or parentheses</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>import pkg.*</code> does not resolve (<code>Cannot locate BoxLang source package</code>)</td><td>Import each class</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A <code>switch</code> on strings ignores case, so <code>case &quot;m&quot;</code> and <code>case &quot;M&quot;</code> are the same case. <code>==</code> on strings too</td><td>Switch on <code>ascii( char )</code> when case matters</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A class function named like a variable of the class (<code>escape</code>) breaks calls to it</td><td>Do not reuse a name for a function and a variable</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>A function named <code>session</code> or a variable with the name of an import, in any case (<code>pty</code> and <code>Pty</code>), is rejected or shadowed</td><td>Pick other names</td></tr>
+</tbody>
+</table></div>
+<h2 id="20-milestones"><a href="#20-milestones" id="20-milestones" name="20-milestones" class="anchor"></a>20. Milestones</h2>
+<p>The extensions design is written before M5 starts. Windows OS CI runs from M2.</p>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>#</th><th>Milestone</th><th>Done when</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M0</td><td>This document and the naming guide</td><td>Merged</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M1</td><td>Core contract, memory engine, conformance harness, jar skeleton. Component spike repeated for row and table</td><td>Goldens render in memory</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M2</td><td>TamboUI engine (inline and fullscreen), mouse input</td><td>Same goldens on the JVM on three operating systems</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M3</td><td>ratatui engine through <code>matchbox-tui</code></td><td>Same goldens on MatchBox</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M4</td><td>Core controls and themes, mouse in every control</td><td>Parity matrix green</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M5</td><td>Store, models on <code>$bx</code>, components, context, conventions loader</td><td>Reactive demo runs on both runtimes</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M6</td><td>Actions, keymap registry, window manager, command palette, window drag and resize</td><td>Shortcuts and windows work</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M7</td><td>Component tags over the control set, prompts, wizard, debug mode, hot reload</td><td>A template app runs on both runtimes</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M8</td><td>Polyfill controls: inputs, data grid, tree, date and time, forms, markdown, syntax, images</td><td>Each has a golden</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M9</td><td>Pseudo-terminal, terminal pane, emulator, recorder</td><td><code>tools/</code> recorders replaced</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>M10</td><td>Demos, docs, release, bx-agents and BxRig migrate</td><td>Published</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>After M10</td><td>Investigate a single JVM binary (jlink, GraalVM, hybrid) once everything is finished and tested</td><td>Decision recorded</td></tr>
+</tbody>
+</table></div>
+<h2 id="21-risks"><a href="#21-risks" id="21-risks" name="21-risks" class="anchor"></a>21. Risks</h2>
+<ul>
+<li>Tag name clashes with other modules. Checked against bx-ui-forms, see the note on tag names in the view section.</li>
+<li>Module component behavior on 1.20 and MatchBox could diverge on edge cases (async bodies, error paths). The conformance suite covers them.</li>
+<li>Reactivity limits above (no read tracking, <code>arrayClear()</code> and friends).</li>
+<li>Windows legacy console support is limited by choice.</li>
+</ul>
+<h2 id="22-known-issues"><a href="#22-known-issues" id="22-known-issues" name="22-known-issues" class="anchor"></a>22. Known issues</h2>
+<p>Found while building M7 and M8. Each is worked around in bx-tui.</p>
+<div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">
+<thead>
+<tr><th>Runtime</th><th>Issue</th><th>Workaround</th></tr>
+</thead>
+<tbody>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>x-bind:</code> and <code>:name</code> attributes give an empty value on a tag</td><td><code>ViewCompiler</code> resolves the path or writes <code>name=&quot;#expr#&quot;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>An inline closure in <code>#( e ) =&gt; 1#</code> stays a raw string</td><td>Lambdas are hoisted to <code>&lt;bx:script&gt;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>No <code>savecontent</code>, <code>silent</code> or <code>setting</code> component, so stray template text cannot be captured</td><td><code>ViewCompiler</code> removes text between tags</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>Included templates do not see the variables of the including class</td><td>The scope goes in <code>request.bxtui.scope</code> and the template starts with <code>&lt;bx:set&gt;</code> lines</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>bx:include</code> and <code>bx:savecontent</code> do not parse in script</td><td>Use <code>include path;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>Array index with a numeric string fails (<code>a[ &quot;2&quot; ]</code>)</td><td><code>Ui::number</code> returns <code>value + 0</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>reReplace</code> has no <code>\1</code> backreferences</td><td>Token based code, no backreferences</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>getFileInfo().lastModified</code> is missing</td><td><code>directoryList( dir, false, &quot;query&quot;, name )</code> and <code>dateLastModified</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>new Local()</code> without a dotted path fails; a method named by a variable cannot be called</td><td>Full dotted names, <code>invoke( obj, name, args )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>&lt;bx:log&gt;</code> is the built-in component even when a module has one</td><td>The log control tag is <code>&lt;bx:logview&gt;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>The debug build draws about 0.9 s per frame at 44 by 16</td><td>Slow tests only; the template app parity script takes about 1 minute</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>:name</code> and <code>@name</code> do not parse in tags</td><td><code>ViewCompiler</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>condition=&quot;a gt 1&quot;</code> on <code>bx:if</code> fails</td><td>Use <code>condition=&quot;#a gt 1#&quot;</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>isStruct( instance )</code> is true for a class instance</td><td>Test <code>isObject</code> first</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td>A function reference to a static (<code>var f = Cls::fn</code>) loses the class, so self references fail</td><td>Use the full class path inside static functions</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td>A class method named <code>find</code> clashes with the BIF; a variable named <code>lt</code> is an operator</td><td>Use <code>locate</code> and <code>tagAt</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>x ?: () =&gt; ...</code> in a class body does not parse</td><td>Ternary with <code>keyExists</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>getBaseTagList()</code> includes tags that enclose a nested render</td><td>The renderer records its <code>depth</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>A named stdout shows non-ASCII box characters as <code>?</code> on BoxLang</td><td>Compare through <code>fileRead</code>, not stdout</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A private method named like a BIF (<code>offset</code>) is replaced by the BIF when called without a scope</td><td>Pick another name</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>array[ n ] ?: default</code> throws when <code>n</code> is past the end</td><td>Test <code>arrayLen</code> first</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>Classes that call each other's statics are a circular reference</td><td>One direction only</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>A backslash in a string is not an escape</td><td><code>char( 92 )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>An array literal of arrays (<code>[ a, b ]</code>) iterates copies, so <code>.sort()</code> on the loop variable is lost</td><td><code>arraySort( arr, cb )</code> on the real variable (file picker)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>getFunctionList()</code> throws and <code>isDefined( &quot;imageDecode&quot; )</code> is false for a BIF</td><td><code>Decoder</code> probes by calling the BIF on a missing file and reading the error text</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A missing BIF reads &quot;key [name] was not located in any scope&quot; (or &quot;Can only call functions&quot; with arguments)</td><td>The probe matches both texts</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td><code>server.java</code> exists only on the JVM</td><td><code>structKeyExists( server, &quot;java&quot; )</code> picks ImageIO and the streaming Pty</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>BoxLang file BIFs and <code>getCanonicalPath</code> resolve relative paths against the script folder, Java <code>File</code> against the working folder</td><td>Tests and the file picker use absolute paths</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>In specs <code>session</code> is a reserved scope, and a function declared inside <code>describe</code> cannot see sibling <code>var</code>s</td><td>Other names and closure variables</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A static called through a variable alias (<code>E = Event; E::key</code>) fails in a script</td><td>Call the class by its full name</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td>The <code>boxlang</code> launcher splits script arguments at spaces, so <code>-- sh -c &quot;read x; echo $x&quot;</code> reaches <code>server.cli.args</code> in pieces</td><td><code>bxtui-record</code> takes <code>--shell</code> (the rest joined and run with <code>sh -c</code>) and <code>\s</code> for a space in <code>--keys</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang 1.19</td><td><code>server.cli.args</code> starts with the script path, MatchBox's does not; there is no <code>exit()</code> function and no <code>asc()</code></td><td><code>RecordTool::parse</code> drops a leading <code>.bxs</code> argument, the script calls <code>java.lang.System.exit</code> when <code>server.java</code> exists, and ctrl keys use <code>find( letter, alphabet )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A variable named <code>case</code> does not parse</td><td>Another name</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A class that makes <code>new Itself()</code> inside its own static function is a circular class reference</td><td>Put the code that makes the object in another class (<code>TuiKitChecks</code> makes <code>TuiKitCompat</code>)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>variables.keyExists( name )</code> is not found (the variables scope has no member functions)</td><td><code>structKeyExists( variables, name )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>include</code> cannot be a variable name (<code>var include = ...</code> does not parse), although it can be an argument name</td><td>Another name</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>getFunctionList()</code> throws, so a function is not found by listing</td><td><code>Resources</code> calls <code>resourceExists( &quot;&quot; )</code> once and catches the error</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>--module</code> does not load a module whose folders are symbolic links</td><td>Copy the folders, as <code>bin/build-native.sh</code> does</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>include &quot;/path&quot;</code> resolves from the working folder, from source and in a native build (matchbox#323 keys the packed templates that way; before it a native build keyed them from the entry script's folder)</td><td>The baker includes the baked templates by their path under the working folder (<code>/examples/bxtop/baked/...</code>), so bake and build run from the same folder</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>The JVM has no <code>resourceRead</code>, <code>resourceExists</code> or <code>resourceList</code></td><td>A baked app runs from the app folder there; <code>Assets</code> takes the resources as an object, so specs fake them</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A class that calls its own static through its full dotted path is a circular class reference</td><td>Use the short name inside the class (<code>Self::fn</code>) and full paths only for other classes, one direction only</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td><code>import</code> of a class is not seen inside static functions of another class</td><td>Use the full dotted path in the call (<code>src.test.bx.support.ExampleCasesA::compare</code>)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>A template (<code>.bxm</code>) cannot call a static by a dotted path (<code>bxModules...::fn</code>, <code>examples...::fn</code>)</td><td>Expose the helper through a model (<code>models.show</code>)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>In <code>&lt;bx:loop&gt;</code> a tag nested in a tag (a row with gauges inside) repeats the last item on every pass, and a nested loop cannot see the outer item</td><td>Keep loop bodies flat, one tag per item (bxtop draws the core gauges as one flat loop inside a two column grid)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>A <code>bx:grid</code> with <code>gap</code> applies the gap to the rows too</td><td>No gap, a leading space in the right column</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td>In a string <code>&quot;##&quot;</code> is needed for a literal hash, also in a class (<code>&quot;&lt;Link##&quot;</code>); one stray hash gives a misleading parse error on a later line</td><td>Double it</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A closure declared in a <code>for</code> loop of a spec sees the last loop value, so every spec runs the last case</td><td>Declare the spec in a function that takes the case as an argument (<code>ExampleBxtopSpec.caseSpec</code>)</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>Both</td><td><code>chr()</code> does not exist</td><td><code>char( n )</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A local variable named <code>session</code> in a class function is the session scope when a spec runs</td><td><code>tap</code> and other names</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>sixel and kitty output is for the fullscreen mode only</td><td>Inline mode forces both flags false and draws half blocks</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>tmux and screen drop graphics escapes without passthrough</td><td>Detection turns sixel off there; set <code>kitty</code> or <code>sixel</code> to true to force it</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The Image control assumes a cell box of 8 by 16 pixels</td><td>A terminal with other cells shows a stretched picture; no cell size query yet</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>A graphic is sent again when a cell patch lands under it</td><td>Only when overlays changed or a patch touches an overlay rectangle</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>Ratatui <code>raw()</code> bytes leave right after the next <code>end_frame()</code></td><td>A graphic shows one frame later than the cells on that engine</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The autocomplete list is drawn inside the control area, not as an overlay</td><td>Give the control height for its suggestions</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>A Markdown table keeps at least 3 columns of width per column and drops trailing columns when it cannot fit</td><td>A column list that is too wide shows what is left</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>Theme and view hot reload poll the files on the run loop clock</td><td>No file watcher</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The streaming Pty still needs python3 (the helper owns the pty); Windows has no live pty</td><td><code>Pty::available()</code> and <code>PtyUnavailable</code> say why</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>A child that runs in a C locale echoes non-ASCII typed input as <code>?</code></td><td>Set <code>LANG</code> in the <code>env</code> option</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>BoxLang</td><td>A local variable named <code>session</code> is the session scope, so <code>session.engine()</code> fails in a TestBox spec</td><td>Name it <code>ses</code> or <code>driver</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>MatchBox</td><td>No <code>iif</code>, <code>de</code> or <code>arrayAvg</code>; <code>min</code> and <code>max</code> take exactly 2 arguments; the array member <code>.find()</code> fails</td><td>Use <code>?:</code> ternaries, a loop, nested <code>min</code>/<code>max</code> and <code>listFind</code></td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>Themes load in file name order and <code>extends</code> works only on an earlier loaded theme, so <code>dawn</code> cannot extend <code>night</code></td><td>Name the parent so that it sorts first</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The closure view builder (<code>ui.*</code>) has no polyfill controls such as form and input</td><td>Use <code>Elements::make</code> for those</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>A Wizard window closes during the next frame, so the last frame after Finish or Escape still shows it</td><td>Read the result, not the screen</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The wizard step bar is cut at the 52 column window width</td><td>Use short step titles or a wider window</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>Toasts and timers follow the real clock</td><td>The examples have a <code>test</code> environment with long toasts and <code>toast</code> and <code>interval</code> settings; <code>DebugLog.setClock()</code> fixes the log clock</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>The palette lists every public handler method and cannot hide helpers</td><td><code>labels</code> in <code>config/Tui.bx</code> renames them; keep helpers private</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td><code>tabs</code> has no API to set the active tab from code</td><td>Send the tab key</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>Examples resolve their classes from the working folder</td><td>Run them from the repository root</td></tr>
+<tr x-show="!q || $el.textContent.toLowerCase().includes( q.toLowerCase() )"><td>bx-tui</td><td>A live shell echoes the typed line differently per shell (macOS bash redraws it with readline)</td><td>Assert on the command output, not on the echo</td></tr>
+</tbody>
+</table></div>
+
+	
+
+	
+	
+		<div class="page-meta"><a href="https://github.com/ortus-boxlang/bx-tui/edit/development/docs/project/design.md" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg> Edit this page</a><a href="/project/design.md" download><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M8 15v-3l1.5 2 1.5-2v3"/><path d="M14.5 12v4M13 15.5l1.5 1.5 1.5-1.5"/></svg> Download Markdown</a><a href="https://github.com/ortus-boxlang/bx-tui/issues/new?title=Issue%20with%3A%20Design&amp;body=Found%20on%3A%20https%3A%2F%2Fbxtui.boxlang.io%2Fproject%2Fdesign%2Findex.html" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> Report an issue</a></div>
+	
+</article>
+
+
+
+
+
+
+	<nav class="page-nav d-flex justify-content-between" aria-label="Page navigation">
+		
+		
+			<a class="page-nav__card page-nav__card--prev" href="/project/index.html">
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+				<span class="page-nav__text">
+					<span class="page-nav__label">Previous</span>
+					<span class="page-nav__title">Project</span>
+				</span>
+			</a>
+		
+		
+		
+		
+		
+			<a class="page-nav__card page-nav__card--next" href="/project/extensions/index.html">
+				<span class="page-nav__text">
+					<span class="page-nav__label">Next</span>
+					<span class="page-nav__title">Extensions</span>
+				</span>
+				<span class="page-nav__icon"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
+			</a>
+		
+	</nav>
+
+
+
+
+
+
+			</main>
+
+			
+			
+		</div>
+		
+	</div>
+	
+
+	
+	
+
+<footer class="bx-footer">
+	<div class="bx-footer__inner">
+		<div class="bx-footer__brand">
+			<a class="bx-brand" href="/" aria-label="bx-tui, home">
+				<img class="bx-brand__logo" src="/assets/img/logo.svg" alt="" width="28" height="28">
+				<span class="bx-brand__name">bx-tui</span>
+			</a>
+			<p>Terminal UIs for BoxLang. One design and one API on the JVM and on MatchBox.</p>
+			<p class="bx-footer__dev">Developed by <a href="https://www.ortussolutions.com" rel="noopener">Ortus Solutions</a>.</p>
+			<ul class="bx-social" aria-label="Social links">
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui" rel="noopener" aria-label="bx-tui on GitHub" title="bx-tui on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;BoxLang" rel="noopener" aria-label="BoxLang on GitHub" title="BoxLang on GitHub"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;x.com&#x2f;TryBoxLang" rel="noopener" aria-label="BoxLang on X" title="BoxLang on X"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;www.youtube.com&#x2f;&#x40;OrtusSolutions" rel="noopener" aria-label="Ortus Solutions on YouTube" title="Ortus Solutions on YouTube"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.02 3.02 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.02 3.02 0 0 0 .502 6.186 31.7 31.7 0 0 0 0 12a31.7 31.7 0 0 0 .502 5.814 3.02 3.02 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.02 3.02 0 0 0 2.122-2.136A31.7 31.7 0 0 0 24 12a31.7 31.7 0 0 0-.502-5.814ZM9.545 15.568V8.432L15.818 12l-6.273 3.568Z"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;www.linkedin.com&#x2f;company&#x2f;tryboxlang" rel="noopener" aria-label="BoxLang on LinkedIn" title="BoxLang on LinkedIn"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124ZM7.119 20.452H3.554V9h3.565v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;bsky.app&#x2f;profile&#x2f;boxlang.bsky.social" rel="noopener" aria-label="BoxLang on Bluesky" title="BoxLang on Bluesky"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.203-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"/></svg></a></li>
+				
+					<li><a href="https&#x3a;&#x2f;&#x2f;www.ortussolutions.com&#x2f;community&#x2f;slack" rel="noopener" aria-label="The Ortus community on Slack" title="The Ortus community on Slack"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52ZM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313ZM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834ZM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312ZM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834ZM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312ZM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52ZM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313Z"/></svg></a></li>
+				
+			</ul>
+		</div>
+		
+			<nav class="bx-footer__col" aria-label="Learn">
+				<h2>Learn</h2>
+				<ul>
+					
+						<li><a href="&#x2f;getting-started&#x2f;">Getting started</a></li>
+					
+						<li><a href="&#x2f;guides&#x2f;">Guides</a></li>
+					
+						<li><a href="&#x2f;gallery&#x2f;">Gallery</a></li>
+					
+						<li><a href="&#x2f;guides&#x2f;examples&#x2f;">Examples</a></li>
+					
+				</ul>
+			</nav>
+		
+			<nav class="bx-footer__col" aria-label="Reference">
+				<h2>Reference</h2>
+				<ul>
+					
+						<li><a href="&#x2f;reference&#x2f;controls&#x2f;">Controls</a></li>
+					
+						<li><a href="&#x2f;reference&#x2f;events-and-keys&#x2f;">Events and keys</a></li>
+					
+						<li><a href="&#x2f;reference&#x2f;configuration&#x2f;">Configuration</a></li>
+					
+						<li><a href="&#x2f;api&#x2f;">API</a></li>
+					
+				</ul>
+			</nav>
+		
+			<nav class="bx-footer__col" aria-label="Project">
+				<h2>Project</h2>
+				<ul>
+					
+						<li><a href="&#x2f;project&#x2f;design&#x2f;">Design</a></li>
+					
+						<li><a href="&#x2f;help&#x2f;release-notes&#x2f;">Release notes</a></li>
+					
+						<li><a href="&#x2f;help&#x2f;contributing&#x2f;">Contributing</a></li>
+					
+						<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui" rel="noopener">GitHub</a></li>
+					
+				</ul>
+			</nav>
+		
+			<nav class="bx-footer__col" aria-label="Community">
+				<h2>Community</h2>
+				<ul>
+					
+						<li><a href="&#x2f;help&#x2f;">Help</a></li>
+					
+						<li><a href="https&#x3a;&#x2f;&#x2f;www.ortussolutions.com&#x2f;community&#x2f;slack" rel="noopener">Slack</a></li>
+					
+						<li><a href="https&#x3a;&#x2f;&#x2f;community.ortussolutions.com" rel="noopener">Forums</a></li>
+					
+						<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;issues" rel="noopener">Report an issue</a></li>
+					
+						<li><a href="https&#x3a;&#x2f;&#x2f;www.ortussolutions.com&#x2f;services" rel="noopener">Consulting</a></li>
+					
+				</ul>
+			</nav>
+		
+	</div>
+	<div class="bx-footer__bar">
+		<div class="bx-footer__bar-inner">
+			<span>&copy; 2026 Ortus Solutions, Corp. Apache-2.0.</span>
+			<span><a href="https://boxlang.io" rel="noopener">Part of the BoxLang ecosystem</a> &middot; Built with <a href="https://bxsites.io" rel="noopener">BxSites</a></span>
+		</div>
+	</div>
+</footer>
+
+
+	
+	<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/assets/code-lines.66ad0c90.js"></script>
+	<script src="/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/assets/tabs.24dffad6.js" defer></script>
+	<script src="/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/assets/course-progress.3813411a.js" defer></script>
+	<script src="/assets/prompt-init.774781de.js" defer></script>
+	<script src="/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	<script src="/assets/bundle.0deaffd8.js" defer></script>
+</body>
+</html>
+

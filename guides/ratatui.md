@@ -1,6 +1,6 @@
 ---
 title: The ratatui engine
-order: 7
+order: 22
 summary: Real terminal apps on MatchBox.
 ---
 
@@ -31,7 +31,7 @@ Nothing touches a terminal. This is how the conformance scenes are checked.
 
 ## Limits today
 
-These are limits of `matchbox-tui`, listed in [m3.md](../m3.md).
+These are limits of `matchbox-tui`.
 
 | Gap | Effect |
 |---|---|

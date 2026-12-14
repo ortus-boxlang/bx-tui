@@ -98,7 +98,7 @@ VERSION=$(curl -fsS $BASE/version-snapshot.properties | grep '^version=' | cut -
 curl -fLo bxtop $BASE/bxtop/$VERSION/bxtop-linux-x86_64 && chmod +x bxtop && ./bxtop
 ```
 
-The keys of the files and how they are written are in [Version files](guides/version-files.md).
+The keys of the files and how they are written are in [Version files](reference/version-files.md).
 
 </div>
 </section>
@@ -114,7 +114,7 @@ The keys of the files and how they are written are in [Version files](guides/ver
 <div class="bx-card"><h3><a href="getting-started/index.md">Getting started</a></h3><p>Build the module, draw a first screen, run an example and the tests.</p></div>
 <div class="bx-card"><h3><a href="guides/index.md">Guides</a></h3><p>Geometry, styling, layout, controls, the app framework, prompts, themes and native binaries.</p></div>
 <div class="bx-card"><h3><a href="guides/examples.md">Examples</a></h3><p>Eight small apps and what each one shows, with the source in the repository.</p></div>
-<div class="bx-card"><h3><a href="api/docbox/index.md">API reference</a></h3><p>Every class and function of the module, from the DocBox comments.</p></div>
+<div class="bx-card"><h3><a href="api/index.md">API reference</a></h3><p>Every class and function of the module, from the DocBox comments.</p></div>
 <div class="bx-card"><h3><a href="commandbox/index.md">CommandBox</a></h3><p>What bx-tui can do for CommandBox modules today, and what is still to be tried.</p></div>
 <div class="bx-card"><h3><a href="guides/replay-gallery.md">Add a recording</a></h3><p>How to add an example to the gallery and how to record it again.</p></div>
 </div>
@@ -130,12 +130,12 @@ The keys of the files and how they are written are in [Version files](guides/ver
 |---|---|---|
 | Core | `Rect`, `Size`, `Color`, `Style`, `Text`, `Cell`, `Buffer`, `Layout` | [Geometry](guides/geometry.md), [Styling](guides/styling.md), [Buffer](guides/buffer.md), [Layout](guides/layout.md) |
 | Engines | `MemoryEngine`, `TamboEngine` (JVM), `RatatuiEngine` (MatchBox), `tui()` | [Engines](guides/engines.md), [Running an app](guides/running-an-app.md) |
-| Controls | Core, polyfill and tag controls, themes | [Element reference](guides/controls.md), [Polyfill controls](guides/polyfill.md), [Views](guides/views.md), [Themes](guides/themes.md) |
+| Controls | Core, polyfill and tag controls, themes | [Controls](reference/controls.md), [Polyfill controls](reference/polyfill-controls.md), [Views](guides/views.md), [Themes](reference/themes.md) |
 | App framework | Models, store, actions, keymap, windows, prompts, wizard, debug mode | [Models](guides/mvc.md), [Actions](guides/actions.md), [Windows](guides/windows.md), [Prompts](guides/prompts.md), [Debugging](guides/debugging.md) |
 | Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
 | Examples | Eight apps for both runtimes | [Examples](guides/examples.md) |
-| Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](guides/recorder.md), [Migrating from TuiKit](guides/migrating.md) |
-| Deferred items | Theme files, tables, new controls, images, raw output, streaming pty | [Deferred items](deferred.md) |
+| Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](reference/bxtui-record.md), [Migrating from TuiKit](guides/migrating.md) |
+| Reference | Controls, themes, events and keys, the `tui()` function, configuration, the recorder tool | [Reference](reference/index.md) |
 
 ## The rule
 
@@ -146,8 +146,8 @@ BoxLang on the JVM is the reference. When MatchBox behaves differently, MatchBox
 - [Getting started](getting-started.md)
 - [Guides](guides/index.md)
 - [Examples](guides/examples.md)
-- [API reference](api/docbox/index.md)
-- [Design](design.md) and [extensions](extensions.md)
-- [Contributing](contributing.md)
+- [API reference](api/index.md)
+- [Design](project/design.md) and [extensions](project/extensions.md)
+- [Contributing](help/contributing.md)
 
 </div>

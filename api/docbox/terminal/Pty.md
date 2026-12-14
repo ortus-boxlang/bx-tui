@@ -27,7 +27,7 @@ The contract:
 Neither BoxLang nor MatchBox has a pty API, so a real pty needs python3 on Linux or macOS. There are two transports:
 StreamPty (the JVM: the helper runs under ProcessBuilder and the pipes carry the bytes, no polling delay) and HelperPty
 (any runtime: the helper runs detached and numbered files in a spool folder carry the bytes). open() picks StreamPty on
-the JVM and HelperPty on MatchBox. Windows has no live pty on either. See docs/m9.md and docs/deferred.md.
+the JVM and HelperPty on MatchBox. Windows has no live pty on either. See docs/guides/terminal.md.
 
 Example:
 
