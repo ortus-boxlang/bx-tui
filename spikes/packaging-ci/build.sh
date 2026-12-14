@@ -336,9 +336,9 @@ step_host-run() {
 	rm -rf "$W/hostrun-home" && cp -R "$W/content/bxhome" "$W/hostrun-home"
 	if [ "$OSN" = windows ]; then
 		echo "-- jlinenative entries in the module jars"
-		for j in build/module/lib/*.jar; do jar tf "$j" | grep -i "jlinenative\|nativ/Kernel32" | sed "s|^|$j: |"; done | head -20
+		for j in build/module/libs/*.jar; do jar tf "$j" | grep -i "jlinenative\|nativ/Kernel32" | sed "s|^|$j: |"; done | head -20
 		echo "-- probe"
-		java -cp "build/module/lib/*" "$SP/Probe.java" || true
+		java -cp "build/module/libs/*" "$SP/Probe.java" || true
 	fi
 	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
 }
