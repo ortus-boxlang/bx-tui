@@ -1,13 +1,22 @@
 name: "bx-tui"
 description: "The terminal UI module for BoxLang on the JVM and MatchBox (Rust). One design, one API."
-baseURL: "https://ortus-boxlang.github.io/bx-tui/"
+baseURL: "https://bxtui.matchbox.io/"
 source: docs
 theme:
     name: bootstrap
+    logo: assets/img/logo.svg
+    favicon: assets/img/logo.svg
     options:
         colorMode: dark
         navCollapsible: true
+        accentColor: "#00855a"
+        accentColorDark: "#34d399"
 search: true
+# the site look and the replay player (docs/assets/css, docs/assets/js); see docs/guides/replay-gallery.md
+extraCss:
+    - assets/css/bxtui-site.css
+extraJs:
+    - assets/js/bxtui-replay.js
 repo:
     url: "https://github.com/ortus-boxlang/bx-tui"
     editUri: "edit/development/docs/"

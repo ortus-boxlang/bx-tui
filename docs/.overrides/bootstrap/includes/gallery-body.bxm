@@ -1,0 +1,37 @@
+<bx:include template="replay-helpers.bxm">
+<bx:script>
+	variables.ghBase = "https://github.com/ortus-boxlang/bx-tui/tree/development/"
+</bx:script>
+<bx:output>
+<div class="bx-wide bx-gallery-page">
+	<header class="bx-gallery-head">
+		<div class="bx-wrap">
+			<h1>#encodeForHTML( variables.page.title )#</h1>
+			<p class="bx-lede">#encodeForHTML( variables.page.summary )#</p>
+		</div>
+	</header>
+	<div class="bx-wrap">
+		<div class="bx-gallery">
+			<bx:loop array="#replayList()#" item="rec">
+				<article class="bx-gallery__item" id="#encodeForHTMLAttribute( rec.id )#">
+					#renderReplay( rec )#
+					<div class="bx-gallery__meta">
+						<h2>#encodeForHTML( rec.title )#</h2>
+						<p>#encodeForHTML( rec.description )#</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<bx:loop array="#( rec.tags ?: [] )#" item="tag"><li>#encodeForHTML( tag )#</li></bx:loop>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="#encodeForHTMLAttribute( variables.ghBase & rec.source )#">Source in #encodeForHTML( rec.source )#</a></li>
+							<li><a href="#encodeForHTMLAttribute( variables.basePath & 'assets/recordings/' & rec.cast )#" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			</bx:loop>
+		</div>
+	</div>
+	<div class="bx-prose">
+		#variables.page.contentHtml#
+	</div>
+</div>
+</bx:output>

@@ -39,6 +39,7 @@ Start with [Getting started](../getting-started.md). The guides below go from th
 - [Examples](examples.md): eight apps that run on both runtimes
 - [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
 - [Version files](version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
+- [The replay gallery](replay-gallery.md): how the recordings of the site are declared, played and recorded again
 
 ## Moving to bx-tui and tools
 
