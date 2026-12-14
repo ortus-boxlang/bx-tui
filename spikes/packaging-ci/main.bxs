@@ -7,6 +7,14 @@ if ( getSystemSetting( "DEMO_INFO", "" ) == "1" ) {
 	println( "java.version=" & jsys.getProperty( "java.version" ) )
 	println( "modules=" & getBoxRuntime().getModuleService().getModuleNames().toString() )
 	println( "boxlang.version=" & server.boxlang.version )
+	if ( jsys.getProperty( "os.name" ).toLowerCase().contains( "windows" ) ) {
+		try {
+			createObject( "java", "java.lang.Class" ).forName( "ortus.boxlang.modules.tui.shaded.org.jline.nativ.Kernel32" )
+			println( "probe=Kernel32 loads" )
+		} catch ( any e ) {
+			println( "probe=" & e.message & " | " & ( e.detail ?: "" ) )
+		}
+	}
 } else {
 	appRoot = getDirectoryFromPath( getCurrentTemplatePath() )
 	engineName = getSystemSetting( "BXTUI_ENGINE", "auto" )

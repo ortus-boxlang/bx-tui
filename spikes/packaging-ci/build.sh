@@ -83,9 +83,9 @@ pty_smoke() {
 	local label=$1 l=$2 out="$D/pty-$1.log" rc=0
 	echo "== pty smoke $label"
 	if [ "$OSN" = linux ]; then
-		( sleep 25; printf 'q' ) | run_to 120 script -qefc "$l" /dev/null > "$out" 2>&1 || rc=$?
+		( sleep 25; printf 'q' ) | run_to 120 script -qefc "stty rows 40 cols 120; exec $l" /dev/null > "$out" 2>&1 || rc=$?
 	else
-		( sleep 25; printf 'q' ) | run_to 120 script -q /dev/null "$l" > "$out" 2>&1 || rc=$?
+		( sleep 25; printf 'q' ) | run_to 120 script -q /dev/null sh -c "stty rows 40 cols 120; exec $l" > "$out" 2>&1 || rc=$?
 	fi
 	head -c 1500 "$out" | cat -v | head -40
 	if [ $rc -eq 0 ] && grep -q "Goal" "$out"; then
@@ -210,17 +210,24 @@ step_archive() {
 
 # ---- Linux
 step_deb() {
+	# the stock jpackage deb. On a runner without a desktop its postinst (xdg-desktop-menu) fails: that is recorded, not hidden
+	local rc=0
 	rm -rf "$W/out-deb"
 	command -v fakeroot > /dev/null || sudo apt-get install -y fakeroot
-	timed jpackage-deb jp deb --dest "$W/out-deb" --linux-package-name demo --linux-deb-maintainer "spike@example.invalid" --linux-app-category utils --linux-shortcut
-	cp "$W/out-deb"/*.deb "$D/"
-	rec_size "deb-$( basename "$W"/out-deb/*.deb )" "$( sz "$W"/out-deb/*.deb )" file
+	timed jpackage-deb jp deb --dest "$W/out-deb" --linux-package-name demo --linux-deb-maintainer "spike@example.invalid" --linux-app-category utils
+	cp "$W/out-deb"/demo_*.deb "$D/demo-stock-$LEG.deb"
+	rec_size "deb-stock-$( basename "$W"/out-deb/*.deb )" "$( sz "$W"/out-deb/*.deb )" file
 	dpkg-deb -I "$W"/out-deb/*.deb | head -30
-	sudo apt-get install -y "./$( ls "$W"/out-deb/*.deb )"
-	ls -la /opt/demo /opt/demo/bin
-	echo "installed as user: $( id -un )"
-	verify deb-installed /opt/demo/bin/demo
-	rec_size "deb-installed-kb" "$( dirkb /opt/demo )" dir
+	sudo apt-get install -y "./$( ls "$W"/out-deb/*.deb )" || rc=$?
+	if [ $rc -eq 0 ]; then
+		ls -la /opt/demo /opt/demo/bin
+		verify deb-stock-installed /opt/demo/bin/demo
+	else
+		printf 'deb-stock-installed\tFAIL(install rc=%s)\t0\n' "$rc" >> "$D/results.tsv"
+		echo "STOCK DEB DID NOT INSTALL (rc=$rc), see the dpkg output above"
+	fi
+	sudo dpkg --remove --force-remove-reinstreq demo || true
+	sudo dpkg --purge --force-all demo || true
 }
 
 step_rpm() {
@@ -234,20 +241,21 @@ step_rpm() {
 	docker_verify rpm-fedora fedora:latest "dnf install -y /pk/demo-*.rpm > /dev/null" "$PWD/$W/out-rpm"
 }
 
-# docker_verify LABEL IMAGE INSTALL_CMD PKG_DIR [RUN_CMD]: mount PKG_DIR at /pk, install, run as user t
+# docker_verify LABEL IMAGE INSTALL_CMD PKG_DIR [RUN_CMD]: mount PKG_DIR at /pk, install as root, run as the normal user 4242
 docker_verify() {
-	local label=$1 image=$2 inst=$3 dir=$4 run=${5:-/opt/demo/bin/demo} out="$D/verify-$1.log" rc=0 t0
+	local label=$1 image=$2 inst=$3 dir=$4 run=${5:-/opt/demo/bin/demo} out="$D/verify-$1.log" rc=0 t0 cid
 	t0=$( now )
 	echo "== docker verify $label on $image"
-	docker run --rm -v "$dir:/pk:ro" "$image" bash -c "
-		set -e
-		$inst
-		useradd -m t
-		echo \"user: \$( id -un t )\"
-		runuser -u t -- env BXTUI_ENGINE=memory $run < /dev/null
-		echo '--- info'
-		runuser -u t -- env DEMO_INFO=1 $run < /dev/null
-	" > "$out" 2>&1 || rc=$?
+	cid=$( docker run -d -v "$dir:/pk:ro" "$image" sleep 900 )
+	{
+		docker exec "$cid" bash -c "$inst" || rc=$?
+		if [ $rc -eq 0 ]; then
+			docker exec -u 4242:4242 -e HOME=/tmp -e BXTUI_ENGINE=memory "$cid" bash -c "$run < /dev/null" || rc=$?
+			echo "--- info (exit $rc)"
+			docker exec -u 4242:4242 -e HOME=/tmp -e DEMO_INFO=1 "$cid" bash -c "$run < /dev/null" || true
+		fi
+	} > "$out" 2>&1
+	docker rm -f "$cid" > /dev/null
 	head -c 3500 "$out"
 	if [ $rc -eq 0 ] && grep -q Goal "$out" && grep -q java.vendor=BellSoft "$out"; then
 		printf '%s\tOK\t%s\n' "$label" "$(( $( now ) - t0 ))" >> "$D/results.tsv"
@@ -301,18 +309,30 @@ step_extras-linux() {
 }
 
 step_pathlink-deb() {
-	# a deb that also puts /usr/bin/demo on the PATH, through a custom postinst and prerm in --resource-dir
+	# a deb for a terminal app: a custom postinst and prerm in --resource-dir replace the desktop integration and link /usr/bin/demo
 	local rd="$W/res-deb"
 	rm -rf "$rd" "$W/out-deb2" && mkdir -p "$rd"
 	printf '#!/bin/sh\nset -e\nln -sf /opt/demo/bin/demo /usr/bin/demo\n' > "$rd/postinst"
 	printf '#!/bin/sh\nset -e\nrm -f /usr/bin/demo\n' > "$rd/prerm"
 	chmod +x "$rd/postinst" "$rd/prerm"
-	sudo apt-get remove -y demo || true
-	timed jpackage-deb-pathlink jp deb --dest "$W/out-deb2" --resource-dir "$rd" --linux-package-name demo --linux-deb-maintainer "spike@example.invalid" --linux-app-category utils
-	cp "$W/out-deb2"/demo_*.deb "$D/demo-pathlink-$LEG.deb"
+	timed jpackage-deb-custom jp deb --dest "$W/out-deb2" --resource-dir "$rd" --linux-package-name demo --linux-deb-maintainer "spike@example.invalid" --linux-app-category utils
+	cp "$W/out-deb2"/demo_*.deb "$D/demo-$LEG.deb"
+	rec_size "deb-custom-$( basename "$W"/out-deb2/*.deb )" "$( sz "$W"/out-deb2/*.deb )" file
 	sudo apt-get install -y "./$( ls "$W"/out-deb2/*.deb )"
-	ls -la /usr/bin/demo
-	verify deb-pathlink-usr-bin-demo demo
+	ls -la /usr/bin/demo /opt/demo/bin
+	echo "run as: $( id -un )"
+	verify deb-custom-opt-demo-bin-demo /opt/demo/bin/demo
+	verify deb-custom-usr-bin-demo demo
+	rec_size "deb-installed-kb" "$( dirkb /opt/demo )" dir
+	sudo apt-get remove -y demo
+	test ! -e /usr/bin/demo && echo "prerm removed the link"
+}
+
+step_host-run() {
+	# diagnostic: the same app on the plain JDK of the runner, no packaging. Tells a packaging problem from a module problem.
+	local jar
+	jar=$( ls src/test/resources/libs/boxlang-*.jar | head -1 )
+	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/content/bxhome" )" "$W/content/demo-app/main.bxs" || true
 }
 
 # ---- Windows

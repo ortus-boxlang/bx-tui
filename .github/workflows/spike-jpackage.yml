@@ -57,6 +57,10 @@ jobs:
         id: stage
         run: $B stage
 
+      - name: Diagnostic, the same app on the runner JDK without packaging
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        run: $B host-run
+
       - name: jpackage app-image and headless run
         id: appimage
         if: ${{ !cancelled() && steps.lite.outcome == 'success' && steps.stage.outcome == 'success' }}
@@ -67,7 +71,7 @@ jobs:
         run: $B archive
 
       # Linux
-      - name: deb
+      - name: deb (stock jpackage postinst, install failure is recorded)
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
         run: $B deb
       - name: rpm (and Fedora container run)
@@ -80,7 +84,7 @@ jobs:
       - name: Arch Linux container (tar.gz and AppImage)
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimagestep.outcome == 'success' }}
         run: $B extras-linux
-      - name: deb with /usr/bin/demo
+      - name: deb (custom postinst, /usr/bin/demo)
         if: ${{ !cancelled() && runner.os == 'Linux' && steps.appimage.outcome == 'success' }}
         run: $B pathlink-deb
 
