@@ -24,6 +24,8 @@ jobs:
           - { leg: macos-arm64, runner: macos-latest }
           - { leg: macos-x64, runner: macos-15-intel }
           - { leg: windows-x64, runner: windows-latest }
+          # same as windows-x64, with the jline relocation experiment (see REPORT)
+          - { leg: windows-x64-jlinefix, runner: windows-latest, fix: "1" }
     defaults:
       run:
         shell: bash
@@ -38,6 +40,10 @@ jobs:
           distribution: liberica
           java-version: "21"
           java-package: jdk
+
+      - name: Experiment, do not relocate org.jline.nativ
+        if: ${{ matrix.fix == '1' }}
+        run: $B patch-jline
 
       - name: Build the bx-tui module and download the BoxLang runtime jar
         run: |

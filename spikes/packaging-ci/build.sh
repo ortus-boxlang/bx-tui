@@ -101,6 +101,13 @@ pty_smoke() {
 lite_home() { cat "$W/lite.home"; }
 
 # ---------------------------------------------------------------------------------------------------------------
+# Experiment for the Windows leg named *-jlinefix: the bx-tui jar relocates org.jline, which breaks the JNI natives of JLine
+# (UnsatisfiedLinkError in Kernel32.init: the JNI symbol names carry the original class name). Do not relocate org.jline.nativ.
+step_patch-jline() {
+	sed -i "s|relocate 'org.jline', 'ortus.boxlang.modules.tui.shaded.org.jline'|relocate( 'org.jline', 'ortus.boxlang.modules.tui.shaded.org.jline' ) { exclude 'org.jline.nativ.**' }|" build.gradle
+	git diff build.gradle
+}
+
 step_tools() {
 	java -version 2>&1
 	echo "JAVA_HOME=${JAVA_HOME:-}"
@@ -164,20 +171,13 @@ step_stage() {
 	find "$W/content" -maxdepth 3 | head -40
 }
 
-# Windows only: the bx-tui jar relocates org.jline, which breaks the JNI natives of JLine (UnsatisfiedLinkError in Kernel32.init).
-# Telling JLine to use its exec provider (both the original and the relocated property name) avoids the natives. See REPORT.
-JLINE_WORKAROUND=( -Dorg.jline.terminal.providers=exec -Dortus.boxlang.modules.tui.shaded.org.jline.terminal.providers=exec )
-
 JP_COMMON() {
-	local L extra=()
+	local L
 	L=$( lite_home )
-	if [ "$OSN" = windows ] && [ "${NO_JLINE_WORKAROUND:-}" != 1 ]; then
-		for o in "${JLINE_WORKAROUND[@]}"; do extra+=( --java-options "$o" ); done
-	fi
 	JPARGS=( --name demo --app-version "$APPV" --vendor "Ortus Solutions" --description "bx-tui demo app, packaging spike"
 		--input "$W/input" --main-jar demo-launcher.jar --main-class DemoMain
 		--java-options "-Ddemo.appdir=\$APPDIR" --java-options "-Dfile.encoding=UTF-8" --java-options "--enable-native-access=ALL-UNNAMED"
-		--app-content "$W/content" --runtime-image "$L" ${extra[@]+"${extra[@]}"} )
+		--app-content "$W/content" --runtime-image "$L" )
 }
 
 jp() {
@@ -346,14 +346,11 @@ step_host-run() {
 	rm -rf "$W/hostrun-home" && cp -R "$W/content/bxhome" "$W/hostrun-home"
 	if [ "$OSN" = windows ]; then
 		echo "-- jlinenative entries in the module jars"
-		for j in build/module/libs/*.jar; do jar tf "$j" | grep -i "jlinenative\|nativ/Kernel32" | sed "s|^|$j: |"; done | head -20
+		for j in build/module/libs/*.jar; do jar tf "$j" | grep -i "windows.*dll\|nativ/Kernel32" | sed "s|^|$j: |"; done | head -20
 		echo "-- probe"
 		java -cp "build/module/libs/*" "$SP/Probe.java" || true
 	fi
 	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
-	if [ "$OSN" = windows ]; then
-		verify host-java-run-jline-exec java "${JLINE_WORKAROUND[@]}" -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
-	fi
 }
 
 # ---- Windows
