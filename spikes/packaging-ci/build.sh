@@ -164,13 +164,20 @@ step_stage() {
 	find "$W/content" -maxdepth 3 | head -40
 }
 
+# Windows only: the bx-tui jar relocates org.jline, which breaks the JNI natives of JLine (UnsatisfiedLinkError in Kernel32.init).
+# Telling JLine to use its exec provider (both the original and the relocated property name) avoids the natives. See REPORT.
+JLINE_WORKAROUND=( -Dorg.jline.terminal.providers=exec -Dortus.boxlang.modules.tui.shaded.org.jline.terminal.providers=exec )
+
 JP_COMMON() {
-	local L
+	local L extra=()
 	L=$( lite_home )
+	if [ "$OSN" = windows ] && [ "${NO_JLINE_WORKAROUND:-}" != 1 ]; then
+		for o in "${JLINE_WORKAROUND[@]}"; do extra+=( --java-options "$o" ); done
+	fi
 	JPARGS=( --name demo --app-version "$APPV" --vendor "Ortus Solutions" --description "bx-tui demo app, packaging spike"
 		--input "$W/input" --main-jar demo-launcher.jar --main-class DemoMain
 		--java-options "-Ddemo.appdir=\$APPDIR" --java-options "-Dfile.encoding=UTF-8" --java-options "--enable-native-access=ALL-UNNAMED"
-		--app-content "$W/content" --runtime-image "$L" )
+		--app-content "$W/content" --runtime-image "$L" ${extra[@]+"${extra[@]}"} )
 }
 
 jp() {
@@ -186,7 +193,7 @@ step_app-image() {
 	rm -rf "$W/out-app-image"
 	[ "$OSN" = windows ] && extra=( --win-console )
 	[ "$OSN" = macos ] && extra=( --mac-package-identifier io.boxlang.bxtui.demo --mac-package-name demo )
-	timed jpackage-app-image jp app-image --dest "$W/out-app-image" "${extra[@]}"
+	timed jpackage-app-image jp app-image --dest "$W/out-app-image" ${extra[@]+"${extra[@]}"}
 	find "$W/out-app-image" -maxdepth 3 | head -40
 	echo "---- launcher config"
 	cat "$W/out-app-image"/demo/lib/app/demo.cfg "$W/out-app-image"/demo/app/demo.cfg "$W/out-app-image"/demo.app/Contents/app/demo.cfg 2>/dev/null || true
@@ -344,6 +351,9 @@ step_host-run() {
 		java -cp "build/module/libs/*" "$SP/Probe.java" || true
 	fi
 	verify host-java-run java -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
+	if [ "$OSN" = windows ]; then
+		verify host-java-run-jline-exec java "${JLINE_WORKAROUND[@]}" -cp "$jar" ortus.boxlang.runtime.BoxRunner --bx-home "$( native "$W/hostrun-home" )" "$W/content/demo-app/main.bxs" || true
+	fi
 }
 
 # ---- Windows
