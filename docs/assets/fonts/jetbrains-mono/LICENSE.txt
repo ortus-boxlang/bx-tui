@@ -1,0 +1,10 @@
+JetBrains Mono
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+Licensed under the SIL Open Font License, Version 1.1.
+The license text is at https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt
+
+The two files here (JetBrainsMono-Regular.woff2 and JetBrainsMono-Bold.woff2) come from the
+jetbrains-mono 1.0.6 package of npm (https://www.npmjs.com/package/jetbrains-mono), which is MIT licensed.
+They are hosted here because the Google Fonts version of the family has no box drawing and block glyphs,
+and the recordings of the gallery draw their frames and graphs with them.

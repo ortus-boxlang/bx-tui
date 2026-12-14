@@ -1,0 +1,33 @@
+<bx:include template="replay-helpers.bxm">
+<bx:script>
+	variables.hero = replayById( "bxtop" )
+</bx:script>
+<bx:output>
+<div class="bx-wide bx-home">
+	<section class="bx-hero" aria-labelledby="bx-hero-title">
+		<div class="bx-wrap bx-hero__grid">
+			<div class="bx-hero__copy">
+				<p class="bx-eyebrow">The terminal UI module for BoxLang</p>
+				<h1 id="bx-hero-title">Build <span class="bx-grad">terminal apps</span> once. Run them on the JVM and as native binaries.</h1>
+				<p class="bx-lede">bx-tui gives BoxLang a view tree, layout, controls, themes, windows, prompts and input handling. One design and one API behave the same on the JVM and on MatchBox.</p>
+				<div class="bx-cta">
+					<a class="bx-btn bx-btn--primary" href="#variables.basePath#getting-started/">Get started</a>
+					<a class="bx-btn" href="#variables.basePath#gallery/">Watch the gallery</a>
+				</div>
+				<ul class="bx-facts">
+					<li>JVM and native</li>
+					<li>Tested headless</li>
+					<li>Apache-2.0</li>
+				</ul>
+			</div>
+			<div class="bx-hero__demo">
+				<bx:if structCount( variables.hero )>
+					#renderReplay( variables.hero, true, true, true )#
+					<p class="bx-note">A recording of the <a href="#variables.basePath#gallery/##bxtop">bxtop example</a>. Play, pause and seek with the controls.</p>
+				</bx:if>
+			</div>
+		</div>
+	</section>
+	#variables.page.contentHtml#
+</div>
+</bx:output>

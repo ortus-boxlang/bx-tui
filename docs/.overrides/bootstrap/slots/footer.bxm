@@ -1,0 +1,13 @@
+<bx:output><footer class="bx-footer">
+	<div class="bx-footer__inner">
+		<div>&copy; #year( now() )# Ortus Solutions. bx-tui is Apache-2.0 licensed.</div>
+		<ul aria-label="Footer">
+			<li><a href="#variables.basePath#gallery/">Gallery</a></li>
+			<li><a href="#variables.basePath#guides/">Guides</a></li>
+			<li><a href="https://github.com/ortus-boxlang/bx-tui">GitHub</a></li>
+			<li><a href="https://github.com/ortus-boxlang/bx-tui/issues">Issues</a></li>
+			<li><a href="https://boxlang.io">BoxLang</a></li>
+			<li><a href="https://github.com/ortus-boxlang/matchbox">MatchBox</a></li>
+		</ul>
+	</div>
+</footer></bx:output>

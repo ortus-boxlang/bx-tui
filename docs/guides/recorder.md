@@ -149,3 +149,5 @@ One step on each line, `#` starts a comment:
 A recording replays without a process, so a spec can draw it and compare the screen with a golden file. See [Terminal pane](terminal.md) for `Recorder::load`, `Recording.finalScreen()` and the `terminal` control, and [Testing](testing.md) for goldens. `Recording` also has `duration()` and `emulatorAt( ms )`, which `frames` uses.
 
 bx-agents records its chat as an asciicast v2 file (`bxAgents chat --record=demo.cast`). That is a different format from this one and bx-tui has no reader for it.
+
+The site plays these casts in the [replay gallery](replay-gallery.md); the guide there says how to add a recording to it.

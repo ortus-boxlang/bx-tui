@@ -1,0 +1,55 @@
+<bx:script>
+	/**
+	 * The recordings of the gallery (docs/data/recordings.yaml) as an array.
+	 */
+	function replayList() {
+		return isArray( variables.data.recordings ?: "" ) ? variables.data.recordings : []
+	}
+
+	/**
+	 * One recording by its id, or an empty struct.
+	 */
+	function replayById( required string id ) {
+		for ( var rec in replayList() ) {
+			if ( rec.id == arguments.id ) {
+				return rec
+			}
+		}
+		return {}
+	}
+
+	/**
+	 * The markup of one replay player. bxtui-replay.js finds [data-replay], reads the data-* attributes
+	 * and builds the controls. The frame reserves its space from the cols and rows of the recording, so the page
+	 * does not move when the terminal loads.
+	 *
+	 * @rec A struct of docs/data/recordings.yaml
+	 * @autoplay Start playing when the player is on screen (unless the visitor asks for reduced motion)
+	 * @loop Play again when it ends
+	 * @solo Draw the frame with its own border and rounded corners (the hero), not as the top of a card
+	 */
+	function renderReplay( required struct rec, boolean autoplay = false, boolean loop = false, boolean solo = false ) {
+		var cols = val( arguments.rec.cols ?: 80 )
+		var rows = val( arguments.rec.rows ?: 24 )
+		// the terminal cell is 8.4 by 18 px at the font size of the player, plus 12 px of margin on every side
+		var ar = ( cols * 84 + 240 ) & " / " & ( rows * 180 + 240 )
+		var title = encodeForHTMLAttribute( arguments.rec.title )
+		var html = sb{ '<figure class="replay' & ( arguments.solo ? ' replay--solo' : '' ) & '" data-replay' }
+		html &= ' data-cast="' & encodeForHTMLAttribute( variables.basePath & 'assets/recordings/' & arguments.rec.cast ) & '"'
+		html &= ' data-cols="' & cols & '" data-rows="' & rows & '" data-title="' & title & '"'
+		html &= ' data-poster="' & ( arguments.rec.poster ?: 0.5 ) & '"'
+		if ( isNumeric( arguments.rec.idle ?: "" ) ) {
+			html &= ' data-idle="' & arguments.rec.idle & '"'
+		}
+		if ( arguments.autoplay ) {
+			html &= ' data-autoplay'
+		}
+		if ( arguments.loop ) {
+			html &= ' data-loop'
+		}
+		html &= '>'
+		html &= '<div class="replay__frame" style="--replay-ar: ' & ar & '"><noscript><p class="replay__status">This recording needs JavaScript. <a href="' & encodeForHTMLAttribute( variables.basePath & 'assets/recordings/' & arguments.rec.cast ) & '">Download the cast file</a>.</p></noscript></div>'
+		html &= '<div class="replay__bar"></div></figure>'
+		return html
+	}
+</bx:script>

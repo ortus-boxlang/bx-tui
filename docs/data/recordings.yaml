@@ -1,0 +1,85 @@
+# The replay gallery. Each entry is one recorded terminal session of an example app.
+# docs/gallery.md renders them (docs/.overrides/bootstrap/gallery.bxm), the player is docs/assets/js/bxtui-replay.js.
+# How to add one: docs/guides/replay-gallery.md.
+#
+#   id           unique, used for the anchor (/gallery/#bxtop)
+#   title        card title
+#   description  one or two sentences
+#   cast         asciicast v2 file, relative to docs/assets/recordings/
+#   source       the example folder, relative to the repository (linked on GitHub)
+#   tags         short labels shown on the card
+#   cols, rows   size of the recording (the header of the cast), used to reserve the space before it loads
+#   idle         optional, seconds: longest pause that is played (default: idle_time_limit of the cast, else 1.5)
+#   poster       optional, 0 to 1: where in the recording the still frame is taken (default 0.5)
+- id: bxtop
+  title: bxtop
+  description: A live system monitor in the style of btop. Cpu and memory gauges, history graphs, disks, network rates and a sortable, filterable process list. Also ships as one native binary.
+  cast: bxtop.cast
+  source: examples/bxtop
+  tags: [ monitor, gauge, sparkline, table, native binary ]
+  cols: 100
+  rows: 30
+  poster: 0.25
+- id: dashboard
+  title: Dashboard
+  description: Live fake machine metrics in tabs. Gauges, sparklines, progress bars, a table, a data grid and a log, moved by a timer.
+  cast: dashboard.cast
+  source: examples/dashboard
+  tags: [ datagrid, gauge, tabs, timers ]
+  cols: 100
+  rows: 30
+  poster: 0.15
+- id: chat
+  title: Chat
+  description: A chat terminal in the style of BxAgents. A scrolling transcript with Markdown and highlighted code, a text area prompt, slash commands, tool call rows and a scripted assistant that streams its answer.
+  cast: chat.cast
+  source: examples/chat
+  tags: [ markdown, syntax, textarea, actions ]
+  cols: 80
+  rows: 24
+  poster: 0.8
+- id: settings
+  title: Settings
+  description: A control center in the style of BxOS. Pages in tabs, toggles, lists, selects, a theme switcher built on theme files and confirm windows.
+  cast: settings.cast
+  source: examples/settings
+  tags: [ tabs, toggle, themes, windows ]
+  cols: 80
+  rows: 24
+  poster: 0.6
+- id: wizard
+  title: Wizard
+  description: Component tags, the wizard, prompts, debug mode and hot reload in one small project setup app.
+  cast: wizard.cast
+  source: examples/wizard
+  tags: [ tags, wizard, prompts, debug mode ]
+  cols: 80
+  rows: 24
+  poster: 0.5
+- id: todo
+  title: Todo
+  description: A task list with a form, a list with check marks, a confirm prompt and persistence in a folder.
+  cast: todo.cast
+  source: examples/todo
+  tags: [ form, listbox, prompts, save and load ]
+  cols: 72
+  rows: 22
+  poster: 0.6
+- id: counter
+  title: Counter
+  description: The smallest app that uses the whole model. A store with one model, actions, a keymap, the command palette, windows and toasts, and two themes.
+  cast: counter.cast
+  source: examples/counter
+  tags: [ store, actions, keymap, palette ]
+  cols: 72
+  rows: 22
+  poster: 0.6
+- id: terminal
+  title: Terminal pane
+  description: Terminal panes inside an app. A real shell and cat in pseudo-terminals, drawn by the emulator, side by side or stacked.
+  cast: terminal.cast
+  source: examples/terminal
+  tags: [ terminal, emulator, pty ]
+  cols: 100
+  rows: 30
+  poster: 0.6
