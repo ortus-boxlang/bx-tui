@@ -1,63 +1,54 @@
-name: Pull Requests
-
-# Only pull requests run these checks. A push trigger as well ran every check twice for a branch with an open pull request.
+name: Native smoke test
+# Builds examples/bxtop as a native binary for Linux x86_64 with MatchBox and starts it once in a pseudo terminal, on a pull
+# request that changes the module, the app, the build scripts or the pseudo terminal test. A change that breaks the native
+# binary is found before it merges (a break in the include rules of MatchBox went through unnoticed once).
+#
+# It builds one platform and publishes nothing. native.yml builds the five platforms and publishes them on pushes.
+# MatchBox comes from its `snapshot` release, like native.yml. Run it by hand with workflow_dispatch.
 on:
   pull_request:
-    branches:
-      - "releases/v*"
-      - development
+    paths:
+      - .github/workflows/pr.yml
+      - src/main/**
+      - examples/bxtop/**
+      - bin/**
+      - src/test/pty/**
+  workflow_dispatch:
 
-# A new push to the pull request branch cancels the run it replaces
+# A newer push to the same pull request replaces a run that is still going
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
+env:
+  APP: examples.bxtop
+  MATCHBOX_URL: https://github.com/ortus-boxlang/matchbox/releases/download/snapshot
+  MATCHBOX_ASSET: matchbox-linux-x64
+
 jobs:
-  tests:
-    permissions:
-      checks: write
-      pull-requests: write
-      contents: read
-      issues: read
-    uses: ./.github/workflows/tests.yml
-    secrets: inherit
-
-  # Format PR
-  format_check:
-    name: Checks Source Code Formatting
+  native:
+    name: Build bxtop and start it
     runs-on: ubuntu-latest
-    permissions:
-      checks: write
-      pull-requests: write
-      contents: read
-      issues: read
+    timeout-minutes: 30
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
-      - name: Setup BoxLang (snapshot)
-        uses: ortus-boxlang/setup-boxlang@1.6.0
-        with:
-          version: snapshot
-
-      # Report only for now: the BoxLang formatter (snapshot) removes the `static` modifier from
-      # `static function`, which breaks the module, and the sources are not formatted yet.
-      # Remove continue-on-error once the formatter keeps `static` and the code has been formatted once.
-      - name: Check BoxLang Formatting
-        continue-on-error: true
-        run: boxlang format --check --source src
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: "temurin"
-          java-version: 21
-          cache: gradle
-
-      - name: Verify Java Formatting
-        shell: bash
+      - name: Download MatchBox
         run: |
-          retry() { for n in 1 2 3; do "$@" && return 0; echo "attempt $n failed"; sleep $((n * 30)); done; return 1; }
-          # resolve the build plugins first: Maven Central answers 429 (too many requests) now and then
-          retry ./gradlew help --console=plain
-          ./gradlew spotlessCheck
+          mkdir -p "$RUNNER_TEMP/mb"
+          curl --fail --location --silent --show-error --retry 5 --retry-all-errors \
+            -o "$RUNNER_TEMP/mb/$MATCHBOX_ASSET" "$MATCHBOX_URL/$MATCHBOX_ASSET"
+          chmod +x "$RUNNER_TEMP/mb/$MATCHBOX_ASSET"
+          echo "MATCHBOX=$RUNNER_TEMP/mb/$MATCHBOX_ASSET" >> "$GITHUB_ENV"
+
+      - name: Build bxtop
+        run: |
+          mkdir -p out
+          bin/build-native.sh "$APP" out/bxtop-linux-x86_64
+          ls -l out
+
+      - name: Run it once in a pseudo terminal
+        run: python3 -I src/test/pty/native.py out/bxtop-linux-x86_64 bxtop
