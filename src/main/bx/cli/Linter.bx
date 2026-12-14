@@ -1,0 +1,222 @@
+/**
+ * Checks an app without drawing it, for `bxtui lint` and for the spec of a scaffolded app. It reports a problem as a file,
+ * a line and a message when:
+ *
+ * - a `.bxm` view, layout or component does not compile with `ViewCompiler`, or a view fails to build
+ * - an `x-on:` (or `@`) target of a tag names an action that no handler has (`counter.incrment`)
+ * - a key of the keymap runs an action that no handler has
+ * - a label of the command palette is for an action that no handler has
+ * - a theme file cannot be read
+ *
+ * An action is `handler.method` for every public method of every class in `handlers/`, plus the built in `app.*` actions. A
+ * handler written as a function (`x-on:change="( e ) => ..."`) is code, not an action name, so it is not checked.
+ *
+ *   var report = new Linter().check( "/work/habits" )
+ *   report.problems   // [ { file : "app/views/main.bxm", line : 4, message : "..." } ]
+ */
+class {
+
+	/**
+	 * Checks the app of a project folder.
+	 *
+	 * @folder A project folder, as an absolute path.
+	 *
+	 * @return A struct { appFolder, views, targets, keys, problems } where views counts the templates, targets the x-on targets and keys the key bindings that were checked, and problems is an array of { file, line, message } with the file relative to the project folder.
+	 *
+	 * @throws BxTui.NoApp When the folder holds no app.
+	 */
+	struct function check( required string folder ) {
+		var host = new bxModules.bxtui.cli.AppHost()
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		var appFolder = host.find( base )
+		if ( !len( appFolder ) ) {
+			throw( type = "BxTui.NoApp", message = "There is no bx-tui app in [#arguments.folder#]: expected config/Tui.bx, handlers/ or views/ in it or in its app folder." )
+		}
+		var report = { appFolder : appFolder, views : 0, targets : 0, keys : 0, problems : [] }
+		var app = ""
+		try {
+			app = host.make( base, { engine : "memory" } )
+		} catch ( any e ) {
+			report.problems.append( { file : relative( base, appFolder & "/config/Tui.bx" ), line : 1, message : "The app does not load: " & e.message } )
+			return report
+		}
+		var known = {}
+		for ( var action in app.actions().list() ) {
+			known[ lCase( action.name ) ] = true
+		}
+		checkTemplates( report, base, appFolder, app, known )
+		checkKeys( report, base, appFolder, app, known )
+		for ( var problem in app.themeFileProblems() ) {
+			report.problems.append( { file : relative( base, appFolder & "/themes" ), line : 1, message : problem } )
+		}
+		report.problems.sort( ( a, b ) => compare( a.file & "|" & numberFormat( a.line, "000000" ), b.file & "|" & numberFormat( b.line, "000000" ) ) )
+		return report
+	}
+
+	/**
+	 * Compiles every template, builds every view and checks the action targets in the tags.
+	 *
+	 * @report The report to add to.
+	 * @base The project folder.
+	 * @appFolder The folder of the app.
+	 * @app The App.
+	 * @known The action names that exist, in lower case, as keys.
+	 */
+	private void function checkTemplates( required struct report, required string base, required string appFolder, required app, required struct known ) {
+		var names = bxModules.bxtui.core.ViewCompiler::scopeNames()
+		for ( var kind in [ "views", "layouts", "components" ] ) {
+			var folder = arguments.appFolder & "/" & kind
+			if ( !directoryExists( folder ) ) {
+				continue
+			}
+			for ( var file in directoryList( folder, true, "path", "*.bxm" ).sort( "text" ) ) {
+				var path = replace( file, char( 92 ), "/", "all" )
+				var text = fileRead( path, "utf-8" )
+				arguments.report.views++
+				try {
+					bxModules.bxtui.core.ViewCompiler::compile( text, names )
+				} catch ( any e ) {
+					arguments.report.problems.append( { file : relative( arguments.base, path ), line : 1, message : "The template does not compile: " & cleanMessage( e.message ) } )
+				}
+				scanTargets( arguments.report, arguments.base, path, text, arguments.known )
+			}
+		}
+		for ( var view in arguments.app.renderer().names( "views" ) ) {
+			try {
+				arguments.app.buildView( view )
+			} catch ( any e ) {
+				arguments.report.problems.append( { file : relative( arguments.base, arguments.appFolder & "/views/" & view & ".bxm" ), line : 1, message : "The view does not build: " & cleanMessage( e.message ) } )
+			}
+		}
+	}
+
+	/**
+	 * Finds the x-on targets of a template and checks each one.
+	 *
+	 * @report The report to add to.
+	 * @base The project folder.
+	 * @path The template file.
+	 * @text The text of the template.
+	 * @known The action names that exist, as keys.
+	 */
+	private void function scanTargets( required struct report, required string base, required string path, required string text, required struct known ) {
+		var lines = listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true )
+		for ( var n = 1; n <= lines.len(); n++ ) {
+			for ( var match in reMatchNoCase( "(x-on:[a-z-]+|@[a-z-]+)\s*=\s*(""[^""]*""|'[^']*')", lines[ n ] ) ) {
+				var value = trim( reReplace( listRest( match, "=" ), "^\s*[""']|[""']\s*$", "", "all" ) )
+				if ( !len( value ) || find( "=>", value ) || find( "##", value ) || reFindNoCase( "^function\s*\(", value ) ) {
+					continue
+				}
+				arguments.report.targets++
+				if ( !reFind( "^[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]+$", value ) ) {
+					arguments.report.problems.append( { file : relative( arguments.base, arguments.path ), line : n, message : "The target [#value#] is not an action: write it as handler.method." } )
+				} else if ( !arguments.known.keyExists( lCase( value ) ) ) {
+					arguments.report.problems.append( { file : relative( arguments.base, arguments.path ), line : n, message : "No handler action [#value#]." } )
+				}
+			}
+		}
+	}
+
+	/**
+	 * Checks the actions of the keymap and of the palette labels.
+	 *
+	 * @report The report to add to.
+	 * @base The project folder.
+	 * @appFolder The folder of the app.
+	 * @app The App.
+	 * @known The action names that exist, as keys.
+	 */
+	private void function checkKeys( required struct report, required string base, required string appFolder, required app, required struct known ) {
+		var config = arguments.appFolder & "/config/Tui.bx"
+		var configLines = fileExists( config ) ? listToArray( replace( fileRead( config, "utf-8" ), char( 13 ), "", "all" ), char( 10 ), true ) : []
+		for ( var binding in arguments.app.keys().list() ) {
+			arguments.report.keys++
+			// a key bound to a window, such as window:3, belongs to a window the app opens while it runs
+			if ( !arguments.known.keyExists( lCase( binding.action ) ) && left( binding.scope, 7 ) != "window:" ) {
+				arguments.report.problems.append( {
+					file    : relative( arguments.base, config ),
+					line    : lineOf( configLines, binding.action ),
+					message : "The key [#binding.keys#] runs [#binding.action#], and no handler has that action."
+				} )
+			}
+		}
+		for ( var name in labelNames( configLines ) ) {
+			if ( !arguments.known.keyExists( lCase( name ) ) ) {
+				arguments.report.problems.append( { file : relative( arguments.base, config ), line : lineOf( configLines, name ), message : "The palette label is for [#name#], and no handler has that action." } )
+			}
+		}
+	}
+
+	/**
+	 * The action names that the labels of config/Tui.bx are written for, read from the source: the keys of the `labels` struct.
+	 *
+	 * @configLines The lines of config/Tui.bx.
+	 *
+	 * @return An array of action names.
+	 */
+	private array function labelNames( required array configLines ) {
+		var found = []
+		var depth = 0
+		var inside = false
+		for ( var line in arguments.configLines ) {
+			if ( !inside && reFind( "^\s*labels\s*:\s*\{", line ) ) {
+				inside = true
+			}
+			if ( inside ) {
+				for ( var match in reMatch( """([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z0-9_]+)""\s*:", line ) ) {
+					found.append( reReplace( match, """([^""]*)"".*", "\1" ) )
+				}
+				depth += len( line ) - len( replace( line, "{", "", "all" ) ) - ( len( line ) - len( replace( line, "}", "", "all" ) ) )
+				if ( depth <= 0 ) {
+					inside = false
+				}
+			}
+		}
+		return found
+	}
+
+	/**
+	 * The number of the first line that holds a text, or 1.
+	 *
+	 * @lines The lines of a file.
+	 * @needle The text to look for.
+	 *
+	 * @return A line number.
+	 */
+	private numeric function lineOf( required array lines, required string needle ) {
+		for ( var n = 1; n <= arguments.lines.len(); n++ ) {
+			if ( findNoCase( arguments.needle, arguments.lines[ n ] ) ) {
+				return n
+			}
+		}
+		return 1
+	}
+
+	/**
+	 * @base The project folder.
+	 * @path A file inside it.
+	 *
+	 * @return The path of the file relative to the project folder.
+	 */
+	private string function relative( required string base, required string path ) {
+		var file = replace( arguments.path, char( 92 ), "/", "all" )
+		return left( file, len( arguments.base ) + 1 ) == arguments.base & "/" ? mid( file, len( arguments.base ) + 2, len( file ) ) : file
+	}
+
+	/**
+	 * Makes the message of a compile error short: the path of the temporary file the template was compiled to is removed, and
+	 * only the first line of the message is kept.
+	 *
+	 * @text The message of the exception.
+	 *
+	 * @return The message on one line.
+	 */
+	private string function cleanMessage( required string text ) {
+		var first = trim( listFirst( arguments.text, char( 10 ) ) )
+		first = reReplace( first, "^Error compiling \[[^\]]*\]\.\s*", "" )
+		first = reReplace( first, "^[^ ]*\.bxm:\s*", "" )
+		return first
+	}
+
+
+}

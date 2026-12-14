@@ -1,0 +1,4 @@
+<bx:panel title="#settings.title#" border="rounded">
+	<bx:slot />
+	<bx:label text="left right tabs  p pause  x clear log  s sort  / filter  ctrl+p palette  q quit" height="1" style="muted" />
+</bx:panel>

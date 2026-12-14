@@ -1,0 +1,74 @@
+/**
+ * Starts the wizard example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * at compile time, gets its class names from one place.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.wizard.config.Tui": return new examples.wizard.config.Tui();
+			case "examples.wizard.models.Project": return new examples.wizard.models.Project();
+			case "examples.wizard.handlers.Setup": return new examples.wizard.handlers.Setup();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Makes the app in debug mode: the log goes to a file, f12 shows the last lines over the screen and a changed view,
+	 * component, layout or theme file is loaded again while the app runs.
+	 *
+	 * @options engine, width, height, directory (the folder of the app on disk), environment, logFile (empty keeps the log in memory), clock (a function that gives the time stamp of a log line), answers (what ask() gave) and debug (false turns debug mode off).
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		if ( ( arguments.options.debug ?: true ) && isNull( all.tui ) ) {
+			all.tui = tui(
+				engine  = all.engine ?: "memory",
+				debug   = true,
+				logFile = arguments.options.logFile ?: getTempDirectory() & "bxtui-wizard-example.log",
+				logLevel = arguments.options.logLevel ?: "debug",
+				width   = all.width ?: 80,
+				height  = all.height ?: 24
+			);
+			if ( !isNull( arguments.options.clock ) ) {
+				all.tui.log().setClock( arguments.options.clock );
+			}
+		}
+		var app = new bxModules.bxtui.mvc.App( "examples.wizard", all );
+		var answers = arguments.options.answers ?: {};
+		if ( !( answers.cancelled ?: true ) ) {
+			app.store().model( "project" ).apply( { name : answers.name, template : answers.template, features : [ "tests" ], theme : "forest", telemetry : false } );
+			if ( answers.wizard ) {
+				app.runAction( "setup.wizard" );
+			}
+		}
+		return app;
+	}
+
+	/**
+	 * Asks three questions in the scrollback before the app starts: the project name, the template and whether to open
+	 * the wizard. A cancelled question (escape, or input that ran out) makes the whole result cancelled.
+	 *
+	 * @terminal An inline session from tui( mode = "inline" ).
+	 *
+	 * @return A struct { name, template, wizard, cancelled }.
+	 */
+	static function ask( required terminal ) {
+		var prompts  = new bxModules.bxtui.mvc.Prompts( arguments.terminal );
+		var name     = prompts.text( "Project name?", { default : "my-app", validate : ( value ) => reFind( "^[a-z][a-z0-9-]*$", value ) ? "" : "Use lower case letters, digits and dashes." } );
+		var template = prompts.select( "Template?", [ "app", "service", "library" ] );
+		var wizard   = prompts.confirm( "Open the setup wizard now?", true );
+		return { name : name, template : template, wizard : wizard, cancelled : prompts.cancelled() };
+	}
+
+}

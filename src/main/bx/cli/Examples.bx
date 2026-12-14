@@ -1,0 +1,61 @@
+/**
+ * `examples` lists the examples that ship with the module, shows one, or copies one out. They are the apps `new` builds its
+ * templates from, copied as they are in the repository (with their `Example.bx`, `run.bxs` and `tour.txt`). The copy is meant
+ * to be read, or run from the root of the bx-tui repository; to start your own app use `new`.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "examples",
+			group : "GET STARTED",
+			position : 2,
+			description : "List the bundled examples, or copy one out",
+			usage : "[name] [options]",
+			options : [
+				{ name : "copy", display : "--copy=<dir>", description : "Copy the example into this folder.", takesValue : true },
+				{ name : "force", description : "Copy into a folder that is not empty." },
+				{ name : "json", description : "Print the list as JSON." }
+			],
+			examples : [ "examples", "examples counter", "examples counter --copy=counter-example" ],
+			note : "The examples that are templates of `new`: counter, dashboard, todo and wizard."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var scaffolder = new Scaffolder()
+		var all = scaffolder.templates().filter( t => len( t.example ) ).map( t => { name : t.name, description : t.description, files : scaffolder.bundleFiles( t.example ).len() } )
+		var name = firstArgument()
+		if ( !len( name ) ) {
+			if ( hasOption( "copy" ) ) {
+				return fail( "Say which example to copy: bxtui examples <name> --copy=<dir>. The examples are: #all.map( e => e.name ).toList( ', ' )#." )
+			}
+			return asJson( all, () => all.map( e => padRight( e.name, 12 ) & e.description ).toList( char( 10 ) ) )
+		}
+		var found = all.filter( e => e.name == name )
+		if ( !found.len() ) {
+			return fail( "There is no example [#name#]. The examples are: #all.map( e => e.name ).toList( ', ' )#." )
+		}
+		var source = scaffolder.bundleFolder() & "/" & name
+		var files = new bxModules.bxtui.cli.support.Files().list( source )
+		if ( !hasOption( "copy" ) ) {
+			return asJson( { name : name, description : found[ 1 ].description, files : files }, () => ( found[ 1 ].name & ": " & found[ 1 ].description & char( 10 ) & files.map( f => "  " & f ).toList( char( 10 ) ) ) )
+		}
+		var target = resolvePath( option( "copy" ) )
+		if ( directoryExists( target ) && directoryList( target, false, "path" ).len() && !isOptionSet( "force" ) ) {
+			return fail( "[#target#] is not empty. Pick another folder, or use --force." )
+		}
+		for ( var file in files ) {
+			directoryCreate( getDirectoryFromPath( target & "/" & file ), true, true )
+			fileWrite( target & "/" & file, fileRead( source & "/" & file, "utf-8" ), "utf-8" )
+		}
+		return done( "Copied the #name# example (#files.len()# files) to #target#", { folder : target, files : files } )
+	}
+
+}

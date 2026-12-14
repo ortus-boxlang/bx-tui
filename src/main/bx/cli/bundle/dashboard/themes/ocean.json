@@ -1,0 +1,19 @@
+{
+	"name": "ocean",
+	"extends": "default",
+	"tokens": {
+		"primary": { "fg": "#2ac3de", "bold": true },
+		"success": "#73daca",
+		"warning": "#e0af68",
+		"danger": "#f7768e",
+		"muted": "#565f89",
+		"border": "#3b4261",
+		"border.focus": "#2ac3de",
+		"title": { "fg": "#7dcfff", "bold": true },
+		"header": { "fg": "#7dcfff", "bold": true },
+		"button": { "fg": "#a9b1d6" },
+		"button.focus": { "fg": "#1a1b26", "bg": "#2ac3de", "bold": true },
+		"selected": { "fg": "#1a1b26", "bg": "#7dcfff" },
+		"input.focus": { "underline": true }
+	}
+}

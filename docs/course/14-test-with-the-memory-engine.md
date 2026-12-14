@@ -19,7 +19,7 @@ An app that draws into memory can be tested without a terminal. In this lesson y
 
 ## The spec
 
-Make `tests/HabitsSpec.bx`.
+The scaffold made `tests/specs/AppSpec.bx` for you. Add `tests/specs/HabitsSpec.bx` next to it.
 
 ```bx
 /**
@@ -34,7 +34,7 @@ class extends="testbox.system.BaseSpec" {
 	 * @keys The keys to press, one per entry.
 	 */
 	private function play( required array keys ) {
-		var app    = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 70, height : 16 } )
+		var app    = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 70, height : 16 } )
 		var engine = app.terminal().engine()
 		for ( var key in arguments.keys ) {
 			engine.send( key )
@@ -103,16 +103,16 @@ After that the spec reads the result two ways. `app.store().model( "habits" )` g
 
 ## Run it
 
-TestBox runs the specs. In a checkout of bx-tui, `src/test/install-testbox.sh` puts it into `./testbox`. Then run, from the folder with `habits` and `tests`:
+TestBox runs the specs. Install it with `box install` (the `box.json` of the project lists it), or in a checkout of bx-tui run `src/test/install-testbox.sh` and put it into `./testbox`. Then run, from the folder of the project:
 
 ```bash
-boxlang testbox/system/runners/BoxLangRunner.bx --directory=tests --recurse=true --reporter=text
+bxtui test
 ```
 
-The path to the runner depends on where you installed TestBox.
+`bxtui test` runs every spec under `tests/specs` in the same process and prints a summary. `bxtui test --update-golden` writes the golden screens that the scaffold spec compares. Without the command line, run TestBox yourself: `boxlang testbox/system/runners/BoxLangRunner.bx --directory=tests/specs --recurse=true --reporter=text`. The path to the runner depends on where you installed TestBox.
 
 ```text
-√tests.HabitsSpec
+√tests.specs.HabitsSpec
 [Passed: 5] [Failed: 0] [Errors: 0] [Skipped: 0] [Suites/Specs: 1/5]
 
 ( √ ) the habits app

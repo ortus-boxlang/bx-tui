@@ -1,0 +1,352 @@
+import src.test.bx.support.Cli;
+
+/**
+ * Specs for the verbs that work on an app: lint, actions, add, themes, record, replay, agents, doctor, completions, examples, run,
+ * build and test. Each calls ModuleConfig.dispatch() on a scaffold in a temp folder or on a fixture app, with no network and no
+ * terminal. `build` runs a fake `matchbox` script, because MatchBox is not needed to know that the command is right.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Scaffolds an app in the work folder.
+	 *
+	 * @template The template name.
+	 *
+	 * @return The project folder.
+	 */
+	private function scaffold( required string template ) {
+		var result = Cli::run( [ "new", "proj", "--template=" & arguments.template ], { cwd : variables.work } )
+		expect( result.exit ).toBe( 0, result.out )
+		return variables.work & "/proj"
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "the verbs", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			// ---- lint
+
+			it( "lint passes a good app", () => {
+				var result = Cli::run( [ "lint", Cli::fixture( "lint-good" ) ] )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "No problems" )
+			} );
+
+			it( "lint passes every template", () => {
+				for ( var template in [ "blank", "counter", "dashboard", "todo", "wizard" ] ) {
+					var result = Cli::run( [ "new", "l-" & template, "--template=" & template ], { cwd : work } )
+					var linted = Cli::run( [ "lint", work & "/l-" & template ] )
+					expect( linted.exit ).toBe( 0, template & ": " & linted.out )
+				}
+			} );
+
+			it( "lint reports the file and the line of each problem and exits 1", () => {
+				var result = Cli::run( [ "lint", Cli::fixture( "lint-bad" ) ] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "views/broken.bxm:" )
+				expect( result.out ).toInclude( "views/main.bxm:6:" )
+				expect( result.out ).toInclude( "notes.addd" )
+				expect( result.out ).toInclude( "config/Tui.bx:" )
+				expect( result.out ).toInclude( "notes.ad" )
+			} );
+
+			it( "lint prints the problems as JSON", () => {
+				var result = Cli::run( [ "lint", Cli::fixture( "lint-bad" ), "--json" ] )
+				expect( result.exit ).toBe( 1 )
+				var data = jsonDeserialize( result.out )
+				expect( data.ok ).toBeFalse()
+				expect( data.problems.len() ).toBeGTE( 3 )
+				expect( data.problems[ 1 ] ).toHaveKey( "file" )
+				expect( data.problems[ 1 ] ).toHaveKey( "line" )
+			} );
+
+			it( "lint refuses a folder with no app", () => {
+				var result = Cli::run( [ "lint", work ] )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "no bx-tui app" )
+			} );
+
+			// ---- actions
+
+			it( "actions lists each action with its keys and buttons", () => {
+				var result = Cli::run( [ "actions", Cli::fixture( "lint-good" ), "--json" ] )
+				expect( result.exit ).toBe( 0, result.out )
+				var rows = jsonDeserialize( result.out )
+				expect( rows ).toHaveLength( 1 )
+				expect( rows[ 1 ].action ).toBe( "notes.add" )
+				expect( rows[ 1 ].keys ).toBe( [ "n" ] )
+				expect( rows[ 1 ].buttons ).toBe( [ "Add" ] )
+				expect( rows[ 1 ].palette ).toBe( "Add a note" )
+				var text = Cli::run( [ "actions", Cli::fixture( "lint-good" ) ] )
+				expect( text.out ).toInclude( "notes.add" )
+			} );
+
+			// ---- add
+
+			it( "add writes each kind with the conventions of the module", () => {
+				var project = scaffold( "blank" )
+				for ( var kind in [ "model", "handler", "view", "layout", "component", "theme" ] ) {
+					var result = Cli::run( [ "add", kind, "extra" ], { cwd : project } )
+					expect( result.exit ).toBe( 0, kind & ": " & result.out )
+				}
+				var model = fileRead( project & "/app/models/Extra.bx", "utf-8" )
+				expect( model ).toInclude( "extends=""bxModules.bxtui.mvc.Model""" )
+				expect( model ).toInclude( "super.init()" )
+				expect( fileRead( project & "/app/handlers/Extra.bx", "utf-8" ) ).toInclude( "function run( context )" )
+				expect( fileExists( project & "/app/views/extra.bxm" ) ).toBeTrue()
+				expect( fileRead( project & "/app/layouts/extra.bxm", "utf-8" ) ).toInclude( "<bx:slot />" )
+				expect( fileRead( project & "/app/components/extra.bxm", "utf-8" ) ).toInclude( "properties.title" )
+				expect( jsonDeserialize( fileRead( project & "/app/themes/extra.json", "utf-8" ) ).extends ).toBe( "default" )
+				// what it wrote works: the app still lints and every handler is an action
+				expect( Cli::run( [ "lint", project ] ).exit ).toBe( 0 )
+				expect( Cli::run( [ "actions", project, "--json" ] ).out ).toInclude( "extra.run" )
+			} );
+
+			it( "add writes no semicolon and no em dash", () => {
+				var project = scaffold( "blank" )
+				for ( var kind in [ "model", "handler", "view", "layout", "component", "theme" ] ) {
+					Cli::run( [ "add", kind, "more" ], { cwd : project } )
+				}
+				for ( var file in directoryList( project & "/app", true, "path", "*more*" ) ) {
+					if ( fileExists( file ) ) {
+						expect( reFind( ";[ \t]*(\n|$)", fileRead( file, "utf-8" ) ) ).toBe( 0, file )
+						expect( fileRead( file, "utf-8" ) ).notToInclude( char( 8212 ) )
+					}
+				}
+			} );
+
+			it( "add refuses to replace a file unless --force", () => {
+				var project = scaffold( "blank" )
+				Cli::run( [ "add", "view", "extra" ], { cwd : project } )
+				fileWrite( project & "/app/views/extra.bxm", "mine" )
+				var refused = Cli::run( [ "add", "view", "extra" ], { cwd : project } )
+				expect( refused.exit ).toBe( 1 )
+				expect( fileRead( project & "/app/views/extra.bxm" ) ).toBe( "mine" )
+				expect( Cli::run( [ "add", "view", "extra", "--force" ], { cwd : project } ).exit ).toBe( 0 )
+				expect( fileRead( project & "/app/views/extra.bxm" ) ).notToBe( "mine" )
+			} );
+
+			it( "add refuses a wrong kind, a wrong name and a folder with no app", () => {
+				var project = scaffold( "blank" )
+				expect( Cli::run( [ "add", "widget", "x" ], { cwd : project } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "add", "view", "1x" ], { cwd : project } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "add", "view" ], { cwd : project } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "add", "view", "x" ], { cwd : work } ).exit ).toBe( 1 )
+			} );
+
+			// ---- themes
+
+			it( "themes lists the built in themes and the theme files of the project", () => {
+				var project = scaffold( "counter" )
+				var result = Cli::run( [ "themes", project, "--json" ] )
+				expect( result.exit ).toBe( 0 )
+				var rows = jsonDeserialize( result.out )
+				var names = rows.map( r => r.name )
+				expect( names ).toInclude( "default" )
+				expect( names ).toInclude( "night" )
+				expect( rows.filter( r => r.file == "themes/sunset.json" ) ).toHaveLength( 1 )
+				expect( Cli::run( [ "themes" ], { cwd : work } ).out ).toInclude( "default" )
+			} );
+
+			// ---- record and replay
+
+			it( "records a tour into an asciicast file and replays it", () => {
+				var project = scaffold( "counter" )
+				fileWrite( work & "/tour.txt", "title Spec" & char( 10 ) & "size 80 24" & char( 10 ) & "pace 100" & char( 10 ) & "key up up" & char( 10 ) )
+				var recorded = Cli::run( [ "record", "tour.txt", "--output=out/demo.cast", "--dir=proj" ], { cwd : work } )
+				expect( recorded.exit ).toBe( 0, recorded.out )
+				var text = fileRead( work & "/out/demo.cast", "utf-8" )
+				expect( bxModules.bxtui.terminal.Cast::check( text ) ).toBe( [] )
+				expect( text ).toInclude( "Spec" )
+				// the same tour records the same file
+				Cli::run( [ "record", "tour.txt", "--output=out/again.cast", "--dir=proj" ], { cwd : work } )
+				expect( fileRead( work & "/out/again.cast", "utf-8" ) ).toBe( text )
+				var checked = Cli::run( [ "replay", "out/demo.cast", "--check" ], { cwd : work } )
+				expect( checked.exit ).toBe( 0, checked.out )
+				expect( checked.out ).toInclude( "80 by 24" )
+				var shown = []
+				expect( Cli::run( [ "replay", "out/demo.cast", "--speed=4" ], { cwd : work, _noSleep : 1, _write : ( text ) => shown.append( text ) } ).exit ).toBe( 0 )
+				expect( shown.toList( "" ) ).toInclude( "Count" )
+			} );
+
+			it( "record and replay refuse bad input", () => {
+				scaffold( "counter" )
+				expect( Cli::run( [ "record" ], { cwd : work } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "record", "none.txt", "--output=a.cast", "--dir=proj" ], { cwd : work } ).exit ).toBe( 1 )
+				fileWrite( work & "/bad.txt", "frobnicate now" & char( 10 ) )
+				expect( Cli::run( [ "record", "bad.txt", "--output=a.cast", "--dir=proj" ], { cwd : work } ).exit ).toBe( 1 )
+				fileWrite( work & "/ok.txt", "key up" & char( 10 ) )
+				Cli::run( [ "record", "ok.txt", "--output=a.cast", "--dir=proj" ], { cwd : work } )
+				expect( Cli::run( [ "record", "ok.txt", "--output=a.cast", "--dir=proj" ], { cwd : work } ).exit ).toBe( 1 )
+				fileWrite( work & "/junk.cast", "not a cast" )
+				expect( Cli::run( [ "replay", "junk.cast" ], { cwd : work } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "replay", "a.cast", "--speed=0" ], { cwd : work } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "replay", "missing.cast" ], { cwd : work } ).exit ).toBe( 1 )
+			} );
+
+			// ---- agents
+
+			it( "agents sync writes the marked block, refreshes it and keeps what a person wrote", () => {
+				var project = scaffold( "counter" )
+				var first = Cli::run( [ "agents", "sync", project, "--agents=agents,claude,cursor" ] )
+				expect( first.exit ).toBe( 0, first.out )
+				for ( var file in [ "AGENTS.md", "CLAUDE.md", ".cursorrules" ] ) {
+					expect( fileRead( project & "/" & file, "utf-8" ) ).toInclude( "<!-- bxtui:agents:start -->" )
+				}
+				expect( fileRead( project & "/AGENTS.md", "utf-8" ) ).toInclude( "`counter`" )
+				fileWrite( project & "/AGENTS.md", "My notes." & char( 10 ) & fileRead( project & "/AGENTS.md", "utf-8" ).replace( "Working on", "OLD TEXT" ) & char( 10 ) & "More notes." & char( 10 ) )
+				var again = Cli::run( [ "agents", "sync", project ] )
+				expect( again.out ).toInclude( "Updated AGENTS.md" )
+				var text = fileRead( project & "/AGENTS.md", "utf-8" )
+				expect( text ).toInclude( "My notes." )
+				expect( text ).toInclude( "More notes." )
+				expect( text ).notToInclude( "OLD TEXT" )
+				expect( Cli::run( [ "agents", "sync", project ] ).out ).toInclude( "Unchanged AGENTS.md" )
+			} );
+
+			it( "agents sync leaves a file without markers alone, and refuses a wrong target", () => {
+				var project = scaffold( "counter" )
+				fileWrite( project & "/CLAUDE.md", "written by hand" )
+				var result = Cli::run( [ "agents", "sync", project, "--agents=claude" ] )
+				expect( result.exit ).toBe( 0 )
+				expect( result.out ).toInclude( "Skipped CLAUDE.md" )
+				expect( fileRead( project & "/CLAUDE.md" ) ).toBe( "written by hand" )
+				expect( Cli::run( [ "agents", "sync", project, "--agents=zzz" ] ).exit ).toBe( 1 )
+				expect( Cli::run( [ "agents" ] ).exit ).toBe( 1 )
+			} );
+
+			// ---- doctor
+
+			it( "doctor prints each check as JSON and fails only on a failed check", () => {
+				var good = Cli::run( [ "doctor", "--json" ], { _boxlangVersion : "1.20.0", _path : work } )
+				var data = jsonDeserialize( good.out ).checks
+				expect( data.map( c => c.name ) ).toInclude( "BoxLang" )
+				expect( data.filter( c => c.name == "BoxLang" )[ 1 ].status ).toBe( "ok" )
+				expect( data.filter( c => c.name == "Module" )[ 1 ].status ).toBe( "ok" )
+				expect( data.filter( c => c.name == "MatchBox" )[ 1 ].status ).toBe( "warn" )
+				expect( good.exit ).toBe( 0, good.out )
+				var old = Cli::run( [ "doctor" ], { _boxlangVersion : "1.19.0", _path : work } )
+				expect( old.exit ).toBe( 2 )
+				expect( old.out ).toInclude( "fix:" )
+			} );
+
+			it( "doctor finds matchbox on the path it is given", () => {
+				fileWrite( work & "/matchbox", "##!/bin/sh" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( work & "/matchbox" ).setExecutable( true )
+				var result = Cli::run( [ "doctor", "--json" ], { _boxlangVersion : "1.20.0", _path : work } )
+				expect( jsonDeserialize( result.out ).checks.filter( c => c.name == "MatchBox" )[ 1 ].status ).toBe( "ok" )
+			} );
+
+			// ---- completions and examples
+
+			it( "completions prints the script of each shell", () => {
+				for ( var shell in [ "bash", "fish", "powershell", "zsh" ] ) {
+					var result = Cli::run( [ "completions", shell ] )
+					expect( result.exit ).toBe( 0, shell & ": " & result.out )
+					expect( result.out ).toInclude( "bxtui" )
+				}
+				expect( Cli::run( [ "completions", "zsh" ] ).out ).toInclude( "bashcompinit" )
+				expect( Cli::run( [ "completions", "csh" ] ).exit ).toBe( 1 )
+				expect( Cli::run( [ "completions", "install" ] ).exit ).toBe( 1 )
+			} );
+
+			it( "examples lists the templates, shows one and copies one out", () => {
+				var rows = jsonDeserialize( Cli::run( [ "examples", "--json" ] ).out )
+				expect( rows.map( r => r.name ) ).toBe( [ "counter", "dashboard", "todo", "wizard" ] )
+				expect( Cli::run( [ "examples", "counter" ] ).exit ).toBe( 0 )
+				var copied = Cli::run( [ "examples", "todo", "--copy=todo-copy" ], { cwd : work } )
+				expect( copied.exit ).toBe( 0, copied.out )
+				expect( fileExists( work & "/todo-copy/Example.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/todo-copy/config/Tui.bx" ) ).toBeTrue()
+				expect( Cli::run( [ "examples", "todo", "--copy=todo-copy" ], { cwd : work } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "examples", "nothing" ] ).exit ).toBe( 1 )
+			} );
+
+			// ---- run
+
+			it( "run draws one frame of the app on the memory engine", () => {
+				var project = scaffold( "counter" )
+				var result = Cli::run( [ "run", "--engine=memory" ], { cwd : project, _capture : true } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "Count" )
+				var direct = Cli::run( [ "run", "--engine=memory" ], { cwd : Cli::fixture( "lint-good" ) } )
+				expect( direct.exit ).toBe( 0, direct.out )
+				expect( direct.out ).toInclude( "0 notes" )
+				expect( Cli::run( [ "run", "--engine=vt100" ], { cwd : project } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "run" ], { cwd : work } ).exit ).toBe( 1 )
+			} );
+
+			// ---- build
+
+			it( "build stops with exit 2 and a hint when matchbox is missing", () => {
+				var project = scaffold( "counter" )
+				var result = Cli::run( [ "build" ], { cwd : project, _path : work } )
+				expect( result.exit ).toBe( 2 )
+				expect( result.out ).toInclude( "https://matchbox.boxlang.io" )
+			} );
+
+			it( "build bakes the app and runs matchbox for the native target only", () => {
+				var project = scaffold( "counter" )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) & "echo ""$@"" > """ & work & "/args.txt""" & char( 10 ) & "echo built > ""$8""" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
+				var result = Cli::run( [ "build", "--output=out/counter-bin" ], { cwd : project, _path : bin, _capture : true } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( fileExists( project & "/out/counter-bin" ) ).toBeTrue()
+				var args = fileRead( work & "/args.txt", "utf-8" )
+				expect( args ).toInclude( "--target native" )
+				expect( args ).toInclude( "--resources app/baked/resources" )
+				expect( args ).toInclude( "--output out/counter-bin" )
+				expect( args ).toInclude( "run-native.bxs" )
+				expect( fileExists( project & "/app/baked/Baked.bx" ) ).toBeTrue()
+				// a matchbox that fails fails the build
+				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) & "exit 3" & char( 10 ) )
+				expect( Cli::run( [ "build" ], { cwd : project, _path : bin, _capture : true } ).exit ).toBe( 1 )
+			} );
+
+			it( "build refuses a folder that is not a project of bxtui new", () => {
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
+				expect( Cli::run( [ "build", Cli::fixture( "lint-good" ) ], { _path : bin } ).exit ).toBe( 1 )
+			} );
+
+			// ---- test
+
+			it( "test runs the specs of a scaffold and passes", () => {
+				var project = scaffold( "counter" )
+				var result = Cli::run( [ "test", "--json" ], { cwd : project, _testbox : Cli::root() & "/testbox" } )
+				expect( result.exit ).toBe( 0, result.out )
+				var data = jsonDeserialize( result.out )
+				expect( data.passed ).toBe( 2 )
+				expect( data.failed ).toBe( 0 )
+				expect( data.errors ).toBe( 0 )
+			} );
+
+			it( "test fails when the screen differs from the golden screen and --update-golden accepts it", () => {
+				var project = scaffold( "counter" )
+				fileWrite( project & "/tests/golden/start.txt", "an old screen" )
+				var failing = Cli::run( [ "test" ], { cwd : project, _testbox : Cli::root() & "/testbox" } )
+				expect( failing.exit ).toBe( 1 )
+				expect( failing.out ).toInclude( "draws its first screen" )
+				var updated = Cli::run( [ "test", "--update-golden" ], { cwd : project, _testbox : Cli::root() & "/testbox" } )
+				expect( updated.exit ).toBe( 0, updated.out )
+				expect( fileRead( project & "/tests/golden/start.txt", "utf-8" ) ).toInclude( "Count" )
+				expect( Cli::run( [ "test" ], { cwd : project, _testbox : Cli::root() & "/testbox" } ).exit ).toBe( 0 )
+			} );
+
+			it( "test exits 1 for a folder with no specs", () => {
+				expect( Cli::run( [ "test", Cli::fixture( "lint-good" ) ] ).exit ).toBe( 1 )
+			} );
+
+		} );
+	}
+
+}

@@ -114,7 +114,7 @@ function theme( context ) {
 Add the key to the hint line of the layout. Then press `t`.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 70, height : 16 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 70, height : 16 } )
 println( app.themeName() )
 engine = app.terminal().engine()
 engine.send( "t" )

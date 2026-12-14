@@ -1,0 +1,13 @@
+// The wizard example: prompts in the scrollback, then a full screen app in debug mode. Run it from the root of the repository:
+//   boxlang examples/wizard/run.bxs
+//   matchbox --module build/module examples/wizard/run.bxs
+// While it runs, f12 shows the debug log. Edit examples/wizard/views/main.bxm and save: the screen changes at once.
+import examples.wizard.Example;
+
+answers = Example::ask( tui( mode = "inline", height = 8 ) );
+app     = Example::make( { engine : "auto", answers : answers, logFile : getTempDirectory() & "bxtui-wizard-example.log" } );
+app.run( "main" );
+// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+if ( app.terminal().engine().name() == "memory" ) {
+	println( app.terminal().engine().toText( true ) );
+}

@@ -1,0 +1,69 @@
+/**
+ * `replay` plays an asciicast v2 file in the terminal: it prints each frame at its time, so a recording made by `record` (or by
+ * asciinema) can be watched without a player. It checks the file first. `--speed=2` plays twice as fast, `--speed=0.5` at half the
+ * speed. The frames of `record` redraw the whole screen, so the replay clears the screen between frames, and it leaves the cursor
+ * where it was.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "replay",
+			group : "RECORD",
+			position : 2,
+			description : "Play an asciicast file in the terminal",
+			usage : "<file.cast> [options]",
+			options : [
+				{ name : "speed", display : "--speed=<n>", description : "How fast to play: 2 is twice as fast. Default: 1.", takesValue : true },
+				{ name : "check", description : "Only check that the file is a valid asciicast and print its size and length." }
+			],
+			examples : [ "replay demo.cast", "replay demo.cast --speed=2", "replay demo.cast --check" ]
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var file = firstArgument()
+		if ( !len( file ) ) {
+			return fail( "Say which file to play: bxtui replay <file.cast>." )
+		}
+		var path = resolvePath( file )
+		if ( !fileExists( path ) ) {
+			return fail( "There is no file at [#path#]." )
+		}
+		var speed = trim( option( "speed", "1" ) )
+		if ( !isNumeric( speed ) || val( speed ) <= 0 ) {
+			return fail( "--speed needs a number above 0, such as --speed=2." )
+		}
+		var text = fileRead( path, "utf-8" )
+		var problems = bxModules.bxtui.terminal.Cast::check( text )
+		if ( problems.len() ) {
+			return fail( "[#file#] is not a valid asciicast: " & problems[ 1 ] )
+		}
+		var cast = bxModules.bxtui.terminal.Cast::parse( text )
+		var events = cast.events.filter( e => e.kind == "o" )
+		var summary = "#cast.header.width# by #cast.header.height#, #events.len()# frames, #numberFormat( events.len() ? events[ events.len() ].time : 0, '0.0' )# seconds"
+		if ( isOptionSet( "check" ) ) {
+			return done( file & ": " & summary )
+		}
+		var last = 0
+		var pause = isNumeric( option( "_noSleep", "" ) ) ? 0 : 1
+		// a spec gives _write to take the frames instead of the terminal
+		var write = ( isClosure( option( "_write", "" ) ) || isCustomFunction( option( "_write", "" ) ) ) ? option( "_write" ) : ( text ) => print( text )
+		for ( var event in events ) {
+			if ( pause ) {
+				sleep( max( 0, round( ( event.time - last ) * 1000 / val( speed ) ) ) )
+			}
+			last = event.time
+			write( event.data )
+		}
+		write( char( 10 ) )
+		return done( "" )
+	}
+
+}

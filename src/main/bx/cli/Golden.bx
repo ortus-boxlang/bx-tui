@@ -1,0 +1,41 @@
+/**
+ * Compares a screen with a golden file. A spec of your own app calls it, and `bxtui test --update-golden` makes it write the
+ * file instead of comparing, the way `UPDATE_GOLDEN=1` does for the specs of this module.
+ *
+ *   expect( Golden::check( "tests/golden/start.txt", app.terminal().engine().toText( true ) ) ).toBe( "" )
+ *
+ * `check` gives an empty string when the screen is the golden screen, and otherwise a message that shows both, so the failing
+ * spec says what changed.
+ */
+class {
+
+	/**
+	 * @return Whether goldens are being rewritten: `--update-golden` of `bxtui test`, or the environment variable UPDATE_GOLDEN set to 1
+	 */
+	static boolean function updating() {
+		return getSystemSetting( "bxtui.updateGolden", "" ) == "true" || getSystemSetting( "UPDATE_GOLDEN", "" ) == "1"
+	}
+
+	/**
+	 * @path The golden file, as an absolute path.
+	 * @shown The text of the screen.
+	 *
+	 * @return An empty string when they match (or the file was written), otherwise a message with the screen and the golden text.
+	 */
+	static string function check( required string path, required string shown ) {
+		if ( Golden::updating() ) {
+			directoryCreate( getDirectoryFromPath( arguments.path ), true, true )
+			fileWrite( arguments.path, arguments.shown, "utf-8" )
+			return ""
+		}
+		if ( !fileExists( arguments.path ) ) {
+			return "There is no golden file at [#arguments.path#]. Run `bxtui test --update-golden` to make it from this screen:" & char( 10 ) & arguments.shown
+		}
+		var golden = fileRead( arguments.path, "utf-8" )
+		if ( golden == arguments.shown ) {
+			return ""
+		}
+		return "The screen is not the golden screen [#arguments.path#]. Shown:" & char( 10 ) & arguments.shown & char( 10 ) & "Golden:" & char( 10 ) & golden
+	}
+
+}

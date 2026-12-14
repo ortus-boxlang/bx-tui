@@ -11,7 +11,7 @@
 #   src/test/run.sh pty        (with MATCHBOX and MATCHBOX_TUI=1 also MatchBox with the tui feature) only the pseudo-terminal smoke test of the TamboUI engine (Linux and macOS, needs python3)
 #
 # Needs:
-#   - the module assembled in build/module (./gradlew build -x test, or copy src/main/bx there)
+#   - the module assembled in build/module (./gradlew build -x test, or copy src/main/bx and completions/ there: the command line serves the completion scripts from the module)
 #   - TestBox in ./testbox (box install)
 #   - boxlang on the PATH, and optionally matchbox
 #

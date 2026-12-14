@@ -1,0 +1,93 @@
+/**
+ * Finds the app inside a folder and makes an `App` of it, wherever the folder is. The runtime finds the classes of an app by
+ * a dotted path (`app.config.Tui`), so this class registers the folder as a mapping with a name of its own and gives the
+ * `App` that name as its root. The command line uses it for `run`, `lint`, `actions`, `test` and `record`, and a spec of your
+ * own app can use it too:
+ *
+ *   var app = new bxModules.bxtui.cli.AppHost().make( projectFolder, { engine : "memory", width : 72, height : 22 } )
+ *
+ * A project folder holds the app in one of two shapes: the app folders (`config/Tui.bx`, `models/` ...) directly in it, as
+ * the examples of this repository do, or in a folder named `app` inside it, as `bxtui new` writes them next to `run.bxs`,
+ * `tests/` and `box.json`. `find()` accepts both.
+ *
+ * Every folder keeps one mapping for the life of the process, because the runtime keeps the classes it found under a
+ * mapping name and would keep serving the old ones if the name pointed somewhere else.
+ */
+class {
+
+	static {
+		/** The roots given out in this process: absolute folder to root name. */
+		mounted = {}
+	}
+
+	/**
+	 * The folder that holds the app: the folder itself or its `app` folder.
+	 *
+	 * @folder A project folder, as an absolute path.
+	 *
+	 * @return The absolute path with forward slashes and no trailing slash, or an empty string when there is no app.
+	 */
+	string function find( required string folder ) {
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		if ( fileExists( base & "/config/Tui.bx" ) ) {
+			return base
+		}
+		if ( fileExists( base & "/app/config/Tui.bx" ) ) {
+			return base & "/app"
+		}
+		// an app without a config file still has handlers or models
+		for ( var candidate in [ base, base & "/app" ] ) {
+			if ( directoryExists( candidate & "/handlers" ) || directoryExists( candidate & "/views" ) ) {
+				return candidate
+			}
+		}
+		return ""
+	}
+
+	/**
+	 * Registers the app folder as a mapping and gives the dotted root of it. The root is the name of the project folder
+	 * (the app name, which `App` uses for the folder of its saved keys and theme), made safe to use in a dotted path. A
+	 * second folder with the same name gets a short hash as well, so the two never share a name.
+	 *
+	 * @appFolder The folder that holds config, models, handlers and views.
+	 *
+	 * @return The root to give to `App`, such as habits.
+	 */
+	string function mount( required string appFolder ) {
+		var canonical = replace( createObject( "java", "java.io.File" ).init( arguments.appFolder ).getCanonicalPath(), char( 92 ), "/", "all" )
+		var project = listLast( reReplace( canonical, "/app$", "" ), "/" )
+		var name = lCase( reReplace( project, "[^A-Za-z0-9_]", "_", "all" ) )
+		if ( !len( name ) || reFind( "^[0-9]", name ) ) {
+			name = "app_" & name
+		}
+		if ( !static.mounted.keyExists( canonical ) ) {
+			if ( static.mounted.reduce( ( taken, path, root ) => taken || root == name, false ) ) {
+				name &= "_" & lCase( left( hash( canonical, "MD5" ), 8 ) )
+			}
+			static.mounted[ canonical ] = name
+			new bxModules.bxtui.cli.support.Mappings().register( name, canonical )
+		}
+		return static.mounted[ canonical ]
+	}
+
+	/**
+	 * Makes the app of a project folder.
+	 *
+	 * @folder A project folder, as an absolute path.
+	 * @options The options of `App`: engine, width, height, environment, tui and the rest. `directory` is set here.
+	 *
+	 * @return An App.
+	 *
+	 * @throws BxTui.NoApp When the folder holds no app.
+	 */
+	function make( required string folder, struct options = {} ) {
+		var appFolder = this.find( arguments.folder )
+		if ( !len( appFolder ) ) {
+			throw( type = "BxTui.NoApp", message = "There is no bx-tui app in [#arguments.folder#]: expected config/Tui.bx, handlers/ or views/ in it or in its app folder." )
+		}
+		var all = duplicate( arguments.options )
+		all.directory = appFolder
+		return new bxModules.bxtui.mvc.App( mount( appFolder ), all )
+	}
+
+}

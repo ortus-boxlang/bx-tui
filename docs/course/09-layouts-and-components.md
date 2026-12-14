@@ -91,7 +91,7 @@ left   = settings.goal - habits.doneCount()
 The second stat card has a child label. It lands in the slot of the component, under the value.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 50, height : 16 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 16 } )
 engine = app.terminal().engine()
 for ( key in [ "down", "enter", "down", "space", "q" ] ) {
 	engine.send( key )

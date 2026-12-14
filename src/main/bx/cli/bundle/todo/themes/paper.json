@@ -1,0 +1,19 @@
+{
+	"name": "paper",
+	"extends": "default",
+	"tokens": {
+		"primary": { "fg": "#2e7de9", "bold": true },
+		"success": "#587539",
+		"warning": "#8c6c3e",
+		"danger": "#f52a65",
+		"muted": "#848cb5",
+		"border": "#a8aecb",
+		"border.focus": "#2e7de9",
+		"title": { "fg": "#3760bf", "bold": true },
+		"header": { "fg": "#3760bf", "bold": true },
+		"button": { "fg": "#3760bf", "bg": "#e1e2e7" },
+		"button.focus": { "fg": "#ffffff", "bg": "#2e7de9", "bold": true },
+		"input.focus": { "underline": true, "fg": "#2e7de9" },
+		"selected": { "fg": "#ffffff", "bg": "#7847bd" }
+	}
+}

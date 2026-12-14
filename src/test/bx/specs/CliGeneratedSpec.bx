@@ -1,0 +1,109 @@
+import src.test.bx.support.Cli;
+import tools.CompletionsGenerator;
+import tools.CliReferenceGenerator;
+import bxModules.bxtui.cli.BaseVerb;
+
+/**
+ * Specs for the two checked-in files that are made from the verbs: the tab completion scripts in completions/ and the generated
+ * blocks of docs/reference/cli.md. Each fails when the file differs from what the generator makes now, so a verb or an option
+ * cannot change without the file being generated again (tools/generate-completions.bxs and tools/generate-cli-reference.bxs).
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "the completion scripts", () => {
+
+			it( "are the ones the generator makes now", () => {
+				for ( var shell in CompletionsGenerator::shells() ) {
+					var path = Cli::root() & "/completions/" & CompletionsGenerator::fileName( shell )
+					expect( fileExists( path ) ).toBeTrue( path & " is missing" )
+					var made = CompletionsGenerator::render( shell, Cli::root() ).trim()
+					var have = fileRead( path, "utf-8" ).replace( char( 13 ), "", "all" ).trim()
+					expect( have ).toBe( made, "completions/#CompletionsGenerator::fileName( shell )# is out of date: run tools/generate-completions.bxs" )
+				}
+			} );
+
+			it( "name every verb and every flag of every verb", () => {
+				var bash = fileRead( Cli::root() & "/completions/bxtui.bash", "utf-8" )
+				var fish = fileRead( Cli::root() & "/completions/bxtui.fish", "utf-8" )
+				var powershell = fileRead( Cli::root() & "/completions/bxtui.ps1", "utf-8" )
+				for ( var name in BaseVerb::verbNames() ) {
+					expect( bash ).toInclude( name )
+					expect( fish ).toInclude( "-a '" & name & "'" )
+					expect( powershell ).toInclude( "'" & name & "' =" )
+					for ( var option in BaseVerb::definitionOf( name ).options ) {
+						var flag = listFirst( option.display, "=" )
+						expect( bash ).toInclude( flag, "bash does not complete #name# #flag#" )
+						expect( fish ).toInclude( "-l " & reReplace( flag, "^--", "" ) )
+						expect( powershell ).toInclude( "Name = '" & reReplace( flag, "^--", "" ) & "'" )
+					}
+				}
+			} );
+
+			it( "complete the values a flag accepts", () => {
+				var bash = fileRead( Cli::root() & "/completions/bxtui.bash", "utf-8" )
+				for ( var template in new bxModules.bxtui.cli.Scaffolder().names() ) {
+					expect( bash ).toInclude( template )
+				}
+				expect( bash ).toInclude( "tambo memory auto" )
+			} );
+
+			it( "load in bash", () => {
+				var java = createObject( "java", "java.lang.ProcessBuilder" ).init( [ "bash", "-n", Cli::root() & "/completions/bxtui.bash" ] ).redirectErrorStream( true ).start()
+				expect( java.waitFor() ).toBe( 0 )
+			} );
+
+			it( "use no em dash", () => {
+				for ( var shell in CompletionsGenerator::shells() ) {
+					expect( fileRead( Cli::root() & "/completions/" & CompletionsGenerator::fileName( shell ), "utf-8" ) ).notToInclude( char( 8212 ) )
+				}
+			} );
+
+		} );
+
+		describe( "the CLI reference", () => {
+
+			it( "has the generated blocks the generator makes now", () => {
+				var path = Cli::root() & "/docs/reference/cli.md"
+				var have = fileRead( path, "utf-8" ).replace( char( 13 ), "", "all" )
+				expect( CliReferenceGenerator::apply( have ) ).toBe( have, "docs/reference/cli.md is out of date: run tools/generate-cli-reference.bxs" )
+			} );
+
+			it( "has a block for every verb with its usage and its options", () => {
+				var page = fileRead( Cli::root() & "/docs/reference/cli.md", "utf-8" )
+				for ( var name in BaseVerb::verbNames() ) {
+					expect( page ).toInclude( "<!-- cli:#name# -->" )
+					expect( page ).toInclude( "<!-- /cli:#name# -->" )
+					expect( page ).toInclude( "**Usage:** `bxtui #name# " )
+					for ( var option in BaseVerb::definitionOf( name ).options ) {
+						expect( page ).toInclude( char( 96 ) & option.display & char( 96 ) )
+					}
+				}
+			} );
+
+			it( "replaces a block that was edited", () => {
+				var block = CliReferenceGenerator::block( "lint" )
+				expect( block ).toInclude( "**Usage:** `bxtui lint" )
+				var text = fileRead( Cli::root() & "/docs/reference/cli.md", "utf-8" ).replace( char( 13 ), "", "all" )
+				var edited = text.replace( "**Usage:** `bxtui lint", "**Usage:** `bxtui LINT" )
+				expect( CliReferenceGenerator::apply( edited ) ).toBe( text )
+			} );
+
+			it( "fails clearly when a verb has no section", () => {
+				expect( () => CliReferenceGenerator::apply( "no sections here" ) ).toThrow( "BxTui.CliReferenceBroken" )
+			} );
+
+			it( "uses no em dash", () => {
+				var page = fileRead( Cli::root() & "/docs/reference/cli.md", "utf-8" )
+				expect( page ).notToInclude( char( 8212 ) )
+				var guide = fileRead( Cli::root() & "/docs/guides/command-line.md", "utf-8" )
+				expect( guide ).notToInclude( char( 8212 ) )
+			} );
+
+		} );
+	}
+
+}

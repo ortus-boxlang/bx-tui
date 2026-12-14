@@ -1,0 +1,56 @@
+/**
+ * `themes` lists the themes an app can use: the ones the module ships and, in a project folder, the files of its `themes/`
+ * folder. A theme file is JSON: a name, the theme it extends and the tokens it changes (see the themes guide).
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "themes",
+			group : "GENERATE",
+			position : 2,
+			description : "List the built in themes and the theme files of the project",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "json", description : "Print the themes as JSON." }
+			],
+			examples : [ "themes", "themes habits --json" ]
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, themes }
+	 */
+	function handle() {
+		var rows = new bxModules.bxtui.core.Themes().names().sort( "text" ).map( n => { name : n, source : "built in", file : "" } )
+		var folder = resolvePath( firstArgument() )
+		var appFolder = new AppHost().find( folder )
+		if ( len( appFolder ) && directoryExists( appFolder & "/themes" ) ) {
+			var known = rows.map( r => r.name )
+			for ( var file in directoryList( appFolder & "/themes", false, "name", "*.json" ).sort( "text" ) ) {
+				var name = reReplace( file, "\.json$", "" )
+				var own = { name : name, source : known.contains( name ) ? "project (replaces a built in theme)" : "project", file : "themes/" & file }
+				try {
+					var parsed = jsonDeserialize( fileRead( appFolder & "/themes/" & file, "utf-8" ) )
+					name = parsed.name ?: name
+					own.name = name
+				} catch ( any e ) {
+					own.source = "project (not valid JSON: " & e.message & ")"
+				}
+				rows.append( own )
+			}
+		}
+		var text = function() {
+			var width = 5
+			for ( var row in rows ) {
+				width = max( width, len( row.name ) )
+			}
+			return rows.map( r => padRight( r.name, width + 2 ) & r.source & ( len( r.file ) ? " (" & r.file & ")" : "" ) ).toList( char( 10 ) )
+		}
+		return asJson( rows, text, { themes : rows } )
+	}
+
+}

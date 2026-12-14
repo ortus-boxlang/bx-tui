@@ -1,0 +1,82 @@
+/**
+ * Finds programs on the PATH and runs them. The command line uses it to look for `matchbox` and to run it. The path to search can
+ * be given (a spec passes a folder of fake programs), and the output of a run can be captured instead of shown.
+ */
+class {
+
+	/**
+	 * Finds a program on the PATH.
+	 *
+	 * @name The program name, such as matchbox. On Windows `.exe`, `.cmd` and `.bat` are tried as well.
+	 * @path The PATH to search. Defaults to the PATH of this process.
+	 *
+	 * @return The absolute path of the program, or an empty string when it is not there.
+	 */
+	string function find( required string name, string path = "" ) {
+		var search = len( arguments.path ) ? arguments.path : getSystemSetting( "PATH", "" )
+		var separator = createObject( "java", "java.io.File" ).pathSeparator
+		var windows = findNoCase( "windows", server.os.name ) > 0
+		var names = [ arguments.name ]
+		if ( windows ) {
+			names = [ arguments.name & ".exe", arguments.name & ".cmd", arguments.name & ".bat", arguments.name ]
+		}
+		for ( var folder in listToArray( search, separator ) ) {
+			for ( var candidate in names ) {
+				var file = createObject( "java", "java.io.File" ).init( folder, candidate )
+				if ( file.isFile() && file.canExecute() ) {
+					return replace( file.getAbsolutePath(), char( 92 ), "/", "all" )
+				}
+			}
+		}
+		return ""
+	}
+
+	/**
+	 * Runs a program and waits for it.
+	 *
+	 * @command The program and its arguments, as an array.
+	 * @folder The folder to run in.
+	 * @capture True collects the output in the result instead of showing it. False hands the terminal to the program.
+	 * @environment Extra environment variables, as a struct.
+	 *
+	 * @return A struct { exitCode, output }; output is empty unless capture is true.
+	 */
+	struct function run( required array command, required string folder, boolean capture = false, struct environment = {} ) {
+		var builder = createObject( "java", "java.lang.ProcessBuilder" ).init( arguments.command )
+		builder.directory( createObject( "java", "java.io.File" ).init( arguments.folder ) )
+		for ( var key in arguments.environment ) {
+			builder.environment().put( key, toString( arguments.environment[ key ] ) )
+		}
+		if ( arguments.capture ) {
+			builder.redirectErrorStream( true )
+		} else {
+			builder.inheritIO()
+		}
+		var process = builder.start()
+		var output = ""
+		if ( arguments.capture ) {
+			output = createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" )
+		}
+		return { exitCode : process.waitFor(), output : output }
+	}
+
+	/**
+	 * The command that starts the BoxLang that is running now, so a child process uses the same runtime and the same modules.
+	 *
+	 * @return An array: the java program, then the arguments up to the script name.
+	 *
+	 * @throws BxTui.NoRuntime When the BoxLang jar cannot be found.
+	 */
+	array function boxlang() {
+		var java = createObject( "java", "java.lang.System" ).getProperty( "java.home" ) & "/bin/java"
+		var separator = createObject( "java", "java.io.File" ).pathSeparator
+		for ( var entry in listToArray( createObject( "java", "java.lang.System" ).getProperty( "java.class.path" ), separator ) ) {
+			var file = lCase( getFileFromPath( entry ) )
+			if ( reFind( "^boxlang-[0-9].*\.jar$", file ) && !find( "miniserver", file ) ) {
+				return [ java, "-cp", entry, "ortus.boxlang.runtime.BoxRunner" ]
+			}
+		}
+		throw( type = "BxTui.NoRuntime", message = "Could not find the BoxLang jar to start a child process with." )
+	}
+
+}

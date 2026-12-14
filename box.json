@@ -18,7 +18,9 @@
 	],
 	"boxlang": {
 		"minimumVersion": "1.20.0",
-		"moduleName": "bxtui"
+		"moduleName": "bxtui",
+		"executable": "bxtui",
+		"completions": "completions/bxtui.bash"
 	},
 	"private": false,
 	"license": [
