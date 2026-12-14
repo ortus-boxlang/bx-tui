@@ -1,0 +1,432 @@
+
+
+
+
+
+
+
+
+
+
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Gallery - bx-tui</title>
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="bx-tui">
+	<meta property="og:title" content="Gallery">
+
+	
+	
+
+	
+	
+		<link rel="canonical" href="https&#x3a;&#x2f;&#x2f;bxtui.matchbox.io&#x2f;gallery&#x2f;index.html">
+	
+
+	
+	
+		<meta name="description" content="Eight example apps, recorded in a terminal and played back here. Nothing runs live&#x3a; each card replays a session of the real app.">
+		<meta property="og:description" content="Eight example apps, recorded in a terminal and played back here. Nothing runs live&#x3a; each card replays a session of the real app.">
+	
+
+	
+	
+
+	
+	
+		<link rel="icon" href="/assets/img/logo.svg">
+	
+
+	
+	<script>
+		( function () {
+			var configuredMode = "dark";
+			var stored = localStorage.getItem( "bxsites-theme" );
+			var prefersDark = window.matchMedia( "(prefers-color-scheme: dark)" ).matches;
+			var wantsDark = stored ? stored === "dark" : ( configuredMode === "dark" || ( configuredMode === "auto" && prefersDark ) );
+			if ( wantsDark ) {
+				document.documentElement.setAttribute( "data-theme", "dark" );
+			}
+		} )();
+	</script>
+
+	
+	<link rel="stylesheet" href="/assets/vendor/bootstrap/bootstrap.min.css">
+	<link rel="stylesheet" href="/assets/vendor/highlight/github.min.css">
+	<link rel="stylesheet" href="/assets/theme/style.d8f8956e.css">
+
+	
+	<link rel="stylesheet" href="/assets/bundle.48811e43.css">
+
+	
+	
+		<style>
+			
+			
+				:root {
+					--bxsites-accent: #00855a;
+					--bxsites-link: #00855a;
+					--bxsites-link-hover: color-mix( in srgb, #00855a 85%, black );
+				}
+			
+			
+			
+				[data-theme="dark"] {
+					--bxsites-accent: #34d399;
+					--bxsites-link: #34d399;
+					--bxsites-link-hover: color-mix( in srgb, #34d399 85%, white );
+				}
+			
+		</style>
+	
+
+	
+	
+		<style>
+			.bxsites-nav-nested {
+				border-inline-start: 2px solid var(--bxsites-accent, var(--bxsites-border));
+				margin-inline-start: 0.2rem;
+				padding-inline-start: 0.85rem;
+			}
+		</style>
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+		<script>window.__BXSITES_BASE_PATH__ = "/";</script>
+		<script>window.__BXSITES_SEARCH_NO_RESULTS__ = "No\x20results\x20found.";</script>
+		<script src="/assets/vendor/minisearch/minisearch.js"></script>
+		<script src="/assets/search.f14e08a2.js" defer></script>
+	
+
+	
+	
+
+	
+	
+
+	<script src="/assets/vendor/alpine/cdn.min.js" defer></script>
+	<link rel="preload" href="/assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+	<style>
+		/* JetBrains Mono (OFL, assets/fonts/jetbrains-mono) is hosted here, with the box drawing and block glyphs the recordings need. */
+		@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap; src: url("/assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2") format("woff2"); }
+		@font-face { font-family: "JetBrains Mono"; font-weight: 700; font-style: normal; font-display: swap; src: url("/assets/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2") format("woff2"); }
+	</style>
+	<meta name="theme-color" content="#04121a">
+
+</head>
+
+
+<body class="bx-wide-page"
+	x-data="{ dark: document.documentElement.getAttribute( 'data-theme' ) === 'dark', navOpen: window.matchMedia( '(min-width: 992px)' ).matches ? ( localStorage.getItem( 'bxsites-nav-open' ) !== null ? localStorage.getItem( 'bxsites-nav-open' ) === 'true' : true ) : false }"
+	x-init="$watch( 'dark', v => { document.documentElement.setAttribute( 'data-theme', v ? 'dark' : 'light' ); localStorage.setItem( 'bxsites-theme', v ? 'dark' : 'light' ) } ); $watch( 'navOpen', v => { if ( window.matchMedia( '(min-width: 992px)' ).matches ) localStorage.setItem( 'bxsites-nav-open', v ) } )">
+	
+	<nav class="navbar navbar-expand-lg brand-navbar">
+		<div class="container-fluid navbar-row">
+			
+			<button
+				class="navbar-toggler"
+				type="button"
+				@click="navOpen = !navOpen"
+				:aria-expanded="navOpen.toString()"
+				aria-controls="bxsites-sidebar"
+				aria-label="Toggle navigation">
+				<span class="navbar-toggler-icon"></span>
+			</button>
+
+			
+			<a class="navbar-brand brand-mark" href="/"><img class="brand-logo" src="/assets/img/logo.svg" alt=""><span class="brand-name">bx-tui</span></a>
+
+			
+			
+			<ul class="bx-nav" aria-label="Site">
+				
+					<li><a href="/gallery/" aria-current="page">Gallery</a></li>
+				
+					<li><a href="/getting-started/">Getting started</a></li>
+				
+					<li><a href="/guides/">Guides</a></li>
+				
+					<li><a href="/api/docbox/">API</a></li>
+				
+					<li><a href="/commandbox/">CommandBox</a></li>
+				
+			</ul>
+
+			
+			<div class="navbar-controls">
+				
+				
+					
+
+	<div class="bxsites-search position-relative">
+		<input
+			type="search"
+			id="bxsites-search-input"
+			class="form-control"
+			placeholder="Search..."
+			aria-label="Search">
+		<kbd class="bxsites-search-kbd" aria-hidden="true">Ctrl K</kbd>
+		<ul id="bxsites-search-results" class="bxsites-search-results list-unstyled"></ul>
+	</div>
+
+
+
+				
+
+				
+				
+
+				
+				
+					<a
+						class="repo-link"
+						href="https://github.com/ortus-boxlang/bx-tui"
+						target="_blank"
+						rel="noopener noreferrer"
+						aria-label="Repository"
+						title="Repository">
+						<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.754-1.333-1.754-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.237 1.84 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.332-5.467-5.93 0-1.31.468-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.045.138 3.003.404 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.873.118 3.176.77.84 1.235 1.91 1.235 3.22 0 4.61-2.807 5.625-5.48 5.92.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 21.795 24 17.298 24 12c0-6.63-5.37-12-12-12"/></svg>
+					</a>
+				
+
+				
+				<button
+					type="button"
+					class="theme-toggle"
+					@click="dark = !dark"
+					aria-label="Toggle dark mode">
+					<span x-show="!dark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg></span>
+					<span x-show="dark" x-cloak><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+				</button>
+			</div>
+			
+		</div>
+		
+	</nav>
+
+	
+	<main class="bx-main content">
+		
+
+
+
+<div class="bx-wide bx-gallery-page">
+	<header class="bx-gallery-head">
+		<div class="bx-wrap">
+			<h1>Gallery</h1>
+			<p class="bx-lede">Eight example apps, recorded in a terminal and played back here. Nothing runs live&#x3a; each card replays a session of the real app.</p>
+		</div>
+	</header>
+	<div class="bx-wrap">
+		<div class="bx-gallery">
+			
+				<article class="bx-gallery__item" id="bxtop">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;bxtop.cast" data-cols="100" data-rows="30" data-title="bxtop" data-poster="0.25"><div class="replay__frame" style="--replay-ar: 8640 / 5640"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;bxtop.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>bxtop</h2>
+						<p>A live system monitor in the style of btop. Cpu and memory gauges, history graphs, disks, network rates and a sortable, filterable process list. Also ships as one native binary.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>monitor</li><li>gauge</li><li>sparkline</li><li>table</li><li>native binary</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;bxtop">Source in examples&#x2f;bxtop</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;bxtop.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="dashboard">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;dashboard.cast" data-cols="100" data-rows="30" data-title="Dashboard" data-poster="0.15"><div class="replay__frame" style="--replay-ar: 8640 / 5640"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;dashboard.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Dashboard</h2>
+						<p>Live fake machine metrics in tabs. Gauges, sparklines, progress bars, a table, a data grid and a log, moved by a timer.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>datagrid</li><li>gauge</li><li>tabs</li><li>timers</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;dashboard">Source in examples&#x2f;dashboard</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;dashboard.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="chat">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;chat.cast" data-cols="80" data-rows="24" data-title="Chat" data-poster="0.8"><div class="replay__frame" style="--replay-ar: 6960 / 4560"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;chat.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Chat</h2>
+						<p>A chat terminal in the style of BxAgents. A scrolling transcript with Markdown and highlighted code, a text area prompt, slash commands, tool call rows and a scripted assistant that streams its answer.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>markdown</li><li>syntax</li><li>textarea</li><li>actions</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;chat">Source in examples&#x2f;chat</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;chat.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="settings">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;settings.cast" data-cols="80" data-rows="24" data-title="Settings" data-poster="0.6"><div class="replay__frame" style="--replay-ar: 6960 / 4560"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;settings.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Settings</h2>
+						<p>A control center in the style of BxOS. Pages in tabs, toggles, lists, selects, a theme switcher built on theme files and confirm windows.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>tabs</li><li>toggle</li><li>themes</li><li>windows</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;settings">Source in examples&#x2f;settings</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;settings.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="wizard">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;wizard.cast" data-cols="80" data-rows="24" data-title="Wizard" data-poster="0.5"><div class="replay__frame" style="--replay-ar: 6960 / 4560"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;wizard.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Wizard</h2>
+						<p>Component tags, the wizard, prompts, debug mode and hot reload in one small project setup app.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>tags</li><li>wizard</li><li>prompts</li><li>debug mode</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;wizard">Source in examples&#x2f;wizard</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;wizard.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="todo">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;todo.cast" data-cols="72" data-rows="22" data-title="Todo" data-poster="0.6"><div class="replay__frame" style="--replay-ar: 6288 / 4200"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;todo.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Todo</h2>
+						<p>A task list with a form, a list with check marks, a confirm prompt and persistence in a folder.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>form</li><li>listbox</li><li>prompts</li><li>save and load</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;todo">Source in examples&#x2f;todo</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;todo.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="counter">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;counter.cast" data-cols="72" data-rows="22" data-title="Counter" data-poster="0.6"><div class="replay__frame" style="--replay-ar: 6288 / 4200"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;counter.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Counter</h2>
+						<p>The smallest app that uses the whole model. A store with one model, actions, a keymap, the command palette, windows and toasts, and two themes.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>store</li><li>actions</li><li>keymap</li><li>palette</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;counter">Source in examples&#x2f;counter</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;counter.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+				<article class="bx-gallery__item" id="terminal">
+					<figure class="replay" data-replay data-cast="&#x2f;assets&#x2f;recordings&#x2f;terminal.cast" data-cols="100" data-rows="30" data-title="Terminal&#x20;pane" data-poster="0.6"><div class="replay__frame" style="--replay-ar: 8640 / 5640"><noscript><p class="replay__status">This recording needs JavaScript. <a href="&#x2f;assets&#x2f;recordings&#x2f;terminal.cast">Download the cast file</a>.</p></noscript></div><div class="replay__bar"></div></figure>
+					<div class="bx-gallery__meta">
+						<h2>Terminal pane</h2>
+						<p>Terminal panes inside an app. A real shell and cat in pseudo-terminals, drawn by the emulator, side by side or stacked.</p>
+						<ul class="bx-tags" aria-label="Tags">
+							<li>terminal</li><li>emulator</li><li>pty</li>
+						</ul>
+						<ul class="bx-links">
+							<li><a href="https&#x3a;&#x2f;&#x2f;github.com&#x2f;ortus-boxlang&#x2f;bx-tui&#x2f;tree&#x2f;development&#x2f;examples&#x2f;terminal">Source in examples&#x2f;terminal</a></li>
+							<li><a href="&#x2f;assets&#x2f;recordings&#x2f;terminal.cast" download>Cast file</a></li>
+						</ul>
+					</div>
+				</article>
+			
+		</div>
+	</div>
+	<div class="bx-prose">
+		<h2 id="about-the-recordings"><a href="#about-the-recordings" id="about-the-recordings" name="about-the-recordings" class="anchor"></a>About the recordings</h2>
+<p>Each recording is an <a href="https://docs.asciinema.org/manual/asciicast/v2/">asciicast</a> file that the recorder tool plays from the tour of the example (<code>examples/NAME/tour.txt</code>) on the memory engine, so the screens are the same on every run. The player on this page is a small script on top of <a href="https://xtermjs.org/">xterm.js</a>. Long pauses are shortened, a phone shows the same screen as a desktop at a smaller size, and with a system setting for reduced motion nothing starts by itself.</p>
+<p>Keys while a player has focus: space or K plays and pauses, the arrow keys seek five seconds, R restarts.</p>
+<p>Run the apps yourself with the steps in <a href="/guides/examples/index.html">Examples</a>. To add a recording to this page or record one again, see <a href="/guides/replay-gallery/index.html">The replay gallery</a>.</p>
+
+	</div>
+</div>
+
+
+	</main>
+	
+
+	
+	<footer class="bx-footer">
+	<div class="bx-footer__inner">
+		<div>&copy; 2026 Ortus Solutions. bx-tui is Apache-2.0 licensed.</div>
+		<ul aria-label="Footer">
+			<li><a href="/gallery/">Gallery</a></li>
+			<li><a href="/guides/">Guides</a></li>
+			<li><a href="https://github.com/ortus-boxlang/bx-tui">GitHub</a></li>
+			<li><a href="https://github.com/ortus-boxlang/bx-tui/issues">Issues</a></li>
+			<li><a href="https://boxlang.io">BoxLang</a></li>
+			<li><a href="https://github.com/ortus-boxlang/matchbox">MatchBox</a></li>
+		</ul>
+	</div>
+</footer>
+
+
+	
+	<script src="/assets/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+	<script src="/assets/vendor/highlight/highlight.min.js"></script>
+	<script src="/assets/highlight-boxlang.c59b5de4.js"></script>
+	<script>hljs.highlightAll();</script>
+	<script src="/assets/code-lines.66ad0c90.js"></script>
+	<script src="/assets/copy-code.a5acc8cc.js" defer></script>
+	<script src="/assets/admonition-collapse.df9b134e.js" defer></script>
+	<script src="/assets/nav-toggle.6bc5dbe8.js" defer></script>
+	<script src="/assets/toc-collapse.cb73e778.js" defer></script>
+	<script src="/assets/tabs.24dffad6.js" defer></script>
+	<script src="/assets/conditional-content-init.9ef1e0f9.js" defer></script>
+	<script src="/assets/course-progress.3813411a.js" defer></script>
+	<script src="/assets/prompt-init.774781de.js" defer></script>
+	<script src="/assets/contact-form-init.7f7be308.js" defer></script>
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	
+
+	
+	<script src="/assets/bundle.b1f69b74.js" defer></script>
+</body>
+</html>
+
+
