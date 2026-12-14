@@ -112,7 +112,7 @@ class {
 Press down, enter, down, space and `q`.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "habits", { engine : "memory", width : 50, height : 11 } )
+app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 11 } )
 engine = app.terminal().engine()
 for ( key in [ "down", "enter", "down", "space", "q" ] ) {
 	engine.send( key )

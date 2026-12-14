@@ -10,6 +10,20 @@ tags: [api, docbox]
 | Package | Classes |
 |---|---|
 | [`bifs`](bifs/index.md) | 1 |
+| [`cli`](cli/index.md) | 19 |
+| [`cli.bundle.counter`](cli/bundle/counter/index.md) | 1 |
+| [`cli.bundle.counter.config`](cli/bundle/counter/config/index.md) | 1 |
+| [`cli.bundle.counter.handlers`](cli/bundle/counter/handlers/index.md) | 1 |
+| [`cli.bundle.dashboard`](cli/bundle/dashboard/index.md) | 1 |
+| [`cli.bundle.dashboard.config`](cli/bundle/dashboard/config/index.md) | 1 |
+| [`cli.bundle.dashboard.handlers`](cli/bundle/dashboard/handlers/index.md) | 1 |
+| [`cli.bundle.todo`](cli/bundle/todo/index.md) | 1 |
+| [`cli.bundle.todo.config`](cli/bundle/todo/config/index.md) | 1 |
+| [`cli.bundle.todo.handlers`](cli/bundle/todo/handlers/index.md) | 1 |
+| [`cli.bundle.wizard`](cli/bundle/wizard/index.md) | 1 |
+| [`cli.bundle.wizard.config`](cli/bundle/wizard/config/index.md) | 1 |
+| [`cli.bundle.wizard.handlers`](cli/bundle/wizard/handlers/index.md) | 1 |
+| [`cli.support`](cli/support/index.md) | 8 |
 | [`components`](components/index.md) | 66 |
 | [`controls`](controls/index.md) | 56 |
 | [`core`](core/index.md) | 28 |
@@ -21,6 +35,45 @@ tags: [api, docbox]
 ## Classes
 
 - [`Tui`](bifs/Tui.md)
+- [`Actions`](cli/Actions.md)
+- [`Add`](cli/Add.md)
+- [`Agents`](cli/Agents.md)
+- [`AppHost`](cli/AppHost.md)
+- [`BaseVerb`](cli/BaseVerb.md)
+- [`Build`](cli/Build.md)
+- [`Completions`](cli/Completions.md)
+- [`Doctor`](cli/Doctor.md)
+- [`Examples`](cli/Examples.md)
+- [`Golden`](cli/Golden.md)
+- [`Lint`](cli/Lint.md)
+- [`Linter`](cli/Linter.md)
+- [`New`](cli/New.md)
+- [`Record`](cli/Record.md)
+- [`Replay`](cli/Replay.md)
+- [`Run`](cli/Run.md)
+- [`Scaffolder`](cli/Scaffolder.md)
+- [`Test`](cli/Test.md)
+- [`Themes`](cli/Themes.md)
+- [`Example`](cli/bundle/counter/Example.md)
+- [`Tui`](cli/bundle/counter/config/Tui.md)
+- [`Counter`](cli/bundle/counter/handlers/Counter.md)
+- [`Example`](cli/bundle/dashboard/Example.md)
+- [`Tui`](cli/bundle/dashboard/config/Tui.md)
+- [`Dashboard`](cli/bundle/dashboard/handlers/Dashboard.md)
+- [`Example`](cli/bundle/todo/Example.md)
+- [`Tui`](cli/bundle/todo/config/Tui.md)
+- [`Todo`](cli/bundle/todo/handlers/Todo.md)
+- [`Example`](cli/bundle/wizard/Example.md)
+- [`Tui`](cli/bundle/wizard/config/Tui.md)
+- [`Setup`](cli/bundle/wizard/handlers/Setup.md)
+- [`AgentsFile`](cli/support/AgentsFile.md)
+- [`Files`](cli/support/Files.md)
+- [`ForgeBoxClient`](cli/support/ForgeBoxClient.md)
+- [`Help`](cli/support/Help.md)
+- [`Mappings`](cli/support/Mappings.md)
+- [`Programs`](cli/support/Programs.md)
+- [`Sources`](cli/support/Sources.md)
+- [`Terminal`](cli/support/Terminal.md)
 - [`Autocomplete`](components/Autocomplete.md)
 - [`Badge`](components/Badge.md)
 - [`Breadcrumbs`](components/Breadcrumbs.md)
