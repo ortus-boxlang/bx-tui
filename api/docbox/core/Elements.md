@@ -30,6 +30,7 @@ Attribute forms: x-bind:rows or :rows is the value of rows, x-on:click or @click
 <input type="search" class="bx-filter-search" x-model="q" placeholder="Search...">
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='all' }" @click="k='all'">All</button>
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='public' }" @click="k='public'">Public</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='private' }" @click="k='private'">Private</button>
 </div>
 
 
@@ -375,6 +376,41 @@ Start collecting children for the container tag that is running.
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `executionState` | `Any` | yes | &mdash; | The execution state of the running component. |
+
+
+</div>
+
+
+
+</div>
+
+
+<div x-show="(k==='all'||k==='private')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+
+
+## Private methods
+
+<div class="bx-filter-item" data-n="Any tagSet()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any tagSet()`
+
+The names of tagNames() as a struct, made once. Struct keys ignore case, as tag names do.
+
+- **Returns** A struct of tag name to true. Read it, do not change it.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any tagSet()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any tagSet()`
+
+The names of tagNames() as a struct, made once. Struct keys ignore case, as tag names do.
+
+- **Returns** A struct of tag name to true. Read it, do not change it.
 
 
 </div>

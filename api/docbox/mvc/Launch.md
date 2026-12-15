@@ -34,6 +34,7 @@ What it decides, so a `Launcher.bx` stays short:
 |---|---|---|---|
 | `directory` | `string` | &mdash; | The folder of the Launcher.bx, which is the folder of the app. |
 | `appName` | `string` | &mdash; | The name of the app: the folder of its saved keys and theme is named after it. |
+| `root` | `string` | &mdash; | The dotted root of the app: empty for a native Launcher (relative class names), `bxModules.<name>` for the Launcher of a module. |
 | `baked` | `struct` | &mdash; | The baked app of a native build, a struct { factory, manifest }, or an empty struct when the app runs from its folder. |
 
 <style>
@@ -59,10 +60,10 @@ What it decides, so a `Launcher.bx` stays short:
 
 ## Constructor
 
-<div class="bx-filter-item" data-n="Any init( required string directory, required string name, struct baked = {} )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any init( required string directory, required string name, struct baked = {}, string root )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any init( required string directory, required string name, struct baked = {} )`
+### `Any init( required string directory, required string name, struct baked = {}, string root )`
 
 Create the helper of a Launcher.
 
@@ -71,6 +72,7 @@ Create the helper of a Launcher.
 | `directory` | `string` | yes | &mdash; | The folder of the Launcher.bx: `getDirectoryFromPath( getCurrentTemplatePath() )` in it. |
 | `name` | `string` | yes | &mdash; | The name of the app. |
 | `baked` | `struct` | no | `{}` | A struct { factory, manifest } from the baked app of a native build, or an empty struct to run from the folder. Without a manifest the folder is scanned. |
+| `root` | `string` | no | &mdash; | The dotted root of the app. Empty (the default) when the app folders sit next to the Launcher.bx and the classes have relative names, as in a native binary. The Launcher.bx of a module gives `bxModules.<name>`: the runtime maps every module to that name, so the classes of the app are found through it whatever the working folder is. |
 
 - **Returns** The helper.
 

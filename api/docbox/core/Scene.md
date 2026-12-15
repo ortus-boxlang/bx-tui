@@ -228,6 +228,26 @@ Write text inside an area, cut to its right edge. Nothing is written outside the
 </div>
 
 
+<div class="bx-filter-item" data-n="Any putColumn( required Any area, required numeric dx, required numeric dy, required string symbol, required numeric count, any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any putColumn( required Any area, required numeric dx, required numeric dy, required string symbol, required numeric count, any style )`
+
+Write one symbol down a column inside an area: the same symbol on count rows. Rows outside the area are skipped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `area` | `Any` | yes | &mdash; | The Rect. |
+| `dx` | `numeric` | yes | &mdash; | The column inside the area, counted from 0. |
+| `dy` | `numeric` | yes | &mdash; | The first row inside the area, counted from 0. |
+| `symbol` | `string` | yes | &mdash; | The symbol for each row, one column wide, such as a border line. |
+| `count` | `numeric` | yes | &mdash; | How many rows. |
+| `style` | `any` | no | &mdash; | The Style, or leave out for none. |
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any paint( required Any area, required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

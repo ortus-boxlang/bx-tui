@@ -60,6 +60,7 @@
 	<url><loc>https://bxtui.boxlang.io/guides/terminal/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/examples/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/native-binaries/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/guides/packaging/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/replay-gallery/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/migrating/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/tamboui/index.html</loc></url>
@@ -200,6 +201,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Menubar/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/MenuBar/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/mvc/Model/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/ModuleApp/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Multiselect/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/MultiSelect/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/mvc/index.html</loc></url>

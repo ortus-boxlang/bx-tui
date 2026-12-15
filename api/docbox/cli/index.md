@@ -17,6 +17,7 @@ tags: [api, docbox]
 - [`Golden`](Golden.md)
 - [`Lint`](Lint.md)
 - [`Linter`](Linter.md)
+- [`ModuleApp`](ModuleApp.md)
 - [`New`](New.md)
 - [`Record`](Record.md)
 - [`Replay`](Replay.md)

@@ -21,7 +21,9 @@ In a terminal, with no flag that says what to make, `new` asks two plain questio
 code 1 and says which flag to pass. It never overwrites a file without `--force`.
 
 `--target` says what the project becomes (see Targets): `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with
-[MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` is checked here and stops with a message, because the module target arrives in a follow up.
+[MatchBox](https://matchbox.boxlang.io) (RUST). `module` is the same app as a BoxLang module (a `ModuleConfig.bx` and a `box.json`
+of type boxlang-modules next to the `Launcher.bx`) that `bxtui build --target=module` zips for ForgeBox. The name of a module is
+its mapping, so the name is checked and turned into lower case letters and digits (see ModuleApp).
 
 Specs reach the network and the questions through the `_download` and `_forgeBox` options and the terminal options of
 `Terminal`.

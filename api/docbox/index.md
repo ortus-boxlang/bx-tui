@@ -10,7 +10,7 @@ tags: [api, docbox]
 | Package | Classes |
 |---|---|
 | [`bifs`](bifs/index.md) | 1 |
-| [`cli`](cli/index.md) | 20 |
+| [`cli`](cli/index.md) | 21 |
 | [`cli.bundle.counter`](cli/bundle/counter/index.md) | 1 |
 | [`cli.bundle.counter.config`](cli/bundle/counter/config/index.md) | 1 |
 | [`cli.bundle.counter.handlers`](cli/bundle/counter/handlers/index.md) | 1 |
@@ -47,6 +47,7 @@ tags: [api, docbox]
 - [`Golden`](cli/Golden.md)
 - [`Lint`](cli/Lint.md)
 - [`Linter`](cli/Linter.md)
+- [`ModuleApp`](cli/ModuleApp.md)
 - [`New`](cli/New.md)
 - [`Record`](cli/Record.md)
 - [`Replay`](cli/Replay.md)

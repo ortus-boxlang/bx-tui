@@ -33,6 +33,8 @@ Example:
 | `blank` | `any` | &mdash; | The blank cell used to fill and to erase. One shared instance, because cells are immutable. |
 | `overlayList` | `array` | &mdash; | Raw payloads for rectangles of cells (sixel, kitty): structs { x, y, width, height, bytes }. Cleared with the cells. |
 | `hintStruct` | `struct` | &mdash; | What the engine can do, set by the run loop: the capabilities struct, so a control can pick a protocol. |
+| `wideRows` | `array` | &mdash; | For each row, whether it may hold half of a wide symbol. A row without one needs no care when text replaces part of it, so write() splices it at once. Set when a wide cell goes in; cleared only when a fill covers the whole row. |
+| `noStyle` | `any` | &mdash; | The Style of write() without one. Styles do not change once made, so one serves every call. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -213,6 +215,50 @@ is not drawn, and the half that shows is left blank. Control characters such as 
 | `style` | `any` | no | &mdash; | The Style for every character. Defaults to no style. |
 
 - **Returns** The number of columns written, not counting what was clipped.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any writeColumn( required numeric x, required numeric y, required string symbol, required numeric count, any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any writeColumn( required numeric x, required numeric y, required string symbol, required numeric count, any style )`
+
+Write one symbol down a column: the same symbol on count rows, starting at a position. Box sides use it, which
+would otherwise be one write() for each row. Rows outside the grid are skipped.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `x` | `numeric` | yes | &mdash; | The column. A column outside the grid writes nothing. |
+| `y` | `numeric` | yes | &mdash; | The first row. Can be negative. |
+| `symbol` | `string` | yes | &mdash; | The text for each row, usually one character such as a border line. |
+| `count` | `numeric` | yes | &mdash; | How many rows. |
+| `style` | `any` | no | &mdash; | The Style. Defaults to no style. |
+
+- **Returns** This Buffer.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any restyle( required numeric x, required numeric y, required numeric count, required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any restyle( required numeric x, required numeric y, required numeric count, required Any style )`
+
+Merge a style into the cells of part of a row, keeping their symbols: the cells get their own style merged with
+this one on top, as for a highlighted row. A wide symbol keeps its two halves together: the right half takes the
+style of its left half. A right half at the start whose left half is outside the part is left as it is.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `x` | `numeric` | yes | &mdash; | The first column. The part is clipped to the grid. |
+| `y` | `numeric` | yes | &mdash; | The row. A row outside the grid changes nothing. |
+| `count` | `numeric` | yes | &mdash; | How many columns. |
+| `style` | `Any` | yes | &mdash; | The Style to merge on top. |
+
+- **Returns** This Buffer.
 
 
 </div>
@@ -438,16 +484,17 @@ change it: write through set(), write() and fill(), which keep wide symbols whol
 </div>
 
 
-<div class="bx-filter-item" data-n="Any load( required array cells )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any load( required array cells, array wide )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any load( required array cells )`
+### `Any load( required array cells, array wide )`
 
 Replace all cells at once. Only copy() uses this. It has to be public because it is called on another Buffer.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `cells` | `array` | yes | &mdash; | The new cells, in row order. The array must hold exactly width times height cells. |
+| `wide` | `array` | no | &mdash; | The wideRows flags of the buffer the cells come from. Without them every cell is looked at. |
 
 - **Returns** This Buffer.
 
@@ -464,10 +511,10 @@ Replace all cells at once. Only copy() uses this. It has to be public because it
 
 ## Private methods
 
-<div class="bx-filter-item" data-n="Any putRun( required numeric y, required numeric x, required array cells )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any putRun( required numeric y, required numeric x, required array cells, required boolean plain )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any putRun( required numeric y, required numeric x, required array cells )`
+### `Any putRun( required numeric y, required numeric x, required array cells, required boolean plain )`
 
 Put a run of cells into a row from a column on, in place of what was there. The run must fit in the row. A wide
 symbol cut by either end of the run loses its other half, which becomes a blank.
@@ -477,6 +524,7 @@ symbol cut by either end of the run loses its other half, which becomes a blank.
 | `y` | `numeric` | yes | &mdash; | The row. |
 | `x` | `numeric` | yes | &mdash; | The first column. |
 | `cells` | `array` | yes | &mdash; | The Cells, none of them cut in half. |
+| `plain` | `boolean` | yes | &mdash; | True when no cell of the run is wide, so the row gains no wide symbol. |
 
 
 </div>
@@ -530,7 +578,24 @@ continuation. Kept in runCache, so the same text is turned into cells once.
 | `text` | `string` | yes | &mdash; | The text. |
 | `style` | `Any` | yes | &mdash; | The Style. |
 
-- **Returns** The array of Cells, shared: copy it before changing it.
+- **Returns** A struct { text, cells, plain }: the array of Cells, shared (copy it before changing it), and whether no cell is wide.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any wideFlags( required array rows )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any wideFlags( required array rows )`
+
+The wideRows flags of some rows: true for a row that holds a wide symbol or its right half.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `rows` | `array` | yes | &mdash; | The rows of Cells. |
+
+- **Returns** An array of booleans, one for each row.
 
 
 </div>
@@ -569,6 +634,23 @@ A copy of part of an array. Unlike arraySlice() it takes a length of 0 and gives
 | `length` | `numeric` | yes | &mdash; | How many items. |
 
 - **Returns** A new array.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any wideFlags( required array rows )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any wideFlags( required array rows )`
+
+The wideRows flags of some rows: true for a row that holds a wide symbol or its right half.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `rows` | `array` | yes | &mdash; | The rows of Cells. |
+
+- **Returns** An array of booleans, one for each row.
 
 
 </div>
@@ -587,7 +669,7 @@ continuation. Kept in runCache, so the same text is turned into cells once.
 | `text` | `string` | yes | &mdash; | The text. |
 | `style` | `Any` | yes | &mdash; | The Style. |
 
-- **Returns** The array of Cells, shared: copy it before changing it.
+- **Returns** A struct { text, cells, plain }: the array of Cells, shared (copy it before changing it), and whether no cell is wide.
 
 
 </div>

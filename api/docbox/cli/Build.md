@@ -1,6 +1,6 @@
 ---
 title: "Build"
-summary: "`build` makes the project of a folder into the kind of thing `--target` names."
+summary: "`build` makes the project of a folder into the kind of thing `--target` names: - `native`: a native binary that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx` - `module`: a zip of the project as a BoxLang module, named `<slug>-<version>.zip`, ready for ForgeBox (`box publish`) or a downloads site."
 tags: [api, docbox]
 ---
 
@@ -8,9 +8,15 @@ tags: [api, docbox]
 
 `cli.Build` &middot; Class
 
-`build` makes the project of a folder into the kind of thing `--target` names. Only `native` is ready: a native binary that
-[MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`. `--target=module` is accepted by the command line and
-says that it arrives in a follow up (see Targets): its builder takes the place of `buildModule` next to `buildNative`.
+`build` makes the project of a folder into the kind of thing `--target` names:
+
+- `native`: a native binary that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`
+- `module`: a zip of the project as a BoxLang module, named `<slug>-<version>.zip`, ready for ForgeBox (`box publish`) or a
+  downloads site. The files of the module sit at the top level of the zip, as in every module zip, because `bx-module install`
+  unzips it into `modules/<slug>`. It holds the module and its app, and no build output, no tests (unless `--tests`), no
+  `testbox/` and no hidden folders. The layout is checked first (see ModuleApp).
+
+The native target needs `matchbox`; the module target needs nothing but this module.
 
 The native build works on a copy of the project, so the folder of the person is never filled with generated files, and `bxtui run`
 never finds a stale `baked/` folder next to the `Launcher.bx`. In the copy it
@@ -95,6 +101,61 @@ Builds a native binary from the Launcher.bx of a project with MatchBox.
 | `folder` | `string` | yes | &mdash; | The project folder. |
 
 - **Returns** { exitCode, message }
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Struct buildModule( required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct buildModule( required string folder )`
+
+Zips a module project. The zip is written to a temporary file first and moved into place, so a failed build never leaves a
+half written zip where the last good one was.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+
+- **Returns** { exitCode, message }
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Array moduleFiles( required string folder, required string zip, required boolean tests )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Array moduleFiles( required string folder, required string zip, required boolean tests )`
+
+The files of a module zip: everything in the project except what a module does not ship (build output, TestBox, hidden
+files and folders, the log, and `tests/` unless asked for).
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+| `zip` | `string` | yes | &mdash; | The zip that is being written, which is never part of itself. |
+| `tests` | `boolean` | yes | &mdash; | Whether tests/ goes in. |
+
+- **Returns** Relative paths with forward slashes, sorted.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any writeZip( required string folder, required array files, required string target )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any writeZip( required string folder, required array files, required string target )`
+
+Writes a zip with the files in the order given, forward slashes and a fixed time, so the same project gives the same zip.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+| `files` | `array` | yes | &mdash; | Relative paths. |
+| `target` | `string` | yes | &mdash; | The zip file to write. |
 
 
 </div>

@@ -21,8 +21,10 @@ a `main( args )` method that `bxtui run` runs and `bxtui build` compiles). The s
 `Launcher.bx`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`; the `Example.bx`, `tour.txt` and readme of the
 example are not copied. The `blank` template is not an example: it is the smallest app that has a model, a handler, a view and a key.
 
-What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` for the native target, which
-is the only one that is ready: the files of a module target come from a `renderModule()` that sits next to it.
+What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` or `renderModule()`. Both write the
+same app folders, spec and `Launcher.bx` shape. The module target adds `ModuleConfig.bx` (whose `main( args )` calls the Launcher)
+and a `box.json` of type `boxlang-modules`, leaves out `Application.bx` (a module has a `ModuleConfig.bx` instead) and names the app
+classes through the module mapping, `bxModules.<name>`, instead of by relative paths (see ModuleApp).
 
   var scaffolder = new Scaffolder()
   scaffolder.scaffold( "/work/habits", "habits", "counter", false )
@@ -126,10 +128,10 @@ Gives the files of a scaffold without writing them.
 |---|---|---|---|---|
 | `template` | `string` | yes | &mdash; | A template name. |
 | `name` | `string` | yes | &mdash; | The name of the app. |
-| `target` | `string` | no | `native` | The target of the project: native (the default). |
+| `target` | `string` | no | `native` | The target of the project: native (the default) or module. |
 
 - **Returns** A struct of relative path to the text of the file, in the order they are written. The golden screen is not in it: it needs the app to run.
-- **@throws** BxTui.TargetNotReady When the target has no generator yet.
+- **@throws** BxTui.TargetNotReady When the target has no generator, or the name cannot name a module.
 
 
 </div>
@@ -149,7 +151,7 @@ screen of the spec.
 | `name` | `string` | yes | &mdash; | The name of the app. |
 | `template` | `string` | yes | &mdash; | A template name. |
 | `force` | `boolean` | no | `false` | Whether to overwrite files that are already there. |
-| `target` | `string` | no | `native` | The target of the project: native (the default). |
+| `target` | `string` | no | `native` | The target of the project: native (the default) or module. |
 
 - **Returns** A struct { folder, files, golden } with the relative paths written and whether the golden screen was made.
 - **@throws** BxTui.TargetNotReady When the target has no generator yet.
@@ -208,6 +210,45 @@ the line, such as the ones in a for header.
 ### `Struct renderNative( required string template, required string name )`
 
 The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `template` | `string` | yes | &mdash; | A template name that exists. |
+| `name` | `string` | yes | &mdash; | The name of the app. |
+
+- **Returns** A struct of relative path to the text of the file.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Struct renderModule( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct renderModule( required string template, required string name )`
+
+The files of a project for the module target: the app folders in the root as in a native project, a `Launcher.bx` that reaches
+the app through the module mapping, a `ModuleConfig.bx` that calls it, and a `box.json` that ForgeBox and `bx-module install` read.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `template` | `string` | yes | &mdash; | A template name that exists. |
+| `name` | `string` | yes | &mdash; | The name of the app. The mapping of the module is made from it (see ModuleApp). |
+
+- **Returns** A struct of relative path to the text of the file.
+- **@throws** BxTui.TargetNotReady When no module name can be made from the name.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Struct appFiles( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct appFiles( required string template, required string name )`
+
+The files of the app itself, the same for every target: the folders of the example (with the title and the semicolons
+fixed), or the four files of the blank template.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
@@ -290,17 +331,40 @@ what it saved, as their examples do.
 </div>
 
 
-<div class="bx-filter-item" data-n="String launcherText( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="String launcherText( required string template, required string name, string target = &quot;native&quot;, string mapping )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `String launcherText( required string template, required string name )`
+### `String launcherText( required string template, required string name, string target = "native", string mapping )`
+
+The Launcher.bx of both targets: one class with a `main( args )` that makes the app, runs the main view and prints the frame
+of the memory engine. Only two lines differ. A native Launcher gives `Launch` no root (the classes have relative names) and
+reads what `bxtui build` baked; a module Launcher gives it the module mapping (`bxModules.<name>`), because the classes of
+a module are found through it, and has nothing baked.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `template` | `string` | yes | &mdash; | The template name. |
 | `name` | `string` | yes | &mdash; | The name of the app. |
+| `target` | `string` | no | `native` | native or module. |
+| `mapping` | `string` | no | &mdash; | The mapping of the module, for the module target. |
 
-- **Returns** The text of Launcher.bx, the entry of the project: `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it
+- **Returns** The text of Launcher.bx, the entry of the project
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="String moduleConfigText( required string name, required string mapping )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String moduleConfigText( required string name, required string mapping )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | &mdash; | The name of the app, for the comments. |
+| `mapping` | `string` | yes | &mdash; | The mapping of the module: its name and the command that runs it. |
+
+- **Returns** The text of ModuleConfig.bx: the descriptor BoxLang reads, and a `main( args )` that calls the Launcher
 
 
 </div>
@@ -333,6 +397,40 @@ what it saved, as their examples do.
 | `name` | `string` | yes | &mdash; | The name of the app. |
 
 - **Returns** The text of README.md
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="String moduleReadmeText( required string template, required string name, required string mapping )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String moduleReadmeText( required string template, required string name, required string mapping )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `template` | `string` | yes | &mdash; | The template name. |
+| `name` | `string` | yes | &mdash; | The name of the app. |
+| `mapping` | `string` | yes | &mdash; | The mapping of the module. |
+
+- **Returns** The text of README.md of a module project
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="String moduleBoxJsonText( required string name, required string mapping, required string slug )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String moduleBoxJsonText( required string name, required string mapping, required string slug )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | &mdash; | The name of the app. |
+| `mapping` | `string` | yes | &mdash; | The mapping of the module. |
+| `slug` | `string` | yes | &mdash; | The slug of the package. |
+
+- **Returns** The text of box.json of a module project
 
 
 </div>

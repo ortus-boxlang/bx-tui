@@ -11,11 +11,11 @@ tags: [api, docbox]
 The targets of `bxtui new` and `bxtui build`: what kind of thing a project becomes.
 
 - `native`: a program that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`, with no BoxLang and no app folder at run time
-- `module`: a BoxLang module that carries the app (a `ModuleConfig.bx` instead of a `Launcher.bx`)
+- `module`: a BoxLang module that carries the app: the same `Launcher.bx` and app folders, plus a `ModuleConfig.bx` whose
+  `main( args )` calls the Launcher, so `boxlang module:<name>` runs it (see ModuleApp)
 
 This class is the one place that knows which targets exist and which of them are ready, so the verbs, the help text and the
-specs ask it. A target has one generator for `new` (see Scaffolder) and one builder for `build` (see Build): the module target
-takes its place in those two without a change to the way the verbs read `--target`.
+specs ask it. A target has one generator for `new` (see Scaffolder) and one builder for `build` (see Build).
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }

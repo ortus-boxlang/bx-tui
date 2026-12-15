@@ -161,6 +161,25 @@ table lookups.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any isNarrow( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any isNarrow( required string text )`
+
+Whether a text is only printable ASCII, box drawing, block elements (U+2580 to U+259F) and braille (U+2800 to
+U+28FF): the characters of borders, bars and graphs, which change on every frame. Each is one code point and one
+column, so such text needs no table lookups and no grapheme rules.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+
+- **Returns** True when every character is one of those. True for an empty text.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any charWidth( required numeric codePoint )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -186,6 +205,25 @@ The display width of one code point.
 The code point ranges that take no column: combining marks, joiners, variation selectors and similar.
 
 - **Returns** An array of two item arrays, each holding the first and the last code point of a range.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any isNarrow( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any isNarrow( required string text )`
+
+Whether a text is only printable ASCII, box drawing, block elements (U+2580 to U+259F) and braille (U+2800 to
+U+28FF): the characters of borders, bars and graphs, which change on every frame. Each is one code point and one
+column, so such text needs no table lookups and no grapheme rules.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+
+- **Returns** True when every character is one of those. True for an empty text.
 
 
 </div>
