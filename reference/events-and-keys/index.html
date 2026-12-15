@@ -334,15 +334,15 @@
 		
 		<h1 id="events-and-keys"><a href="#events-and-keys" id="events-and-keys" name="events-and-keys" class="anchor"></a>Events and keys</h1>
 <p>An <code>Event</code> is an immutable record of something that happened. Engines produce events and the run loop hands them to the app. <code>Key</code> turns shortcut text such as <code>ctrl+k</code> into key events and back.</p>
-<pre><code class="language-boxlang">import bxModules.bxtui.core.Event;
-import bxModules.bxtui.core.Key;
+<pre><code class="language-boxlang">import bxModules.bxtui.core.Event
+import bxModules.bxtui.core.Key
 
-Event::key( &quot;ctrl+k&quot; );                     // a key press
-Event::mouse( &quot;press&quot;, 12, 4, &quot;left&quot; );    // a mouse action at column 12, row 4
-Event::resize( 120, 40 );
-Event::paste( &quot;hello&quot; );
-Event::focus( true );
-Event::tick( 250 );
+Event::key( &quot;ctrl+k&quot; )                     // a key press
+Event::mouse( &quot;press&quot;, 12, 4, &quot;left&quot; )    // a mouse action at column 12, row 4
+Event::resize( 120, 40 )
+Event::paste( &quot;hello&quot; )
+Event::focus( true )
+Event::tick( 250 )
 </code></pre>
 <h2 id="reading-an-event"><a href="#reading-an-event" id="reading-an-event" name="reading-an-event" class="anchor"></a>Reading an event</h2>
 <p>Every accessor works on every event. One that does not apply to the type returns an empty value: <code>&quot;&quot;</code> for text, <code>0</code> for numbers, <code>false</code> for a flag, <code>[]</code> for modifiers.</p>
@@ -382,8 +382,8 @@ Event::tick( 250 );
 <p>Keys: one character, or <code>enter</code>, <code>tab</code>, <code>escape</code>, <code>backspace</code>, <code>delete</code>, <code>insert</code>, <code>home</code>, <code>end</code>, <code>pageup</code>, <code>pagedown</code>, <code>up</code>, <code>down</code>, <code>left</code>, <code>right</code>, <code>space</code>, <code>f1</code> to <code>f24</code>. Aliases: <code>esc</code>, <code>return</code>, <code>del</code>, <code>ins</code>, <code>pgup</code>, <code>pgdn</code>/<code>pgdown</code>.</p>
 <p>Names are not case sensitive.</p>
 <h2 id="key"><a href="#key" id="key" name="key" class="anchor"></a>Key</h2>
-<pre><code class="language-boxlang">Key::parse( &quot;ctrl+k ctrl+s&quot; );        // an array of two key events
-Key::format( Event::key( &quot;esc&quot; ) );   // &quot;escape&quot;
+<pre><code class="language-boxlang">Key::parse( &quot;ctrl+k ctrl+s&quot; )        // an array of two key events
+Key::format( Event::key( &quot;esc&quot; ) )   // &quot;escape&quot;
 </code></pre>
 <p><code>format</code> always writes the canonical text, so two spellings of the same shortcut compare equal as text: <code>parse</code> then <code>format</code> of <code>Ctrl+Option+Left</code> gives <code>ctrl+alt+left</code>. A bad modifier, an unknown key, an empty shortcut or a repeated modifier throws <code>InvalidArgument</code>.</p>
 <p>The shortcut table is <code>src/test/resources/key-cases.json</code>. <code>KeySpec</code> runs it on BoxLang and <code>src/test/bx/parity/events.bxs</code> runs it on <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST).</p>

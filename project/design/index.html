@@ -484,7 +484,7 @@ class {
 </ul>
 <pre><code class="language-boxlang">// models/ProcessList.bx
 class extends=&quot;ortus.boxlang.modules.tui.Model&quot; {
-    property name=&quot;processes&quot; default=&quot;&quot;;
+    property name=&quot;processes&quot; default=&quot;&quot;
 
     @computed
     function busiest() { return variables.processes.sort( ... ).first() }

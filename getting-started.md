@@ -43,15 +43,15 @@ matchbox --module build/module script.bxs
 `tui()` is the one global function. It starts a session on the right engine: the real terminal when one is attached, otherwise the memory engine, which is what tests use. Save this as `hello.bxs`:
 
 ```boxlang
-import bxModules.bxtui.core.Style;
-import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Style
+import bxModules.bxtui.core.Color
 
-session = tui();
-result = session.run(
+app = tui()
+result = app.run(
 	( frame ) => frame.write( 2, 1, "Hello from bx-tui. Press q.", new Style().bold().foreground( Color::named( "green" ) ) ),
 	( event ) => event.type() == "key" && event.keyName() == "q" ? "quit" : ""
-);
-println( "stopped: " & result.reason );
+)
+println( "stopped: " & result.reason )
 ```
 
 ```bash
@@ -66,17 +66,17 @@ The view function draws into a `Buffer` each frame. The event function sees ever
 A screen is usually a tree of controls. Draw one without a terminal and read it back as text:
 
 ```boxlang
-import bxModules.bxtui.core.Elements;
-import bxModules.bxtui.core.Interaction;
-import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Elements
+import bxModules.bxtui.core.Interaction
+import bxModules.bxtui.core.Buffer
 
 root = Elements::make( "panel", { title : "Hello", border : "rounded" }, [
 	Elements::make( "label", { text : "Count: 3", height : 1 } ),
 	Elements::make( "button", { label : "Add", height : 1 } )
-] );
-frame = new Buffer( 24, 5 );
-new Interaction( root ).draw( frame );
-println( frame.toText( true ) );
+] )
+frame = new Buffer( 24, 5 )
+new Interaction( root ).draw( frame )
+println( frame.toText( true ) )
 ```
 
 ```text

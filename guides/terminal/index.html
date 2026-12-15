@@ -345,13 +345,13 @@
 <tr><td><code>Recorder</code></td><td>Records a session and replays it without a process</td></tr>
 </tbody>
 </table></div>
-<pre><code class="language-boxlang">import bxModules.bxtui.terminal.Pty;
+<pre><code class="language-boxlang">import bxModules.bxtui.terminal.Pty
 
-shell = Pty::open( &quot;sh&quot;, [], { cols : 80, rows : 24 } );
+shell = Pty::open( &quot;sh&quot;, [], { cols : 80, rows : 24 } )
 // in a view: an element of type terminal
 { type : &quot;terminal&quot;, attributes : { id : &quot;shell&quot;, pty : shell } }
 // when the app ends
-shell.close();
+shell.close()
 </code></pre>
 <p>Or let the control open it on the first draw: <code>{ command : &quot;htop&quot;, args : [], cwd : &quot;&quot;, env : {} }</code>.</p>
 <h2 id="pty"><a href="#pty" id="pty" name="pty" class="anchor"></a>Pty</h2>
@@ -375,13 +375,13 @@ pty.close()          // kills the child, removes the spool folder
 <li>A direct JVM transport that skips the files is possible later without changing the <code>Pty</code> contract.</li>
 </ul>
 <h2 id="emulator"><a href="#emulator" id="emulator" name="emulator" class="anchor"></a>Emulator</h2>
-<pre><code class="language-boxlang">emu = new Emulator( 80, 24 );
-emu.feed( text );          // any chunk, split anywhere
-emu.screen();              // a Buffer copy. screen( 3 ) shows 3 lines of scrollback
-emu.cursor();              // { x, y, visible }
-emu.modes();               // alt, appCursor, bracketedPaste, mouse, mouseSgr, autowrap
-emu.drain();               // replies the program asked for (cursor position, attributes)
-emu.resize( 100, 30 );
+<pre><code class="language-boxlang">emu = new Emulator( 80, 24 )
+emu.feed( text )          // any chunk, split anywhere
+emu.screen()              // a Buffer copy. screen( 3 ) shows 3 lines of scrollback
+emu.cursor()              // { x, y, visible }
+emu.modes()               // alt, appCursor, bracketedPaste, mouse, mouseSgr, autowrap
+emu.drain()               // replies the program asked for (cursor position, attributes)
+emu.resize( 100, 30 )
 </code></pre>
 <p>It handles printing with wide and combining characters, cursor movement, erase and edit, scroll regions and scrollback, the alternate screen, SGR (16, 256 and true colors, bold, dim, italic, underline, reverse, strike), line drawing, the common modes, window titles and replies. It never throws: unknown sequences are dropped. The list follows.</p>
 <h3 id="what-the-emulator-handles"><a href="#what-the-emulator-handles" id="what-the-emulator-handles" name="what-the-emulator-handles" class="anchor"></a>What the emulator handles</h3>
@@ -408,15 +408,15 @@ emu.resize( 100, 30 );
 <li>Actions: <code>input</code> and <code>mouse</code>, with the text sent as the value. When the child has ended the pane shows <code>[exited N]</code>; the state holds <code>exited</code> and <code>exitCode</code>.</li>
 </ul>
 <h2 id="recorder"><a href="#recorder" id="recorder" name="recorder" class="anchor"></a>Recorder</h2>
-<pre><code class="language-boxlang">log = new Recorder( 80, 24 );
-shell = log.wrap( Pty::open( &quot;sh&quot; ) );      // use it like any Pty
+<pre><code class="language-boxlang">log = new Recorder( 80, 24 )
+shell = log.wrap( Pty::open( &quot;sh&quot; ) )      // use it like any Pty
 // ... run the app ...
-log.save( &quot;session.rec&quot; );
+log.save( &quot;session.rec&quot; )
 
-recording = Recorder::load( &quot;session.rec&quot; );
-recording.finalScreen();                    // text of the screen at the end
-recording.screens();                        // text after each output chunk
-recording.replay();                         // a ScriptedPty
+recording = Recorder::load( &quot;session.rec&quot; )
+recording.finalScreen()                    // text of the screen at the end
+recording.screens()                        // text after each output chunk
+recording.replay()                         // a ScriptedPty
 { type : &quot;terminal&quot;, attributes : { id : &quot;shell&quot;, recording : recording } }
 </code></pre>
 <p>The command line tool <a href="/reference/bxtui-record/index.html">bxtui-record</a> records a program, prints the screen of a recording at given times and shows facts about it.</p>

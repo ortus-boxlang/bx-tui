@@ -333,11 +333,11 @@
 
 		
 		<h1 id="windows"><a href="#windows" id="windows" name="windows" class="anchor"></a>Windows</h1>
-<pre><code class="language-boxlang">id = context.openWindow( { kind : &quot;modal&quot;, title : &quot;Quit?&quot;, width : 30, height : 5, content : element } );
-context.closeWindow( id );          // without an id the top window closes
-context.toast( &quot;Saved&quot;, &quot;info&quot; );   // goes away after 3 seconds
-context.confirm( &quot;Reset?&quot;, ( c ) =&gt; ..., ( c ) =&gt; ... );   // enter or y is yes, escape or n is no
-context.palette();
+<pre><code class="language-boxlang">id = context.openWindow( { kind : &quot;modal&quot;, title : &quot;Quit?&quot;, width : 30, height : 5, content : element } )
+context.closeWindow( id )          // without an id the top window closes
+context.toast( &quot;Saved&quot;, &quot;info&quot; )   // goes away after 3 seconds
+context.confirm( &quot;Reset?&quot;, ( c ) =&gt; ..., ( c ) =&gt; ... )   // enter or y is yes, escape or n is no
+context.palette()
 </code></pre>
 <p><code>content</code> is an element tree, or a <code>function( context )</code> that gives one. The window draws a titled box around it, after the main view, in z order.</p>
 <h2 id="kinds"><a href="#kinds" id="kinds" name="kinds" class="anchor"></a>Kinds</h2>
@@ -361,7 +361,7 @@ context.palette();
 </ul>
 <h2 id="focus-and-input"><a href="#focus-and-input" id="focus-and-input" name="focus-and-input" class="anchor"></a>Focus and input</h2>
 <p>While a modal or palette is open, mouse events outside it are dropped and the global key bindings are off. The key scope of the top window is <code>window:&lt;id&gt;</code>, so a window binds its own keys:</p>
-<pre><code class="language-boxlang">app.bind( &quot;enter&quot;, &quot;dialog.ok&quot;, &quot;window:&quot; &amp; id );
+<pre><code class="language-boxlang">app.bind( &quot;enter&quot;, &quot;dialog.ok&quot;, &quot;window:&quot; &amp; id )
 </code></pre>
 <p>Closing a window removes the bindings of its scope.</p>
 <h2 id="event-order-in-the-run-loop"><a href="#event-order-in-the-run-loop" id="event-order-in-the-run-loop" name="event-order-in-the-run-loop" class="anchor"></a>Event order in the run loop</h2>

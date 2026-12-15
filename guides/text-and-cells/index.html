@@ -335,9 +335,9 @@
 		<h1 id="text-and-cells"><a href="#text-and-cells" id="text-and-cells" name="text-and-cells" class="anchor"></a>Text and cells</h1>
 <h2 id="text"><a href="#text" id="text" name="text" class="anchor"></a>Text</h2>
 <p>A terminal shows most characters in one column, wide characters (CJK, emoji) in two, and combining marks in none.</p>
-<pre><code class="language-boxlang">Text::width( &quot;abc&quot; );     // 3
-Text::width( &quot;世界&quot; );     // 4
-Text::graphemes( &quot;a世&quot; );  // [ { symbol: &quot;a&quot;, width: 1 }, { symbol: &quot;世&quot;, width: 2 } ]
+<pre><code class="language-boxlang">Text::width( &quot;abc&quot; )     // 3
+Text::width( &quot;世界&quot; )     // 4
+Text::graphemes( &quot;a世&quot; )  // [ { symbol: &quot;a&quot;, width: 1 }, { symbol: &quot;世&quot;, width: 2 } ]
 </code></pre>
 <p>The width tables are fixed ranges inside the module, so BoxLang and <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST) always agree. Control characters such as newline count as 0 and are dropped.</p>
 <p>BoxLang reads an emoji as two UTF-16 units and <a href="https://matchbox.boxlang.io">MatchBox</a> reads it as one code point. <code>Text.graphemes()</code> accepts both and gives the same cells.</p>
@@ -368,9 +368,9 @@ Text::graphemes( &quot;a世&quot; );  // [ { symbol: &quot;a&quot;, width: 1 }, 
 <tr><td>0</td><td>continuation cell, the right half of a wide cell, draws nothing</td></tr>
 </tbody>
 </table></div>
-<pre><code class="language-boxlang">new Cell( &quot;世&quot; ).isWide();      // true
-Cell::blank().symbol();        // &quot; &quot;
-Cell::continuation().width();  // 0
+<pre><code class="language-boxlang">new Cell( &quot;世&quot; ).isWide()      // true
+Cell::blank().symbol()        // &quot; &quot;
+Cell::continuation().width()  // 0
 </code></pre>
 
 	

@@ -337,7 +337,7 @@
 <pre><code class="language-boxlang">tui().run(
 	( frame ) =&gt; frame.write( 1, 0, &quot;hello&quot; ),
 	( event ) =&gt; event.keyName() == &quot;q&quot; ? &quot;quit&quot; : &quot;&quot;
-);
+)
 </code></pre>
 <h2 id="how-it-is-built"><a href="#how-it-is-built" id="how-it-is-built" name="how-it-is-built" class="anchor"></a>How it is built</h2>
 <p>The core stays BoxLang. The engine does not draw with TamboUI widgets. TamboUI and JLine only provide what is hard to do portably, through one Java class, <code>TerminalBridge</code>. The core turns a <code>Buffer</code> into text with <code>Painter</code>, and the engine writes that text. Every engine shows the same cells, so one set of goldens covers all of them.</p>

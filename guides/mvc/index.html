@@ -337,15 +337,15 @@
 <pre><code class="language-boxlang">class extends=&quot;bxModules.bxtui.mvc.Model&quot; {
 
 	function init() {
-		super.init();           // required: starts watching
-		variables.count = 0;
-		variables.log   = [];
-		return this;
+		super.init()           // required: starts watching
+		variables.count = 0
+		variables.log   = []
+		return this
 	}
 
 	function add( n ) {
-		variables.count += n;
-		variables.log.append( &quot;add #n#&quot; );   // a change inside a nested array counts too
+		variables.count += n
+		variables.log.append( &quot;add #n#&quot; )   // a change inside a nested array counts too
 	}
 
 }
@@ -366,12 +366,13 @@
 <p>Reads are not tracked. A cached value depends on the whole model version.</p>
 <p>Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 25 ms on MatchBox and 100 ms on the JVM for an array of 500 structs. A model that replaces a big list whole on each update, such as the rows of a table, calls <code>shallow()</code> in <code>init()</code> for it.</p>
 <h2 id="store"><a href="#store" id="store" name="store" class="anchor"></a>Store</h2>
-<pre><code class="language-boxlang">store = new bxModules.bxtui.mvc.Store();
-store.register( &quot;counter&quot;, model );     // name is kept in lower case
-store.model( &quot;counter&quot; );               // UnknownModel when missing
-store.state.title = &quot;hello&quot;;            // plain values, writes also mark dirty
-store.dirty();  store.clean();          // the run loop cleans after each frame
-store.version();                        // sum of the model versions and the state version
+<pre><code class="language-boxlang">store = new bxModules.bxtui.mvc.Store()
+store.register( &quot;counter&quot;, model )     // name is kept in lower case
+store.model( &quot;counter&quot; )               // UnknownModel when missing
+store.state.title = &quot;hello&quot;            // plain values, writes also mark dirty
+store.dirty()
+store.clean()                              // the run loop cleans after each frame
+store.version()                        // sum of the model versions and the state version
 </code></pre>
 <h2 id="context"><a href="#context" id="context" name="context" class="anchor"></a>Context</h2>
 <p><code>context</code> is the last argument of every handler method and view. It is built from the app and, inside a component, from that component.</p>
@@ -398,16 +399,16 @@ store.version();                        // sum of the model versions and the sta
 <h2 id="timers"><a href="#timers" id="timers" name="timers" class="anchor"></a>Timers</h2>
 <p>Time moves only when the run loop calls <code>timers.advance( ms )</code>. The run loop does this on every pass with the elapsed milliseconds, so timers never run on another thread and tests can move time by hand. A jump of 350 ms runs an <code>every( 100 )</code> timer three times. <code>advance()</code> returns true when a timer ran, and the next frame is drawn then.</p>
 <h2 id="components"><a href="#components" id="components" name="components" class="anchor"></a>Components</h2>
-<pre><code class="language-boxlang">component = new bxModules.bxtui.mvc.Component( { title : &quot;hi&quot; }, parent, app );
-component.properties();   // a copy of what the parent passed
-component.state();        // local reactive state, a change marks the store dirty
-component.emit( &quot;picked&quot;, { id : 4 } );   // goes to the parent only
-component.mount();        // calls mounted() once
+<pre><code class="language-boxlang">component = new bxModules.bxtui.mvc.Component( { title : &quot;hi&quot; }, parent, app )
+component.properties()   // a copy of what the parent passed
+component.state()        // local reactive state, a change marks the store dirty
+component.emit( &quot;picked&quot;, { id : 4 } )   // goes to the parent only
+component.mount()        // calls mounted() once
 </code></pre>
 <h2 id="app"><a href="#app" id="app" name="app" class="anchor"></a>App</h2>
-<pre><code class="language-boxlang">app = new bxModules.bxtui.mvc.App( &quot;myapp&quot;, { engine : &quot;memory&quot; } );
-app.runAction( &quot;counter.increment&quot; );
-app.run( ( frame, context ) =&gt; { ... } );   // returns { frames, reason, exitCode }
+<pre><code class="language-boxlang">app = new bxModules.bxtui.mvc.App( &quot;myapp&quot;, { engine : &quot;memory&quot; } )
+app.runAction( &quot;counter.increment&quot; )
+app.run( ( frame, context ) =&gt; { ... } )   // returns { frames, reason, exitCode }
 </code></pre>
 <p>Options: <code>directory</code>, <code>environment</code>, <code>factory</code>, <code>engine</code>, <code>mode</code>, <code>width</code>, <code>height</code>, <code>tui</code>. See <a href="/guides/conventions/index.html">Conventions</a> for how the folder is read.</p>
 

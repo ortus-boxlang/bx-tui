@@ -352,19 +352,19 @@
 </table></div>
 <h2 id="memoryengine"><a href="#memoryengine" id="memoryengine" name="memoryengine" class="anchor"></a>MemoryEngine</h2>
 <p><code>engines/MemoryEngine.bx</code> keeps the screen in memory. It is identical on every runtime, so tests, golden files, docs and recordings use it, and the real engines are compared with it.</p>
-<pre><code class="language-boxlang">import bxModules.bxtui.engines.MemoryEngine;
-import bxModules.bxtui.core.Buffer;
+<pre><code class="language-boxlang">import bxModules.bxtui.engines.MemoryEngine
+import bxModules.bxtui.core.Buffer
 
-engine = new MemoryEngine( 20, 3 );
-engine.enter( &quot;fullscreen&quot; );
+engine = new MemoryEngine( 20, 3 )
+engine.enter( &quot;fullscreen&quot; )
 
-frame = new Buffer( 20, 3 );
-frame.write( 0, 0, &quot;hello&quot; );
-engine.present( frame );
+frame = new Buffer( 20, 3 )
+frame.write( 0, 0, &quot;hello&quot; )
+engine.present( frame )
 
-engine.toText( true );     // &quot;hello&quot; and the empty rows trimmed
-engine.send( &quot;ctrl+k&quot; );   // queue a key press as if the user typed it
-engine.poll( 0 );          // key(ctrl+k)
+engine.toText( true )     // &quot;hello&quot; and the empty rows trimmed
+engine.send( &quot;ctrl+k&quot; )   // queue a key press as if the user typed it
+engine.poll( 0 )          // key(ctrl+k)
 </code></pre>
 <p>Besides the contract it has:</p>
 <div class="bxsites-table-wrap"><table class="table">

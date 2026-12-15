@@ -334,10 +334,10 @@
 		
 		<h1 id="themes"><a href="#themes" id="themes" name="themes" class="anchor"></a>Themes</h1>
 <p>A control never holds a color. It asks the theme for a token such as <code>button.focus</code> and gets a <code>Style</code>.</p>
-<pre><code class="language-boxlang">themes = new bxModules.bxtui.core.Themes();
-themes.register( &quot;midnight&quot;, { primary : &quot;##7aa2f7&quot;, danger : &quot;##f7768e&quot;, &quot;button.focus&quot; : { reverse : true } } );
-themes.extend( &quot;tokyo&quot;, &quot;midnight&quot;, { accent : &quot;##bb9af7&quot; } );
-theme = themes.get( &quot;tokyo&quot; );
+<pre><code class="language-boxlang">themes = new bxModules.bxtui.core.Themes()
+themes.register( &quot;midnight&quot;, { primary : &quot;##7aa2f7&quot;, danger : &quot;##f7768e&quot;, &quot;button.focus&quot; : { reverse : true } } )
+themes.extend( &quot;tokyo&quot;, &quot;midnight&quot;, { accent : &quot;##bb9af7&quot; } )
+theme = themes.get( &quot;tokyo&quot; )
 </code></pre>
 <p>A token is a color string (the foreground) or a struct with <code>fg</code>, <code>bg</code>, <code>bold</code>, <code>dim</code>, <code>italic</code>, <code>underline</code>, <code>reverse</code> and <code>strike</code>. In BoxLang source a hash inside a string is written <code>##</code>.</p>
 <h2 id="fallback"><a href="#fallback" id="fallback" name="fallback" class="anchor"></a>Fallback</h2>

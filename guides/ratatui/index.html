@@ -334,18 +334,18 @@
 		
 		<h1 id="the-ratatui-engine"><a href="#the-ratatui-engine" id="the-ratatui-engine" name="the-ratatui-engine" class="anchor"></a>The ratatui engine</h1>
 <p>On <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST), <code>tui()</code> draws through the built-in <code>tui.TUI</code> object (the <code>matchbox-tui</code> crate, built on ratatui and crossterm). It needs a <a href="https://matchbox.boxlang.io">MatchBox</a> built with the <code>bif-tui</code> feature.</p>
-<pre><code class="language-boxlang">app = tui( engine = &quot;ratatui&quot; );
+<pre><code class="language-boxlang">app = tui( engine = &quot;ratatui&quot; )
 app.run(
     ( frame ) =&gt; frame.write( 1, 0, &quot;hello&quot; ),
     ( event ) =&gt; event.keyName() == &quot;q&quot; ? &quot;quit&quot; : &quot;&quot;
-);
+)
 </code></pre>
 <p><code>engine = &quot;auto&quot;</code> picks it when the process is attached to a terminal (<code>cliIsTerminal()</code>). Forcing it on the JVM, or on a <a href="https://matchbox.boxlang.io">MatchBox</a> without the feature, throws <code>EngineUnavailableException</code>.</p>
 <h2 id="headless"><a href="#headless" id="headless" name="headless" class="anchor"></a>Headless</h2>
-<pre><code class="language-boxlang">engine = new bxModules.bxtui.engines.RatatuiEngine( { headless : true, width : 20, height : 3 } );
-engine.enter( &quot;fullscreen&quot; );
-engine.present( frame );
-println( engine.toText() );
+<pre><code class="language-boxlang">engine = new bxModules.bxtui.engines.RatatuiEngine( { headless : true, width : 20, height : 3 } )
+engine.enter( &quot;fullscreen&quot; )
+engine.present( frame )
+println( engine.toText() )
 </code></pre>
 <p>Nothing touches a terminal. This is how the conformance scenes are checked.</p>
 <h2 id="limits-today"><a href="#limits-today" id="limits-today" name="limits-today" class="anchor"></a>Limits today</h2>

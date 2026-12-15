@@ -9,15 +9,15 @@ summary: Event, the record of what happened, and Key, which reads and writes sho
 An `Event` is an immutable record of something that happened. Engines produce events and the run loop hands them to the app. `Key` turns shortcut text such as `ctrl+k` into key events and back.
 
 ```boxlang
-import bxModules.bxtui.core.Event;
-import bxModules.bxtui.core.Key;
+import bxModules.bxtui.core.Event
+import bxModules.bxtui.core.Key
 
-Event::key( "ctrl+k" );                     // a key press
-Event::mouse( "press", 12, 4, "left" );    // a mouse action at column 12, row 4
-Event::resize( 120, 40 );
-Event::paste( "hello" );
-Event::focus( true );
-Event::tick( 250 );
+Event::key( "ctrl+k" )                     // a key press
+Event::mouse( "press", 12, 4, "left" )    // a mouse action at column 12, row 4
+Event::resize( 120, 40 )
+Event::paste( "hello" )
+Event::focus( true )
+Event::tick( 250 )
 ```
 
 ## Reading an event
@@ -60,8 +60,8 @@ Names are not case sensitive.
 ## Key
 
 ```boxlang
-Key::parse( "ctrl+k ctrl+s" );        // an array of two key events
-Key::format( Event::key( "esc" ) );   // "escape"
+Key::parse( "ctrl+k ctrl+s" )        // an array of two key events
+Key::format( Event::key( "esc" ) )   // "escape"
 ```
 
 `format` always writes the canonical text, so two spellings of the same shortcut compare equal as text: `parse` then `format` of `Ctrl+Option+Left` gives `ctrl+alt+left`. A bad modifier, an unknown key, an empty shortcut or a repeated modifier throws `InvalidArgument`.

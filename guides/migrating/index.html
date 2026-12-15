@@ -384,7 +384,7 @@
 </tbody>
 </table></div>
 <p>A palette struct becomes tokens in a few lines:</p>
-<pre><code class="language-boxlang">themes = new bxModules.bxtui.core.Themes();
+<pre><code class="language-boxlang">themes = new bxModules.bxtui.core.Themes()
 themes.register( &quot;frappe&quot;, {
     &quot;text&quot;         : { fg : pal.TEXT },
     &quot;muted&quot;        : { fg : pal.OVERLAY },
@@ -396,7 +396,7 @@ themes.register( &quot;frappe&quot;, {
     &quot;button&quot;       : { fg : pal.TEXT, bg : pal.SURFACE0 },
     &quot;button.focus&quot; : { fg : pal.CRUST, bg : pal.GREEN, bold : true },
     &quot;border&quot;       : { fg : pal.SURFACE1 }
-} );
+} )
 </code></pre>
 <h3 id="drawing"><a href="#drawing" id="drawing" name="drawing" class="anchor"></a>Drawing</h3>
 <div class="bxsites-table-wrap" x-data="{ q: '' }"><input type="search" class="bxsites-table-filter" x-model="q" placeholder="Filter table..." aria-label="Filter table"><table class="table">

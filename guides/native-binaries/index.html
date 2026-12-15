@@ -377,11 +377,11 @@ matchbox --target native --module /tmp/stage/bxtui --resources examples/bxtop/ba
 <p><code>Baked.bx</code> is a class with two static functions. <code>manifest()</code> returns the class names, the template names and the include path of the baked folder. <code>factory( className )</code> is a <code>switch</code> of literal <code>new</code> calls, so the <a href="https://matchbox.boxlang.io">MatchBox</a> build sees every class and compiles it in (<a href="https://matchbox.boxlang.io">MatchBox</a> only creates classes it saw at build time).</p>
 <h3 id="the-entry-script"><a href="#the-entry-script" id="the-entry-script" name="the-entry-script" class="anchor"></a>The entry script</h3>
 <p>The entry script of the binary starts the app with the manifest and the factory:</p>
-<pre><code class="language-boxlang">import examples.bxtop.Example;
-import examples.bxtop.baked.Baked;
+<pre><code class="language-boxlang">import examples.bxtop.Example
+import examples.bxtop.baked.Baked
 
-app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } );
-app.run( &quot;main&quot; );
+app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } )
+app.run( &quot;main&quot; )
 </code></pre>
 <p><code>examples/bxtop/run-native.bxs</code> is a complete one. Without a <code>manifest</code> option the App scans the folder as always.</p>
 <h2 id="how-the-pieces-fit"><a href="#how-the-pieces-fit" id="how-the-pieces-fit" name="how-the-pieces-fit" class="anchor"></a>How the pieces fit</h2>

@@ -338,11 +338,11 @@
 	label : &quot;Reset&quot;, group : &quot;Counter&quot;,
 	when  : ( context ) =&gt; context.model( &quot;counter&quot; ).count() != 0,
 	run   : ( context ) =&gt; context.model( &quot;counter&quot; ).add( -context.model( &quot;counter&quot; ).count() )
-} );
-app.bind( &quot;ctrl+k&quot;, &quot;process.kill&quot; );
-app.bind( &quot;g g&quot;, &quot;list.top&quot; );                              // a chord
-app.bind( &quot;enter&quot;, &quot;dialog.ok&quot;, &quot;window:confirm&quot; );         // only while that window is on top
-app.runAction( &quot;counter.reset&quot; );                           // false when `when` says no
+} )
+app.bind( &quot;ctrl+k&quot;, &quot;process.kill&quot; )
+app.bind( &quot;g g&quot;, &quot;list.top&quot; )                              // a chord
+app.bind( &quot;enter&quot;, &quot;dialog.ok&quot;, &quot;window:confirm&quot; )         // only while that window is on top
+app.runAction( &quot;counter.reset&quot; )                           // false when `when` says no
 </code></pre>
 <h2 id="where-actions-come-from"><a href="#where-actions-come-from" id="where-actions-come-from" name="where-actions-come-from" class="anchor"></a>Where actions come from</h2>
 <ul>
@@ -369,8 +369,8 @@ app.runAction( &quot;counter.reset&quot; );                           // false w
 <p>A chord waits for its next key and gives up after one second. The run loop moves that clock, so tests call <code>keys.advance( ms )</code>.</p>
 <p><code>config/Tui.bx</code> keymap entries are the default global bindings. <code>ctrl+p</code> opens the palette.</p>
 <h2 id="saved-keys"><a href="#saved-keys" id="saved-keys" name="saved-keys" class="anchor"></a>Saved keys</h2>
-<pre><code class="language-boxlang">app.save();     // ~/.config/&lt;app&gt;/tui.json, AppData on Windows. Keys and the theme name
-app.load();     // true when the file existed. Saved keys replace the defaults
+<pre><code class="language-boxlang">app.save()     // ~/.config/&lt;app&gt;/tui.json, AppData on Windows. Keys and the theme name
+app.load()     // true when the file existed. Saved keys replace the defaults
 </code></pre>
 <p>Both take a folder, which is how the specs run without touching your home folder.</p>
 <h2 id="command-palette"><a href="#command-palette" id="command-palette" name="command-palette" class="anchor"></a>Command palette</h2>

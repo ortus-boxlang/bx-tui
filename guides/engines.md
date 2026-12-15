@@ -27,19 +27,19 @@ An engine owns the terminal. The core never talks to a terminal directly: it bui
 `engines/MemoryEngine.bx` keeps the screen in memory. It is identical on every runtime, so tests, golden files, docs and recordings use it, and the real engines are compared with it.
 
 ```boxlang
-import bxModules.bxtui.engines.MemoryEngine;
-import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.engines.MemoryEngine
+import bxModules.bxtui.core.Buffer
 
-engine = new MemoryEngine( 20, 3 );
-engine.enter( "fullscreen" );
+engine = new MemoryEngine( 20, 3 )
+engine.enter( "fullscreen" )
 
-frame = new Buffer( 20, 3 );
-frame.write( 0, 0, "hello" );
-engine.present( frame );
+frame = new Buffer( 20, 3 )
+frame.write( 0, 0, "hello" )
+engine.present( frame )
 
-engine.toText( true );     // "hello" and the empty rows trimmed
-engine.send( "ctrl+k" );   // queue a key press as if the user typed it
-engine.poll( 0 );          // key(ctrl+k)
+engine.toText( true )     // "hello" and the empty rows trimmed
+engine.send( "ctrl+k" )   // queue a key press as if the user typed it
+engine.poll( 0 )          // key(ctrl+k)
 ```
 
 Besides the contract it has:

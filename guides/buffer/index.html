@@ -334,10 +334,10 @@
 		
 		<h1 id="buffer"><a href="#buffer" id="buffer" name="buffer" class="anchor"></a>Buffer</h1>
 <p>A <code>Buffer</code> is <code>width x height</code> cells. Views draw into it and an engine shows it.</p>
-<pre><code class="language-boxlang">grid = new Buffer( 20, 3 );
-grid.write( 1, 1, &quot;Hello&quot;, new Style().bold() );
-grid.fill( new Rect( 0, 0, 20, 1 ), new Cell( &quot;-&quot; ) );
-grid.rowText( 1 );   // &quot; Hello              &quot;
+<pre><code class="language-boxlang">grid = new Buffer( 20, 3 )
+grid.write( 1, 1, &quot;Hello&quot;, new Style().bold() )
+grid.fill( new Rect( 0, 0, 20, 1 ), new Cell( &quot;-&quot; ) )
+grid.rowText( 1 )   // &quot; Hello              &quot;
 </code></pre>
 <h2 id="clipping-and-errors"><a href="#clipping-and-errors" id="clipping-and-errors" name="clipping-and-errors" class="anchor"></a>Clipping and errors</h2>
 <p>Drawing never throws for being off screen:</p>

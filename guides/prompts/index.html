@@ -334,13 +334,13 @@
 		
 		<h1 id="prompts-and-wizard"><a href="#prompts-and-wizard" id="prompts-and-wizard" name="prompts-and-wizard" class="anchor"></a>Prompts and wizard</h1>
 <p>Prompts ask one question in inline mode, the way a command line tool does. They run the same engine and the same controls as an app, so on the memory engine you can send keys and read the screen.</p>
-<pre><code class="language-bx">session = tui( mode = &quot;inline&quot;, height = 6 );
-ask     = new bxModules.bxtui.mvc.Prompts( session );
-name    = ask.text( &quot;Your name?&quot;, { default : &quot;Bob&quot; } );
-pass    = ask.password( &quot;Password?&quot; );
-ok      = ask.confirm( &quot;Continue?&quot;, true );
-color   = ask.select( &quot;Color?&quot;, [ &quot;red&quot;, &quot;green&quot;, &quot;blue&quot; ] );
-colors  = ask.multiselect( &quot;Colors?&quot;, [ &quot;red&quot;, &quot;green&quot;, &quot;blue&quot; ] );
+<pre><code class="language-bx">app = tui( mode = &quot;inline&quot;, height = 6 )
+ask     = new bxModules.bxtui.mvc.Prompts( app )
+name    = ask.text( &quot;Your name?&quot;, { default : &quot;Bob&quot; } )
+pass    = ask.password( &quot;Password?&quot; )
+ok      = ask.confirm( &quot;Continue?&quot;, true )
+color   = ask.select( &quot;Color?&quot;, [ &quot;red&quot;, &quot;green&quot;, &quot;blue&quot; ] )
+colors  = ask.multiselect( &quot;Colors?&quot;, [ &quot;red&quot;, &quot;green&quot;, &quot;blue&quot; ] )
 </code></pre>
 <div class="bxsites-table-wrap"><table class="table">
 <thead>
@@ -364,8 +364,8 @@ colors  = ask.multiselect( &quot;Colors?&quot;, [ &quot;red&quot;, &quot;green&q
 	{ title : &quot;Plan&quot;, fields : [
 		{ name : &quot;plan&quot;, label : &quot;Plan&quot;, type : &quot;select&quot;, options : [ &quot;free&quot;, &quot;pro&quot; ], default : &quot;free&quot; } ],
 	  validate : ( values ) =&gt; values.plan == &quot;pro&quot; &amp;&amp; !len( values.pass ) ? &quot;Pro needs a password.&quot; : &quot;&quot; }
-], { title : &quot;Sign up&quot; } );
-values = wizard.run( session );     // a struct, or null when cancelled
+], { title : &quot;Sign up&quot; } )
+values = wizard.run( app )     // a struct, or null when cancelled
 </code></pre>
 <p>Field types: <code>text</code>, <code>password</code>, <code>select</code>, <code>checkbox</code>, <code>multiselect</code>. A field has <code>required</code> and <code>validate( value )</code>; a step has <code>validate( values )</code>. Back and Next buttons move between steps and a required or invalid field blocks Next with a message. The last step is a summary with Finish.</p>
 <p>In an app, <code>wizard.open( app, ( values ) =&gt; ... )</code> shows it as a modal window; Escape cancels it.</p>

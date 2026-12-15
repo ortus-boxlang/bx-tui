@@ -334,16 +334,16 @@
 		
 		<h1 id="layout"><a href="#layout" id="layout" name="layout" class="anchor"></a>Layout</h1>
 <p><code>Layout::split</code> cuts a <code>Rect</code> into one <code>Rect</code> per item. You describe each item with a <code>Constraint</code>. The answer is exact whole cells and is the same on BoxLang and <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST).</p>
-<pre><code class="language-boxlang">import bxModules.bxtui.core.Layout;
-import bxModules.bxtui.core.Constraint;
-import bxModules.bxtui.core.Rect;
+<pre><code class="language-boxlang">import bxModules.bxtui.core.Layout
+import bxModules.bxtui.core.Constraint
+import bxModules.bxtui.core.Rect
 
 rects = Layout::split(
 	new Rect( 0, 0, 80, 24 ),
 	&quot;row&quot;,
 	[ Constraint::fixed( 20 ), Constraint::fill(), Constraint::percent( 25 ) ],
 	{ gap : 1 }
-);
+)
 // widths 20, 39 and 19, one cell apart
 </code></pre>
 <h2 id="constraints"><a href="#constraints" id="constraints" name="constraints" class="anchor"></a>Constraints</h2>

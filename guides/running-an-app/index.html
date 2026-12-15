@@ -334,13 +334,13 @@
 		
 		<h1 id="running-an-app"><a href="#running-an-app" id="running-an-app" name="running-an-app" class="anchor"></a>Running an app</h1>
 <p><code>tui()</code> is the only global function. Every argument is optional. It returns a <code>Tui</code> session.</p>
-<pre><code class="language-boxlang">app = tui( engine = &quot;memory&quot;, width = 20, height = 3 );
-app.engine().send( &quot;q&quot; );
+<pre><code class="language-boxlang">app = tui( engine = &quot;memory&quot;, width = 20, height = 3 )
+app.engine().send( &quot;q&quot; )
 
 result = app.run(
 	( frame ) =&gt; frame.write( 0, 0, &quot;hello&quot; ),
 	( event ) =&gt; event.keyName() == &quot;q&quot; ? &quot;quit&quot; : &quot;&quot;
-);
+)
 // { frames : 1, reason : &quot;quit&quot; }
 </code></pre>
 <h2 id="arguments"><a href="#arguments" id="arguments" name="arguments" class="anchor"></a>Arguments</h2>
@@ -389,10 +389,10 @@ result = app.run(
 <p>The engine is always left again, even when the view throws. <code>run</code> returns <code>{ frames, reason }</code> where <code>reason</code> is <code>quit</code> or <code>drained</code>.</p>
 <h2 id="testing-an-app"><a href="#testing-an-app" id="testing-an-app" name="testing-an-app" class="anchor"></a>Testing an app</h2>
 <p>Use the memory engine, queue input with <code>send</code>, run, and read the screen:</p>
-<pre><code class="language-boxlang">app = tui( engine = &quot;memory&quot;, width = 20, height = 3 );
-app.engine().send( &quot;ctrl+k&quot; );
-app.run( myView, myHandler );
-app.engine().toText( true );   // compare with a golden file
+<pre><code class="language-boxlang">app = tui( engine = &quot;memory&quot;, width = 20, height = 3 )
+app.engine().send( &quot;ctrl+k&quot; )
+app.run( myView, myHandler )
+app.engine().toText( true )   // compare with a golden file
 </code></pre>
 
 	

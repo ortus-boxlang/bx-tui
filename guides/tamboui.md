@@ -12,7 +12,7 @@ summary: The real terminal engine of the JVM.
 tui().run(
 	( frame ) => frame.write( 1, 0, "hello" ),
 	( event ) => event.keyName() == "q" ? "quit" : ""
-);
+)
 ```
 
 ## How it is built

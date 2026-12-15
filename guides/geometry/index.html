@@ -336,20 +336,20 @@
 <p>Both types are immutable. A method that changes something returns a new object.</p>
 <h2 id="size"><a href="#size" id="size" name="size" class="anchor"></a>Size</h2>
 <p>A width and a height in cells.</p>
-<pre><code class="language-boxlang">dims = new Size( 80, 24 );
-dims.area();      // 1920
-dims.isEmpty();   // false
+<pre><code class="language-boxlang">dims = new Size( 80, 24 )
+dims.area()      // 1920
+dims.isEmpty()   // false
 </code></pre>
 <h2 id="rect"><a href="#rect" id="rect" name="rect" class="anchor"></a>Rect</h2>
 <p>A position plus a size. <code>x</code> and <code>y</code> are the top left cell. <code>right()</code> and <code>bottom()</code> are the first column and row just past the edge, so <code>x + width == right</code>.</p>
-<pre><code class="language-boxlang">frame = new Rect( 2, 3, 10, 4 );
-frame.right();            // 12
-frame.contains( 2, 3 );   // true
-frame.contains( 12, 3 );  // false
+<pre><code class="language-boxlang">frame = new Rect( 2, 3, 10, 4 )
+frame.right()            // 12
+frame.contains( 2, 3 )   // true
+frame.contains( 12, 3 )  // false
 
-frame.intersect( new Rect( 8, 0, 10, 10 ) );   // the overlap, empty when there is none
-frame.inner( 1 );                              // shrink every side by 1
-frame.inner( { top : 1, left : 2 } );          // per side, missing sides are 0
+frame.intersect( new Rect( 8, 0, 10, 10 ) )   // the overlap, empty when there is none
+frame.inner( 1 )                              // shrink every side by 1
+frame.inner( { top : 1, left : 2 } )          // per side, missing sides are 0
 </code></pre>
 <p>If the padding is larger than the Rect, <code>inner()</code> returns an empty Rect. It never returns a negative size.</p>
 

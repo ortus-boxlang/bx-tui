@@ -350,12 +350,12 @@
 			keymap       : { &quot;i&quot; : &quot;counter.increment&quot;, &quot;ctrl+r&quot; : &quot;counter.reset&quot;, &quot;q&quot; : &quot;app.quit&quot; },
 			labels       : { &quot;counter.increment&quot; : &quot;Count up&quot; },
 			environments : { development : &quot;.*dev.*&quot;, production : &quot;.*prod.*&quot; }
-		};
+		}
 	}
 
 	// Called when the environment matches. The struct it returns is merged into settings.
 	function development( app ) {
-		return { step : 5 };
+		return { step : 5 }
 	}
 
 }
@@ -375,12 +375,12 @@
 <p><a href="https://matchbox.boxlang.io">MatchBox</a> compiles the classes it can see, so <code>new &quot;#name#&quot;()</code> cannot reach a class that only exists on disk. Pass a <code>factory</code> that names the classes:</p>
 <pre><code class="language-boxlang">function factory( className ) {
 	switch ( className ) {
-		case &quot;myapp.models.Counter&quot;: return new myapp.models.Counter();
-		case &quot;myapp.handlers.Counter&quot;: return new myapp.handlers.Counter();
-		case &quot;myapp.config.Tui&quot;: return new myapp.config.Tui();
+		case &quot;myapp.models.Counter&quot;: return new myapp.models.Counter()
+		case &quot;myapp.handlers.Counter&quot;: return new myapp.handlers.Counter()
+		case &quot;myapp.config.Tui&quot;: return new myapp.config.Tui()
 	}
 }
-new App( &quot;myapp&quot;, { factory : factory } );
+new App( &quot;myapp&quot;, { factory : factory } )
 </code></pre>
 <p>The factory is optional on the JVM. Calling handler methods by name uses <code>invoke( instance, name, args )</code>, which <a href="https://matchbox.boxlang.io">MatchBox</a> gets from its <code>develop</code> branch.</p>
 

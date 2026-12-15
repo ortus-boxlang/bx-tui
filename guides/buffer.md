@@ -9,10 +9,10 @@ summary: The grid of cells a view draws into.
 A `Buffer` is `width x height` cells. Views draw into it and an engine shows it.
 
 ```boxlang
-grid = new Buffer( 20, 3 );
-grid.write( 1, 1, "Hello", new Style().bold() );
-grid.fill( new Rect( 0, 0, 20, 1 ), new Cell( "-" ) );
-grid.rowText( 1 );   // " Hello              "
+grid = new Buffer( 20, 3 )
+grid.write( 1, 1, "Hello", new Style().bold() )
+grid.fill( new Rect( 0, 0, 20, 1 ), new Cell( "-" ) )
+grid.rowText( 1 )   // " Hello              "
 ```
 
 ## Clipping and errors

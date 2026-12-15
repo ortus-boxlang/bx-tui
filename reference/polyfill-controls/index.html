@@ -334,14 +334,14 @@
 		
 		<h1 id="polyfill-controls"><a href="#polyfill-controls" id="polyfill-controls" name="polyfill-controls" class="anchor"></a>Polyfill controls</h1>
 <p>These controls are built in BoxLang on the same <code>Control</code> contract as the <a href="/reference/controls/index.html">core controls</a>, so they run the same on the JVM and on <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST). An element is <code>{ type, attributes, children }</code> and the type is the control name. Input answers with an action <code>{ name, value, target }</code>. Colors come from <a href="/reference/themes/index.html">theme tokens</a>. Each control has golden records in <code>src/test/resources/golden/controls/</code> that check what it draws, its keys and its mouse on both runtimes.</p>
-<pre><code class="language-boxlang">n = bxModules.bxtui.core.Elements::make;
+<pre><code class="language-boxlang">n = bxModules.bxtui.core.Elements::make
 root = n( &quot;form&quot;, { submit : &quot;Save&quot; }, [
     n( &quot;input&quot;, { name : &quot;user&quot;, label : &quot;User&quot;, required : true, minlength : 3 } ),
     n( &quot;number&quot;, { name : &quot;age&quot;, label : &quot;Age&quot;, value : 18, min : 0, max : 120 } )
-] );
-ui = new bxModules.bxtui.core.Interaction( root );
-ui.draw( frame );
-action = ui.handle( Event::key( &quot;tab&quot; ) );
+] )
+ui = new bxModules.bxtui.core.Interaction( root )
+ui.draw( frame )
+action = ui.handle( Event::key( &quot;tab&quot; ) )
 </code></pre>
 <p>Common to all: <code>id</code>, <code>disabled=&quot;true&quot;</code> (draws the <code>.disabled</code> token and takes no focus), Tab focus, a press focuses the control. Helpers live in <code>src/main/bx/polyfill/</code>.</p>
 <h2 id="inputs"><a href="#inputs" id="inputs" name="inputs" class="anchor"></a>Inputs</h2>

@@ -9,13 +9,13 @@ summary: Inline prompts and the wizard.
 Prompts ask one question in inline mode, the way a command line tool does. They run the same engine and the same controls as an app, so on the memory engine you can send keys and read the screen.
 
 ```bx
-session = tui( mode = "inline", height = 6 );
-ask     = new bxModules.bxtui.mvc.Prompts( session );
-name    = ask.text( "Your name?", { default : "Bob" } );
-pass    = ask.password( "Password?" );
-ok      = ask.confirm( "Continue?", true );
-color   = ask.select( "Color?", [ "red", "green", "blue" ] );
-colors  = ask.multiselect( "Colors?", [ "red", "green", "blue" ] );
+app = tui( mode = "inline", height = 6 )
+ask     = new bxModules.bxtui.mvc.Prompts( app )
+name    = ask.text( "Your name?", { default : "Bob" } )
+pass    = ask.password( "Password?" )
+ok      = ask.confirm( "Continue?", true )
+color   = ask.select( "Color?", [ "red", "green", "blue" ] )
+colors  = ask.multiselect( "Colors?", [ "red", "green", "blue" ] )
 ```
 
 | Prompt | Keys | Answer |
@@ -40,8 +40,8 @@ wizard = new bxModules.bxtui.mvc.Wizard( [
 	{ title : "Plan", fields : [
 		{ name : "plan", label : "Plan", type : "select", options : [ "free", "pro" ], default : "free" } ],
 	  validate : ( values ) => values.plan == "pro" && !len( values.pass ) ? "Pro needs a password." : "" }
-], { title : "Sign up" } );
-values = wizard.run( session );     // a struct, or null when cancelled
+], { title : "Sign up" } )
+values = wizard.run( app )     // a struct, or null when cancelled
 ```
 
 Field types: `text`, `password`, `select`, `checkbox`, `multiselect`. A field has `required` and `validate( value )`; a step has `validate( values )`. Back and Next buttons move between steps and a required or invalid field blocks Next with a message. The last step is a summary with Finish.

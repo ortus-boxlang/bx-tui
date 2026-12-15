@@ -9,14 +9,14 @@ summary: Text areas, number and masked inputs, sliders, data grid, tree, date an
 These controls are built in BoxLang on the same `Control` contract as the [core controls](controls.md), so they run the same on the JVM and on [MatchBox](https://matchbox.boxlang.io) (RUST). An element is `{ type, attributes, children }` and the type is the control name. Input answers with an action `{ name, value, target }`. Colors come from [theme tokens](themes.md). Each control has golden records in `src/test/resources/golden/controls/` that check what it draws, its keys and its mouse on both runtimes.
 
 ```boxlang
-n = bxModules.bxtui.core.Elements::make;
+n = bxModules.bxtui.core.Elements::make
 root = n( "form", { submit : "Save" }, [
     n( "input", { name : "user", label : "User", required : true, minlength : 3 } ),
     n( "number", { name : "age", label : "Age", value : 18, min : 0, max : 120 } )
-] );
-ui = new bxModules.bxtui.core.Interaction( root );
-ui.draw( frame );
-action = ui.handle( Event::key( "tab" ) );
+] )
+ui = new bxModules.bxtui.core.Interaction( root )
+ui.draw( frame )
+action = ui.handle( Event::key( "tab" ) )
 ```
 
 Common to all: `id`, `disabled="true"` (draws the `.disabled` token and takes no focus), Tab focus, a press focuses the control. Helpers live in `src/main/bx/polyfill/`.

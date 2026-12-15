@@ -354,15 +354,15 @@ export BOXLANG_HOME=/tmp/bxhome
 </code></pre>
 <h2 id="a-first-screen"><a href="#a-first-screen" id="a-first-screen" name="a-first-screen" class="anchor"></a>A first screen</h2>
 <p><code>tui()</code> is the one global function. It starts a session on the right engine: the real terminal when one is attached, otherwise the memory engine, which is what tests use. Save this as <code>hello.bxs</code>:</p>
-<pre><code class="language-boxlang">import bxModules.bxtui.core.Style;
-import bxModules.bxtui.core.Color;
+<pre><code class="language-boxlang">import bxModules.bxtui.core.Style
+import bxModules.bxtui.core.Color
 
-session = tui();
-result = session.run(
+app = tui()
+result = app.run(
 	( frame ) =&gt; frame.write( 2, 1, &quot;Hello from bx-tui. Press q.&quot;, new Style().bold().foreground( Color::named( &quot;green&quot; ) ) ),
 	( event ) =&gt; event.type() == &quot;key&quot; &amp;&amp; event.keyName() == &quot;q&quot; ? &quot;quit&quot; : &quot;&quot;
-);
-println( &quot;stopped: &quot; &amp; result.reason );
+)
+println( &quot;stopped: &quot; &amp; result.reason )
 </code></pre>
 <pre><code class="language-bash">boxlang hello.bxs
 matchbox --module build/module hello.bxs
@@ -370,17 +370,17 @@ matchbox --module build/module hello.bxs
 <p>The view function draws into a <code>Buffer</code> each frame. The event function sees every key and mouse event and returns <code>&quot;quit&quot;</code> to stop. See <a href="/guides/running-an-app/index.html">Running an app</a> and <a href="/guides/buffer/index.html">Buffer</a>.</p>
 <h2 id="controls"><a href="#controls" id="controls" name="controls" class="anchor"></a>Controls</h2>
 <p>A screen is usually a tree of controls. Draw one without a terminal and read it back as text:</p>
-<pre><code class="language-boxlang">import bxModules.bxtui.core.Elements;
-import bxModules.bxtui.core.Interaction;
-import bxModules.bxtui.core.Buffer;
+<pre><code class="language-boxlang">import bxModules.bxtui.core.Elements
+import bxModules.bxtui.core.Interaction
+import bxModules.bxtui.core.Buffer
 
 root = Elements::make( &quot;panel&quot;, { title : &quot;Hello&quot;, border : &quot;rounded&quot; }, [
 	Elements::make( &quot;label&quot;, { text : &quot;Count: 3&quot;, height : 1 } ),
 	Elements::make( &quot;button&quot;, { label : &quot;Add&quot;, height : 1 } )
-] );
-frame = new Buffer( 24, 5 );
-new Interaction( root ).draw( frame );
-println( frame.toText( true ) );
+] )
+frame = new Buffer( 24, 5 )
+new Interaction( root ).draw( frame )
+println( frame.toText( true ) )
 </code></pre>
 <pre><code class="language-text">╭─ Hello ──────────────╮
 │Count: 3              │

@@ -334,8 +334,8 @@
 		
 		<h1 id="views"><a href="#views" id="views" name="views" class="anchor"></a>Views</h1>
 <p>A view builds an element tree. The app draws the tree with <code>Renderer</code>, keeps focus and control state in an <code>Interaction</code>, and rebuilds the tree when the store changes. A view is a template (<code>.bxm</code>) in <code>views/</code>, or a closure registered with <code>app.view()</code>. Both give the same elements.</p>
-<pre><code class="language-bx">app.run( &quot;main&quot; );                                    // views/main.bxm, or a closure named main
-app.view( &quot;load&quot;, ( ui ) =&gt; ui.panel( &quot;Load&quot;, () =&gt; ui.gauge( 42 ) ) );
+<pre><code class="language-bx">app.run( &quot;main&quot; )                                    // views/main.bxm, or a closure named main
+app.view( &quot;load&quot;, ( ui ) =&gt; ui.panel( &quot;Load&quot;, () =&gt; ui.gauge( 42 ) ) )
 </code></pre>
 <h2 id="template-views"><a href="#template-views" id="template-views" name="template-views" class="anchor"></a>Template views</h2>
 <pre><code class="language-html">&lt;bx:row height=&quot;5&quot;&gt;
@@ -376,10 +376,10 @@ app.view( &quot;load&quot;, ( ui ) =&gt; ui.panel( &quot;Load&quot;, () =&gt; ui
 <h2 id="closure-api"><a href="#closure-api" id="closure-api" name="closure-api" class="anchor"></a>Closure API</h2>
 <pre><code class="language-bx">app.view( &quot;main&quot;, ( ui ) =&gt; ui.window( &quot;Monitor&quot;, () =&gt; {
 	ui.row( () =&gt; {
-		ui.panel( &quot;CPU&quot;, () =&gt; ui.sparkline( store.cpu ) );
-		ui.table( { rows : models.processes.items, onselect : &quot;process.select&quot; }, () =&gt; ui.column( &quot;name&quot;, &quot;Name&quot; ) );
-	} );
-} ) );
+		ui.panel( &quot;CPU&quot;, () =&gt; ui.sparkline( store.cpu ) )
+		ui.table( { rows : models.processes.items, onselect : &quot;process.select&quot; }, () =&gt; ui.column( &quot;name&quot;, &quot;Name&quot; ) )
+	} )
+} ) )
 </code></pre>
 <p>Each <code>ui.&lt;control&gt;()</code> takes its arguments in any order: a function is the body, a struct is the attributes, anything else is the main attribute (<code>text</code> for a label, <code>title</code> for a panel). Several roots are wrapped in a column. The tags and <code>ui</code> build the same elements, so the same golden screens pass for both.</p>
 <h2 id="hot-reload"><a href="#hot-reload" id="hot-reload" name="hot-reload" class="anchor"></a>Hot reload</h2>

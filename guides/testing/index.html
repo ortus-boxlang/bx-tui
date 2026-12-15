@@ -357,11 +357,11 @@ MATCHBOX=/path/to/matchbox src/test/run.sh native   # builds examples/bxtop as a
 <pre><code class="language-boxlang">class extends=&quot;testbox.system.BaseSpec&quot; {
 	function run( testResults, testBox ) {
 		describe( &quot;Rect&quot;, () =&gt; {
-			beforeEach( () =&gt; { variables.frame = new Rect( 2, 3, 10, 4 ); } );
+			beforeEach( () =&gt; { variables.frame = new Rect( 2, 3, 10, 4 ) } )
 			it( &quot;reports where it is&quot;, () =&gt; {
-				expect( frame.x() ).toBe( 2 );
-			} );
-		} );
+				expect( frame.x() ).toBe( 2 )
+			} )
+		} )
 	}
 }
 </code></pre>

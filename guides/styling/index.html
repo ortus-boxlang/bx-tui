@@ -348,17 +348,17 @@
 </table></div>
 <p>Named colors map to the 16 standard terminal codes, so the user's own palette decides the exact shade.</p>
 <p>A true color can be read and blended:</p>
-<pre><code class="language-boxlang">Color::hex( &quot;#00ff78&quot; ).channels();                                  // [ 0, 255, 120 ]
-Color::rgb( 1, 2, 3 ).toHex();                                       // &quot;#010203&quot;
-Color::hex( &quot;#000000&quot; ).mix( Color::hex( &quot;#ffffff&quot; ), 0.5 ).toHex(); // &quot;#7f7f7f&quot;
+<pre><code class="language-boxlang">Color::hex( &quot;#00ff78&quot; ).channels()                                  // [ 0, 255, 120 ]
+Color::rgb( 1, 2, 3 ).toHex()                                       // &quot;#010203&quot;
+Color::hex( &quot;#000000&quot; ).mix( Color::hex( &quot;#ffffff&quot; ), 0.5 ).toHex() // &quot;#7f7f7f&quot;
 </code></pre>
 <p><code>mix( other, amount )</code> holds <code>amount</code> to 0 through 1 and rounds each part down. All three throw <code>InvalidColor</code> for a named, indexed or no color, which have no fixed parts.</p>
 <h2 id="style"><a href="#style" id="style" name="style" class="anchor"></a>Style</h2>
 <p>A set of flags (<code>bold</code>, <code>dim</code>, <code>italic</code>, <code>underline</code>, <code>reverse</code>, <code>strike</code>) plus a foreground and background. Immutable and chainable.</p>
-<pre><code class="language-boxlang">look = new Style().bold().foreground( Color::named( &quot;red&quot; ) ).background( Color::named( &quot;black&quot; ) );
-look.bold( false );                      // turn a flag off
-base.merge( look );                      // look wins wherever it sets something
-look.isEmpty();                          // false
+<pre><code class="language-boxlang">look = new Style().bold().foreground( Color::named( &quot;red&quot; ) ).background( Color::named( &quot;black&quot; ) )
+look.bold( false )                      // turn a flag off
+base.merge( look )                      // look wins wherever it sets something
+look.isEmpty()                          // false
 </code></pre>
 <h2 id="ansi"><a href="#ansi" id="ansi" name="ansi" class="anchor"></a>Ansi</h2>
 <p><code>Ansi::codes( style )</code> returns the SGR parameters, for example <code>&quot;1;31;40&quot;</code>. <code>Buffer.toAnsi()</code> uses it. Order is flags first, then foreground, then background.</p>
