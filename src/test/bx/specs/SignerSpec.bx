@@ -181,6 +181,24 @@ class extends="testbox.system.BaseSpec" {
 				expect( fileExists( made.project & "/build/proj" ) ).toBeFalse()
 			} );
 
+			it( "deletes the binary when a signing tool cannot even start", () => {
+				var made = setup()
+				macTools( made.bin )
+				// an interpreter that does not exist: the tool is found on the PATH but running it throws
+				fileWrite( made.bin & "/codesign", "##!/no/such/interpreter" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( made.bin & "/codesign" ).setExecutable( true )
+				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "The binary was deleted" )
+				expect( fileExists( made.project & "/build/proj" ) ).toBeFalse()
+			} );
+
+			it( "keeps spaces at the ends of a password, and still hides the password", () => {
+				var padded = "  " & fakeValue( "pwA" ) & " "
+				var guard = new Signer( { BXTUI_WINDOWS_CERT_PASSWORD : padded, BXTUI_MACOS_SIGN_IDENTITY : "  id  " }, "", "linux" )
+				expect( guard.redact( "tool got [" & padded & "]" ) ).toBe( "tool got [***]" )
+			} );
+
 			it( "fails when signing moved the MatchBox program from the end of the file, and deletes the binary", () => {
 				var made = setup()
 				macTools( made.bin )

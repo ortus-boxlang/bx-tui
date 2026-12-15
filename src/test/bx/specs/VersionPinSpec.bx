@@ -185,10 +185,10 @@ class extends="testbox.system.BaseSpec" {
 				var located = made.locate( { kind : "version", value : "0.13.0" }, resolved, "", new bxModules.bxtui.cli.support.Programs() )
 				expect( located.source ).toBe( "download" )
 				var path = made.fetch( resolved )
-				expect( path ).toBe( work & "/cache/0.13.0/matchbox" )
+				expect( path ).toBe( work & "/cache/0.13.0/matchbox-linux-x64/matchbox" )
 				expect( createObject( "java", "java.io.File" ).init( path ).canExecute() ).toBeTrue()
 				expect( downloaded ).toBe( [ base & "/0.13.0/matchbox-linux-x64" ] )
-				expect( directoryList( work & "/cache/0.13.0", false, "name" ) ).toBe( [ "matchbox" ] )
+				expect( directoryList( work & "/cache/0.13.0/matchbox-linux-x64", false, "name" ) ).toBe( [ "matchbox" ] )
 				// the next time the cache answers, and the installed version is read from the program
 				var again = made.locate( { kind : "version", value : "0.13.0" }, resolved, "", new bxModules.bxtui.cli.support.Programs() )
 				expect( again.source ).toBe( "cache" )
@@ -205,8 +205,48 @@ class extends="testbox.system.BaseSpec" {
 				} catch ( BxTui.MatchBoxVersion e ) {
 					expect( e.message ).toInclude( "does not match its checksum" )
 				}
-				expect( fileExists( work & "/cache/0.13.0/matchbox" ) ).toBeFalse()
-				expect( fileExists( work & "/cache/0.13.0/matchbox.part" ) ).toBeFalse()
+				expect( fileExists( work & "/cache/0.13.0/matchbox-linux-x64/matchbox" ) ).toBeFalse()
+				expect( directoryList( work & "/cache/0.13.0/matchbox-linux-x64", false, "name" ) ).toBeEmpty()
+			} );
+
+			it( "keeps a program for each processor apart, so an Intel one is never taken for an arm one", () => {
+				var arm = new MatchBoxRelease( new Platforms( "macos-aarch64" ), work & "/cache" )
+				var intel = new MatchBoxRelease( new Platforms( "macos-x86_64" ), work & "/cache" )
+				var armPath = arm.cachedPath( arm.resolve( { kind : "version", value : "0.13.0" } ) )
+				var intelPath = intel.cachedPath( intel.resolve( { kind : "version", value : "0.13.0" } ) )
+				expect( armPath ).notToBe( intelPath )
+				expect( armPath ).toInclude( "matchbox-macos-arm64" )
+				expect( intelPath ).toInclude( "matchbox-macos-x64" )
+			} );
+
+			it( "refuses a download whose version is not the one that was resolved, because the channel moved", () => {
+				var content = fakeMatchBox( "1.0.0-snapshot+356" )
+				var texts = {
+					"#base#/version-snapshot.properties" : { status : 200, body : "version=1.0.0-snapshot+355" & char( 10 ) },
+					"#base#/snapshot/SHA256SUMS" : { status : 200, body : sumsFor( content ) }
+				}
+				var made = release( work & "/cache", texts, [], content )
+				var resolved = made.resolve( { kind : "channel", value : "snapshot" } )
+				expect( resolved.version ).toBe( "1.0.0-snapshot+355" )
+				try {
+					made.fetch( resolved )
+					fail( "a moved channel must throw" )
+				} catch ( BxTui.MatchBoxVersion e ) {
+					expect( e.message ).toInclude( "the channel moved" )
+				}
+				expect( directoryList( work & "/cache", true, "path" ).filter( f => fileExists( f ) ) ).toBeEmpty()
+			} );
+
+			it( "does not lose a good cached program when the same version is fetched again", () => {
+				var content = fakeMatchBox( "0.13.0" )
+				var texts = { "#base#/0.13.0/SHA256SUMS" : { status : 200, body : sumsFor( content ) } }
+				var made = release( work & "/cache", texts, [], content )
+				var resolved = made.resolve( { kind : "version", value : "0.13.0" } )
+				var first = made.fetch( resolved )
+				var second = made.fetch( resolved )
+				expect( second ).toBe( first )
+				expect( fileExists( first ) ).toBeTrue()
+				expect( directoryList( work & "/cache/0.13.0/matchbox-linux-x64", false, "name" ) ).toBe( [ "matchbox" ] )
 			} );
 
 			it( "stops when the version is not published, and when the checksums have no line for the download", () => {
