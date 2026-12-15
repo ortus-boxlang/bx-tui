@@ -7,11 +7,11 @@ summary: The in-app window manager: modals, popovers, toasts, drawers and the pa
 # Windows
 
 ```boxlang
-id = context.openWindow( { kind : "modal", title : "Quit?", width : 30, height : 5, content : element } );
-context.closeWindow( id );          // without an id the top window closes
-context.toast( "Saved", "info" );   // goes away after 3 seconds
-context.confirm( "Reset?", ( c ) => ..., ( c ) => ... );   // enter or y is yes, escape or n is no
-context.palette();
+id = context.openWindow( { kind : "modal", title : "Quit?", width : 30, height : 5, content : element } )
+context.closeWindow( id )          // without an id the top window closes
+context.toast( "Saved", "info" )   // goes away after 3 seconds
+context.confirm( "Reset?", ( c ) => ..., ( c ) => ... )   // enter or y is yes, escape or n is no
+context.palette()
 ```
 
 `content` is an element tree, or a `function( context )` that gives one. The window draws a titled box around it, after the main view, in z order.
@@ -37,7 +37,7 @@ context.palette();
 While a modal or palette is open, mouse events outside it are dropped and the global key bindings are off. The key scope of the top window is `window:<id>`, so a window binds its own keys:
 
 ```boxlang
-app.bind( "enter", "dialog.ok", "window:" & id );
+app.bind( "enter", "dialog.ok", "window:" & id )
 ```
 
 Closing a window removes the bindings of its scope.

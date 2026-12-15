@@ -9,16 +9,16 @@ summary: Split a Rect into smaller Rects with Constraint and Layout.split.
 `Layout::split` cuts a `Rect` into one `Rect` per item. You describe each item with a `Constraint`. The answer is exact whole cells and is the same on BoxLang and [MatchBox](https://matchbox.boxlang.io) (RUST).
 
 ```boxlang
-import bxModules.bxtui.core.Layout;
-import bxModules.bxtui.core.Constraint;
-import bxModules.bxtui.core.Rect;
+import bxModules.bxtui.core.Layout
+import bxModules.bxtui.core.Constraint
+import bxModules.bxtui.core.Rect
 
 rects = Layout::split(
 	new Rect( 0, 0, 80, 24 ),
 	"row",
 	[ Constraint::fixed( 20 ), Constraint::fill(), Constraint::percent( 25 ) ],
 	{ gap : 1 }
-);
+)
 // widths 20, 39 and 19, one cell apart
 ```
 

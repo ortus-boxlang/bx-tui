@@ -64,11 +64,11 @@ examples/bxtop/baked/
 The entry script of the binary starts the app with the manifest and the factory:
 
 ```boxlang
-import examples.bxtop.Example;
-import examples.bxtop.baked.Baked;
+import examples.bxtop.Example
+import examples.bxtop.baked.Baked
 
-app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } );
-app.run( "main" );
+app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } )
+app.run( "main" )
 ```
 
 `examples/bxtop/run-native.bxs` is a complete one. Without a `manifest` option the App scans the folder as always.

@@ -34,11 +34,11 @@ MATCHBOX=/path/to/matchbox src/test/run.sh native   # builds examples/bxtop as a
 class extends="testbox.system.BaseSpec" {
 	function run( testResults, testBox ) {
 		describe( "Rect", () => {
-			beforeEach( () => { variables.frame = new Rect( 2, 3, 10, 4 ); } );
+			beforeEach( () => { variables.frame = new Rect( 2, 3, 10, 4 ) } )
 			it( "reports where it is", () => {
-				expect( frame.x() ).toBe( 2 );
-			} );
-		} );
+				expect( frame.x() ).toBe( 2 )
+			} )
+		} )
 	}
 }
 ```

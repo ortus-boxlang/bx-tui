@@ -22,9 +22,9 @@ Named colors map to the 16 standard terminal codes, so the user's own palette de
 A true color can be read and blended:
 
 ```boxlang
-Color::hex( "#00ff78" ).channels();                                  // [ 0, 255, 120 ]
-Color::rgb( 1, 2, 3 ).toHex();                                       // "#010203"
-Color::hex( "#000000" ).mix( Color::hex( "#ffffff" ), 0.5 ).toHex(); // "#7f7f7f"
+Color::hex( "#00ff78" ).channels()                                  // [ 0, 255, 120 ]
+Color::rgb( 1, 2, 3 ).toHex()                                       // "#010203"
+Color::hex( "#000000" ).mix( Color::hex( "#ffffff" ), 0.5 ).toHex() // "#7f7f7f"
 ```
 
 `mix( other, amount )` holds `amount` to 0 through 1 and rounds each part down. All three throw `InvalidColor` for a named, indexed or no color, which have no fixed parts.
@@ -34,10 +34,10 @@ Color::hex( "#000000" ).mix( Color::hex( "#ffffff" ), 0.5 ).toHex(); // "#7f7f7f
 A set of flags (`bold`, `dim`, `italic`, `underline`, `reverse`, `strike`) plus a foreground and background. Immutable and chainable.
 
 ```boxlang
-look = new Style().bold().foreground( Color::named( "red" ) ).background( Color::named( "black" ) );
-look.bold( false );                      // turn a flag off
-base.merge( look );                      // look wins wherever it sets something
-look.isEmpty();                          // false
+look = new Style().bold().foreground( Color::named( "red" ) ).background( Color::named( "black" ) )
+look.bold( false )                      // turn a flag off
+base.merge( look )                      // look wins wherever it sets something
+look.isEmpty()                          // false
 ```
 
 ## Ansi

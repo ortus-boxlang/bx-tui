@@ -9,13 +9,13 @@ summary: The tui() function, engine selection and the run loop.
 `tui()` is the only global function. Every argument is optional. It returns a `Tui` session.
 
 ```boxlang
-app = tui( engine = "memory", width = 20, height = 3 );
-app.engine().send( "q" );
+app = tui( engine = "memory", width = 20, height = 3 )
+app.engine().send( "q" )
 
 result = app.run(
 	( frame ) => frame.write( 0, 0, "hello" ),
 	( event ) => event.keyName() == "q" ? "quit" : ""
-);
+)
 // { frames : 1, reason : "quit" }
 ```
 
@@ -67,8 +67,8 @@ The engine is always left again, even when the view throws. `run` returns `{ fra
 Use the memory engine, queue input with `send`, run, and read the screen:
 
 ```boxlang
-app = tui( engine = "memory", width = 20, height = 3 );
-app.engine().send( "ctrl+k" );
-app.run( myView, myHandler );
-app.engine().toText( true );   // compare with a golden file
+app = tui( engine = "memory", width = 20, height = 3 )
+app.engine().send( "ctrl+k" )
+app.run( myView, myHandler )
+app.engine().toText( true )   // compare with a golden file
 ```

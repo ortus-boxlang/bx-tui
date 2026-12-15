@@ -21,9 +21,9 @@ Every core control is a class in `src/main/bx/controls/`. An element is a struct
 Use `Interaction` to draw and to send events:
 
 ```boxlang
-ui = new bxModules.bxtui.core.Interaction( root, theme );
-ui.draw( frame );
-action = ui.handle( Event::key( "tab" ) );
+ui = new bxModules.bxtui.core.Interaction( root, theme )
+ui.draw( frame )
+action = ui.handle( Event::key( "tab" ) )
 ```
 
 ## Layout

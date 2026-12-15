@@ -55,7 +55,7 @@ TuiKit is used in 25 files of BxOS (14 under `src/bxos`: `Brand`, `BrandPixels`,
 A palette struct becomes tokens in a few lines:
 
 ```boxlang
-themes = new bxModules.bxtui.core.Themes();
+themes = new bxModules.bxtui.core.Themes()
 themes.register( "frappe", {
     "text"         : { fg : pal.TEXT },
     "muted"        : { fg : pal.OVERLAY },
@@ -67,7 +67,7 @@ themes.register( "frappe", {
     "button"       : { fg : pal.TEXT, bg : pal.SURFACE0 },
     "button.focus" : { fg : pal.CRUST, bg : pal.GREEN, bold : true },
     "border"       : { fg : pal.SURFACE1 }
-} );
+} )
 ```
 
 ### Drawing
