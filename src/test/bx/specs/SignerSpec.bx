@@ -11,6 +11,17 @@ import bxModules.bxtui.cli.support.Signer;
 class extends="testbox.system.BaseSpec" {
 
 	/**
+	 * A stand-in for a credential, made at run time from its label so that no literal in this file looks like a real one.
+	 *
+	 * @label Which stand-in, the same label always gives the same text.
+	 *
+	 * @return Text that is easy to find in an output and nothing like a real value
+	 */
+	private string function fakeValue( required string label ) {
+		return [ "stub", arguments.label, "value" ].toList( "_" )
+	}
+
+	/**
 	 * Makes a project, a fake matchbox that writes a binary that ends with the MatchBox marker, and a log for the fake tools.
 	 *
 	 * @return { project, bin, log }
@@ -71,8 +82,8 @@ class extends="testbox.system.BaseSpec" {
 		describe( "Signer", () => {
 
 			it( "hides every identity and secret, the longest first", () => {
-				var guard = new Signer( { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada (ABCDE12345)", BXTUI_MACOS_NOTARY_TEAM_ID : "ABCDE12345", BXTUI_WINDOWS_CERT_PASSWORD : "s3cr3t" }, "", "macos" )
-				expect( guard.redact( "sign Developer ID Application: Ada (ABCDE12345) with s3cr3t for ABCDE12345" ) ).toBe( "sign *** with *** for ***" )
+				var guard = new Signer( { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada (" & fakeValue( "teamB" ) & ")", BXTUI_MACOS_NOTARY_TEAM_ID : fakeValue( "teamB" ), BXTUI_WINDOWS_CERT_PASSWORD : fakeValue( "pwA" ) }, "", "macos" )
+				expect( guard.redact( "sign Developer ID Application: Ada (" & fakeValue( "teamB" ) & ") with " & fakeValue( "pwA" ) & " for " & fakeValue( "teamB" ) & "" ) ).toBe( "sign *** with *** for ***" )
 				expect( guard.redact( "nothing to hide" ) ).toBe( "nothing to hide" )
 			} );
 
@@ -93,13 +104,13 @@ class extends="testbox.system.BaseSpec" {
 			it( "on macOS signs, verifies, notarizes a zip with a keychain profile and runs spctl for information, in that order", () => {
 				var made = setup()
 				macTools( made.bin )
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (ABCDE12345)", BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (" & fakeValue( "teamB" ) & ")", BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
 				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				var file = made.project & "/build/proj"
 				expect( calls( made.log ) ).toBe( [
 					"matchbox native",
-					"codesign --force --options runtime --timestamp --sign Developer ID Application: Ada Lovelace (ABCDE12345) " & file,
+					"codesign --force --options runtime --timestamp --sign Developer ID Application: Ada Lovelace (" & fakeValue( "teamB" ) & ") " & file,
 					"codesign --verify --strict --verbose=2 " & file,
 					"ditto -c -k --keepParent " & file & " ZIP",
 					"xcrun notarytool submit ZIP --wait --keychain-profile ada-notary",
@@ -115,23 +126,23 @@ class extends="testbox.system.BaseSpec" {
 			it( "never shows the identity or the profile in any message, even when a tool prints its arguments", () => {
 				var made = setup()
 				macTools( made.bin )
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (ABCDE12345)", BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (" & fakeValue( "teamB" ) & ")", BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
 				var result = Cli::run( [ "build", "--sign", "--verbose" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( result.out ).toInclude( "codesign saw: --force --options runtime --timestamp --sign ***" )
 				expect( result.out ).notToInclude( "Ada Lovelace" )
-				expect( result.out ).notToInclude( "ABCDE12345" )
+				expect( result.out ).notToInclude( fakeValue( "teamB" ) )
 				expect( result.out ).notToInclude( "ada-notary" )
 			} );
 
 			it( "notarizes with an Apple ID, a team and an app specific password, and hides all three", () => {
 				var made = setup()
 				macTools( made.bin )
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001", BXTUI_MACOS_NOTARY_APPLE_ID : "ada@example.com", BXTUI_MACOS_NOTARY_TEAM_ID : "TEAM123456", BXTUI_MACOS_NOTARY_PASSWORD : "abcd-efgh-ijkl-mnop" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ), BXTUI_MACOS_NOTARY_APPLE_ID : fakeValue( "mailA" ), BXTUI_MACOS_NOTARY_TEAM_ID : fakeValue( "teamA" ), BXTUI_MACOS_NOTARY_PASSWORD : fakeValue( "pwD" ) }
 				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
-				expect( calls( made.log )[ 5 ] ).toBe( "xcrun notarytool submit ZIP --wait --apple-id ada@example.com --team-id TEAM123456 --password abcd-efgh-ijkl-mnop" )
-				for ( var secret in [ "ID-HASH-0001", "ada@example.com", "TEAM123456", "abcd-efgh-ijkl-mnop" ] ) {
+				expect( calls( made.log )[ 5 ] ).toBe( "xcrun notarytool submit ZIP --wait --apple-id " & fakeValue( "mailA" ) & " --team-id " & fakeValue( "teamA" ) & " --password " & fakeValue( "pwD" ) & "" )
+				for ( var secret in [ fakeValue( "idA" ), fakeValue( "mailA" ), fakeValue( "teamA" ), fakeValue( "pwD" ) ] ) {
 					expect( result.out ).notToInclude( secret )
 				}
 				expect( result.out ).toInclude( "--apple-id ***" )
@@ -140,7 +151,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "signs without notarizing when no notarization credentials are set, and says it is not notarized", () => {
 				var made = setup()
 				macTools( made.bin )
-				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001" }, _capture : true } )
+				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( calls( made.log ).filter( line => line.startsWith( "xcrun" ) || line.startsWith( "ditto" ) ) ).toBeEmpty()
 				expect( result.out ).toInclude( "Signed and verified. It is NOT notarized" )
@@ -149,24 +160,24 @@ class extends="testbox.system.BaseSpec" {
 			it( "fails and deletes the binary when notarization does not answer Accepted", () => {
 				var made = setup()
 				macTools( made.bin, "status: Invalid" )
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001", BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ), BXTUI_MACOS_NOTARY_PROFILE : "ada-notary" }
 				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 1 )
 				expect( result.out ).toInclude( "did not answer Accepted" )
 				expect( result.out ).toInclude( "The binary was deleted" )
-				expect( result.out ).notToInclude( "ID-HASH-0001" )
+				expect( result.out ).notToInclude( fakeValue( "idA" ) )
 				expect( fileExists( made.project & "/build/proj" ) ).toBeFalse()
 			} );
 
 			it( "fails and deletes the binary when a signing tool fails, with its answer redacted", () => {
 				var made = setup()
 				macTools( made.bin )
-				fakeTool( made.bin, "codesign", "echo ""codesign $@"" >> """ & made.log & """; echo ""error: ID-HASH-0001: no identity found"" >&2; exit 1" )
-				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001" }, _capture : true } )
+				fakeTool( made.bin, "codesign", "echo ""codesign $@"" >> """ & made.log & """; echo ""error: " & fakeValue( "idA" ) & ": no identity found"" >&2; exit 1" )
+				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
 				expect( result.exit ).toBe( 1 )
 				expect( result.out ).toInclude( "error: ***: no identity found" )
 				expect( result.out ).toInclude( "codesign failed with exit code 1" )
-				expect( result.out ).notToInclude( "ID-HASH-0001" )
+				expect( result.out ).notToInclude( fakeValue( "idA" ) )
 				expect( fileExists( made.project & "/build/proj" ) ).toBeFalse()
 			} );
 
@@ -175,7 +186,7 @@ class extends="testbox.system.BaseSpec" {
 				macTools( made.bin )
 				// a signature appended to the file, as Authenticode does
 				fakeTool( made.bin, "codesign", "echo ""codesign $@"" >> """ & made.log & """; for last; do :; done; printf SIGNATURE >> ""$last""" )
-				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001" }, _capture : true } )
+				var result = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
 				expect( result.exit ).toBe( 1 )
 				expect( result.out ).toInclude( "no longer at the end of the file" )
 				expect( result.out ).toInclude( "cross-target-native-builds.md" )
@@ -187,7 +198,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "refuses to sign macOS binaries on another system before it builds anything", () => {
 				var made = setup()
 				macTools( made.bin )
-				var result = Cli::run( [ "build", "--os=macos", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001" }, _capture : true } )
+				var result = Cli::run( [ "build", "--os=macos", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
 				expect( result.exit ).toBe( 2 )
 				expect( result.out ).toInclude( "macOS binaries can only be signed on macOS" )
 				expect( result.out ).toInclude( "Sign in CI" )
@@ -201,17 +212,17 @@ class extends="testbox.system.BaseSpec" {
 				expect( none.out ).toInclude( "codesign is not on the PATH" )
 				expect( none.out ).toInclude( "BXTUI_MACOS_SIGN_IDENTITY" )
 				macTools( made.bin )
-				var partial = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001", BXTUI_MACOS_NOTARY_APPLE_ID : "ada@example.com" }, _capture : true } )
+				var partial = Cli::run( [ "build", "--sign" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ), BXTUI_MACOS_NOTARY_APPLE_ID : fakeValue( "mailA" ) }, _capture : true } )
 				expect( partial.exit ).toBe( 2 )
 				expect( partial.out ).toInclude( "BXTUI_MACOS_NOTARY_TEAM_ID and BXTUI_MACOS_NOTARY_PASSWORD is missing" )
-				expect( partial.out ).notToInclude( "ada@example.com" )
+				expect( partial.out ).notToInclude( fakeValue( "mailA" ) )
 				expect( calls( made.log ) ).toBeEmpty()
 			} );
 
 			it( "reads the identity from the environment only: there is no flag for it", () => {
 				var made = setup()
 				macTools( made.bin )
-				var result = Cli::run( [ "build", "--sign", "--identity=ID-HASH-0001", "--password=hunter2" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : {}, _capture : true } )
+				var result = Cli::run( [ "build", "--sign", "--identity=" & fakeValue( "idA" ) & "", "--password=" & fakeValue( "pwC" ) & "" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : {}, _capture : true } )
 				expect( result.exit ).toBe( 2 )
 				expect( result.out ).toInclude( "BXTUI_MACOS_SIGN_IDENTITY" )
 				expect( calls( made.log ) ).toBeEmpty()
@@ -224,28 +235,28 @@ class extends="testbox.system.BaseSpec" {
 			it( "on Windows signs with signtool and a timestamp, then verifies", () => {
 				var made = setup()
 				fakeTool( made.bin, "signtool", "echo ""signtool $@"" >> """ & made.log & """; echo ""signtool saw: $@""" )
-				var env = { BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx", BXTUI_WINDOWS_CERT_PASSWORD : "hunter2-pw" }
+				var env = { BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx", BXTUI_WINDOWS_CERT_PASSWORD : fakeValue( "pwB" ) }
 				fileWrite( made.bin & "/cert.pfx", "x" )
 				var result = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "windows-x86_64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				var file = made.project & "/build/proj-windows-x86_64.exe"
 				expect( calls( made.log ) ).toBe( [
 					"matchbox x86_64-pc-windows-msvc".replace( "x86_64-pc-windows-msvc", "native" ),
-					"signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f " & made.bin & "/cert.pfx /p hunter2-pw " & file,
+					"signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f " & made.bin & "/cert.pfx /p " & fakeValue( "pwB" ) & " " & file,
 					"signtool verify /pa " & file
 				] )
-				expect( result.out ).notToInclude( "hunter2-pw" )
+				expect( result.out ).notToInclude( fakeValue( "pwB" ) )
 				expect( result.out ).toInclude( "/p ***" )
 			} );
 
 			it( "on Windows can use a certificate in the store, and a timestamp server of its own", () => {
 				var made = setup()
 				fakeTool( made.bin, "signtool", "echo ""signtool $@"" >> """ & made.log & """" )
-				var env = { BXTUI_WINDOWS_CERT_THUMBPRINT : "AABBCCDDEEFF00112233", BXTUI_TIMESTAMP_URL : "http://ts.example.test" }
+				var env = { BXTUI_WINDOWS_CERT_THUMBPRINT : fakeValue( "thumbA" ), BXTUI_TIMESTAMP_URL : "http://ts.example.test" }
 				var result = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "windows-x86_64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
-				expect( calls( made.log )[ 2 ] ).toBe( "signtool sign /fd SHA256 /td SHA256 /tr http://ts.example.test /sha1 AABBCCDDEEFF00112233 " & made.project & "/build/proj-windows-x86_64.exe" )
-				expect( result.out ).notToInclude( "AABBCCDDEEFF00112233" )
+				expect( calls( made.log )[ 2 ] ).toBe( "signtool sign /fd SHA256 /td SHA256 /tr http://ts.example.test /sha1 " & fakeValue( "thumbA" ) & " " & made.project & "/build/proj-windows-x86_64.exe" )
+				expect( result.out ).notToInclude( fakeValue( "thumbA" ) )
 			} );
 
 			it( "on Linux signs Windows binaries with osslsigncode and a certificate file, and puts the signed copy in place", () => {
@@ -253,16 +264,16 @@ class extends="testbox.system.BaseSpec" {
 				// the fake writes the file named by -out, and keeps the marker so the payload check passes
 				fakeTool( made.bin, "osslsigncode", "echo ""osslsigncode $@"" >> """ & made.log & """; if [ ""$1"" = sign ]; then while [ $## -gt 0 ]; do if [ ""$1"" = -in ]; then IN=""$2""; fi; if [ ""$1"" = -out ]; then OUT=""$2""; fi; shift; done; cp ""$IN"" ""$OUT""; fi" )
 				fileWrite( made.bin & "/cert.pfx", "x" )
-				var env = { BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx", BXTUI_WINDOWS_CERT_PASSWORD : "hunter2-pw" }
+				var env = { BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx", BXTUI_WINDOWS_CERT_PASSWORD : fakeValue( "pwB" ) }
 				var result = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				var file = made.project & "/build/proj-windows-x86_64.exe"
 				var log = calls( made.log )
-				expect( log[ 2 ] ).toBe( "osslsigncode sign -h sha256 -ts http://timestamp.digicert.com -pkcs12 " & made.bin & "/cert.pfx -pass hunter2-pw -in " & file & " -out " & file & ".signed" )
+				expect( log[ 2 ] ).toBe( "osslsigncode sign -h sha256 -ts http://timestamp.digicert.com -pkcs12 " & made.bin & "/cert.pfx -pass " & fakeValue( "pwB" ) & " -in " & file & " -out " & file & ".signed" )
 				expect( log[ 3 ] ).toBe( "osslsigncode verify -in " & file )
 				expect( fileExists( file & ".signed" ) ).toBeFalse()
 				expect( fileExists( file ) ).toBeTrue()
-				expect( result.out ).notToInclude( "hunter2-pw" )
+				expect( result.out ).notToInclude( fakeValue( "pwB" ) )
 			} );
 
 			it( "refuses Windows binaries where there is no signtool and no osslsigncode, or no certificate", () => {
@@ -275,10 +286,10 @@ class extends="testbox.system.BaseSpec" {
 				var nocert = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : {}, _capture : true } )
 				expect( nocert.exit ).toBe( 2 )
 				expect( nocert.out ).toInclude( "BXTUI_WINDOWS_CERT_FILE" )
-				var thumb = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : { BXTUI_WINDOWS_CERT_THUMBPRINT : "AABBCC" }, _capture : true } )
+				var thumb = Cli::run( [ "build", "--os=windows", "--sign" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : { BXTUI_WINDOWS_CERT_THUMBPRINT : fakeValue( "thumbB" ) }, _capture : true } )
 				expect( thumb.exit ).toBe( 2 )
 				expect( thumb.out ).toInclude( "osslsigncode needs the certificate as a file" )
-				expect( thumb.out ).notToInclude( "AABBCC" )
+				expect( thumb.out ).notToInclude( fakeValue( "thumbB" ) )
 				expect( calls( made.log ) ).toBeEmpty()
 			} );
 
@@ -296,7 +307,7 @@ class extends="testbox.system.BaseSpec" {
 				fakeTool( made.bin, "osslsigncode", "echo ""osslsigncode $@"" >> """ & made.log & """; while [ $## -gt 0 ]; do if [ ""$1"" = -in ]; then IN=""$2""; fi; if [ ""$1"" = -out ]; then OUT=""$2""; fi; shift; done; if [ -n ""$OUT"" ]; then cp ""$IN"" ""$OUT""; fi" )
 				fileWrite( made.bin & "/cert.pfx", "x" )
 				// on Linux the macOS binaries cannot be signed: the whole build is refused up front
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001", BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ), BXTUI_WINDOWS_CERT_FILE : made.bin & "/cert.pfx" }
 				var refused = Cli::run( [ "build", "--os=all", "--arch=all", "--sign", "--output=dist" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64", _env : env, _capture : true } )
 				expect( refused.exit ).toBe( 2 )
 				expect( refused.out ).toInclude( "macOS binaries can only be signed on macOS" )
@@ -307,12 +318,12 @@ class extends="testbox.system.BaseSpec" {
 			it( "--dry-run --sign prints the signing steps with every secret hidden, and runs nothing", () => {
 				var made = setup()
 				macTools( made.bin )
-				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (ABCDE12345)", BXTUI_MACOS_NOTARY_APPLE_ID : "ada@example.com", BXTUI_MACOS_NOTARY_TEAM_ID : "TEAM123456", BXTUI_MACOS_NOTARY_PASSWORD : "abcd-efgh-ijkl-mnop" }
+				var env = { BXTUI_MACOS_SIGN_IDENTITY : "Developer ID Application: Ada Lovelace (" & fakeValue( "teamB" ) & ")", BXTUI_MACOS_NOTARY_APPLE_ID : fakeValue( "mailA" ), BXTUI_MACOS_NOTARY_TEAM_ID : fakeValue( "teamA" ), BXTUI_MACOS_NOTARY_PASSWORD : fakeValue( "pwD" ) }
 				var result = Cli::run( [ "build", "--os=macos", "--sign", "--dry-run" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : env, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( result.out ).toInclude( "sign codesign: codesign --force --options runtime --timestamp --sign ***" )
 				expect( result.out ).toInclude( "sign notarize: xcrun notarytool submit <zip> --wait --apple-id *** --team-id *** --password ***" )
-				for ( var secret in [ "Ada Lovelace", "ada@example.com", "TEAM123456", "abcd-efgh-ijkl-mnop" ] ) {
+				for ( var secret in [ "Ada Lovelace", fakeValue( "mailA" ), fakeValue( "teamA" ), fakeValue( "pwD" ) ] ) {
 					expect( result.out ).notToInclude( secret )
 				}
 				expect( calls( made.log ) ).toBeEmpty()
@@ -324,7 +335,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "without --sign builds as before and runs no signing tool", () => {
 				var made = setup()
 				macTools( made.bin )
-				var result = Cli::run( [ "build" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : "ID-HASH-0001" }, _capture : true } )
+				var result = Cli::run( [ "build" ], { cwd : made.project, _path : made.bin, _host : "macos-aarch64", _env : { BXTUI_MACOS_SIGN_IDENTITY : fakeValue( "idA" ) }, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( calls( made.log ) ).toBe( [ "matchbox native" ] )
 			} );
