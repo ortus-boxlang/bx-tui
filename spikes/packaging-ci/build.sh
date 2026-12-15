@@ -444,7 +444,7 @@ POST
 	pkgbuild --analyze --root "$r" "$W/components.plist"
 	local n i
 	n=$( grep -c RootRelativeBundlePath "$W/components.plist" )
-	for (( i = 0; i < n; i++ )); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$W/components.plist"; done
+	for (( i = 0; i < n; i++ )); do { /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$W/components.plist" || /usr/libexec/PlistBuddy -c "Add :$i:BundleIsRelocatable bool false" "$W/components.plist"; }; done
 	timed pkgbuild-link pkgbuild --root "$r" --component-plist "$W/components.plist" --identifier io.boxlang.bxtui.demo.cli --version "$APPV" --scripts "$s" "$D/demo-cli-$LEG.pkg"
 	rec_size "pkg-link-demo-cli-$LEG.pkg" "$( sz "$D/demo-cli-$LEG.pkg" )" file
 	sudo installer -pkg "$D/demo-cli-$LEG.pkg" -target /
