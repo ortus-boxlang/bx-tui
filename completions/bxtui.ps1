@@ -10,7 +10,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 		'actions' = 'List the actions with their keys, buttons and palette entries'
 		'add' = 'Add a model, handler, view, layout, component or theme'
 		'agents' = 'Write the instruction files for AI coding agents'
-		'build' = 'Build a native binary with MatchBox'
+		'build' = 'Build the app as a native binary'
 		'completions' = 'Print the tab completion script of a shell'
 		'doctor' = 'Check the environment and say how to fix it'
 		'examples' = 'List the bundled examples, or copy one out'
@@ -43,6 +43,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 		'agents:words' = @('sync')
 		'build' = @(
 			@{ Name = 'output'; Value = $true; Choices = @(); Dir = $false }
+			@{ Name = 'target'; Value = $true; Choices = @('native', 'module'); Dir = $false }
 		)
 		'build:positional' = 'dir'
 		'completions' = @(
@@ -69,6 +70,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 			@{ Name = 'name'; Value = $true; Choices = @(); Dir = $false }
 			@{ Name = 'no-tui'; Value = $false; Choices = @(); Dir = $false }
 			@{ Name = 'repo'; Value = $true; Choices = @(); Dir = $false }
+			@{ Name = 'target'; Value = $true; Choices = @('native', 'module'); Dir = $false }
 			@{ Name = 'template'; Value = $true; Choices = @('blank', 'counter', 'dashboard', 'todo', 'wizard'); Dir = $false }
 			@{ Name = 'yes'; Value = $false; Choices = @(); Dir = $false }
 		)

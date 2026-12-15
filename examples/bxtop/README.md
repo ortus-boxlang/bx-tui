@@ -11,14 +11,14 @@ bxtop is a live system monitor in the style of btop: total and per core cpu with
 From the root of the repository:
 
 ```bash
-boxlang examples/bxtop/run.bxs
-matchbox --module build/module examples/bxtop/run.bxs
+boxlang examples/bxtop/Launcher.bx
+matchbox --module build/module examples/bxtop/Launcher.bx
 ```
 
 The `boxlang` launcher limits the JVM to its quick first compiler (`-XX:TieredStopAtLevel=1`), which suits short scripts. bxtop runs for long, and with the full compiler it uses about half the cpu:
 
 ```bash
-BOXLANG_OPTS="-XX:TieredStopAtLevel=4" boxlang examples/bxtop/run.bxs
+BOXLANG_OPTS="-XX:TieredStopAtLevel=4" boxlang examples/bxtop/Launcher.bx
 ```
 
 ## Build one native binary
@@ -30,7 +30,7 @@ MATCHBOX=/path/to/matchbox bin/build-native.sh examples.bxtop
 BXTOP_PROVIDER=fake build/native/bxtop
 ```
 
-`run-native.bxs` is its entry script. `bin/bxtui-bake.bxs` compiles the views and layouts and packs the theme files first; `examples/bxtop/baked/` is generated and git-ignored.
+`Launcher.bx` is its entry, for the JVM and for the binary: it uses the baked classes and templates when `bin/build-native.sh` made them, and the folder otherwise. `bin/bxtui-bake.bxs` compiles the views and layouts and packs the theme files first; `examples/bxtop/baked/` is generated and git-ignored.
 
 Settings are read from the environment:
 
@@ -41,7 +41,7 @@ Settings are read from the environment:
 | `BXTOP_INTERVAL` | Sampling interval in ms. `0` is manual: the screen changes only when `r` is pressed |
 | `BXTOP_ENGINE` | `memory` prints one frame instead of drawing in the terminal |
 
-A recorder or a script can drive it with no surprises: `BXTOP_PROVIDER=fake BXTOP_INTERVAL=0 boxlang examples/bxtop/run.bxs`, then press `r` to take the next seeded sample.
+A recorder or a script can drive it with no surprises: `BXTOP_PROVIDER=fake BXTOP_INTERVAL=0 boxlang examples/bxtop/Launcher.bx`, then press `r` to take the next seeded sample.
 
 ## What is verified where
 
@@ -57,7 +57,7 @@ A recorder or a script can drive it with no surprises: `BXTOP_PROVIDER=fake BXTO
 | Part | Where | What to look at |
 | --- | --- | --- |
 | Provider interface | `lib/Provider.bx` | `prime()`, `begin()`, `sample()`, `close()` and one snapshot struct. Linux, macOS, fake and unsupported providers fill it |
-| Quick start | `Example.bx` | `run.bxs` and `run-native.bxs` pass `quick : true`: the first screen shows at once with empty meters, `begin()` starts the first shell run in the background, and two early ticks fill the meters. Without it (the specs, and manual mode) `make()` waits for the first readings |
+| Quick start | `Example.bx` | `Launcher.bx` passes `quick : true`: the first screen shows at once with empty meters, `begin()` starts the first shell run in the background, and two early ticks fill the meters. Without it (the specs, and manual mode) `make()` waits for the first readings |
 | Parsers | `lib/LinuxParse.bx`, `lib/MacParse.bx`, `lib/Parse.bx` | Pure functions on text; the specs run them on fixtures of both systems |
 | Async sampling | `lib/ShellProvider.bx` | A detached shell writes one temp file per sample and the next sample reads it, so drawing never waits for `ps` or `df` |
 | Sampler | `models/Sampler.bx` | One sample per interval, histories for the graphs, interval steps |

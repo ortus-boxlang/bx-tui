@@ -8,11 +8,12 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh d
 
 ## Run
 
-From the root of the repository:
+With the module installed or built (`build/module`):
 
 ```bash
-boxlang examples/dashboard/run.bxs
-matchbox --module build/module examples/dashboard/run.bxs
+boxlang examples/dashboard/Launcher.bx
+matchbox --module build/module examples/dashboard/Launcher.bx
+bxtui build examples/dashboard     # a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST)
 ```
 
 ## What it shows
@@ -44,6 +45,6 @@ matchbox --module build/module examples/dashboard/run.bxs
 
 ## Quirks
 
-- Run from the repository root.
+- The `Launcher.bx` finds its folders next to itself, so the example runs from any folder. The specs use `Example.bx`, whose class names start with `examples.`, so they run from the repository root.
 - Toasts and timers follow the run loop clock, which is the real clock. Anything a golden shows must not depend on it, so the `test` environment makes them long.
 - `iif()` and `de()` do not exist on MatchBox, and nested they fail on BoxLang too. Use a ternary in a `<bx:script>` block or inside `#...#`.

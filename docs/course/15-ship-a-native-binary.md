@@ -11,135 +11,87 @@ tags: [course, ship]
 
 Habits runs on the JVM. In this lesson you build it as one native executable with [MatchBox](https://matchbox.boxlang.io) (RUST), a file you can copy to a machine that has no BoxLang.
 
-!!! warning "Not run on the course machine"
-    The steps below follow the [Native binaries](../guides/native-binaries.md) guide of this module. The bake step runs on BoxLang and was run for this lesson. The MatchBox build itself needs a MatchBox binary with resource functions (a `develop` build), and it was not run here. If a step fails, the guide is the source of truth.
+!!! warning "Needs a recent MatchBox"
+    The build needs a [MatchBox](https://matchbox.boxlang.io) (RUST) with the resource functions and packed templates (a `develop` or snapshot build). The steps below follow the [Native binaries](../guides/native-binaries.md) guide of this module, which is the source of truth if a step fails.
 
 ## What you will learn
 
 - What the build bakes in and what stays outside
-- Why MatchBox needs one class that names every class of the app
-- The commands that make the binary
+- Why the entry of the binary is a class, `Launcher.bx`, and how it finds the baked classes
+- The command that makes the binary
 
 ## What a native binary cannot do
 
 A native binary has no compiler, no module folder and no app folder. So everything that is read as text on the JVM is prepared at build time. Views, layouts and components are compiled. The names that `AppLoader` finds by scanning are written into a class. Theme files become resources inside the binary.
 
-MatchBox also creates only the classes it saw at build time. So the app needs one place that lists them, a factory.
+MatchBox also creates only the classes it saw at build time. So the app needs one place that lists them, a factory, and the build writes it for you.
 
-## An Example class
+## The entry is a class
 
-Make `Example.bx` in the `app` folder. `factory` is a `switch` of literal `new` calls, so the build sees every class. `make` makes the app and passes the factory in.
+`bxtui new` wrote `Launcher.bx` for Habits. It is the file that `bxtui run` starts on the JVM and that `bxtui build` compiles into the binary, so there is only one entry to keep.
 
 ```bx
 /**
- * Starts the habits app. run.bxs and the specs both go through here. MatchBox only creates classes it saw at compile
- * time, so the factory names every class of the app in one place.
+ * The entry of habits. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it.
  */
 class {
 
 	/**
-	 * Makes one of the classes of the app.
+	 * Starts the app and runs its main view.
 	 *
-	 * @className The dotted class name.
-	 *
-	 * @return A new instance.
+	 * @args The arguments of the command line. The app takes none.
 	 */
-	static function factory( required string className ) {
-		switch ( arguments.className ) {
-			case "app.config.Tui": return new app.config.Tui()
-			case "app.models.Habits": return new app.models.Habits()
-			case "app.handlers.Habits": return new app.handlers.Habits()
-		}
-		throw( type = "UnknownClass", message = arguments.className )
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits", bakedApp() )
+		var app = launch.make()
+		app.run( "main" )
+		launch.show( app )
 	}
 
 	/**
-	 * Makes the app.
+	 * What `bxtui build` baked into the binary: the classes and the compiled views.
 	 *
-	 * @options More options for the App: engine, width, height, factory, manifest.
-	 *
-	 * @return An App.
+	 * @return A struct { factory, manifest }, or an empty struct.
 	 */
-	static function make( struct options = {} ) {
-		var all = { factory : Example::factory }
-		structAppend( all, arguments.options, true )
-		return new bxModules.bxtui.mvc.App( "app", all )
+	private function bakedApp() {
+		try {
+			return { factory : baked.Baked::factory, manifest : baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return {}
+		}
 	}
 
 }
 ```
 
-Use it from `run.bxs`, instead of making the app directly.
+Three things matter here. The entry is the class itself, with an instance method `main( args )`: MatchBox compiles a class as the entry of a native build, and a script that only does `new Launcher().main( [] )` does not build. `baked.Baked` is the class that the build writes next to the Launcher, with the factory of literal `new` calls and the manifest of names. And on the JVM there is no `baked` folder, so `bakedApp()` returns nothing and the app scans its folders as before.
 
-```bx
-import app.Example
+## What the build does
 
-app = Example::make( { engine : "auto" } )
-app.run( "main" )
-if ( app.terminal().engine().name() == "memory" ) {
-	println( app.terminal().engine().toText( true ) )
-}
-```
+`bxtui build` does not touch your project. It copies the project to a temporary folder and, in the copy:
 
-It still runs on the JVM, and the specs can use `Example::make` the same way.
-
-## The entry of the native build
-
-`run-native.bxs` is what the binary starts. It uses the baked factory and manifest, which the baker writes.
-
-```bx
-import app.Example
-import app.baked.Baked
-
-app = Example::make( { factory : Baked::factory, manifest : Baked::manifest() } )
-app.run( "main" )
-if ( app.terminal().engine().name() == "memory" ) {
-	println( app.terminal().engine().toText( true ) )
-}
-```
-
-## Bake and build
-
-The baker is `bin/bxtui-bake.bxs` in the bx-tui repository. It writes `app/baked`: the compiled views, the theme resources and `Baked.bx`. It runs on BoxLang, so you can try it first.
+1. bakes the app: the compiled views, layouts and components, the theme files as resources, and `baked/Baked.bx` with the class names
+2. copies the module into a folder named `bxtui`, because MatchBox names a module after its folder
+3. runs `matchbox --target native` with the module, the baked resources and `Launcher.bx` as the entry
 
 ```bash
-boxlang bin/bxtui-bake.bxs app
-```
-
-```text
-baked app into app/baked
-  templates: 3, themes: 2, classes: 2
-  build with: --resources app/baked/resources
-```
-
-Then build. Copy the `app` folder to the root of a bx-tui checkout and run the recipe of the module:
-
-```bash
-MATCHBOX=/path/to/matchbox bin/build-native.sh app
-build/native/app
-```
-
-`build-native.sh` bakes, builds with the module embedded and the baked resources packed, and writes `build/native/app`. Bake again after every change of a view, layout, component, theme, model or handler.
-
-### The short way with the command line
-
-A project made by `bxtui new` already has a `run-native.bxs` next to its `app` folder, written like the one above, so one command does the bake and the build. It needs `matchbox` on the PATH:
-
-```bash
+cd habits
 bxtui build
 build/habits
 ```
 
-`bxtui build` bakes `app`, stages a copy of the module in a folder named `bxtui`, runs `matchbox --target native` in the project folder and writes `build/<project name>`; `--output=<name>` picks another file. Without `matchbox` it stops with exit code 2 and says where to get it. `bxtui doctor` checks for it up front.
+`--output=<name>` picks another file. Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it. `bxtui doctor` checks for it up front.
+
+The binary runs from any folder, with no BoxLang and no project folder, and passes its arguments to `main`. `bxtui build --target=native` is the same command: native is the default target, and the only one that is ready.
 
 ## Try it
 
-Run `build/native/app` on a second machine of the same kind, with no BoxLang installed. Then change a theme file, bake and build again, and check that the binary picked it up.
+Run `build/habits` from another folder, with the project folder moved away. Then change a theme file and build again, and check that the binary picked it up.
 
 ## Check yourself
 
-- Why does the native build need a factory?
-- What does the baker write, and where?
+- Why is the entry of the binary a class?
+- What does the build write, and in which folder?
 - Which part of the app is read at run time, and which part is not?
 
 You have built Habits from a first frame to a binary. The [Guides](../guides/index.md) and the [reference](../reference/index.md) go deeper into everything you used.

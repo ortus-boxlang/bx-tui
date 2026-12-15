@@ -9,8 +9,8 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh c
 ## Run
 
 ```text
-boxlang examples/chat/run.bxs
-matchbox --module build/module examples/chat/run.bxs
+boxlang examples/chat/Launcher.bx
+matchbox --module build/module examples/chat/Launcher.bx
 ```
 
 Ask for `a function`, `a list of files` or `a table`. With no terminal attached it draws the first frame on the memory engine and prints it.

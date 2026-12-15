@@ -342,7 +342,7 @@ class {
 	}
 
 	/**
-	 * A cancelled question gives a cancelled result, so run.bxs skips the preset in a pipe or in CI.
+	 * A cancelled question gives a cancelled result, so the Launcher.bx skips the preset in a pipe or in CI.
 	 *
 	 * @return An empty string when it is cancelled, otherwise a message.
 	 */

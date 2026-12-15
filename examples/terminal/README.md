@@ -9,8 +9,8 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh t
 ## Run
 
 ```text
-boxlang examples/terminal/run.bxs
-matchbox --module build/module examples/terminal/run.bxs
+boxlang examples/terminal/Launcher.bx
+matchbox --module build/module examples/terminal/Launcher.bx
 ```
 
 With Python 3 on Linux or macOS the panes are live: type in the `sh` pane, `tab` to the `cat` pane and type there. On Windows, without Python 3 or with no terminal attached (a pipe, CI) the panes replay `recordings/shell.rec` and `recordings/cat.rec`. `BXTUI_REPLAY=1` forces the replay.
@@ -51,4 +51,4 @@ Needs Python 3. The recordings are fixed 10 ms apart, so a file only depends on 
 
 - The run loop quits on `ctrl+c` always, so a program in a pane never gets that key. `ctrl+d` and the other control keys reach it.
 - On MatchBox the live panes use the spool file transport and appear about 15 ms plus a frame after the program writes.
-- The live `sh` and `cat` are stopped when the app ends (`run.bxs` closes them); a crash leaves them to the helper, which stops after 120 seconds without a sign of life.
+- The live `sh` and `cat` are stopped when the app ends (`Launcher.bx` closes them); a crash leaves them to the helper, which stops after 120 seconds without a sign of life.

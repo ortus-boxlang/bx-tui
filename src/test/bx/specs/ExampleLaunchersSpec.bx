@@ -1,0 +1,41 @@
+import src.test.bx.support.Cli;
+
+/**
+ * Every example has a `Launcher.bx` and an `Application.bx` in its root, and the old `run.bxs` is gone. The examples that need
+ * no input run through `bxtui run --engine=memory` in a child BoxLang process, which is how a person runs them, and print their
+ * first screen.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "the examples have a Launcher.bx", () => {
+
+			it( "has a Launcher.bx that is a class with an instance main, and an Application.bx, and no run script", () => {
+				for ( var name in [ "counter", "dashboard", "todo", "wizard", "terminal", "chat", "settings", "bxtop" ] ) {
+					var folder = Cli::root() & "/examples/" & name
+					var launcher = fileRead( folder & "/Launcher.bx", "utf-8" )
+					expect( launcher ).toInclude( "function main( args )", name )
+					expect( launcher ).notToInclude( "static function main", name )
+					expect( fileExists( folder & "/Application.bx" ) ).toBeTrue( name )
+					expect( fileRead( folder & "/Application.bx", "utf-8" ) ).toInclude( "this.name = ""#name#""" )
+					expect( fileExists( folder & "/run.bxs" ) ).toBeFalse( name )
+					expect( fileExists( folder & "/run-native.bxs" ) ).toBeFalse( name )
+				}
+			} );
+
+			it( "runs the counter, dashboard, settings and chat examples from their Launcher.bx", () => {
+				var expected = { counter : "Count", dashboard : "Overview", settings : "Appearance", chat : "boxbot" }
+				for ( var name in expected ) {
+					var result = Cli::run( [ "run", Cli::root() & "/examples/" & name, "--engine=memory" ], { _capture : true } )
+					expect( result.exit ).toBe( 0, name & ": " & result.out )
+					expect( result.out ).toInclude( expected[ name ], name )
+				}
+			} );
+
+		} );
+	}
+
+}

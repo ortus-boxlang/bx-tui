@@ -68,7 +68,7 @@ left   = settings.goal - habits.doneCount()
 Mark two habits and look at the card.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 70, height : 16 } )
+app = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits" ).make( { engine : "memory", width : 70, height : 16 } )
 engine = app.terminal().engine()
 for ( key in [ "space", "down", "space", "q" ] ) {
 	engine.send( key )

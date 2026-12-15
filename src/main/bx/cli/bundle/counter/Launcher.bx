@@ -1,0 +1,49 @@
+/**
+ * The entry of counter. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "counter", bakedApp() )
+		var app = launch.make()
+		app.run( "main" )
+		launch.show( app )
+	}
+
+	/**
+	 * What `bxtui build` baked into the binary: the classes and the compiled views. When nothing is baked the app runs from its
+	 * folder, with the classes of `classes()`.
+	 *
+	 * @return A struct { factory, manifest }, or a struct with the factory of `classes()` only.
+	 */
+	private function bakedApp() {
+		try {
+			return { factory : baked.Baked::factory, manifest : baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return { factory : classes }
+		}
+	}
+
+	/**
+	 * Makes one of the classes of the app. MatchBox (RUST) only creates classes it saw at compile time, so they are named here;
+	 * the JVM would find them by their names alone.
+	 *
+	 * @className The class name, relative to this folder.
+	 *
+	 * @return A new instance.
+	 */
+	private function classes( required string className ) {
+		switch ( arguments.className ) {
+			case "config.Tui": return new config.Tui()
+			case "models.Counter": return new models.Counter()
+			case "handlers.Counter": return new handlers.Counter()
+		}
+		throw( type = "UnknownClass", message = arguments.className )
+	}
+
+}

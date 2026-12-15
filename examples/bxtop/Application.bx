@@ -1,0 +1,10 @@
+/**
+ * The application settings of bxtop. The runtime reads this file when `Launcher.bx` starts.
+ */
+class {
+
+	this.name = "bxtop"
+
+	// Mappings and datasources are declared here (this.mappings, this.datasources) once MatchBox (RUST) honors them.
+
+}

@@ -3,7 +3,8 @@
  * truth. `bxtui new` builds its templates from the copy and `bxtui examples` lists and copies it. `tools/sync-cli-bundle.bxs`
  * writes the copy, and `CliBundleSpec` fails when it differs from the examples.
  *
- * The bundled examples are the ones that are templates: counter, dashboard, todo and wizard. Generated folders (`baked`) are not copied.
+ * The bundled examples are the ones that are templates: counter, dashboard, todo and wizard. Generated folders (`baked`) are not copied, and neither is
+ * `Example.bx`: it is the factory the specs of this repository use (its class names start with `examples.`), so it means nothing in a copy.
  */
 class {
 
@@ -29,7 +30,7 @@ class {
 	}
 
 	/**
-	 * The files of a folder, relative to it, with forward slashes, sorted. The generated `baked` folder is left out.
+	 * The files of a folder, relative to it, with forward slashes, sorted. The generated `baked` folder and `Example.bx` are left out.
 	 *
 	 * @folder An absolute folder, or one that does not exist.
 	 *
@@ -44,7 +45,7 @@ class {
 		for ( var path in directoryList( arguments.folder, true, "path" ) ) {
 			var normal = replace( path, char( 92 ), "/", "all" )
 			var relative = mid( normal, len( base ) + 2, len( normal ) )
-			if ( fileExists( path ) && listFirst( relative, "/" ) != "baked" ) {
+			if ( fileExists( path ) && listFirst( relative, "/" ) != "baked" && relative != "Example.bx" ) {
 				found.append( relative )
 			}
 		}

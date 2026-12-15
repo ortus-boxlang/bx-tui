@@ -90,7 +90,7 @@ habits = models.habits
 </bx:panel>
 ```
 
-Run `boxlang run.bxs` from the folder of the project with the memory engine and a height of 16.
+Run the `check.bxs` of lesson 2 with the height changed to 16.
 
 ```text
 ╭─ Habits ───────────────────────────────────────╮

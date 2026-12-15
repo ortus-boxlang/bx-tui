@@ -1,5 +1,5 @@
 /**
- * Starts the todo example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * Starts the todo example. The specs go through here (`Launcher.bx` is the entry of the example), so MatchBox, which only creates classes it saw
  * at compile time, gets its class names from one place.
  */
 class {
@@ -23,7 +23,7 @@ class {
 	/**
 	 * Makes the app.
 	 *
-	 * @options More options for the App: engine, width, height, tui, and restore (true reads the saved tasks and keys, as run.bxs does).
+	 * @options More options for the App: engine, width, height, tui, and restore (true reads the saved tasks and keys, as Launcher.bx does).
 	 *
 	 * @return An App.
 	 */

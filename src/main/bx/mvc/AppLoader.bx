@@ -15,7 +15,8 @@ class {
 	/**
 	 * Loads the app at a dotted path.
 	 *
-	 * @root        The dotted path the runtime resolves, such as src.test.resources.demoapp.
+	 * @root        The dotted path the runtime resolves, such as src.test.resources.demoapp. Empty for an app whose folders are next to the
+	 *              file that starts it (a `Launcher.bx`): then the classes are reached by a relative path such as config.Tui.
 	 * @directory   The folder on disk. Defaults to the folder the root maps to.
 	 * @environment The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name.
 	 * @factory     A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen
@@ -49,7 +50,7 @@ class {
 
 		var assets = new bxModules.bxtui.mvc.Assets( base );
 		if ( baked ? ( arguments.manifest.config ?: false ) : assets.exists( "config/Tui.bx" ) ) {
-			var config = make( "#arguments.root#.config.Tui" );
+			var config = make( AppLoader::className( arguments.root, "config.Tui" ) );
 			var read   = config.configure() ?: {};
 			app.settings = read.settings ?: {};
 			app.theme    = read.theme ?: "default";
@@ -67,15 +68,28 @@ class {
 		}
 
 		for ( var name in baked ? arguments.manifest.models : AppLoader::classNames( base & "/models" ) ) {
-			app.models[ lCase( name ) ] = make( "#arguments.root#.models.#name#" );
+			app.models[ lCase( name ) ] = make( AppLoader::className( arguments.root, "models.#name#" ) );
 		}
 		for ( var name in baked ? arguments.manifest.handlers : AppLoader::classNames( base & "/handlers" ) ) {
-			app.handlers[ lCase( name ) ] = make( "#arguments.root#.handlers.#name#" );
+			app.handlers[ lCase( name ) ] = make( AppLoader::className( arguments.root, "handlers.#name#" ) );
 		}
 		for ( var folder in [ "views", "components", "layouts", "themes", "extensions" ] ) {
 			app.folders[ folder ] = baked ? ( arguments.manifest.folders[ folder ] ?: [] ) : AppLoader::classNames( base & "/" & folder );
 		}
 		return app;
+	}
+
+	/**
+	 * The dotted name of a class of the app: the root and the path inside the app. An app with no root (its folders are next to
+	 * the file that starts it) has relative names such as config.Tui.
+	 *
+	 * @root The dotted root of the app, or an empty string.
+	 * @path The path inside the app, such as config.Tui or models.Counter.
+	 *
+	 * @return The class name.
+	 */
+	static function className( required string root, required string path ) {
+		return len( arguments.root ) ? arguments.root & "." & arguments.path : arguments.path;
 	}
 
 	/**

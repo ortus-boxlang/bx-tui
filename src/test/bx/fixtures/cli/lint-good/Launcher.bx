@@ -1,0 +1,18 @@
+/**
+ * The entry of the lint-good fixture: a small app that the command line specs run, lint and list.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view.
+	 *
+	 * @args The arguments of the command line.
+	 */
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "notes" )
+		var app = launch.make()
+		app.run( "main" )
+		launch.show( app )
+	}
+
+}

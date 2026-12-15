@@ -11,6 +11,9 @@
  * `--template`, `--repo`, `--forgebox` or `--yes` skips them. With no terminal to answer, it never guesses: it stops with exit
  * code 1 and says which flag to pass. It never overwrites a file without `--force`.
  *
+ * `--target` says what the project becomes (see Targets): `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with
+ * [MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` is checked here and stops with a message, because the module target arrives in a follow up.
+ *
  * Specs reach the network and the questions through the `_download` and `_forgeBox` options and the terminal options of
  * `Terminal`.
  */
@@ -30,13 +33,14 @@ class extends="BaseVerb" {
 				{ name : "template", display : "--template=<name>", description : "Start from a built-in template. Default with --yes: blank.", takesValue : true, choices : new Scaffolder().names() },
 				{ name : "repo", display : "--repo=<owner/repo>", description : "Start from a GitHub repository (owner/repo, owner/repo@branch or its address).", takesValue : true },
 				{ name : "forgebox", display : "--forgebox=<slug>", description : "Start from a ForgeBox package.", takesValue : true },
+				{ name : "target", display : "--target=<kind>", description : "What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (arrives in a follow up). Default: native.", takesValue : true, choices : new Targets().names() },
 				{ name : "name", display : "--name=<name>", description : "The name of the app. Default: the name of the folder.", takesValue : true },
 				{ name : "yes", description : "Ask nothing: take the defaults." },
 				{ name : "tui", display : "--no-tui", description : "Use plain prompts. They are the only kind there is, so this changes nothing yet." },
 				{ name : "force", description : "Replace files that already exist." }
 			],
-			examples : [ "new habits --template=counter", "new habits", "new habits --repo=owner/repo", "new habits --yes" ],
-			note : "Built-in templates: " & new Scaffolder().templates().map( t => "`#t.name#`" ).toList( ", " ) & ". The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM."
+			examples : [ "new habits --template=counter", "new habits", "new habits --template=todo --target=native", "new habits --repo=owner/repo", "new habits --yes" ],
+			note : "Built-in templates: " & new Scaffolder().templates().map( t => "`#t.name#`" ).toList( ", " ) & ". A project has an Application.bx, a Launcher.bx and the app folders in its root. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM."
 		}
 	}
 
@@ -48,6 +52,11 @@ class extends="BaseVerb" {
 		var forgebox = trim( option( "forgebox" ) )
 		var template = trim( option( "template" ) )
 		var scaffolder = new Scaffolder()
+		var targets = new Targets()
+		var problem = targets.problem( trim( option( "target" ) ) )
+		if ( len( problem ) ) {
+			return fail( problem )
+		}
 		var given = ( len( repo ) ? 1 : 0 ) + ( len( forgebox ) ? 1 : 0 ) + ( len( template ) ? 1 : 0 )
 		if ( given > 1 ) {
 			return fail( "Use only one of --template, --repo and --forgebox: each says where the app comes from." )
@@ -92,7 +101,7 @@ class extends="BaseVerb" {
 				var fetched = len( repo ) ? sources.fromRepo( repo, target, isOptionSet( "force" ) ) : sources.fromForgeBox( forgebox, target, isOptionSet( "force" ) )
 				return done( "Created #folderName# from #fetched.source# in #target#" & char( 10 ) & nextSteps( dir ) )
 			}
-			var result = scaffolder.scaffold( target, name, template, isOptionSet( "force" ) )
+			var result = scaffolder.scaffold( target, name, template, isOptionSet( "force" ), targets.pick( trim( option( "target" ) ) ) )
 			var lines = [ "Created #name# from the #template# template in #target#" ]
 			if ( isOptionSet( "verbose" ) ) {
 				lines.append( result.files.map( file => "  " & file ), true )

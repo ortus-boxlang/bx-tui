@@ -55,7 +55,7 @@ The handler and the keymap are from lesson 6. The `habits.rows()` call is the mo
 Play the keys of lesson 6 again: space, `j`, space, `j`, space and `q`. The keys still move the cursor of the model, and the first column of the table shows it. In the next lesson the table takes that job over.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 11 } )
+app = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits" ).make( { engine : "memory", width : 50, height : 11 } )
 engine = app.terminal().engine()
 for ( key in [ "space", "j", "space", "j", "space", "q" ] ) {
 	engine.send( key )

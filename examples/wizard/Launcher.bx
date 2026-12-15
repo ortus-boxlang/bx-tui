@@ -1,0 +1,73 @@
+/**
+ * The entry of wizard. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "wizard", bakedApp() )
+		// three questions in the scrollback, then the app: the answers fill the project model and may open the wizard
+		var answers = ask( tui( mode = "inline", height = 8 ) )
+		var app = launch.make( { tui : tui( engine = getSystemSetting( "BXTUI_ENGINE", "auto" ), debug = true, logFile = getTempDirectory() & "bxtui-wizard-example.log", logLevel = "debug" ) } )
+		if ( !answers.cancelled ) {
+			app.store().model( "project" ).apply( { name : answers.name, template : answers.template, features : [ "tests" ], theme : "forest", telemetry : false } )
+			if ( answers.wizard ) {
+				app.runAction( "setup.wizard" )
+			}
+		}
+		app.run( "main" )
+		launch.show( app )
+	}
+
+	/**
+	 * Asks three questions in the scrollback before the app starts: the project name, the template and whether to open the wizard.
+	 * A cancelled question (escape, or input that ran out) makes the whole result cancelled, so a pipe or CI skips the preset.
+	 *
+	 * @terminal An inline session from tui( mode = "inline" ).
+	 *
+	 * @return A struct { name, template, wizard, cancelled }.
+	 */
+	private function ask( required terminal ) {
+		var prompts = new bxModules.bxtui.mvc.Prompts( arguments.terminal )
+		var name = prompts.text( "Project name?", { default : "my-app", validate : ( value ) => reFind( "^[a-z][a-z0-9-]*$", value ) ? "" : "Use lower case letters, digits and dashes." } )
+		var template = prompts.select( "Template?", [ "app", "service", "library" ] )
+		var wizard = prompts.confirm( "Open the setup wizard now?", true )
+		return { name : name, template : template, wizard : wizard, cancelled : prompts.cancelled() }
+	}
+
+	/**
+	 * What `bxtui build` baked into the binary: the classes and the compiled views. When nothing is baked the app runs from its
+	 * folder, with the classes of `classes()`.
+	 *
+	 * @return A struct { factory, manifest }, or a struct with the factory of `classes()` only.
+	 */
+	private function bakedApp() {
+		try {
+			return { factory : baked.Baked::factory, manifest : baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return { factory : classes }
+		}
+	}
+
+	/**
+	 * Makes one of the classes of the app. MatchBox (RUST) only creates classes it saw at compile time, so they are named here;
+	 * the JVM would find them by their names alone.
+	 *
+	 * @className The class name, relative to this folder.
+	 *
+	 * @return A new instance.
+	 */
+	private function classes( required string className ) {
+		switch ( arguments.className ) {
+			case "config.Tui": return new config.Tui()
+			case "models.Project": return new models.Project()
+			case "handlers.Setup": return new handlers.Setup()
+		}
+		throw( type = "UnknownClass", message = arguments.className )
+	}
+
+}

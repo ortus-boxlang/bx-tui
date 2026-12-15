@@ -1,7 +1,7 @@
  terminal panes replay
 ╭─ sh (replay) ────────────────────────╮╭─ cat (replay) ───────────────────────╮
 │bx:~/app$ ls                          ││type a line, cat repeats it           │
-│config  models  views  run.bxs        ││hello pty                             │
+│config  models  views  Launcher.bx    ││hello pty                             │
 │bx:~/app$ git status -s               ││hello pty                             │
 │ M views/main.bxm                     ││bx-tui panes                          │
 │?? notes.txt                          ││bx-tui panes                          │

@@ -94,14 +94,14 @@ class extends="testbox.system.BaseSpec" {
 					var result = Cli::run( [ "add", kind, "extra" ], { cwd : project } )
 					expect( result.exit ).toBe( 0, kind & ": " & result.out )
 				}
-				var model = fileRead( project & "/app/models/Extra.bx", "utf-8" )
+				var model = fileRead( project & "/models/Extra.bx", "utf-8" )
 				expect( model ).toInclude( "extends=""bxModules.bxtui.mvc.Model""" )
 				expect( model ).toInclude( "super.init()" )
-				expect( fileRead( project & "/app/handlers/Extra.bx", "utf-8" ) ).toInclude( "function run( context )" )
-				expect( fileExists( project & "/app/views/extra.bxm" ) ).toBeTrue()
-				expect( fileRead( project & "/app/layouts/extra.bxm", "utf-8" ) ).toInclude( "<bx:slot />" )
-				expect( fileRead( project & "/app/components/extra.bxm", "utf-8" ) ).toInclude( "properties.title" )
-				expect( jsonDeserialize( fileRead( project & "/app/themes/extra.json", "utf-8" ) ).extends ).toBe( "default" )
+				expect( fileRead( project & "/handlers/Extra.bx", "utf-8" ) ).toInclude( "function run( context )" )
+				expect( fileExists( project & "/views/extra.bxm" ) ).toBeTrue()
+				expect( fileRead( project & "/layouts/extra.bxm", "utf-8" ) ).toInclude( "<bx:slot />" )
+				expect( fileRead( project & "/components/extra.bxm", "utf-8" ) ).toInclude( "properties.title" )
+				expect( jsonDeserialize( fileRead( project & "/themes/extra.json", "utf-8" ) ).extends ).toBe( "default" )
 				// what it wrote works: the app still lints and every handler is an action
 				expect( Cli::run( [ "lint", project ] ).exit ).toBe( 0 )
 				expect( Cli::run( [ "actions", project, "--json" ] ).out ).toInclude( "extra.run" )
@@ -112,7 +112,7 @@ class extends="testbox.system.BaseSpec" {
 				for ( var kind in [ "model", "handler", "view", "layout", "component", "theme" ] ) {
 					Cli::run( [ "add", kind, "more" ], { cwd : project } )
 				}
-				for ( var file in directoryList( project & "/app", true, "path", "*more*" ) ) {
+				for ( var file in directoryList( project, true, "path", "*more*" ) ) {
 					if ( fileExists( file ) ) {
 						expect( reFind( ";[ \t]*(\n|$)", fileRead( file, "utf-8" ) ) ).toBe( 0, file )
 						expect( fileRead( file, "utf-8" ) ).notToInclude( char( 8212 ) )
@@ -123,12 +123,12 @@ class extends="testbox.system.BaseSpec" {
 			it( "add refuses to replace a file unless --force", () => {
 				var project = scaffold( "blank" )
 				Cli::run( [ "add", "view", "extra" ], { cwd : project } )
-				fileWrite( project & "/app/views/extra.bxm", "mine" )
+				fileWrite( project & "/views/extra.bxm", "mine" )
 				var refused = Cli::run( [ "add", "view", "extra" ], { cwd : project } )
 				expect( refused.exit ).toBe( 1 )
-				expect( fileRead( project & "/app/views/extra.bxm" ) ).toBe( "mine" )
+				expect( fileRead( project & "/views/extra.bxm" ) ).toBe( "mine" )
 				expect( Cli::run( [ "add", "view", "extra", "--force" ], { cwd : project } ).exit ).toBe( 0 )
-				expect( fileRead( project & "/app/views/extra.bxm" ) ).notToBe( "mine" )
+				expect( fileRead( project & "/views/extra.bxm" ) ).notToBe( "mine" )
 			} );
 
 			it( "add refuses a wrong kind, a wrong name and a folder with no app", () => {
@@ -261,8 +261,12 @@ class extends="testbox.system.BaseSpec" {
 				expect( Cli::run( [ "examples", "counter" ] ).exit ).toBe( 0 )
 				var copied = Cli::run( [ "examples", "todo", "--copy=todo-copy" ], { cwd : work } )
 				expect( copied.exit ).toBe( 0, copied.out )
-				expect( fileExists( work & "/todo-copy/Example.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/todo-copy/Launcher.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/todo-copy/Application.bx" ) ).toBeTrue()
 				expect( fileExists( work & "/todo-copy/config/Tui.bx" ) ).toBeTrue()
+				// the copy has no run script and no Example.bx: that class names the app from the root of this repository
+				expect( fileExists( work & "/todo-copy/run.bxs" ) ).toBeFalse()
+				expect( fileExists( work & "/todo-copy/Example.bx" ) ).toBeFalse()
 				expect( Cli::run( [ "examples", "todo", "--copy=todo-copy" ], { cwd : work } ).exit ).toBe( 1 )
 				expect( Cli::run( [ "examples", "nothing" ] ).exit ).toBe( 1 )
 			} );
@@ -274,11 +278,26 @@ class extends="testbox.system.BaseSpec" {
 				var result = Cli::run( [ "run", "--engine=memory" ], { cwd : project, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( result.out ).toInclude( "Count" )
-				var direct = Cli::run( [ "run", "--engine=memory" ], { cwd : Cli::fixture( "lint-good" ) } )
+				var direct = Cli::run( [ "run", "--engine=memory" ], { cwd : Cli::fixture( "lint-good" ), _capture : true } )
 				expect( direct.exit ).toBe( 0, direct.out )
 				expect( direct.out ).toInclude( "0 notes" )
 				expect( Cli::run( [ "run", "--engine=vt100" ], { cwd : project } ).exit ).toBe( 1 )
 				expect( Cli::run( [ "run" ], { cwd : work } ).exit ).toBe( 1 )
+			} );
+
+			it( "run starts the Launcher.bx of the project in its folder, and names the file when it is missing", () => {
+				var project = scaffold( "counter" )
+				// the project folder is the working folder of the child: the Launcher finds its app next to itself
+				var other = Cli::run( [ "run", project, "--engine=memory" ], { cwd : work, _capture : true } )
+				expect( other.exit ).toBe( 0, other.out )
+				expect( other.out ).toInclude( "Count" )
+				fileDelete( project & "/Launcher.bx" )
+				var missing = Cli::run( [ "run" ], { cwd : project } )
+				expect( missing.exit ).toBe( 1 )
+				expect( missing.out ).toInclude( "There is no Launcher.bx in" )
+				// a run.bxs is not a way to start an app any more
+				fileWrite( project & "/run.bxs", "println( ""old"" )" )
+				expect( Cli::run( [ "run" ], { cwd : project } ).exit ).toBe( 1 )
 			} );
 
 			// ---- build
@@ -290,21 +309,48 @@ class extends="testbox.system.BaseSpec" {
 				expect( result.out ).toInclude( "https://matchbox.boxlang.io" )
 			} );
 
-			it( "build bakes the app and runs matchbox for the native target only", () => {
+			it( "build checks --target: native is the default, module says it comes later, anything else is not a target", () => {
+				var project = scaffold( "counter" )
+				var module = Cli::run( [ "build", "--target=module" ], { cwd : project } )
+				expect( module.exit ).toBe( 1 )
+				expect( module.out ).toInclude( "module target is not available yet" )
+				var unknown = Cli::run( [ "build", "--target=jar" ], { cwd : project } )
+				expect( unknown.exit ).toBe( 1 )
+				expect( unknown.out ).toInclude( "[jar] is not a target. Use native or module." )
+			} );
+
+			it( "build names Launcher.bx when it is missing", () => {
 				var project = scaffold( "counter" )
 				var bin = work & "/bin"
 				directoryCreate( bin )
-				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) & "echo ""$@"" > """ & work & "/args.txt""" & char( 10 ) & "echo built > ""$8""" & char( 10 ) )
+				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) )
+				createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
+				fileDelete( project & "/Launcher.bx" )
+				var result = Cli::run( [ "build" ], { cwd : project, _path : bin } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "There is no Launcher.bx in" )
+			} );
+
+			it( "build bakes a copy of the project and runs matchbox on its Launcher.bx for the native target", () => {
+				var project = scaffold( "counter" )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) & "echo ""$@"" > """ & work & "/args.txt""" & char( 10 ) & "cp baked/Baked.bx """ & work & "/Baked.seen""" & char( 10 ) & "cp Launcher.bx """ & work & "/Launcher.seen""" & char( 10 ) & "echo built > ""$8""" & char( 10 ) )
 				createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
 				var result = Cli::run( [ "build", "--output=out/counter-bin" ], { cwd : project, _path : bin, _capture : true } )
 				expect( result.exit ).toBe( 0, result.out )
 				expect( fileExists( project & "/out/counter-bin" ) ).toBeTrue()
 				var args = fileRead( work & "/args.txt", "utf-8" )
 				expect( args ).toInclude( "--target native" )
-				expect( args ).toInclude( "--resources app/baked/resources" )
-				expect( args ).toInclude( "--output out/counter-bin" )
-				expect( args ).toInclude( "run-native.bxs" )
-				expect( fileExists( project & "/app/baked/Baked.bx" ) ).toBeTrue()
+				expect( args ).toInclude( "--resources baked/resources" )
+				expect( args ).toInclude( "--output " & project & "/out/counter-bin" )
+				expect( args ).toInclude( "Launcher.bx" )
+				expect( args ).notToInclude( "run-native.bxs" )
+				// the build ran in a copy that had the Launcher.bx and a baked app with relative class names
+				expect( fileRead( work & "/Baked.seen", "utf-8" ) ).toInclude( "new config.Tui()" )
+				expect( fileRead( work & "/Launcher.seen", "utf-8" ) ).toInclude( "function main( args )" )
+				// the bake happens in a copy: the project has no baked folder to go stale next to its Launcher.bx
+				expect( directoryExists( project & "/baked" ) ).toBeFalse()
 				// a matchbox that fails fails the build
 				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) & "exit 3" & char( 10 ) )
 				expect( Cli::run( [ "build" ], { cwd : project, _path : bin, _capture : true } ).exit ).toBe( 1 )
@@ -315,7 +361,9 @@ class extends="testbox.system.BaseSpec" {
 				directoryCreate( bin )
 				fileWrite( bin & "/matchbox", "##!/bin/sh" & char( 10 ) )
 				createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
-				expect( Cli::run( [ "build", Cli::fixture( "lint-good" ) ], { _path : bin } ).exit ).toBe( 1 )
+				var result = Cli::run( [ "build", Cli::fixture( "lint-bad" ) ], { _path : bin } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "There is no Launcher.bx in" )
 			} );
 
 			// ---- test
