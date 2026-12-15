@@ -197,6 +197,9 @@ class {
 					return failed( arguments.file, lines, "after #step.name# the MatchBox program is no longer at the end of the file, so the binary would start and find nothing to run. MatchBox reads its program from the end of the file and a signature changes it: this needs a change in MatchBox (docs/design/cross-target-native-builds.md)" )
 				}
 			}
+		} catch ( any e ) {
+			// a tool that cannot start must not leave the unsigned binary behind either
+			return failed( arguments.file, lines, e.message )
 		} finally {
 			if ( fileExists( zip ) ) {
 				fileDelete( zip )
@@ -280,13 +283,20 @@ class {
 		if ( !haveFile && !haveThumb ) {
 			return [ "Set #static.NAMES.windowsFile# (a .pfx file) and #static.NAMES.windowsPassword#, or on Windows #static.NAMES.windowsThumbprint# (a certificate in the store). They are read from the environment only." ]
 		}
-		if ( haveFile && !fileExists( variable( "windowsFile" ) ) ) {
+		if ( haveFile && !fileExists( windowsCertificate() ) ) {
 			return [ "#static.NAMES.windowsFile# points at a file that does not exist." ]
 		}
 		if ( tool == "osslsigncode" && !haveFile ) {
 			return [ "osslsigncode needs the certificate as a file: set #static.NAMES.windowsFile#. A thumbprint works with signtool on Windows only. " & recipe ]
 		}
 		return []
+	}
+
+	/**
+	 * @return The certificate file as an absolute path, so the tools find it from the folder they run in
+	 */
+	private string function windowsCertificate() {
+		return expandPath( variable( "windowsFile" ) )
 	}
 
 	/**
@@ -335,7 +345,7 @@ class {
 			var stamp = len( variable( "timestamp" ) ) ? variable( "timestamp" ) : static.TIMESTAMP
 			if ( windowsTool() == "osslsigncode" ) {
 				var signed = arguments.file & ".signed"
-				var sign = [ "osslsigncode", "sign", "-h", "sha256", "-ts", stamp, "-pkcs12", variable( "windowsFile" ) ]
+				var sign = [ "osslsigncode", "sign", "-h", "sha256", "-ts", stamp, "-pkcs12", windowsCertificate() ]
 				if ( len( variable( "windowsPassword" ) ) ) {
 					sign.append( [ "-pass", variable( "windowsPassword" ) ], true )
 				}
@@ -345,7 +355,7 @@ class {
 			} else {
 				var sign = [ "signtool", "sign", "/fd", "SHA256", "/td", "SHA256", "/tr", stamp ]
 				if ( len( variable( "windowsFile" ) ) ) {
-					sign.append( [ "/f", variable( "windowsFile" ) ], true )
+					sign.append( [ "/f", windowsCertificate() ], true )
 					if ( len( variable( "windowsPassword" ) ) ) {
 						sign.append( [ "/p", variable( "windowsPassword" ) ], true )
 					}
@@ -419,10 +429,9 @@ class {
 	 */
 	private string function variable( required string key ) {
 		var name = static.NAMES[ arguments.key ]
-		if ( variables.environment.keyExists( name ) ) {
-			return trim( variables.environment[ name ] )
-		}
-		return trim( getSystemSetting( name, "" ) )
+		var value = variables.environment.keyExists( name ) ? variables.environment[ name ] : getSystemSetting( name, "" )
+		// a password is kept exactly as it was set: spaces at its ends can belong to it
+		return arguments.key.findNoCase( "password" ) ? value : trim( value )
 	}
 
 }

@@ -16,7 +16,7 @@
  *   falls back to `latest/version.json`
  *
  * A version that is already installed (the `matchbox` on the PATH answers `--version`) is used as it is. Any other is downloaded
- * once into the cache (`~/.bxtui/matchbox/<version>/`, or `BXTUI_HOME`), checked against the `SHA256SUMS` of the same folder
+ * once into the cache (`~/.bxtui/matchbox/<version>/<download name>/`, or `BXTUI_HOME`), checked against the `SHA256SUMS` of the same folder
  * and made executable. A download that does not match its checksum is deleted and the build stops.
  *
  * Specs replace the two network calls, so no spec touches the network: `setTextCaller( function( url ) -> { status, body } )`
@@ -184,7 +184,8 @@ class {
 		var cached = cachedPath( arguments.resolved )
 		var folder = getDirectoryFromPath( cached )
 		directoryCreate( folder, true, true )
-		var partial = cached & ".part"
+		// a name of its own, so two builds that download the same version never share a file
+		var partial = cached & "." & replace( createUUID(), "-", "", "all" ) & ".part"
 		try {
 			var sums = callText( arguments.resolved.sumsUrl )
 			if ( sums.status < 200 || sums.status >= 300 ) {
@@ -203,16 +204,52 @@ class {
 				throw( type = "BxTui.MatchBoxVersion", message = "The download of #arguments.resolved.url# does not match its checksum (expected #expected#, got #actual#), so it was deleted and is not used." )
 			}
 			createObject( "java", "java.io.File" ).init( partial ).setExecutable( true, false )
-			if ( fileExists( cached ) ) {
-				fileDelete( cached )
+			// the url of a moving channel can advance between resolving and downloading: the program has to be the version that was resolved
+			var reported = installedVersion( partial, new Programs() )
+			if ( len( reported ) && !sameVersion( arguments.resolved, reported ) ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "#arguments.resolved.url# answered with MatchBox [#reported#], but [#arguments.resolved.version#] was resolved. The channel moved while it downloaded, so the file was deleted and is not used. Run the build again." )
 			}
-			fileMove( partial, cached )
+			publish( partial, cached )
 		} finally {
 			if ( fileExists( partial ) ) {
 				fileDelete( partial )
 			}
 		}
 		return cached
+	}
+
+	/**
+	 * @resolved What resolve() gave.
+	 * @reported The version a downloaded program prints.
+	 *
+	 * @return Whether it is the resolved one. A moving name (via is not the .bvmrc) must match the exact build, a pinned version matches whatever its build number.
+	 */
+	private boolean function sameVersion( required struct resolved, required string reported ) {
+		if ( arguments.resolved.via == "the .bvmrc" ) {
+			return listFirst( arguments.reported, "+" ) == arguments.resolved.base
+		}
+		return arguments.reported == arguments.resolved.version
+	}
+
+	/**
+	 * Puts a verified download in the cache in one step, so a build that runs at the same time never sees half a file and never loses a good one.
+	 *
+	 * @from The verified download.
+	 * @to Where it is kept.
+	 */
+	private void function publish( required string from, required string to ) {
+		var Files = createObject( "java", "java.nio.file.Files" )
+		var Paths = createObject( "java", "java.nio.file.Paths" )
+		var options = [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ]
+		var source = Paths.get( arguments.from, [] )
+		var target = Paths.get( arguments.to, [] )
+		try {
+			options.append( createObject( "java", "java.nio.file.StandardCopyOption" ).ATOMIC_MOVE )
+			Files.move( source, target, options )
+		} catch ( any e ) {
+			// a file system without atomic moves still replaces the file in one call
+			Files.move( source, target, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] )
+		}
 	}
 
 	/**
@@ -234,11 +271,11 @@ class {
 	/**
 	 * @resolved What resolve() gave.
 	 *
-	 * @return Where the program of that version is kept
+	 * @return Where the program of that version is kept. The download name (matchbox-macos-aarch64, matchbox-macos-x64...) is part of it, so a program for one processor is never taken for another.
 	 */
 	string function cachedPath( required struct resolved ) {
 		var windows = variables.platforms.host().os == "windows"
-		return variables.cacheFolder & "/" & arguments.resolved.version & "/matchbox" & ( windows ? ".exe" : "" )
+		return variables.cacheFolder & "/" & arguments.resolved.version & "/" & arguments.resolved.asset & "/matchbox" & ( windows ? ".exe" : "" )
 	}
 
 	/**
