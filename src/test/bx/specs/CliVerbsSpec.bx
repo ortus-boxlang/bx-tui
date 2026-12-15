@@ -17,6 +17,8 @@ class extends="testbox.system.BaseSpec" {
 	private function scaffold( required string template ) {
 		var result = Cli::run( [ "new", "proj", "--template=" & arguments.template ], { cwd : variables.work } )
 		expect( result.exit ).toBe( 0, result.out )
+		// these specs run a fake matchbox from the PATH: the .bvmrc, which asks for a download, is tested in VersionPinSpec
+		fileDelete( variables.work & "/proj/.bvmrc" )
 		return variables.work & "/proj"
 	}
 

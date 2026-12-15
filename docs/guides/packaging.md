@@ -34,12 +34,40 @@ bxtui build                             # build/habits, a native binary
 habits/
 ├── Application.bx     the settings of the application
 ├── Launcher.bx        class { function main( args ) }, the entry of the binary
+├── .bvmrc             the MatchBox version that builds it
 ├── config/ models/ handlers/ views/ ...
 ├── tests/
 └── box.json
 ```
 
-`bxtui build` needs `matchbox` on the PATH. [Native binaries](native-binaries.md) explains what is baked into the binary and what is read at run time.
+`bxtui build` needs [MatchBox](https://matchbox.boxlang.io) (RUST): the version the `.bvmrc` asks for (see below), or the `matchbox` on the PATH when the project has no `.bvmrc`. [Native binaries](native-binaries.md) explains what is baked into the binary and what is read at run time.
+
+### Which MatchBox: the `.bvmrc`
+
+A native build needs a [MatchBox](https://matchbox.boxlang.io) (RUST) that has the features the build uses, so the project says which one in a one line file in its root, like `.nvmrc` does for Node:
+
+```text
+snapshot
+```
+
+| The line | Means |
+|---|---|
+| `1.0.0` | Exactly that release. `1.0.0-snapshot` is the development build of a version |
+| `latest` | The newest stable release |
+| `snapshot` | The newest development build |
+
+Blank lines and lines that start with `#` are ignored, and a leading `v` on a version is ignored. A file with two lines, or a line that is none of the above, stops `bxtui build` with a sentence that says what to write.
+
+`bxtui new` writes `snapshot` for a native project, because the native build needs a MatchBox that takes a class as its entry and packs resources, and the stable release (0.13) does not have those yet. When MatchBox 1.0.0 is published, pin `1.0.0` instead. A module project has no `.bvmrc`: BoxLang builds it, and the version it needs is the `boxlang.minimumVersion` in its `box.json`.
+
+What `bxtui build` does with it:
+
+1. It turns `latest` and `snapshot` into a version: `snapshot` reads `version-snapshot.properties`, and `latest` reads `version-latest.properties` (MatchBox has not published that file for a stable release yet, so `latest` falls back to `latest/version.json`). Both are on `https://downloads.ortussolutions.com/ortussolutions/matchbox/`. A version you write is used as it is. This is the only network call when the version is already on the machine.
+2. If the `matchbox` on the PATH answers `matchbox --version` with that version, it builds with it. For `snapshot` that means the exact build number, so the newest snapshot is fetched when yours is older.
+3. Else it uses the copy kept in `~/.bxtui/matchbox/<version>/` (set `BXTUI_HOME` to keep it elsewhere).
+4. Else it downloads `matchbox-<os>-<arch>` for this machine from the folder of that version, checks it against the `SHA256SUMS` of the same folder, makes it executable and keeps it there. A download that does not match its checksum is deleted and never run.
+
+A version that MatchBox has not published, or no network, stops the build with exit code 2 and says which address answered what. `bxtui doctor` reports the pin of the folder you run it in, and which `matchbox` is on the PATH.
 
 ## The module
 

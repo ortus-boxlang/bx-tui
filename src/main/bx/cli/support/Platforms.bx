@@ -1,0 +1,138 @@
+/**
+ * The operating systems and processor architectures a native binary can be built for, and which one this machine is.
+ *
+ * [MatchBox](https://matchbox.boxlang.io) (RUST) ships a runner for five platforms, and these are the five this class knows. Every other
+ * part of the command line asks it, so the names, the Rust target triples (what `matchbox --target` takes) and the names of
+ * the MatchBox downloads are written once:
+ *
+ * | os | arch | Rust target | MatchBox download |
+ * | --- | --- | --- | --- |
+ * | linux | x86_64 | x86_64-unknown-linux-gnu | matchbox-linux-x64 |
+ * | linux | aarch64 | aarch64-unknown-linux-gnu | matchbox-linux-arm64 |
+ * | macos | x86_64 | x86_64-apple-darwin | matchbox-macos-x64 |
+ * | macos | aarch64 | aarch64-apple-darwin | matchbox-macos-arm64 |
+ * | windows | x86_64 | x86_64-pc-windows-msvc | matchbox-windows-x64.exe |
+ *
+ * A spec gives the constructor a host such as `macos-aarch64`, so no spec depends on the machine it runs on.
+ */
+class {
+
+	/** The machine this runs on, as { os, arch }. */
+	property name="hostPair" type="struct";
+
+	static {
+		/** The supported pairs, in the order they are built and listed. */
+		CATALOG = [
+			{ os : "linux", arch : "x86_64", triple : "x86_64-unknown-linux-gnu", asset : "matchbox-linux-x64", ext : "" },
+			{ os : "linux", arch : "aarch64", triple : "aarch64-unknown-linux-gnu", asset : "matchbox-linux-arm64", ext : "" },
+			{ os : "macos", arch : "x86_64", triple : "x86_64-apple-darwin", asset : "matchbox-macos-x64", ext : "" },
+			{ os : "macos", arch : "aarch64", triple : "aarch64-apple-darwin", asset : "matchbox-macos-arm64", ext : "" },
+			{ os : "windows", arch : "x86_64", triple : "x86_64-pc-windows-msvc", asset : "matchbox-windows-x64.exe", ext : ".exe" }
+		]
+	}
+
+	/**
+	 * @host The host to assume, written os-arch (for example linux-aarch64). Empty means this machine.
+	 */
+	function init( string host = "" ) {
+		variables.hostPair = len( arguments.host ) ? { os : listFirst( arguments.host, "-" ), arch : listRest( arguments.host, "-" ) } : detect()
+		return this
+	}
+
+	/**
+	 * @return The operating system names, in order: linux, macos, windows
+	 */
+	array function osNames() {
+		var seen = []
+		for ( var pair in static.CATALOG ) {
+			if ( !seen.contains( pair.os ) ) {
+				seen.append( pair.os )
+			}
+		}
+		return seen
+	}
+
+	/**
+	 * @return The architecture names, in order: x86_64, aarch64
+	 */
+	array function archNames() {
+		var seen = []
+		for ( var pair in static.CATALOG ) {
+			if ( !seen.contains( pair.arch ) ) {
+				seen.append( pair.arch )
+			}
+		}
+		return seen
+	}
+
+	/**
+	 * @return Every supported pair
+	 */
+	array function pairs() {
+		return duplicate( static.CATALOG )
+	}
+
+	/**
+	 * @os An operating system name.
+	 * @arch An architecture name.
+	 *
+	 * @return The pair, or an empty struct when MatchBox has no runner for that combination.
+	 */
+	struct function pairOf( required string os, required string arch ) {
+		for ( var pair in static.CATALOG ) {
+			if ( pair.os == arguments.os && pair.arch == arguments.arch ) {
+				return duplicate( pair )
+			}
+		}
+		return {}
+	}
+
+	/**
+	 * @return The machine this runs on: { os, arch }
+	 */
+	struct function host() {
+		return duplicate( variables.hostPair )
+	}
+
+	/**
+	 * @return The pair of this machine, or an empty struct when MatchBox has no runner for it
+	 */
+	struct function hostTarget() {
+		return pairOf( variables.hostPair.os, variables.hostPair.arch )
+	}
+
+	/**
+	 * @pair A pair from pairs().
+	 *
+	 * @return Whether it is this machine
+	 */
+	boolean function isHost( required struct pair ) {
+		return arguments.pair.os == variables.hostPair.os && arguments.pair.arch == variables.hostPair.arch
+	}
+
+	/**
+	 * @pair A pair from pairs().
+	 *
+	 * @return How a person says it: linux x86_64
+	 */
+	string function label( required struct pair ) {
+		return arguments.pair.os & " " & arguments.pair.arch
+	}
+
+	/**
+	 * @return The machine as the runtime reports it, in the names of this class
+	 */
+	private struct function detect() {
+		var name = lCase( server.os.name ?: "" )
+		var os = findNoCase( "windows", name ) ? "windows" : ( findNoCase( "mac", name ) || findNoCase( "darwin", name ) ? "macos" : "linux" )
+		var raw = lCase( createObject( "java", "java.lang.System" ).getProperty( "os.arch" ) )
+		var arch = raw
+		if ( raw == "amd64" || raw == "x86_64" || raw == "x64" ) {
+			arch = "x86_64"
+		} else if ( raw == "aarch64" || raw == "arm64" ) {
+			arch = "aarch64"
+		}
+		return { os : os, arch : arch }
+	}
+
+}

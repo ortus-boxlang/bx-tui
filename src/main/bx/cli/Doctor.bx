@@ -4,6 +4,7 @@
  * - BoxLang: the module declares 1.20 as the oldest version it supports
  * - the module: the classes load and the memory engine starts
  * - MatchBox: `matchbox` on the PATH, which `build` needs to make a native binary (a warning, because running apps does not need it)
+ * - the `.bvmrc` of the folder, when there is one: the MatchBox version it pins, and what `build` will do about it (see VersionPin)
  * - the terminal: whether there is one, its size, and 24 bit color (COLORTERM)
  *
  * A check is `ok`, `warn` or `fail`. Only a `fail` makes the exit code 2.
@@ -36,6 +37,7 @@ class extends="BaseVerb" {
 		checkBoxLang( checks )
 		checkModule( checks )
 		checkMatchBox( checks )
+		checkVersionPin( checks )
 		checkTerminal( checks )
 		var failed = checks.filter( c => c.status == "fail" ).len()
 		var data = { ok : failed == 0, checks : checks }
@@ -74,12 +76,40 @@ class extends="BaseVerb" {
 	 * @checks The checks to add to.
 	 */
 	private void function checkMatchBox( required array checks ) {
-		var found = new bxModules.bxtui.cli.support.Programs().find( "matchbox", option( "_path", "" ) )
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var found = programs.find( "matchbox", option( "_path", "" ) )
 		if ( len( found ) ) {
-			arguments.checks.append( { name : "MatchBox", status : "ok", message : "matchbox found at #found#", fix : "" } )
+			var version = new bxModules.bxtui.cli.support.MatchBoxRelease().installedVersion( found, programs )
+			arguments.checks.append( { name : "MatchBox", status : "ok", message : "matchbox found at #found#" & ( len( version ) ? " (#version#)" : "" ), fix : "" } )
 		} else {
 			arguments.checks.append( { name : "MatchBox", status : "warn", message : "matchbox is not on the PATH, so `bxtui build` cannot make a native binary", fix : "Install MatchBox (https://matchbox.boxlang.io) and put matchbox on the PATH" } )
 		}
+	}
+
+	/**
+	 * Reads the `.bvmrc` of the folder the command was typed in. A folder without one adds no check: a project is not required.
+	 *
+	 * @checks The checks to add to.
+	 */
+	private void function checkVersionPin( required array checks ) {
+		var pin = new bxModules.bxtui.cli.support.VersionPin().read( workingDirectory() )
+		if ( !pin.exists ) {
+			return
+		}
+		if ( !pin.valid ) {
+			arguments.checks.append( { name : ".bvmrc", status : "warn", message : "the .bvmrc is not usable: #pin.problem#", fix : "Write one line in .bvmrc: #new bxModules.bxtui.cli.support.VersionPin().accepted()#" } )
+			return
+		}
+		var message = "pins MatchBox #pin.value#"
+		if ( pin.kind == "channel" ) {
+			message &= " (the version is looked up when `bxtui build` runs)"
+		} else {
+			var programs = new bxModules.bxtui.cli.support.Programs()
+			var found = programs.find( "matchbox", option( "_path", "" ) )
+			var version = len( found ) ? new bxModules.bxtui.cli.support.MatchBoxRelease().installedVersion( found, programs ) : ""
+			message &= !len( version ) ? ": `bxtui build` downloads it the first time" : ( listFirst( version, "+" ) == pin.value ? ": the matchbox on the PATH is that version" : ": the matchbox on the PATH is #version#, so `bxtui build` downloads #pin.value# the first time" )
+		}
+		arguments.checks.append( { name : ".bvmrc", status : "ok", message : message, fix : "" } )
 	}
 
 	/**

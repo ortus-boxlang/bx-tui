@@ -163,7 +163,7 @@ Makes a native binary with `matchbox --target native`. It works on a copy of the
 
 **Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build --target=module`, `bxtui build --target=module --output=dist`, `bxtui build habits --verbose`
 
-native compiles the Launcher.bx of the project and needs matchbox on the PATH; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else.
+native compiles the Launcher.bx of the project with MatchBox: the version the .bvmrc pins (the matchbox on the PATH when it is that version, else one it downloads and checks), or the matchbox on the PATH when there is no .bvmrc; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else.
 
 <!-- /cli:build -->
 

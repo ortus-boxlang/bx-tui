@@ -102,7 +102,8 @@ class {
 	}
 
 	/**
-	 * The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them.
+	 * The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them, and
+	 * the `.bvmrc` that pins the MatchBox that builds it (see VersionPin).
 	 *
 	 * @template A template name that exists.
 	 * @name The name of the app.
@@ -113,6 +114,8 @@ class {
 		var files = [:]
 		files[ "Application.bx" ] = applicationText( arguments.name )
 		files[ "Launcher.bx" ] = launcherText( arguments.template, arguments.name )
+		var pin = new bxModules.bxtui.cli.support.VersionPin()
+		files[ pin.fileName() ] = pin.render( pin.defaultValue() )
 		files.append( appFiles( arguments.template, arguments.name ) )
 		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
 		files[ "README.md" ] = readmeText( arguments.template, arguments.name )
@@ -498,6 +501,7 @@ class {
 			"```text" & nl &
 			"Launcher.bx       the entry: bxtui run starts it, bxtui build compiles it" & nl &
 			"Application.bx    the settings of the application" & nl &
+			".bvmrc            the MatchBox version that builds it" & nl &
 			"config/Tui.bx     settings, theme, keymap and palette labels" & nl &
 			"models/           state: each file is a model, named after its file" & nl &
 			"handlers/         actions: every public method is handler.method" & nl &
@@ -515,7 +519,7 @@ class {
 			"bxtui add handler orders     ## add a handler, model, view, layout, component or theme" & nl &
 			"bxtui build                  ## a native binary with MatchBox, from the Launcher.bx" & nl &
 			"```" & nl & nl &
-			"`bxtui build` compiles the `Launcher.bx` with [MatchBox](https://matchbox.boxlang.io) (RUST), and needs `matchbox` on the PATH." & nl & nl &
+			"`bxtui build` compiles the `Launcher.bx` with [MatchBox](https://matchbox.boxlang.io) (RUST). The `.bvmrc` says which version: a version such as `1.0.0`, `latest` or `snapshot`. `bxtui build` uses the `matchbox` on the PATH when it is that version, and downloads that version into `~/.bxtui` (checked against its SHA256SUMS) when it is not." & nl & nl &
 			"The specs need [TestBox](https://www.ortussolutions.com/products/testbox): `box install` puts it in `testbox/`." & nl
 	}
 
