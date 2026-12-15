@@ -33,9 +33,7 @@ class {
 	function draw( required element, required area, required scene ) {
 		var line = scene.theme().style( "border" );
 		if ( bxModules.bxtui.core.Ui::flag( element.attributes, "vertical" ) ) {
-			for ( var row = 0; row < area.height(); row++ ) {
-				scene.put( area, 0, row, "|", line );
-			}
+			scene.putColumn( area, 0, 0, "|", area.height(), line );
 			return;
 		}
 		var label = element.attributes.label ?: "";

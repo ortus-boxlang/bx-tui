@@ -35,7 +35,7 @@ In debug mode `f12` toggles an overlay with the last log lines along the bottom 
 
 ## Hot reload
 
-In debug mode the app polls the view, layout and component files it used every 500 ms of the run loop clock. When one changes it logs `reload` and rebuilds the view. State is kept. In a test, move the clock with `app.reloader().advance( ms )`. There is no file watcher thread on either runtime.
+In debug mode the app polls the view, layout and component files it used every 500 ms of the run loop clock. When one changes it logs `reload`, tells the view renderer to read its files again, and rebuilds the view. Outside debug mode the renderer still looks at a template on disk at most every 500 ms, so a frame does not read the disk. State is kept. In a test, move the clock with `app.reloader().advance( ms )`. There is no file watcher thread on either runtime.
 
 ## Known limits
 

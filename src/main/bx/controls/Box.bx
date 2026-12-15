@@ -53,10 +53,9 @@ class {
 			var middle = repeatString( mid( top, 2, 1 ), width - 2 );
 			scene.put( area, 0, 0, left( top, 1 ) & middle & mid( top, 4, 1 ), edge );
 			scene.put( area, 0, height - 1, left( bottom, 1 ) & middle & mid( bottom, 4, 1 ), edge );
-			for ( var row = 1; row < height - 1; row++ ) {
-				scene.put( area, 0, row, mid( top, 3, 1 ), edge );
-				scene.put( area, width - 1, row, mid( top, 3, 1 ), edge );
-			}
+			// each side in one call: a put() for each row was most of the writes of a screen of boxes
+			scene.putColumn( area, 0, 1, mid( top, 3, 1 ), height - 2, edge );
+			scene.putColumn( area, width - 1, 1, mid( top, 3, 1 ), height - 2, edge );
 		}
 		var title = element.attributes.title ?: "";
 		if ( title != "" && width > 6 ) {

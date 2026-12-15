@@ -30,6 +30,9 @@ class {
 		segmentCache = {};
 		zeroRanges = Text::zeroWidthRanges();
 		wideRangeList = Text::wideRanges();
+		// a character outside printable ASCII, box drawing, block elements and braille, the symbols of borders, bars and
+		// graphs. Built from the characters themselves: both runtimes misread \x{....} after a hyphen in a class
+		narrowPattern = "[^ -~" & char( 9472 ) & "-" & char( 9631 ) & char( 10240 ) & "-" & char( 10495 ) & "]";
 	}
 
 	/**
@@ -133,8 +136,8 @@ class {
 	static function graphemes( required string text ) {
 		var result = [];
 		var source = arguments.text;
-		// printable ASCII is one column a character and has nothing to join
-		if ( Text::isPlainAscii( source ) ) {
+		// printable ASCII, and the symbols of borders, bars and graphs, are one column a character and have nothing to join
+		if ( Text::isNarrow( source ) ) {
 			for ( var c = 1; c <= len( source ); c++ ) {
 				result.append( { symbol : mid( source, c, 1 ), width : 1 } );
 			}
@@ -211,7 +214,7 @@ class {
 	 * @return The number of columns the text takes.
 	 */
 	static function width( required string text ) {
-		if ( Text::isPlainAscii( arguments.text ) ) {
+		if ( Text::isNarrow( arguments.text ) ) {
 			return len( arguments.text );
 		}
 		if ( static.widthCache.keyExists( arguments.text ) ) {
@@ -238,6 +241,19 @@ class {
 	 */
 	static function isPlainAscii( required string text ) {
 		return reFind( "[^\x20-\x7E]", arguments.text ) == 0;
+	}
+
+	/**
+	 * Whether a text is only printable ASCII, box drawing, block elements (U+2580 to U+259F) and braille (U+2800 to
+	 * U+28FF): the characters of borders, bars and graphs, which change on every frame. Each is one code point and one
+	 * column, so such text needs no table lookups and no grapheme rules.
+	 *
+	 * @text The text.
+	 *
+	 * @return True when every character is one of those. True for an empty text.
+	 */
+	static function isNarrow( required string text ) {
+		return reFind( static.narrowPattern, arguments.text ) == 0;
 	}
 
 }

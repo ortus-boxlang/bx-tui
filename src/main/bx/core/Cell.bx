@@ -58,7 +58,17 @@ class {
 	 * @return A Cell. Do not expect a new object.
 	 */
 	static function shared( required string symbol, required style, required numeric width ) {
-		var known = Cell::sharedOf( arguments.style );
+		// the same lookup as sharedOf(), on purpose not a call to it: on the JVM a class reached by its short name inside
+		// itself and by its full path from outside has two static scopes, so Cell::sharedOf() here would fill a struct that
+		// a caller of bxModules.bxtui.core.Cell::sharedOf() never sees
+		var styleName = arguments.style.toString();
+		if ( !static.sharedCells.keyExists( styleName ) ) {
+			if ( static.sharedCells.count() >= static.sharedStyleLimit ) {
+				static.sharedCells = {};
+			}
+			static.sharedCells[ styleName ] = {};
+		}
+		var known = static.sharedCells[ styleName ];
 		var name  = Cell::sharedKey( arguments.symbol, arguments.width );
 		if ( !known.keyExists( name ) ) {
 			known[ name ] = new Cell( arguments.symbol, arguments.style, arguments.width );
