@@ -46,6 +46,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 			@{ Name = 'dry-run'; Value = $false; Choices = @(); Dir = $false }
 			@{ Name = 'os'; Value = $true; Choices = @('linux', 'macos', 'windows', 'all'); Dir = $false }
 			@{ Name = 'output'; Value = $true; Choices = @(); Dir = $false }
+			@{ Name = 'sign'; Value = $false; Choices = @(); Dir = $false }
 			@{ Name = 'target'; Value = $true; Choices = @('native', 'module'); Dir = $false }
 			@{ Name = 'tests'; Value = $false; Choices = @(); Dir = $false }
 		)

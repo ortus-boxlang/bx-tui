@@ -48,6 +48,7 @@ for cmd in bxtui
     complete -c $cmd -n '__bxtui_using_verb build' -l dry-run
     complete -c $cmd -n '__bxtui_using_verb build' -l os -x -a 'linux macos windows all'
     complete -c $cmd -n '__bxtui_using_verb build' -l output -r
+    complete -c $cmd -n '__bxtui_using_verb build' -l sign
     complete -c $cmd -n '__bxtui_using_verb build' -l target -x -a 'native module'
     complete -c $cmd -n '__bxtui_using_verb build' -l tests
     complete -c $cmd -n '__bxtui_using_verb build' -a '(__fish_complete_directories)'

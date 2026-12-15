@@ -217,7 +217,7 @@ class extends="testbox.system.BaseSpec" {
 				var made = setup()
 				var result = Cli::run( [ "build", "--os=all", "--arch=all", "--dry-run" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
 				expect( result.exit ).toBe( 0, result.out )
-				expect( result.out ).toInclude( "Dry run: nothing is built or downloaded." )
+				expect( result.out ).toInclude( "Dry run: nothing is built, downloaded or signed." )
 				expect( result.out ).toInclude( "Targets:  5" )
 				expect( result.out ).toInclude( made.project & "/build/proj-windows-x86_64.exe" )
 				expect( result.out ).toInclude( "matchbox --target native (this machine)" )
@@ -252,7 +252,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "a module build refuses the native flags", () => {
 				var result = Cli::run( [ "new", "mod", "--template=counter", "--target=module", "--no-tui" ], { cwd : variables.work } )
 				expect( result.exit ).toBe( 0, result.out )
-				for ( var flag in [ "--os=linux", "--arch=all", "--dry-run" ] ) {
+				for ( var flag in [ "--os=linux", "--arch=all", "--dry-run", "--sign" ] ) {
 					var module = Cli::run( [ "build", "--target=module", flag ], { cwd : variables.work & "/mod" } )
 					expect( module.exit ).toBe( 1, flag )
 					expect( module.out ).toInclude( "only applies to the native target" )

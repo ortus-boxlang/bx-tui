@@ -53,7 +53,7 @@ The app folders are in the root of the project, so there is no dotted path to ge
 | Check | `bxtui lint` | Compiles every view, and checks that each key of the keymap and each `x-on` target of a tag is an action that a handler has |
 | See | `bxtui actions` | Lists each action with its keys, buttons, events and command palette label |
 | Test | `bxtui test` | Runs the specs in `tests/specs` on the memory engine and compares the golden screens. `--update-golden` accepts the screens as they are now |
-| Ship | `bxtui build` | Bakes a copy of the app and compiles its `Launcher.bx` into a native binary with `matchbox --target native`, using the [MatchBox](https://matchbox.boxlang.io) version of the `.bvmrc`. `--os` and `--arch` pick another platform or all of them, `--dry-run` shows the plan. `--target=module` zips a module project for ForgeBox |
+| Ship | `bxtui build` | Bakes a copy of the app and compiles its `Launcher.bx` into a native binary with `matchbox --target native`, using the [MatchBox](https://matchbox.boxlang.io) version of the `.bvmrc`. `--os` and `--arch` pick another platform or all of them, `--dry-run` shows the plan, `--sign` signs and notarizes the macOS and Windows binaries with an identity from environment variables. `--target=module` zips a module project for ForgeBox |
 
 `lint` and `test` exit with 1 when they find a problem, so they work in CI. A missing program (TestBox for `test`, `matchbox` for `build`) exits with 2.
 

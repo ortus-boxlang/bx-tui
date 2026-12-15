@@ -53,7 +53,7 @@ _bxtui_complete() {
 			actions) flags="--json" ;;
 			add) flags="--dir= --force --json" ;;
 			agents) flags="--agents= --json" ;;
-			build) flags="--arch= --dry-run --os= --output= --target= --tests" ;;
+			build) flags="--arch= --dry-run --os= --output= --sign --target= --tests" ;;
 			completions) flags="" ;;
 			doctor) flags="--json" ;;
 			examples) flags="--copy= --force --json" ;;

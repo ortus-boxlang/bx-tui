@@ -40,10 +40,11 @@ class extends="BaseVerb" {
 				{ name : "output", display : "--output=<name>", description : "native: the file to write. module: the folder to write the zip in, or a file that ends in .zip. Relative to the project folder. Default: build/<project name> and build/.", takesValue : true },
 				{ name : "os", display : "--os=<name>", description : "native only: the operating system to build for: linux, macos, windows or all. Default: this machine.", takesValue : true, choices : new bxModules.bxtui.cli.support.Platforms().osNames().append( "all" ) },
 				{ name : "arch", display : "--arch=<name>", description : "native only: the processor to build for: x86_64, aarch64 or all. Default: this machine. The pairs MatchBox has a runner for are linux x86_64 and aarch64, macos x86_64 and aarch64, and windows x86_64.", takesValue : true, choices : new bxModules.bxtui.cli.support.Platforms().archNames().append( "all" ) },
-				{ name : "dry-run", description : "native only: print what would be built and which MatchBox would be used, and build or download nothing." },
+				{ name : "dry-run", description : "native only: print what would be built and which MatchBox would be used, and build, download and sign nothing." },
+				{ name : "sign", description : "native only: sign the binaries (macOS: codesign and notarize, Windows: signtool or osslsigncode). The identity comes from environment variables, see the packaging guide. Linux binaries are not signed." },
 				{ name : "tests", description : "module only: put tests/ in the zip. Default: it is left out." }
 			],
-			examples : [ "build", "build --target=native", "build --output=bin/habits", "build --os=all --arch=all --output=dist", "build --os=all --arch=all --dry-run", "build --target=module", "build --target=module --output=dist", "build habits --verbose" ],
+			examples : [ "build", "build --target=native", "build --output=bin/habits", "build --os=all --arch=all --output=dist", "build --os=macos --arch=aarch64 --sign", "build --os=all --arch=all --dry-run", "build --target=module", "build --target=module --output=dist", "build habits --verbose" ],
 			note : "native compiles the Launcher.bx of the project with MatchBox: the version the .bvmrc pins (the matchbox on the PATH when it is that version, else one it downloads and checks), or the matchbox on the PATH when there is no .bvmrc; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else."
 		}
 	}
@@ -62,7 +63,7 @@ class extends="BaseVerb" {
 			case "native":
 				return buildNative( folder )
 			case "module":
-				var misplaced = [ "os", "arch", "dry-run" ].filter( name => hasOption( name ) )
+				var misplaced = [ "os", "arch", "dry-run", "sign" ].filter( name => hasOption( name ) )
 				if ( misplaced.len() ) {
 					return fail( "#misplaced.map( name => '--' & name ).toList( ', ' )# only applies to the native target: a module is one zip for every platform, and BoxLang runs it." )
 				}
@@ -74,10 +75,12 @@ class extends="BaseVerb" {
 	/**
 	 * Builds the native binaries of a project: one for each pair `--os` and `--arch` select (this machine by default).
 	 *
-	 * The checks that can fail come first, before anything is built or downloaded: the pairs, the entry of the project and the MatchBox. Then the project is baked once in a copy, and `matchbox` runs once
+	 * The checks that can fail come first, before anything is built or downloaded: the pairs, the signing tools and identities
+	 * (with `--sign`), the entry of the project and the MatchBox. Then the project is baked once in a copy, and `matchbox` runs once
 	 * for each pair in that copy: `--target native` for the pair of this machine, and `--target <Rust target>` (for example
 	 * `x86_64-apple-darwin`) for another. The second form works only when the `matchbox` carries the runner of that platform:
-	 * when it does not, the message says so and points at the CI recipe. With `--dry-run` it prints the plan and does none of this.
+	 * when it does not, the message says so and points at the CI recipe. With `--sign` each binary is signed (see Signer) before the
+	 * next one starts. With `--dry-run` it prints the plan and does none of this.
 	 *
 	 * @folder The project folder.
 	 *
@@ -96,6 +99,14 @@ class extends="BaseVerb" {
 		if ( len( plan.problem ) ) {
 			return fail( plan.problem )
 		}
+		var signing = isOptionSet( "sign" )
+		var signer = new bxModules.bxtui.cli.support.Signer( option( "_env", {} ), option( "_path", "" ), platforms.host().os )
+		if ( signing ) {
+			var problems = signer.check( plan.targets )
+			if ( problems.len() ) {
+				return envFail( "`build --sign` cannot sign here:" & char( 10 ) & problems.map( problem => "  " & problem ).toList( char( 10 ) ) )
+			}
+		}
 		var programs = new bxModules.bxtui.cli.support.Programs()
 		var dry = isOptionSet( "dry-run" )
 		var chosen = chooseMatchBox( folder, programs, dry )
@@ -108,7 +119,7 @@ class extends="BaseVerb" {
 			return fail( outputs )
 		}
 		if ( dry ) {
-			return dryRun( folder, plan, platforms, outputs, chosen )
+			return dryRun( folder, plan, platforms, outputs, chosen, signing ? signer : "" )
 		}
 		var capture = option( "_capture", false ) == true
 		var stage = getTempDirectory() & "bxtui-build-" & createUUID()
@@ -151,6 +162,14 @@ class extends="BaseVerb" {
 				if ( len( trim( result.output ) ) ) {
 					lines.append( trim( result.output ) )
 				}
+				if ( signing ) {
+					var signed = signer.sign( pair, file, stage )
+					lines.append( signed.lines.map( line => "  " & line ), true )
+					if ( !signed.ok ) {
+						failures.append( signed.message )
+						continue
+					}
+				}
 				built.append( { pair : pair, file : file } )
 				lines.append( "Built " & ( plan.targets.len() > 1 ? platforms.label( pair ) & ": " : "" ) & file )
 			}
@@ -158,6 +177,9 @@ class extends="BaseVerb" {
 			if ( directoryExists( stage ) ) {
 				directoryDelete( stage, true )
 			}
+		}
+		if ( signing && !failures.len() ) {
+			lines.append( signer.notes( plan.targets ), true )
 		}
 		var data = { output : built.len() ? built[ 1 ].file : outputs[ 1 ], outputs : built.map( item => item.file ), command : commands[ 1 ] ?: [] }
 		if ( failures.len() ) {
@@ -178,12 +200,13 @@ class extends="BaseVerb" {
 	 * @platforms The Platforms.
 	 * @outputs The files that would be written, one for each target.
 	 * @chosen What chooseMatchBox() found.
+	 * @signer The Signer when `--sign` was typed, else an empty string.
 	 *
 	 * @return { exitCode, message, targets }
 	 */
-	private struct function dryRun( required string folder, required struct plan, required any platforms, required array outputs, required struct chosen ) {
+	private struct function dryRun( required string folder, required struct plan, required any platforms, required array outputs, required struct chosen, required any signer ) {
 		var plan = arguments.plan
-		var lines = [ "Dry run: nothing is built or downloaded." ]
+		var lines = [ "Dry run: nothing is built, downloaded or signed." ]
 		lines.append( "App:      #listLast( arguments.folder, '/' )# (Launcher.bx in #arguments.folder#)" )
 		lines.append( "MatchBox: " & ( len( arguments.chosen.note ) ? replace( arguments.chosen.note, char( 10 ), char( 10 ) & "          ", "all" ) : "the matchbox on the PATH, #arguments.chosen.path#" ) )
 		lines.append( "Targets:  #plan.targets.len()#" )
@@ -193,6 +216,14 @@ class extends="BaseVerb" {
 			var cross = !arguments.platforms.isHost( pair )
 			lines.append( "  " & padRight( arguments.platforms.label( pair ), 15 ) & arguments.outputs[ n ] )
 			lines.append( "    " & padRight( "", 15 ) & "matchbox --target #cross ? pair.triple : 'native'# (#cross ? 'the runner of another platform: needs a matchbox that carries it' : 'this machine'#)" )
+			if ( isObject( arguments.signer ) ) {
+				if ( pair.os == "linux" ) {
+					lines.append( "    " & padRight( "", 15 ) & "not signed: Linux binaries have no signature to make" )
+				}
+				for ( var step in arguments.signer.describe( pair, arguments.outputs[ n ] ) ) {
+					lines.append( "    " & padRight( "", 15 ) & "sign " & step )
+				}
+			}
 			data.append( { os : pair.os, arch : pair.arch, triple : pair.triple, output : arguments.outputs[ n ], cross : cross } )
 		}
 		return done( lines.toList( char( 10 ) ), { targets : data } )

@@ -1,7 +1,7 @@
 ---
 title: Cross target native builds
 order: 1
-summary: What MatchBox (RUST) can and cannot do today for a native binary of another operating system or processor, and what it would need.
+summary: What [MatchBox (RUST)](https://matchbox.boxlang.io) can and cannot do today for a native binary of another operating system or processor, and what it would need.
 ---
 
 # Cross target native builds: the MatchBox gap
