@@ -152,12 +152,43 @@ shadowJar {
     destinationDirectory = file( "build/libs" )
     // Keep TamboUI and JLine out of the way of every other module
     relocate 'dev.tamboui', 'ortus.boxlang.modules.tui.shaded.dev.tamboui'
-    relocate 'org.jline', 'ortus.boxlang.modules.tui.shaded.org.jline'
+    // org.jline.nativ stays where it is: JNI finds native methods by the original class name (Java_org_jline_nativ_Kernel32_init),
+    // so a relocated Kernel32 throws UnsatisfiedLinkError on Windows. The native libraries under org/jline/nativ stay in place too
+    relocate( 'org.jline', 'ortus.boxlang.modules.tui.shaded.org.jline' ) {
+        exclude 'org.jline.nativ.**'
+    }
     // JLine finds its terminal providers by class names written inside these files, and relocation does not touch file content
     filesMatching( 'META-INF/jline/providers/*' ) {
         filter { line -> line.replace( 'org.jline.', 'ortus.boxlang.modules.tui.shaded.org.jline.' ) }
     }
 }
+
+/**
+ * Fails the build when the shaded jar does not keep the JLine natives under their original name.
+ * JNI binds native methods by class name, so org/jline/nativ has to stay, and nothing may sit under the shaded path.
+ */
+tasks.register( 'verifyJlineNatives' ) {
+    dependsOn shadowJar
+    doLast {
+        def jar = shadowJar.archiveFile.get().asFile
+        def names = []
+        zipTree( jar ).visit { names << it.relativePath.pathString }
+        def original = names.findAll { it.startsWith( 'org/jline/nativ/' ) && it.endsWith( '.class' ) }
+        def shaded = names.findAll { it.startsWith( 'ortus/boxlang/modules/tui/shaded/org/jline/nativ/' ) }
+        def shadedRest = names.findAll { it.startsWith( 'ortus/boxlang/modules/tui/shaded/org/jline/terminal/' ) }
+        if ( !original.contains( 'org/jline/nativ/Kernel32.class' ) ) {
+            throw new GradleException( "org/jline/nativ/Kernel32.class is missing from ${jar.name}" )
+        }
+        if ( !shaded.isEmpty() ) {
+            throw new GradleException( "JLine natives were relocated, JNI cannot find them: ${shaded.take( 5 )}" )
+        }
+        if ( shadedRest.isEmpty() ) {
+            throw new GradleException( "The rest of JLine is no longer relocated in ${jar.name}" )
+        }
+        println "+ verifyJlineNatives: ${original.size()} org.jline.nativ classes at the original path, none shaded"
+    }
+}
+shadowJar.finalizedBy( verifyJlineNatives )
 
 /**
  * Source Code Formatting
