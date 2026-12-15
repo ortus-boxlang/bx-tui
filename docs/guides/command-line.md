@@ -21,16 +21,25 @@ bxtui run
 
 ```text
 habits/
-├── app/              config, models, handlers, views, layouts, components, themes
+├── Launcher.bx       the entry: a class with a main( args ) method
+├── Application.bx    the settings of the application: its name
+├── config/           Tui.bx: settings, theme, keymap, palette labels
+├── models/           state
+├── handlers/         actions
+├── views/            .bxm templates (and layouts/, components/, themes/ when the template has them)
 ├── tests/            a TestBox spec and the golden screen it compares
-├── run.bxs           starts the app on the JVM
-├── run-native.bxs    the entry of the native binary
 ├── box.json
 ├── README.md
 └── .gitignore
 ```
 
-The app sits in the `app` folder, so `run.bxs` makes it with `App( "app", ... )` and the same path works on the JVM, on [MatchBox](https://matchbox.boxlang.io) (RUST) and when the app is baked into a binary. A project can also hold the app folders directly (`config/Tui.bx` next to `models/`), as the examples do; every verb accepts both shapes.
+`Launcher.bx` is the file the framework starts. `bxtui run` runs it on the JVM, `boxlang Launcher.bx` does the same, and `bxtui build` compiles it into a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST). It is a class with an instance method `main( args )`, because `boxlang Launcher.bx` and `matchbox Launcher.bx` run that and pass the arguments to it, and a native build takes a class as its entry. A `static function main` is not run. The file is short: it makes the app through `bxModules.bxtui.mvc.Launch` and runs the `main` view.
+
+`Application.bx` sits next to it and both runtimes load it: `this.name` is the name of the application. Mappings and datasources are declared there too, once [MatchBox](https://matchbox.boxlang.io) (RUST) honors them; until then the generated code reaches its classes by relative paths (`new models.Counter()`), which work from any working folder.
+
+The app folders are in the root of the project, so there is no dotted path to get right: the Launcher finds `config/Tui.bx` next to itself. Every verb finds the app there.
+
+`--target` says what the project becomes. `native` is the default and the only one that is ready: `bxtui new habits --target=native` is the same as `bxtui new habits`, and `bxtui build --target=native` makes the binary. `--target=module` (a BoxLang module that carries the app, with a `ModuleConfig.bx` in place of the `Launcher.bx`) is accepted and stops with a message, because it arrives in a follow up.
 
 `bxtui examples` lists the examples, and `bxtui examples counter --copy=counter-copy` copies one out as it is in the repository. To start from someone else's app, `bxtui new habits --repo=owner/repo` downloads a GitHub repository and `--forgebox=<slug>` a ForgeBox package; the download must hold a bx-tui app.
 
@@ -38,11 +47,11 @@ The app sits in the `app` folder, so `run.bxs` makes it with `App( "app", ... )`
 
 | Step | Command | What it does |
 |---|---|---|
-| Run | `bxtui run` | Starts the app. `--debug` adds `tui.log`, the `f12` overlay and hot reload of views, components, layouts and themes. `--engine=memory` needs no terminal and prints one frame |
+| Run | `bxtui run` | Runs the `Launcher.bx` on the JVM, in the folder of the project. `--debug` adds `tui.log`, the `f12` overlay and hot reload of views, components, layouts and themes. `--engine=memory` needs no terminal and prints one frame |
 | Check | `bxtui lint` | Compiles every view, and checks that each key of the keymap and each `x-on` target of a tag is an action that a handler has |
 | See | `bxtui actions` | Lists each action with its keys, buttons, events and command palette label |
 | Test | `bxtui test` | Runs the specs in `tests/specs` on the memory engine and compares the golden screens. `--update-golden` accepts the screens as they are now |
-| Ship | `bxtui build` | Bakes the app and makes a native binary with `matchbox --target native` |
+| Ship | `bxtui build` | Bakes a copy of the app and compiles its `Launcher.bx` into a native binary with `matchbox --target native` |
 
 `lint` and `test` exit with 1 when they find a problem, so they work in CI. A missing program (TestBox for `test`, `matchbox` for `build`) exits with 2.
 

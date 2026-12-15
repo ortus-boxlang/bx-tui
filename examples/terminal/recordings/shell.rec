@@ -1,7 +1,7 @@
 {"v":1,"cols":38,"rows":20}
 {"t":0,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
 {"t":10,"k":"out","d":"ls\r\n"}
-{"t":20,"k":"out","d":"\u001b[1;34mconfig\u001b[0m  \u001b[1;34mmodels\u001b[0m  \u001b[1;34mviews\u001b[0m  run.bxs\r\n"}
+{"t":20,"k":"out","d":"\u001b[1;34mconfig\u001b[0m  \u001b[1;34mmodels\u001b[0m  \u001b[1;34mviews\u001b[0m  Launcher.bx\r\n"}
 {"t":30,"k":"out","d":"\u001b[1;32mbx\u001b[0m:\u001b[1;34m~/app\u001b[0m$ "}
 {"t":40,"k":"out","d":"git status -s\r\n"}
 {"t":50,"k":"out","d":" \u001b[31mM\u001b[0m views/main.bxm\r\n\u001b[31m??\u001b[0m notes.txt\r\n"}

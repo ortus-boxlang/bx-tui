@@ -95,7 +95,6 @@ class {
 		var h2 = char( 35 ) & char( 35 )
 		var host = new bxModules.bxtui.cli.AppHost()
 		var appFolder = host.find( arguments.folder )
-		var inApp = len( appFolder ) && appFolder != arguments.folder ? "app/" : ""
 		var name = listLast( arguments.folder, "/" )
 		var out = [
 			h1 & " Working on " & name & " (a bx-tui app)",
@@ -104,11 +103,12 @@ class {
 			"",
 			h2 & " Layout",
 			"",
-			"- `" & inApp & "config/Tui.bx` has the settings, the theme, the keymap and the labels of the command palette.",
-			"- `" & inApp & "models/` has the state: classes that extend `bxModules.bxtui.mvc.Model` and call `super.init()`.",
-			"- `" & inApp & "handlers/` has the actions: every public method that takes the context is the action `handler.method`.",
-			"- `" & inApp & "views/`, `" & inApp & "layouts/` and `" & inApp & "components/` have `.bxm` templates built from `<bx:...>` tags. `main` is the first view.",
-			"- `" & inApp & "themes/` has theme files in JSON.",
+			"- `Launcher.bx` is the entry of the app: `bxtui run` and `bxtui build` start it. `Application.bx` has the settings of the application.",
+			"- `config/Tui.bx` has the settings, the theme, the keymap and the labels of the command palette.",
+			"- `models/` has the state: classes that extend `bxModules.bxtui.mvc.Model` and call `super.init()`.",
+			"- `handlers/` has the actions: every public method that takes the context is the action `handler.method`.",
+			"- `views/`, `layouts/` and `components/` have `.bxm` templates built from `<bx:...>` tags. `main` is the first view.",
+			"- `themes/` has theme files in JSON.",
 			"- `tests/specs/` has TestBox specs that run the app on the memory engine, and `tests/golden/` has the screens they compare.",
 			"",
 			h2 & " Rules",

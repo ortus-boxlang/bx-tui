@@ -32,8 +32,8 @@ What it is for:
 ```bash
 ./gradlew shadowJar                     # assembles build/module
 mkdir -p /tmp/bxhome/modules && ln -s "$PWD/build/module" /tmp/bxhome/modules/bxtui
-BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
 ```
 
 ```boxlang

@@ -35,6 +35,8 @@ _bxtui_complete() {
 			"add --dir") COMPREPLY=($(compgen -d -- "$part")); compopt -o filenames 2>/dev/null ;;
 			"agents --agents") COMPREPLY=($(compgen -W "agents claude cursor" -- "$part")) ;;
 			"build --output") COMPREPLY=($(compgen -f -- "$part")); compopt -o filenames 2>/dev/null ;;
+			"build --target") COMPREPLY=($(compgen -W "native module" -- "$part")) ;;
+			"new --target") COMPREPLY=($(compgen -W "native module" -- "$part")) ;;
 			"new --template") COMPREPLY=($(compgen -W "blank counter dashboard todo wizard" -- "$part")) ;;
 			"record --dir") COMPREPLY=($(compgen -d -- "$part")); compopt -o filenames 2>/dev/null ;;
 			"record --output") COMPREPLY=($(compgen -f -- "$part")); compopt -o filenames 2>/dev/null ;;
@@ -49,12 +51,12 @@ _bxtui_complete() {
 			actions) flags="--json" ;;
 			add) flags="--dir= --force --json" ;;
 			agents) flags="--agents= --json" ;;
-			build) flags="--output=" ;;
+			build) flags="--output= --target=" ;;
 			completions) flags="" ;;
 			doctor) flags="--json" ;;
 			examples) flags="--copy= --force --json" ;;
 			lint) flags="--json" ;;
-			new) flags="--force --forgebox= --name= --no-tui --repo= --template= --yes" ;;
+			new) flags="--force --forgebox= --name= --no-tui --repo= --target= --template= --yes" ;;
 			record) flags="--dir= --force --output=" ;;
 			replay) flags="--check --speed=" ;;
 			run) flags="--debug --engine=" ;;

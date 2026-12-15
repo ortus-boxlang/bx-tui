@@ -38,22 +38,21 @@ This is what it wrote:
 
 ```text
 habits/
-├── app/
-│   ├── config/Tui.bx
-│   ├── models/Greeting.bx
-│   ├── handlers/Main.bx
-│   └── views/main.bxm
+├── Application.bx
+├── Launcher.bx
+├── config/Tui.bx
+├── models/Greeting.bx
+├── handlers/Main.bx
+├── views/main.bxm
 ├── tests/
 │   ├── golden/start.txt
 │   └── specs/AppSpec.bx
-├── run.bxs
-├── run-native.bxs
 ├── box.json
 ├── README.md
 └── .gitignore
 ```
 
-The app is in the folder `app`: that name is its root, so `run.bxs` makes it with `App( "app", ... )`. `run.bxs` starts it, `run-native.bxs` is the entry of a native binary (lesson 15) and `tests/` holds a spec that draws the first screen and compares it with `tests/golden/start.txt`. Try the blank app before you change it:
+The app folders are in the root of the project, next to two files. `Launcher.bx` is the entry: a class with a `main( args )` method that makes the app and runs it. `bxtui run` runs it on the JVM, and `bxtui build` compiles the same file into a native binary (lesson 15). `Application.bx` holds the settings of the application, its name for now. `tests/` holds a spec that draws the first screen and compares it with `tests/golden/start.txt`. Try the blank app before you change it:
 
 ```bash
 cd habits
@@ -64,7 +63,7 @@ Press `g` to greet and `q` to quit.
 
 ## Turn it into Habits
 
-Habits needs its own model, handler, view and config. Delete `app/models/Greeting.bx` and `app/handlers/Main.bx`, and write these files in the `app` folder. The folder name `app` stays, because the files find each other by it.
+Habits needs its own model, handler, view and config. Delete `models/Greeting.bx` and `handlers/Main.bx`, and write these files in the project folder. The folders keep their names, because the loader finds the files by them.
 
 `config/Tui.bx` holds settings and the keymap. The method `configure()` returns a struct.
 
@@ -172,7 +171,7 @@ habits = models.habits
 </bx:panel>
 ```
 
-`run.bxs` was written by `bxtui new` and needs no change. It makes the app with `engine = "auto"`, which means the same as in lesson 1: the terminal when there is one, the memory engine when there is not. `app.run( "main" )` runs the view `views/main.bxm`.
+`Launcher.bx` was written by `bxtui new` and needs no change. It makes the app with the engine `auto`, which means the same as in lesson 1: the terminal when there is one, the memory engine when there is not. `app.run( "main" )` runs the view `views/main.bxm`.
 
 ## Run it
 
@@ -180,10 +179,10 @@ habits = models.habits
 bxtui run
 ```
 
-Press `d` twice and `q`. `bxtui run` runs `run.bxs`, so `boxlang run.bxs` does the same. In a pipe the app draws one frame and prints it. This script queues the keys on the memory engine, so you can see the result without a terminal. Save it as `check.bxs` in the project folder and run `boxlang check.bxs`.
+Press `d` twice and `q`. `bxtui run` runs `Launcher.bx`, so `boxlang Launcher.bx` does the same. In a pipe the app draws one frame and prints it. This script queues the keys on the memory engine, so you can see the result without a terminal. Save it as `check.bxs` in the project folder and run `boxlang check.bxs`.
 
 ```bx
-app = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 50, height : 8 } )
+app = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits" ).make( { engine : "memory", width : 50, height : 8 } )
 engine = app.terminal().engine()
 engine.send( "d" )
 engine.send( "d" )
@@ -207,7 +206,7 @@ Two habits are done, so the label says `2 of 3 done` and the bar is at 67 percen
 
 ## How the files find each other
 
-- `App( "app", ... )` looks for the folders `config`, `models`, `handlers` and `views` under `app`
+- The `Launcher.bx` makes the app from the folders `config`, `models`, `handlers` and `views` next to it
 - Every file in `models` becomes a model with the name of its file in lower case, so `models.habits` in the view
 - Every public method of a class in `handlers` becomes an action, `habits.complete`
 - Settings from `configure()` are in the view as `settings`

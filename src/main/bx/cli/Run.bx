@@ -1,15 +1,15 @@
 /**
  * `run` starts the app of a folder on the BoxLang JVM.
  *
- * A project made by `new` has a `run.bxs`: that script is the way the app starts (it may start a timer or read saved
- * state), so `run` runs it in a child BoxLang process that owns the terminal, with the folder as its working folder. A folder with
- * only the app folders (`config/Tui.bx`, `models/` ...), such as an example of this repository, has no script: `run` makes the
- * app itself (see AppHost) and runs its `main` view.
+ * A project has a `Launcher.bx` next to its `Application.bx` and its app folders: that file is the entry of the app (it may start
+ * a timer or read saved state), so `run` runs it in a child BoxLang process that owns the terminal, with the project folder as
+ * its working folder. It is the same file that `build` compiles into a native binary. A folder without a `Launcher.bx` is not a
+ * project: `run` says so and names the file.
  *
  * `--debug` is the debug mode of the module: the log (`tui.log`), the `f12` overlay and hot reload of views, components,
  * layouts and themes. `--engine` picks the engine: `tambo` (the real terminal), `memory` (no terminal: one frame is drawn and
- * printed) or `auto`. The script reads the choices from the environment variables `BXTUI_DEBUG` and `BXTUI_ENGINE`, which this
- * verb sets, so `boxlang run.bxs` works with the same two variables.
+ * printed) or `auto`. The Launcher reads the choices from the environment variables `BXTUI_DEBUG` and `BXTUI_ENGINE`, which this
+ * verb sets, so `boxlang Launcher.bx` works with the same two variables.
  */
 class extends="BaseVerb" {
 
@@ -33,7 +33,7 @@ class extends="BaseVerb" {
 				{ name : "engine", display : "--engine=<name>", description : "tambo (the terminal), memory (no terminal, one frame is printed) or auto. Default: auto.", takesValue : true, choices : [ "tambo", "memory", "auto" ] }
 			],
 			examples : [ "run", "run --debug", "run examples/counter --engine=memory" ],
-			note : "Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`."
+			note : "Runs the Launcher.bx of the project. Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`."
 		}
 	}
 
@@ -46,26 +46,9 @@ class extends="BaseVerb" {
 		if ( !static.ENGINES.keyExists( engine ) ) {
 			return fail( "[#engine#] is not an engine. Use tambo, memory or auto." )
 		}
-		var host = new bxModules.bxtui.cli.AppHost()
-		if ( !len( host.find( folder ) ) ) {
-			return fail( "There is no bx-tui app in [#folder#]. Run the command in a project made by `bxtui new`, or give its folder." )
+		if ( !fileExists( folder & "/Launcher.bx" ) ) {
+			return fail( "There is no Launcher.bx in [#folder#]. It is the entry of the app: run the command in a project made by `bxtui new`, or give its folder." )
 		}
-		var module = static.ENGINES[ engine ]
-		if ( fileExists( folder & "/run.bxs" ) ) {
-			return runScript( folder, module )
-		}
-		return runApp( host, folder, module )
-	}
-
-	/**
-	 * Runs run.bxs in a child process that owns the terminal.
-	 *
-	 * @folder The project folder.
-	 * @engine The engine name of the module.
-	 *
-	 * @return { exitCode, message }
-	 */
-	private struct function runScript( required string folder, required string engine ) {
 		var programs = new bxModules.bxtui.cli.support.Programs()
 		var command = []
 		try {
@@ -73,37 +56,14 @@ class extends="BaseVerb" {
 		} catch ( BxTui.NoRuntime e ) {
 			return envFail( e.message )
 		}
-		command.append( "run.bxs" )
-		var environment = { BXTUI_ENGINE : arguments.engine, BXTUI_DEBUG : isOptionSet( "debug" ) ? "1" : "0" }
+		command.append( "Launcher.bx" )
+		var environment = { BXTUI_ENGINE : static.ENGINES[ engine ], BXTUI_DEBUG : isOptionSet( "debug" ) ? "1" : "0" }
 		if ( isOptionSet( "verbose" ) ) {
-			println( "Running " & command.toList( " " ) & " in " & arguments.folder )
+			println( "Running " & command.toList( " " ) & " in " & folder )
 		}
 		var capture = option( "_capture", false ) == true
-		var result = programs.run( command, arguments.folder, capture, environment )
+		var result = programs.run( command, folder, capture, environment )
 		return exitWith( result.exitCode, trim( result.output ) )
-	}
-
-	/**
-	 * Makes the app of a folder with no run.bxs and runs its main view.
-	 *
-	 * @host The AppHost.
-	 * @folder The folder.
-	 * @engine The engine name of the module.
-	 *
-	 * @return { exitCode, message }
-	 */
-	private struct function runApp( required host, required string folder, required string engine ) {
-		var options = { engine : arguments.engine }
-		if ( isOptionSet( "debug" ) ) {
-			options.tui = tui( engine = arguments.engine, debug = true, logLevel = "debug" )
-		}
-		var app = arguments.host.make( arguments.folder, options )
-		app.run( "main" )
-		var message = ""
-		if ( app.terminal().engine().name() == "memory" ) {
-			message = app.terminal().engine().toText( true )
-		}
-		return exitWith( app.exitCode(), message )
 	}
 
 }

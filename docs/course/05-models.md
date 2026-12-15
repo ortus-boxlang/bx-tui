@@ -119,10 +119,10 @@ class extends="bxModules.bxtui.mvc.Model" {
 
 ## Watch the store
 
-A model alone does not draw anything. The app puts every model into a store. Save this as `check.bxs`, next to the `app` folder of the project.
+A model alone does not draw anything. The app puts every model into a store. Save this as `check.bxs`, in the project folder next to `models/`.
 
 ```bx
-habits = new app.models.Habits()
+habits = new models.Habits()
 store = new bxModules.bxtui.mvc.Store()
 store.register( "habits", habits )
 println( "after register, dirty: " & store.dirty() )

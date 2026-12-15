@@ -29,12 +29,21 @@ The scaffold made `tests/specs/AppSpec.bx` for you. Add `tests/specs/HabitsSpec.
 class extends="testbox.system.BaseSpec" {
 
 	/**
+	 * The project folder: two folders above this file.
+	 *
+	 * @return The folder as an absolute path.
+	 */
+	private function projectFolder() {
+		return getCanonicalPath( getDirectoryFromPath( getCurrentTemplatePath() ) & "../.." )
+	}
+
+	/**
 	 * Makes an app on a memory screen, queues the keys and a final q, runs it and returns the app.
 	 *
 	 * @keys The keys to press, one per entry.
 	 */
 	private function play( required array keys ) {
-		var app    = new bxModules.bxtui.mvc.App( "app", { engine : "memory", width : 70, height : 16 } )
+		var app    = new bxModules.bxtui.cli.AppHost().make( projectFolder(), { engine : "memory", width : 70, height : 16 } )
 		var engine = app.terminal().engine()
 		for ( var key in arguments.keys ) {
 			engine.send( key )

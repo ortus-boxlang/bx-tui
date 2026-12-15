@@ -1,16 +1,19 @@
 /**
  * Writes the folders of a new app. Four of the five templates are built from the examples of this repository: the module
  * ships a copy of each example in `cli/bundle` (kept equal to `examples/` by `tools/sync-cli-bundle.bxs` and a spec), and the
- * scaffold is that copy with three changes:
+ * scaffold is that copy with two changes:
  *
- * - the app folders (`config`, `models`, `handlers`, `views`, `layouts`, `components`, `themes`) go into `app/`, next to the
- *   `run.bxs` that starts them, so the dotted path of the app is `app` on the JVM and on [MatchBox](https://matchbox.boxlang.io), and a native build can bake it
  * - the title in `config/Tui.bx` becomes the name of the app
  * - the trailing semicolons of the `.bx` and `.bxm` files are removed, because new code is written without them
  *
- * `Example.bx`, the example's own `run.bxs`, its `tour.txt` and its readme are not copied: the scaffold has its own
- * `run.bxs`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`. The `blank` template is not an example:
- * it is the smallest app that has a model, a handler, a view and a key.
+ * The app folders (`config`, `models`, `handlers`, `views`, `layouts`, `components`, `themes`) go in the root of the project, next
+ * to the two files that start it: `Application.bx` (the settings of the application) and `Launcher.bx` (the entry, a class with
+ * a `main( args )` method that `bxtui run` runs and `bxtui build` compiles). The scaffold has its own `Application.bx` and
+ * `Launcher.bx`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`; the `Example.bx`, `tour.txt` and readme of the
+ * example are not copied. The `blank` template is not an example: it is the smallest app that has a model, a handler, a view and a key.
+ *
+ * What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` for the native target, which
+ * is the only one that is ready: the files of a module target come from a `renderModule()` that sits next to it.
  *
  *   var scaffolder = new Scaffolder()
  *   scaffolder.scaffold( "/work/habits", "habits", "counter", false )
@@ -76,16 +79,38 @@ class {
 	 *
 	 * @template A template name.
 	 * @name The name of the app.
+	 * @target The target of the project: native (the default).
 	 *
 	 * @return A struct of relative path to the text of the file, in the order they are written. The golden screen is not in it: it needs the app to run.
+	 *
+	 * @throws BxTui.UnknownTemplate When there is no such template.
+	 * @throws BxTui.TargetNotReady When the target has no generator yet.
 	 */
-	struct function render( required string template, required string name ) {
+	struct function render( required string template, required string name, string target = "native" ) {
 		if ( !has( arguments.template ) ) {
 			throw( type = "BxTui.UnknownTemplate", message = "There is no template [#arguments.template#]. The templates are: #names().toList( ', ' )#." )
 		}
+		switch ( arguments.target ) {
+			case "native":
+				return renderNative( arguments.template, arguments.name )
+		}
+		throw( type = "BxTui.TargetNotReady", message = new Targets().problem( arguments.target ) )
+	}
+
+	/**
+	 * The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them.
+	 *
+	 * @template A template name that exists.
+	 * @name The name of the app.
+	 *
+	 * @return A struct of relative path to the text of the file.
+	 */
+	private struct function renderNative( required string template, required string name ) {
 		var files = [:]
 		var wanted = arguments.template
 		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
+		files[ "Application.bx" ] = applicationText( arguments.name )
+		files[ "Launcher.bx" ] = launcherText( arguments.template, arguments.name )
 		if ( len( entry.example ) ) {
 			var source = bundleFolder() & "/" & entry.example
 			for ( var file in bundleFiles( entry.example ) ) {
@@ -96,15 +121,13 @@ class {
 				if ( reFind( "\.(bx|bxm)$", file ) ) {
 					text = withoutSemicolons( text )
 				}
-				files[ "app/" & file ] = text
+				files[ file ] = text
 			}
 		} else {
 			for ( var pair in blankFiles( arguments.name ) ) {
 				files[ pair.path ] = pair.text
 			}
 		}
-		files[ "run.bxs" ] = runScript( arguments.template, arguments.name )
-		files[ "run-native.bxs" ] = nativeScript( arguments.template, arguments.name )
 		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
 		files[ "README.md" ] = readmeText( arguments.template, arguments.name )
 		files[ ".gitignore" ] = gitignoreText()
@@ -120,13 +143,15 @@ class {
 	 * @name The name of the app.
 	 * @template A template name.
 	 * @force Whether to overwrite files that are already there.
+	 * @target The target of the project: native (the default).
 	 *
 	 * @return A struct { folder, files, golden } with the relative paths written and whether the golden screen was made.
 	 *
 	 * @throws BxTui.WouldOverwrite When a file exists and force is false.
+	 * @throws BxTui.TargetNotReady When the target has no generator yet.
 	 */
-	struct function scaffold( required string folder, required string name, required string template, boolean force = false ) {
-		var files = render( arguments.template, arguments.name )
+	struct function scaffold( required string folder, required string name, required string template, boolean force = false, string target = "native" ) {
+		var files = render( arguments.template, arguments.name, arguments.target )
 		var root = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
 		if ( !arguments.force ) {
 			var clashes = files.keyArray().filter( path => fileExists( root & "/" & path ) )
@@ -223,46 +248,46 @@ class {
 	}
 
 	/**
-	 * The lines that a template adds to run.bxs before the first screen: the dashboard starts its timer and the todo app reads
+	 * The lines that a template adds to `main()` before the first screen: the dashboard starts its timer and the todo app reads
 	 * what it saved, as their examples do.
 	 *
 	 * @template The template name.
-	 * @name The name of the app.
 	 *
-	 * @return The lines, or an empty string.
+	 * @return The lines, each with its two tabs and a line break, or an empty string.
 	 */
-	private string function startup( required string template, required string name ) {
-		var extra = ""
+	private string function startup( required string template ) {
+		var tab = char( 9 )
+		var nl = char( 10 )
 		if ( arguments.template == "dashboard" ) {
-			extra = "// the dashboard starts its timer here, as the example does" & char( 10 ) & "app.runAction( ""dashboard.start"" )" & char( 10 )
-		} else if ( arguments.template == "todo" ) {
-			extra = "// read the saved tasks and keys, as the example does" & char( 10 ) &
-				"folder = app.settings().folder" & char( 10 ) &
-				"folder = len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( ""#arguments.name#"" )" & char( 10 ) &
-				"app.store().model( ""todos"" ).load( folder )" & char( 10 ) &
-				"app.load( folder )" & char( 10 )
+			return tab & tab & "// the dashboard starts its timer here, before the first screen" & nl &
+				tab & tab & "app.runAction( ""dashboard.start"" )" & nl
 		}
-		return extra
+		if ( arguments.template == "todo" ) {
+			return tab & tab & "// read the saved tasks and keys, which the model and `app.save()` wrote last time" & nl &
+				tab & tab & "var folder = app.settings().folder" & nl &
+				tab & tab & "folder = len( folder ) ? folder : bxModules.bxtui.mvc.AppLoader::configFolder( app.name() )" & nl &
+				tab & tab & "app.store().model( ""todos"" ).load( folder )" & nl &
+				tab & tab & "app.load( folder )" & nl
+		}
+		return ""
 	}
 
 	/**
-	 * @template The template name.
 	 * @name The name of the app.
 	 *
-	 * @return The text of run-native.bxs, the entry of the binary that `bxtui build` makes: the same start as run.bxs, with the classes and the compiled templates that `build` bakes into the binary
+	 * @return The text of Application.bx: the name of the application and a note about mappings and datasources
 	 */
-	private string function nativeScript( required string template, required string name ) {
+	private string function applicationText( required string name ) {
 		var nl = char( 10 )
-		return "// #arguments.name#: the entry of the native binary that `bxtui build` makes with MatchBox (https://matchbox.boxlang.io)." & nl &
-			"// The classes (Baked::factory) and the compiled views (Baked::manifest) are made by the build, in app/baked." & nl &
-			"import app.baked.Baked" & nl &
-			"engineName = getSystemSetting( ""BXTUI_ENGINE"", ""auto"" )" & nl &
-			"app = new bxModules.bxtui.mvc.App( ""app"", { engine : engineName, factory : Baked::factory, manifest : Baked::manifest() } )" & nl &
-			startup( arguments.template, arguments.name ) &
-			"app.run( ""main"" )" & nl &
-			"// Without a terminal (a pipe, CI) the memory engine draws one frame: print it" & nl &
-			"if ( app.terminal().engine().name() == ""memory"" ) {" & nl &
-			"	println( app.terminal().engine().toText( true ) )" & nl &
+		var tab = char( 9 )
+		return "/**" & nl &
+			" * The application settings of #arguments.name#. The runtime reads this file when `Launcher.bx` starts, on the BoxLang JVM and in a" & nl &
+			" * native binary built with [MatchBox](https://matchbox.boxlang.io) (RUST)." & nl &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "this.name = ""#arguments.name#""" & nl & nl &
+			tab & "// Mappings and datasources are declared here (this.mappings, this.datasources) once MatchBox (RUST) honors them." & nl &
+			tab & "// Until then the app reaches its own classes by relative paths, such as new models.Thing()." & nl & nl &
 			"}" & nl
 	}
 
@@ -270,26 +295,41 @@ class {
 	 * @template The template name.
 	 * @name The name of the app.
 	 *
-	 * @return The text of run.bxs
+	 * @return The text of Launcher.bx, the entry of the project: `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it
 	 */
-	private string function runScript( required string template, required string name ) {
-		var extra = startup( arguments.template, arguments.name )
-		return "// #arguments.name#: run it from this folder with `bxtui run`, or without the command line:" & char( 10 ) &
-			"//   boxlang run.bxs" & char( 10 ) &
-			"//   matchbox --module build/module run.bxs" & char( 10 ) &
-			"// Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & char( 10 ) &
-			"engineName = getSystemSetting( ""BXTUI_ENGINE"", ""auto"" )" & char( 10 ) &
-			"options = { engine : engineName }" & char( 10 ) &
-			"if ( getSystemSetting( ""BXTUI_DEBUG"", """" ) == ""1"" ) {" & char( 10 ) &
-			"	options.tui = tui( engine = engineName, debug = true, logLevel = ""debug"" )" & char( 10 ) &
-			"}" & char( 10 ) &
-			"app = new bxModules.bxtui.mvc.App( ""app"", options )" & char( 10 ) &
-			extra &
-			"app.run( ""main"" )" & char( 10 ) &
-			"// Without a terminal (a pipe, CI) the memory engine draws one frame: print it" & char( 10 ) &
-			"if ( app.terminal().engine().name() == ""memory"" ) {" & char( 10 ) &
-			"	println( app.terminal().engine().toText( true ) )" & char( 10 ) &
-			"}" & char( 10 )
+	private string function launcherText( required string template, required string name ) {
+		var nl = char( 10 )
+		var tab = char( 9 )
+		return "/**" & nl &
+			" * The entry of #arguments.name#. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it." & nl &
+			" * Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & nl &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed." & nl &
+			tab & " *" & nl &
+			tab & " * @args The arguments of the command line. The app takes none." & nl &
+			tab & " */" & nl &
+			tab & "function main( args ) {" & nl &
+			tab & tab & "var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), ""#arguments.name#"", bakedApp() )" & nl &
+			tab & tab & "var app = launch.make()" & nl &
+			startup( arguments.template ) &
+			tab & tab & "app.run( ""main"" )" & nl &
+			tab & tab & "launch.show( app )" & nl &
+			tab & "}" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * What `bxtui build` baked into the binary: the classes and the compiled views. There is nothing to bake when the app runs from its folder." & nl &
+			tab & " *" & nl &
+			tab & " * @return A struct { factory, manifest }, or an empty struct." & nl &
+			tab & " */" & nl &
+			tab & "private function bakedApp() {" & nl &
+			tab & tab & "try {" & nl &
+			tab & tab & tab & "return { factory : baked.Baked::factory, manifest : baked.Baked::manifest() }" & nl &
+			tab & tab & "} catch ( any problem ) {" & nl &
+			tab & tab & tab & "return {}" & nl &
+			tab & tab & "}" & nl &
+			tab & "}" & nl & nl &
+			"}" & nl
 	}
 
 	/**
@@ -347,25 +387,26 @@ class {
 		return "## #arguments.name#" & nl & nl &
 			"A bx-tui app made with `bxtui new --template=#arguments.template#`. #entry.description#" & nl & nl &
 			"```text" & nl &
-			"app/" & nl &
-			"  config/Tui.bx    settings, theme, keymap and palette labels" & nl &
-			"  models/          state: each file is a model, named after its file" & nl &
-			"  handlers/        actions: every public method is handler.method" & nl &
-			"  views/main.bxm   the screen" & nl &
-			"run.bxs            starts the app on the JVM" & nl &
-			"run-native.bxs     the entry of the native binary (bxtui build)" & nl &
-			"tests/specs/       TestBox specs, and tests/golden/ the screens they compare" & nl &
+			"Launcher.bx       the entry: bxtui run starts it, bxtui build compiles it" & nl &
+			"Application.bx    the settings of the application" & nl &
+			"config/Tui.bx     settings, theme, keymap and palette labels" & nl &
+			"models/           state: each file is a model, named after its file" & nl &
+			"handlers/         actions: every public method is handler.method" & nl &
+			"views/main.bxm    the screen" & nl &
+			"tests/specs/      TestBox specs, and tests/golden/ the screens they compare" & nl &
 			"```" & nl & nl &
 			"#### Commands" & nl & nl &
 			"```bash" & nl &
-			"bxtui run                    ## run it" & nl &
+			"bxtui run                    ## run it: the Launcher.bx on the BoxLang JVM" & nl &
 			"bxtui run --debug            ## with the log, the f12 overlay and hot reload" & nl &
 			"bxtui test                   ## run the specs and the golden screens" & nl &
 			"bxtui test --update-golden   ## accept the screens as they are now" & nl &
 			"bxtui lint                   ## check the views and the keys" & nl &
 			"bxtui actions                ## list every action and what is bound to it" & nl &
 			"bxtui add handler orders     ## add a handler, model, view, layout, component or theme" & nl &
+			"bxtui build                  ## a native binary with MatchBox, from the Launcher.bx" & nl &
 			"```" & nl & nl &
+			"`bxtui build` compiles the `Launcher.bx` with [MatchBox](https://matchbox.boxlang.io) (RUST), and needs `matchbox` on the PATH." & nl & nl &
 			"The specs need [TestBox](https://www.ortussolutions.com/products/testbox): `box install` puts it in `testbox/`." & nl
 	}
 
@@ -373,7 +414,7 @@ class {
 	 * @return The text of .gitignore
 	 */
 	private string function gitignoreText() {
-		return "testbox/" & nl() & "tui.log" & nl() & "build/" & nl() & "app/baked/" & nl()
+		return "testbox/" & nl() & "tui.log" & nl() & "build/" & nl()
 	}
 
 	/**
@@ -496,10 +537,10 @@ class {
 			tab & "<bx:button id=""greet"" label=""Greet"" x-on:click=""main.greet"" height=""1"" />" & nl &
 			"</bx:panel>" & nl
 		return [
-			{ path : "app/config/Tui.bx", text : config },
-			{ path : "app/models/Greeting.bx", text : model },
-			{ path : "app/handlers/Main.bx", text : handler },
-			{ path : "app/views/main.bxm", text : view }
+			{ path : "config/Tui.bx", text : config },
+			{ path : "models/Greeting.bx", text : model },
+			{ path : "handlers/Main.bx", text : handler },
+			{ path : "views/main.bxm", text : view }
 		]
 	}
 

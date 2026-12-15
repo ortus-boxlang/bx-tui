@@ -38,7 +38,7 @@
 <span class="bt-s1">$</span> BXTOP_PROVIDER=fake build/native/bxtop
 
 <span class="bt-c1">## or run it on the JVM</span>
-<span class="bt-s1">$</span> boxlang examples/bxtop/run.bxs</pre></div>
+<span class="bt-s1">$</span> boxlang examples/bxtop/Launcher.bx</pre></div>
 </section>
 
 <section class="bt-wrap bt-sec" style="padding-bottom:96px">

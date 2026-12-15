@@ -8,11 +8,12 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh t
 
 ## Run
 
-From the root of the repository:
+With the module installed or built (`build/module`):
 
 ```bash
-boxlang examples/todo/run.bxs
-matchbox --module build/module examples/todo/run.bxs
+boxlang examples/todo/Launcher.bx
+matchbox --module build/module examples/todo/Launcher.bx
+bxtui build examples/todo     # a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST)
 ```
 
 Tasks and keys are saved in `~/.config/todo` (or `XDG_CONFIG_HOME`, `APPDATA` on Windows) and read again at the next start. Set `folder` in `config/Tui.bx` to use another folder.
@@ -47,6 +48,6 @@ Tasks and keys are saved in `~/.config/todo` (or `XDG_CONFIG_HOME`, `APPDATA` on
 
 ## Quirks
 
-- Run from the repository root.
+- The `Launcher.bx` finds its folders next to itself, so the example runs from any folder. The specs use `Example.bx`, whose class names start with `examples.`, so they run from the repository root.
 - The closure view builder (`ui.panel(...)`) has no methods for the polyfill controls, so the form is built with `Elements::make( "form", ... )`.
 - Keys such as `n` and `d` are off while a form or a modal is open, and a text field takes letters before the keymap does.

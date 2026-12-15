@@ -1,5 +1,5 @@
 /**
- * Starts the bxtop example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw at compile
+ * Starts the bxtop example. The specs go through here (`Launcher.bx` is the entry of the example), so MatchBox, which only creates classes it saw at compile
  * time, gets its class names from one place. This is also where the data provider is chosen.
  */
 class {
@@ -70,8 +70,8 @@ class {
 	 * @options More options for the App: engine, width, height, tui, environment, and these of the example: provider (auto, linux,
 	 *          macos or fake, or a provider object; the default is the environment variable BXTOP_PROVIDER, else auto), seed (of the fake provider, or
 	 *          BXTOP_SEED), interval (milliseconds between samples, or BXTOP_INTERVAL; 0 or manual takes a sample only on r), theme
-	 *          start (true starts the timer, as run.bxs does) and quick (true shows the first screen at once and takes the first
-	 *          readings after it, as run.bxs does; without it, and in manual mode, make() waits for the first readings, so the
+	 *          start (true starts the timer, as Launcher.bx does) and quick (true shows the first screen at once and takes the first
+	 *          readings after it, as Launcher.bx does; without it, and in manual mode, make() waits for the first readings, so the
 	 *          first screen has numbers).
 	 *
 	 * @return An App.

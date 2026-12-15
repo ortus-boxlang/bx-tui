@@ -71,14 +71,15 @@ class extends="testbox.system.BaseSpec" {
 				expect( trim( ran.output ) ).toBe( "hello" )
 			} );
 
-			it( "AppHost finds the app in the folder or in its app folder, and keeps one root for a folder", () => {
+			it( "AppHost finds the app in the project folder, and keeps one root for a folder", () => {
 				var host = new bxModules.bxtui.cli.AppHost()
 				var flat = Cli::fixture( "lint-good" )
 				expect( host.find( flat ) ).toBe( flat )
 				Cli::run( [ "new", "nested", "--template=blank" ], { cwd : work } )
-				expect( host.find( work & "/nested" ) ).toBe( work & "/nested/app" )
+				expect( host.find( work & "/nested" ) ).toBe( work & "/nested" )
 				expect( host.find( work ) ).toBe( "" )
-				expect( host.mount( work & "/nested/app" ) ).toBe( host.mount( work & "/nested/app" ) )
+				expect( host.mount( work & "/nested" ) ).toBe( host.mount( work & "/nested" ) )
+				expect( host.mount( work & "/nested" ) ).toBe( "nested" )
 			} );
 
 		} );

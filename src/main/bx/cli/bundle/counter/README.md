@@ -17,11 +17,12 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh c
 
 ## Run
 
-From the root of the repository, with the module installed or built (`build/module`):
+With the module installed or built (`build/module`):
 
 ```bash
-boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
+bxtui build examples/counter     # a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST)
 ```
 
 Without a terminal (a pipe, CI) the example draws one frame on the memory engine and prints it.
@@ -38,7 +39,7 @@ Without a terminal (a pipe, CI) the example draws one frame on the memory engine
 | Toast | `handlers/Counter.bx` | A toast every 10th count, `context.toast( text, level, milliseconds )` |
 | View, layout | `views/main.bxm`, `layouts/frame.bxm` | Tags: `card`, `label`, `progress`, `sparkline`, `logview`, `badge`, `button`, `spacer` |
 | Themes | `themes/*.json` | `night` and `sunset` (`t` switches). A theme is a JSON file of tokens, so a control never holds a color |
-| Run on both | `Example.bx`, `run.bxs` | MatchBox only creates classes it saw at compile time, so `Example.factory` names them |
+| Entry | `Launcher.bx`, `Application.bx` | `Launcher.bx` is a class with a `main( args )` method that starts the app. MatchBox only creates classes it saw at compile time, so its `classes()` names them. `Application.bx` holds the application name |
 
 ## Keys
 
@@ -59,6 +60,6 @@ Without a terminal (a pipe, CI) the example draws one frame on the memory engine
 
 ## Quirks
 
-- Run from the repository root: classes are found from the working folder.
+- The `Launcher.bx` finds its folders next to itself, so the example runs from any folder. The specs use `Example.bx`, whose class names start with `examples.`, so they run from the repository root.
 - Themes are loaded in file name order, and a theme can only extend one that was loaded before it. `sunset` extends `night`, and a theme called `dawn` would not find its parent.
 - A palette lists every public handler method, including helpers such as `counter.closeHelp`. Name them in `labels`; they cannot be hidden.

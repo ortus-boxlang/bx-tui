@@ -94,8 +94,8 @@ Write the same tree as tags in a view and the app folder takes care of models, a
 Eight small apps live in `examples/`: a counter, a todo list, a dashboard, a wizard, a terminal pane, a chat, a settings screen and a system monitor (bxtop). Each runs on both runtimes:
 
 ```bash
-boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
 ```
 
 See [Examples](guides/examples.md) for what each shows. Press `ctrl+c` to leave any app.

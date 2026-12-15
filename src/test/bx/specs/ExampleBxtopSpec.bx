@@ -75,7 +75,7 @@ class extends="testbox.system.BaseSpec" {
 				expect( found ).toBe( [] );
 			} );
 			it( "has the files the other examples have", () => {
-				for ( var name in [ "run.bxs", "Example.bx", "README.md", "config/Tui.bx", "handlers/Bxtop.bx", "layouts/frame.bxm", "views/main.bxm", "themes/night.json", "themes/ember.json" ] ) {
+				for ( var name in [ "Launcher.bx", "Application.bx", "Example.bx", "README.md", "config/Tui.bx", "handlers/Bxtop.bx", "layouts/frame.bxm", "views/main.bxm", "themes/night.json", "themes/ember.json" ] ) {
 					expect( fileExists( root() & "/examples/bxtop/" & name ) ).toBeTrue( name );
 				}
 			} );

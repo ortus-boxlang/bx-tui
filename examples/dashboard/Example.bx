@@ -1,5 +1,5 @@
 /**
- * Starts the dashboard example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * Starts the dashboard example. The specs go through here (`Launcher.bx` is the entry of the example), so MatchBox, which only creates classes it saw
  * at compile time, gets its class names from one place.
  */
 class {
@@ -23,7 +23,7 @@ class {
 	/**
 	 * Makes the app.
 	 *
-	 * @options More options for the App: engine, width, height, tui, environment, and start (true starts the timer, as run.bxs does).
+	 * @options More options for the App: engine, width, height, tui, environment, and start (true starts the timer, as Launcher.bx does).
 	 *
 	 * @return An App.
 	 */

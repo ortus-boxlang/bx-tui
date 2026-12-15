@@ -32,6 +32,9 @@ class {
 	/** The Tui session the app draws and reads input through. */
 	property name="session";
 
+	/** The name given in the options, or an empty string. */
+	property name="appName" type="string";
+
 	/** The name of the theme in use. */
 	property name="activeTheme" type="string";
 
@@ -89,10 +92,11 @@ class {
 	/**
 	 * Loads the app and builds everything it needs. Nothing is drawn yet.
 	 *
-	 * @root    The dotted path of the app folder.
-	 * @options directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead).
+	 * @root    The dotted path of the app folder, or an empty string when the folders of the app are next to the Launcher.bx that starts it (the classes then have relative names, see Launch).
+	 * @options name (the name of the app, which names the folder of the saved keys; default: the last part of the root), directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead).
 	 */
 	function init( required string root, struct options = {} ) {
+		variables.appName = arguments.options.name ?: "";
 		variables.loaded = bxModules.bxtui.mvc.AppLoader::load( arguments.root, arguments.options.directory ?: "", arguments.options.environment ?: "", arguments.options.factory ?: javacast( "null", 0 ), arguments.options.manifest ?: javacast( "null", 0 ) );
 		variables.assetSet       = new bxModules.bxtui.mvc.Assets( variables.loaded.directory, replace( arguments.root, ".", "/", "all" ), arguments.options.resources ?: javacast( "null", 0 ) );
 		variables.storeInstance  = new bxModules.bxtui.mvc.Store();
@@ -579,9 +583,9 @@ class {
 	}
 
 	/**
-	 * The app name: the title setting is for people, so this is the last part of the root, in lower case.
+	 * The app name: the `name` option when it was given, else the last part of the root, in lower case. The title setting is for people.
 	 */
-	function name() { return lCase( listLast( variables.loaded.root, "." ) ); }
+	function name() { return lCase( len( variables.appName ) ? variables.appName : listLast( variables.loaded.root, "." ) ); }
 
 	/**
 	 * Saves the key bindings and the theme name to tui.json in a folder.

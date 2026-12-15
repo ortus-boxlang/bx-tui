@@ -23,7 +23,19 @@ Only JSON and small resources are read. A class is never read and a view is neve
 
 ## Build
 
-The module's own build recipe is one script, `bin/build-native.sh`. Run it from the root of the repository:
+A project made by `bxtui new` builds with one command, which does the bake and the build on a copy of the project:
+
+```bash
+cd habits
+bxtui build                      # writes build/habits
+build/habits
+```
+
+`bxtui build` compiles the `Launcher.bx` of the project, which is a class with a `main( args )` method: [MatchBox](https://matchbox.boxlang.io) (RUST) takes a class as the entry of a native build and runs its `main`. The entry must be that class itself. A script that only does `new Launcher().main( [] )` does not build ("Can only instantiate classes"). The binary runs from any folder, with the project folder hidden, and passes its arguments to `main`.
+
+`bxtui build --target=native` is the same thing, and the only target that is ready; `--target=module` arrives in a follow up.
+
+The examples of this repository have class names that start with `examples.` (the bxtop example is built from the root of the repository), so they use the module's own recipe, one script, `bin/build-native.sh`. Run it from the root of the repository:
 
 ```bash
 MATCHBOX=/path/to/matchbox bin/build-native.sh examples.bxtop      # writes build/native/bxtop
@@ -41,7 +53,7 @@ matchbox --module /tmp/stage/bxtui bin/bxtui-bake.bxs examples.bxtop
 
 # 3. build, with the module embedded and the baked resources packed
 matchbox --target native --module /tmp/stage/bxtui --resources examples/bxtop/baked/resources \
-         --output build/native/bxtop examples/bxtop/run-native.bxs
+         --output build/native/bxtop examples/bxtop/Launcher.bx
 ```
 
 `bin/bxtui-bake.bxs` runs on BoxLang too (`boxlang bin/bxtui-bake.bxs examples.bxtop`) and writes the same files. Bake again after every change of a view, layout, component, theme, model or handler. The output folder, `baked/`, is generated and git-ignored.
@@ -53,25 +65,50 @@ examples/bxtop/baked/
   views/main.bxm            the view after ViewCompiler: a plain template
   layouts/frame.bxm
   components/...
-  resources/examples/bxtop/themes/night.json     theme files, under the dotted path of the app
+  resources/examples/bxtop/themes/night.json     theme files, under the dotted path of the app (resources/themes/... for an app with no root)
   Baked.bx                  manifest() and factory( className )
 ```
 
 `Baked.bx` is a class with two static functions. `manifest()` returns the class names, the template names and the include path of the baked folder. `factory( className )` is a `switch` of literal `new` calls, so the [MatchBox](https://matchbox.boxlang.io) build sees every class and compiles it in ([MatchBox](https://matchbox.boxlang.io) only creates classes it saw at build time).
 
-### The entry script
+### The entry: `Launcher.bx`
 
-The entry script of the binary starts the app with the manifest and the factory:
+The entry of the binary is the `Launcher.bx` of the app. It is the same file that runs on the JVM: when the build baked the app it passes the manifest and the factory, and when it did not (the JVM, from source) it passes nothing and the App scans the folder as always:
 
 ```boxlang
-import examples.bxtop.Example
-import examples.bxtop.baked.Baked
+class {
 
-app = Example::make( { start : true, factory : Baked::factory, manifest : Baked::manifest() } )
-app.run( "main" )
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits", bakedApp() )
+		var app = launch.make()
+		app.run( "main" )
+		launch.show( app )
+	}
+
+	private function bakedApp() {
+		try {
+			return { factory : baked.Baked::factory, manifest : baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return {}
+		}
+	}
+
+}
 ```
 
-`examples/bxtop/run-native.bxs` is a complete one. Without a `manifest` option the App scans the folder as always.
+`baked.Baked` is the class the baker writes into the `baked` folder next to the Launcher. The classes of the app have relative names (`config.Tui`, `models.Habits`), which both runtimes resolve from the folder of the Launcher, so the app has no dotted root. `examples/bxtop/Launcher.bx` is the same shape with the dotted names of that example.
+
+### How the app root is found
+
+The same project runs three ways, and the dotted root of the app is decided the same way in each:
+
+| How it runs | The classes | The folder of the app |
+| --- | --- | --- |
+| `Launcher.bx` on the BoxLang JVM (`bxtui run`, `boxlang Launcher.bx`) | created from their relative names, found from the folder of the Launcher, whatever the working folder is | the folder of the Launcher, which it gives as `directory` |
+| `Launcher.bx` on [MatchBox](https://matchbox.boxlang.io) (RUST), from source | only the classes the program names by a literal `new` can be created, so the app needs its `Baked.bx` or a factory of its own | the same |
+| A native binary | the baked factory, whose literal `new config.Tui()` calls were compiled in | gone: the binary reads the packed resources instead |
+
+The commands that run in the process of the command line (`test`, `lint`, `actions`, `record`) cannot start a Launcher, so `AppHost` registers the project folder under a generated mapping name and gives the `App` that name as its root. A binary cannot mount folders, which is why the Launcher never does.
 
 ## How the pieces fit
 
@@ -113,7 +150,8 @@ https://downloads.ortussolutions.com/ortussolutions/boxlang-modules/bx-tui/bxtop
 ## Limits
 
 - The baked templates are included by their path under the working folder, such as `/examples/bxtop/baked/views/main.bxm`. `/` is the working folder in a program run from source and in a [MatchBox](https://matchbox.boxlang.io) build, and the build keys the templates it packs by that path, so the binary finds them from any folder. Bake and build from the same folder (`bin/build-native.sh` does, from the root of the repository). A build folder outside the working folder has no such path: give the baker `--include`.
-- `run-native.bxs` runs from source from the same folder, the root of the repository, with the same paths.
+- `examples/bxtop/Launcher.bx` runs from source from the same folder, the root of the repository, with the same paths.
+- A project folder is not the working folder of a build made by `bxtui build`: the build copies the project to a temporary folder, bakes there and runs MatchBox there, so the baked templates are always under the working folder of the build. The binary finds them by that path from any folder.
 - The [MatchBox](https://matchbox.boxlang.io) build also packs the raw `views/*.bxm` of the app (it packs every template under the entry script's folder). They are not used.
 - A template the program writes while it runs cannot be compiled: the runner has no compiler. That is why the baker exists.
 - Hot reload of views and `debug` mode work only from source. A binary has no files to watch for views.
