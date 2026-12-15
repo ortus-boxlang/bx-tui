@@ -440,10 +440,15 @@ ln -sf /usr/local/lib/demo.app/Contents/MacOS/demo /usr/local/bin/demo-link
 exit 0
 POST
 	chmod +x "$s/postinstall"
-	timed pkgbuild-link pkgbuild --root "$r" --identifier io.boxlang.bxtui.demo.cli --version "$APPV" --scripts "$s" "$D/demo-cli-$LEG.pkg"
+	# a .app in the payload is a relocatable bundle: installer would move it onto the demo.app of the other pkg in /Applications. Pin it.
+	pkgbuild --analyze --root "$r" "$W/components.plist"
+	local n i
+	n=$( grep -c RootRelativeBundlePath "$W/components.plist" )
+	for (( i = 0; i < n; i++ )); do /usr/libexec/PlistBuddy -c "Set :$i:BundleIsRelocatable false" "$W/components.plist"; done
+	timed pkgbuild-link pkgbuild --root "$r" --component-plist "$W/components.plist" --identifier io.boxlang.bxtui.demo.cli --version "$APPV" --scripts "$s" "$D/demo-cli-$LEG.pkg"
 	rec_size "pkg-link-demo-cli-$LEG.pkg" "$( sz "$D/demo-cli-$LEG.pkg" )" file
 	sudo installer -pkg "$D/demo-cli-$LEG.pkg" -target /
-	ls -la /usr/local/bin/demo /usr/local/bin/demo-link
+	ls -la /usr/local/lib/demo.app/Contents/MacOS /usr/local/bin/demo /usr/local/bin/demo-link
 	cat /usr/local/bin/demo
 	verify pkg-link-wrapper-usr-local-bin-demo /usr/local/bin/demo
 	verify pkg-link-symlink-usr-local-bin-demo-link /usr/local/bin/demo-link || echo "symlinked launcher failed, recorded"
