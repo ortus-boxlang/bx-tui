@@ -39,6 +39,7 @@ Start with [Getting started](../getting-started.md). Lookup pages (controls, the
 - [Examples](examples.md): eight apps that run on both runtimes
 - [Command line](command-line.md): `bxtui` makes, runs, checks, builds and records an app
 - [Native binaries](native-binaries.md): bake an app and build it as one [MatchBox](https://matchbox.boxlang.io) (RUST) binary
+- [Packaging an app](packaging.md): the two targets, a native binary and a BoxLang module for ForgeBox
 - [Version files](../reference/version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
 - [The replay gallery](replay-gallery.md): how the recordings of the site are declared, played and recorded again
 

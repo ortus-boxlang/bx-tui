@@ -12,8 +12,10 @@
  * `Launcher.bx`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`; the `Example.bx`, `tour.txt` and readme of the
  * example are not copied. The `blank` template is not an example: it is the smallest app that has a model, a handler, a view and a key.
  *
- * What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` for the native target, which
- * is the only one that is ready: the files of a module target come from a `renderModule()` that sits next to it.
+ * What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` or `renderModule()`. Both write the
+ * same app folders, spec and `Launcher.bx` shape. The module target adds `ModuleConfig.bx` (whose `main( args )` calls the Launcher)
+ * and a `box.json` of type `boxlang-modules`, leaves out `Application.bx` (a module has a `ModuleConfig.bx` instead) and names the app
+ * classes through the module mapping, `bxModules.<name>`, instead of by relative paths (see ModuleApp).
  *
  *   var scaffolder = new Scaffolder()
  *   scaffolder.scaffold( "/work/habits", "habits", "counter", false )
@@ -79,12 +81,12 @@ class {
 	 *
 	 * @template A template name.
 	 * @name The name of the app.
-	 * @target The target of the project: native (the default).
+	 * @target The target of the project: native (the default) or module.
 	 *
 	 * @return A struct of relative path to the text of the file, in the order they are written. The golden screen is not in it: it needs the app to run.
 	 *
 	 * @throws BxTui.UnknownTemplate When there is no such template.
-	 * @throws BxTui.TargetNotReady When the target has no generator yet.
+	 * @throws BxTui.TargetNotReady When the target has no generator, or the name cannot name a module.
 	 */
 	struct function render( required string template, required string name, string target = "native" ) {
 		if ( !has( arguments.template ) ) {
@@ -93,6 +95,8 @@ class {
 		switch ( arguments.target ) {
 			case "native":
 				return renderNative( arguments.template, arguments.name )
+			case "module":
+				return renderModule( arguments.template, arguments.name )
 		}
 		throw( type = "BxTui.TargetNotReady", message = new Targets().problem( arguments.target ) )
 	}
@@ -107,10 +111,57 @@ class {
 	 */
 	private struct function renderNative( required string template, required string name ) {
 		var files = [:]
-		var wanted = arguments.template
-		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
 		files[ "Application.bx" ] = applicationText( arguments.name )
 		files[ "Launcher.bx" ] = launcherText( arguments.template, arguments.name )
+		files.append( appFiles( arguments.template, arguments.name ) )
+		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
+		files[ "README.md" ] = readmeText( arguments.template, arguments.name )
+		files[ ".gitignore" ] = gitignoreText()
+		files[ "box.json" ] = boxJsonText( arguments.name )
+		return files
+	}
+
+	/**
+	 * The files of a project for the module target: the app folders in the root as in a native project, a `Launcher.bx` that reaches
+	 * the app through the module mapping, a `ModuleConfig.bx` that calls it, and a `box.json` that ForgeBox and `bx-module install` read.
+	 *
+	 * @template A template name that exists.
+	 * @name The name of the app. The mapping of the module is made from it (see ModuleApp).
+	 *
+	 * @return A struct of relative path to the text of the file.
+	 *
+	 * @throws BxTui.TargetNotReady When no module name can be made from the name.
+	 */
+	private struct function renderModule( required string template, required string name ) {
+		var modules = new ModuleApp()
+		var named = modules.mappingFor( arguments.name )
+		if ( len( named.problem ) ) {
+			throw( type = "BxTui.TargetNotReady", message = named.problem )
+		}
+		var files = [:]
+		files[ "ModuleConfig.bx" ] = moduleConfigText( arguments.name, named.mapping )
+		files[ "Launcher.bx" ] = launcherText( arguments.template, arguments.name, "module", named.mapping )
+		files.append( appFiles( arguments.template, arguments.name ) )
+		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
+		files[ "README.md" ] = moduleReadmeText( arguments.template, arguments.name, named.mapping )
+		files[ ".gitignore" ] = gitignoreText()
+		files[ "box.json" ] = moduleBoxJsonText( arguments.name, named.mapping, modules.slugFor( arguments.name ) )
+		return files
+	}
+
+	/**
+	 * The files of the app itself, the same for every target: the folders of the example (with the title and the semicolons
+	 * fixed), or the four files of the blank template.
+	 *
+	 * @template A template name that exists.
+	 * @name The name of the app.
+	 *
+	 * @return A struct of relative path to the text of the file.
+	 */
+	private struct function appFiles( required string template, required string name ) {
+		var files = [:]
+		var wanted = arguments.template
+		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
 		if ( len( entry.example ) ) {
 			var source = bundleFolder() & "/" & entry.example
 			for ( var file in bundleFiles( entry.example ) ) {
@@ -128,10 +179,6 @@ class {
 				files[ pair.path ] = pair.text
 			}
 		}
-		files[ "tests/specs/AppSpec.bx" ] = specText( arguments.template, arguments.name )
-		files[ "README.md" ] = readmeText( arguments.template, arguments.name )
-		files[ ".gitignore" ] = gitignoreText()
-		files[ "box.json" ] = boxJsonText( arguments.name )
 		return files
 	}
 
@@ -143,7 +190,7 @@ class {
 	 * @name The name of the app.
 	 * @template A template name.
 	 * @force Whether to overwrite files that are already there.
-	 * @target The target of the project: native (the default).
+	 * @target The target of the project: native (the default) or module.
 	 *
 	 * @return A struct { folder, files, golden } with the relative paths written and whether the golden screen was made.
 	 *
@@ -292,32 +339,32 @@ class {
 	}
 
 	/**
+	 * The Launcher.bx of both targets: one class with a `main( args )` that makes the app, runs the main view and prints the frame
+	 * of the memory engine. Only two lines differ. A native Launcher gives `Launch` no root (the classes have relative names) and
+	 * reads what `bxtui build` baked; a module Launcher gives it the module mapping (`bxModules.<name>`), because the classes of
+	 * a module are found through it, and has nothing baked.
+	 *
 	 * @template The template name.
 	 * @name The name of the app.
+	 * @target native or module.
+	 * @mapping The mapping of the module, for the module target.
 	 *
-	 * @return The text of Launcher.bx, the entry of the project: `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it
+	 * @return The text of Launcher.bx, the entry of the project
 	 */
-	private string function launcherText( required string template, required string name ) {
+	private string function launcherText( required string template, required string name, string target = "native", string mapping = "" ) {
 		var nl = char( 10 )
 		var tab = char( 9 )
-		return "/**" & nl &
-			" * The entry of #arguments.name#. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it." & nl &
-			" * Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & nl &
-			" */" & nl &
-			"class {" & nl & nl &
-			tab & "/**" & nl &
-			tab & " * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed." & nl &
-			tab & " *" & nl &
-			tab & " * @args The arguments of the command line. The app takes none." & nl &
-			tab & " */" & nl &
-			tab & "function main( args ) {" & nl &
-			tab & tab & "var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), ""#arguments.name#"", bakedApp() )" & nl &
-			tab & tab & "var app = launch.make()" & nl &
-			startup( arguments.template ) &
-			tab & tab & "app.run( ""main"" )" & nl &
-			tab & tab & "launch.show( app )" & nl &
-			tab & "}" & nl & nl &
-			tab & "/**" & nl &
+		var module = arguments.target == "module"
+		var intro = module
+			? " * The entry of #arguments.name#. `ModuleConfig.main()` calls it, so `boxlang module:#arguments.mapping#` and the `#arguments.mapping#` command start it." & nl &
+				" * Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & nl
+			: " * The entry of #arguments.name#. `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it." & nl &
+				" * Set BXTUI_DEBUG=1 for debug mode (the log, the f12 overlay and hot reload of views) and BXTUI_ENGINE=memory to draw without a terminal." & nl
+		var make = module
+			? tab & tab & "var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), ""#arguments.mapping#"", {}, ""bxModules.#arguments.mapping#"" )" & nl
+			: tab & tab & "var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), ""#arguments.name#"", bakedApp() )" & nl
+		var baked = module ? "" :
+			nl & tab & "/**" & nl &
 			tab & " * What `bxtui build` baked into the binary: the classes and the compiled views. There is nothing to bake when the app runs from its folder." & nl &
 			tab & " *" & nl &
 			tab & " * @return A struct { factory, manifest }, or an empty struct." & nl &
@@ -328,6 +375,68 @@ class {
 			tab & tab & "} catch ( any problem ) {" & nl &
 			tab & tab & tab & "return {}" & nl &
 			tab & tab & "}" & nl &
+			tab & "}" & nl
+		return "/**" & nl &
+			intro &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed." & nl &
+			tab & " *" & nl &
+			tab & " * @args The arguments of the command line. The app takes none." & nl &
+			tab & " */" & nl &
+			tab & "function main( args ) {" & nl &
+			make &
+			tab & tab & "var app = launch.make()" & nl &
+			startup( arguments.template ) &
+			tab & tab & "app.run( ""main"" )" & nl &
+			tab & tab & "launch.show( app )" & nl &
+			tab & "}" & nl &
+			baked & nl &
+			"}" & nl
+	}
+
+	/**
+	 * @name The name of the app, for the comments.
+	 * @mapping The mapping of the module: its name and the command that runs it.
+	 *
+	 * @return The text of ModuleConfig.bx: the descriptor BoxLang reads, and a `main( args )` that calls the Launcher
+	 */
+	private string function moduleConfigText( required string name, required string mapping ) {
+		var nl = char( 10 )
+		var tab = char( 9 )
+		return "/**" & nl &
+			" * #arguments.name# as a BoxLang module. BoxLang reads this class when it registers the module: `boxlang module:#arguments.mapping#` runs" & nl &
+			" * `main()`, and `bx-module install` makes a `#arguments.mapping#` command that does the same." & nl &
+			" *" & nl &
+			" * The app itself is in `Launcher.bx` and the folders next to it. This file only describes the module and calls the Launcher." & nl &
+			" */" & nl &
+			"class {" & nl & nl &
+			tab & "/** The version of the module. Keep it equal to the version in box.json: `bxtui build --target=module` checks it. */" & nl &
+			tab & "this.version = ""0.1.0""" & nl & nl &
+			tab & "/** The name of the module: the BoxLang mapping bxModules.#arguments.mapping#, and the name `boxlang module:<name>` looks for. Lower case letters and digits. */" & nl &
+			tab & "this.mapping = ""#arguments.mapping#""" & nl & nl &
+			tab & "/** What the module does, shown by module listings. */" & nl &
+			tab & "this.description = ""A bx-tui terminal app.""" & nl & nl &
+			tab & "/** bx-tui must be active before this module. */" & nl &
+			tab & "this.dependencies = [ ""bxtui"" ]" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * Called by the module service when the module is registered." & nl &
+			tab & " */" & nl &
+			tab & "function configure() {" & nl &
+			tab & tab & "settings = {}" & nl &
+			tab & "}" & nl & nl &
+			tab & "/**" & nl &
+			tab & " * The entry of `boxlang module:#arguments.mapping#`. BoxLang passes only the words after the module name." & nl &
+			tab & " *" & nl &
+			tab & " * @args What was typed after the command." & nl &
+			tab & " */" & nl &
+			tab & "function main( args = [] ) {" & nl &
+			tab & tab & "if ( arguments.args.len() && [ ""--version"", ""-v"" ].contains( arguments.args[ 1 ] ) ) {" & nl &
+			tab & tab & tab & "println( ""#arguments.mapping# v"" & this.version )" & nl &
+			tab & tab & tab & "return" & nl &
+			tab & tab & "}" & nl &
+			tab & tab & "new bxModules.#arguments.mapping#.Launcher().main( arguments.args )" & nl &
 			tab & "}" & nl & nl &
 			"}" & nl
 	}
@@ -408,6 +517,82 @@ class {
 			"```" & nl & nl &
 			"`bxtui build` compiles the `Launcher.bx` with [MatchBox](https://matchbox.boxlang.io) (RUST), and needs `matchbox` on the PATH." & nl & nl &
 			"The specs need [TestBox](https://www.ortussolutions.com/products/testbox): `box install` puts it in `testbox/`." & nl
+	}
+
+	/**
+	 * @template The template name.
+	 * @name The name of the app.
+	 * @mapping The mapping of the module.
+	 *
+	 * @return The text of README.md of a module project
+	 */
+	private string function moduleReadmeText( required string template, required string name, required string mapping ) {
+		var nl = char( 10 )
+		var wanted = arguments.template
+		var entry = static.CATALOG.filter( item => item.name == wanted )[ 1 ]
+		return "## #arguments.name#" & nl & nl &
+			"A bx-tui app made with `bxtui new --template=#arguments.template# --target=module`. #entry.description# It is a BoxLang module: `boxlang module:#arguments.mapping#` runs it." & nl & nl &
+			"```text" & nl &
+			"ModuleConfig.bx   the module: its name (this.mapping), its version and main( args ), which calls the Launcher" & nl &
+			"Launcher.bx       the entry: makes the app and runs it" & nl &
+			"box.json          what ForgeBox and bx-module install read: slug, version, the command, dependencies" & nl &
+			"config/Tui.bx     settings, theme, keymap and palette labels" & nl &
+			"models/           state: each file is a model, named after its file" & nl &
+			"handlers/         actions: every public method is handler.method" & nl &
+			"views/main.bxm    the screen" & nl &
+			"tests/specs/      TestBox specs, and tests/golden/ the screens they compare" & nl &
+			"```" & nl & nl &
+			"#### Commands" & nl & nl &
+			"```bash" & nl &
+			"bxtui run                    ## run it: boxlang module:#arguments.mapping# with this folder registered as the module" & nl &
+			"bxtui run --debug            ## with the log, the f12 overlay and hot reload" & nl &
+			"bxtui test                   ## run the specs and the golden screens" & nl &
+			"bxtui lint                   ## check the views and the keys" & nl &
+			"bxtui add handler orders     ## add a handler, model, view, layout, component or theme" & nl &
+			"bxtui build --target=module  ## build/#new ModuleApp().slugFor( arguments.name )#-0.1.0.zip, ready for ForgeBox" & nl &
+			"```" & nl & nl &
+			"#### Install" & nl & nl &
+			"Once the zip is published on ForgeBox (`box publish`), anyone installs it with `bx-module install #new ModuleApp().slugFor( arguments.name )#`, which also installs bx-tui, and runs it with the `#arguments.mapping#` command or `boxlang module:#arguments.mapping#`." & nl & nl &
+			"The specs need [TestBox](https://www.ortussolutions.com/products/testbox): `box install` puts it in `testbox/`." & nl
+	}
+
+	/**
+	 * @name The name of the app.
+	 * @mapping The mapping of the module.
+	 * @slug The slug of the package.
+	 *
+	 * @return The text of box.json of a module project
+	 */
+	private string function moduleBoxJsonText( required string name, required string mapping, required string slug ) {
+		var tab = char( 9 )
+		var nl = char( 10 )
+		return "{" & nl &
+			tab & """name"": ""#arguments.name#""," & nl &
+			tab & """slug"": ""#arguments.slug#""," & nl &
+			tab & """version"": ""0.1.0""," & nl &
+			tab & """shortDescription"": ""A bx-tui terminal app.""," & nl &
+			tab & """type"": ""boxlang-modules""," & nl &
+			tab & """boxlang"": {" & nl &
+			tab & tab & """minimumVersion"": ""1.20.0""," & nl &
+			tab & tab & """moduleName"": ""#arguments.mapping#""," & nl &
+			tab & tab & """executable"": ""#arguments.mapping#""" & nl &
+			tab & "}," & nl &
+			tab & """dependencies"": {" & nl &
+			tab & tab & """bx-tui"": ""*""" & nl &
+			tab & "}," & nl &
+			tab & """devDependencies"": {" & nl &
+			tab & tab & """testbox"": ""*""" & nl &
+			tab & "}," & nl &
+			tab & """installPaths"": {" & nl &
+			tab & tab & """testbox"": ""testbox/""" & nl &
+			tab & "}," & nl &
+			tab & """ignore"": [" & nl &
+			tab & tab & """**/.*""," & nl &
+			tab & tab & """tests/**""," & nl &
+			tab & tab & """testbox/**""," & nl &
+			tab & tab & """build/**""" & nl &
+			tab & "]" & nl &
+			"}" & nl
 	}
 
 	/**

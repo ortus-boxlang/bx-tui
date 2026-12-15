@@ -28,6 +28,13 @@ class extends="testbox.system.BaseSpec" {
 				expect( launch.options( { engine : "memory" } ).engine ).toBe( "memory" )
 			} );
 
+			it( "gives App no dotted root by default, and the module mapping for the Launcher of a module", () => {
+				var plain = new bxModules.bxtui.mvc.Launch( work, "habits" )
+				expect( plain.getRoot() ).toBe( "" )
+				var inModule = new bxModules.bxtui.mvc.Launch( work, "habits", {}, "bxModules.habits" )
+				expect( inModule.getRoot() ).toBe( "bxModules.habits" )
+			} );
+
 			it( "passes the baked factory and manifest, and either alone", () => {
 				var factory = ( className ) => className
 				var both = new bxModules.bxtui.mvc.Launch( work, "habits", { factory : factory, manifest : { config : true } } ).options()
@@ -48,12 +55,12 @@ class extends="testbox.system.BaseSpec" {
 
 		describe( "Targets", () => {
 
-			it( "knows native and module, and that only native is ready", () => {
+			it( "knows native and module, and that both are ready", () => {
 				var targets = new bxModules.bxtui.cli.Targets()
 				expect( targets.names() ).toBe( [ "native", "module" ] )
 				expect( targets.defaultName() ).toBe( "native" )
 				expect( targets.isReady( "native" ) ).toBeTrue()
-				expect( targets.isReady( "module" ) ).toBeFalse()
+				expect( targets.isReady( "module" ) ).toBeTrue()
 				expect( targets.pick( "" ) ).toBe( "native" )
 				expect( targets.pick( "module" ) ).toBe( "module" )
 			} );
@@ -62,15 +69,15 @@ class extends="testbox.system.BaseSpec" {
 				var targets = new bxModules.bxtui.cli.Targets()
 				expect( targets.problem( "" ) ).toBe( "" )
 				expect( targets.problem( "native" ) ).toBe( "" )
-				expect( targets.problem( "module" ) ).toInclude( "module target is not available yet" )
-				expect( targets.problem( "module" ) ).toInclude( "follow up" )
+				expect( targets.problem( "module" ) ).toBe( "" )
 				expect( targets.problem( "jar" ) ).toBe( "[jar] is not a target. Use native or module." )
 			} );
 
 			it( "makes the scaffold refuse a target that has no generator", () => {
 				var scaffolder = new bxModules.bxtui.cli.Scaffolder()
-				expect( () => scaffolder.render( "blank", "x", "module" ) ).toThrow( "BxTui.TargetNotReady" )
+				expect( () => scaffolder.render( "blank", "x", "jar" ) ).toThrow( "BxTui.TargetNotReady" )
 				expect( scaffolder.render( "blank", "x", "native" ).keyExists( "Launcher.bx" ) ).toBeTrue()
+				expect( scaffolder.render( "blank", "x", "module" ).keyExists( "ModuleConfig.bx" ) ).toBeTrue()
 			} );
 
 		} );

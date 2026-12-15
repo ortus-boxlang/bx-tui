@@ -78,15 +78,16 @@ class extends="testbox.system.BaseSpec" {
 				expect( fileRead( work & "/l-counter/Launcher.bx", "utf-8" ) ).notToInclude( "runAction" )
 			} );
 
-			it( "takes --target=native like the default and stops for --target=module", () => {
+			it( "takes --target=native like the default, and --target=module makes a module project", () => {
 				var native = Cli::run( [ "new", "t-native", "--template=blank", "--target=native" ], { cwd : work } )
 				expect( native.exit ).toBe( 0, native.out )
 				expect( fileExists( work & "/t-native/Launcher.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/t-native/ModuleConfig.bx" ) ).toBeFalse()
 				var module = Cli::run( [ "new", "t-module", "--template=blank", "--target=module" ], { cwd : work } )
-				expect( module.exit ).toBe( 1 )
-				expect( module.out ).toInclude( "module target is not available yet" )
-				expect( module.out ).toInclude( "follow up" )
-				expect( directoryExists( work & "/t-module" ) ).toBeFalse()
+				expect( module.exit ).toBe( 0, module.out )
+				expect( module.out ).toInclude( "boxlang module:tmodule" )
+				expect( fileExists( work & "/t-module/ModuleConfig.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/t-module/Application.bx" ) ).toBeFalse()
 				var unknown = Cli::run( [ "new", "t-zip", "--template=blank", "--target=zip" ], { cwd : work } )
 				expect( unknown.exit ).toBe( 1 )
 				expect( unknown.out ).toInclude( "[zip] is not a target. Use native or module." )

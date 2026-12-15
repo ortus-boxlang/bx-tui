@@ -21,7 +21,7 @@ for cmd in bxtui
     complete -c $cmd -n __bxtui_needs_verb -a 'actions' -d 'List the actions with their keys, buttons and palette entries'
     complete -c $cmd -n __bxtui_needs_verb -a 'add' -d 'Add a model, handler, view, layout, component or theme'
     complete -c $cmd -n __bxtui_needs_verb -a 'agents' -d 'Write the instruction files for AI coding agents'
-    complete -c $cmd -n __bxtui_needs_verb -a 'build' -d 'Build the app as a native binary'
+    complete -c $cmd -n __bxtui_needs_verb -a 'build' -d 'Build the app as a native binary or a BoxLang module'
     complete -c $cmd -n __bxtui_needs_verb -a 'completions' -d 'Print the tab completion script of a shell'
     complete -c $cmd -n __bxtui_needs_verb -a 'doctor' -d 'Check the environment and say how to fix it'
     complete -c $cmd -n __bxtui_needs_verb -a 'examples' -d 'List the bundled examples, or copy one out'
@@ -46,6 +46,7 @@ for cmd in bxtui
     complete -c $cmd -n '__bxtui_using_verb agents' -a 'sync'
     complete -c $cmd -n '__bxtui_using_verb build' -l output -r
     complete -c $cmd -n '__bxtui_using_verb build' -l target -x -a 'native module'
+    complete -c $cmd -n '__bxtui_using_verb build' -l tests
     complete -c $cmd -n '__bxtui_using_verb build' -a '(__fish_complete_directories)'
     complete -c $cmd -n '__bxtui_using_verb completions' -a 'bash zsh fish powershell'
     complete -c $cmd -n '__bxtui_using_verb doctor' -l json

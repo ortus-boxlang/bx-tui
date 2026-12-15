@@ -309,11 +309,11 @@ class extends="testbox.system.BaseSpec" {
 				expect( result.out ).toInclude( "https://matchbox.boxlang.io" )
 			} );
 
-			it( "build checks --target: native is the default, module says it comes later, anything else is not a target", () => {
+			it( "build checks --target: native is the default, module needs a module project, anything else is not a target", () => {
 				var project = scaffold( "counter" )
 				var module = Cli::run( [ "build", "--target=module" ], { cwd : project } )
 				expect( module.exit ).toBe( 1 )
-				expect( module.out ).toInclude( "module target is not available yet" )
+				expect( module.out ).toInclude( "There is no ModuleConfig.bx" )
 				var unknown = Cli::run( [ "build", "--target=jar" ], { cwd : project } )
 				expect( unknown.exit ).toBe( 1 )
 				expect( unknown.out ).toInclude( "[jar] is not a target. Use native or module." )

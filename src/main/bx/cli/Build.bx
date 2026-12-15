@@ -1,7 +1,13 @@
 /**
- * `build` makes the project of a folder into the kind of thing `--target` names. Only `native` is ready: a native binary that
- * [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`. `--target=module` is accepted by the command line and
- * says that it arrives in a follow up (see Targets): its builder takes the place of `buildModule` next to `buildNative`.
+ * `build` makes the project of a folder into the kind of thing `--target` names:
+ *
+ * - `native`: a native binary that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`
+ * - `module`: a zip of the project as a BoxLang module, named `<slug>-<version>.zip`, ready for ForgeBox (`box publish`) or a
+ *   downloads site. The files of the module sit at the top level of the zip, as in every module zip, because `bx-module install`
+ *   unzips it into `modules/<slug>`. It holds the module and its app, and no build output, no tests (unless `--tests`), no
+ *   `testbox/` and no hidden folders. The layout is checked first (see ModuleApp).
+ *
+ * The native target needs `matchbox`; the module target needs nothing but this module.
  *
  * The native build works on a copy of the project, so the folder of the person is never filled with generated files, and `bxtui run`
  * never finds a stale `baked/` folder next to the `Launcher.bx`. In the copy it
@@ -26,14 +32,15 @@ class extends="BaseVerb" {
 			name : "build",
 			group : "BUILD & RUN",
 			position : 2,
-			description : "Build the app as a native binary",
+			description : "Build the app as a native binary or a BoxLang module",
 			usage : "[dir] [options]",
 			options : [
-				{ name : "target", display : "--target=<kind>", description : "What to build: native (a binary), or module (arrives in a follow up). Default: native.", takesValue : true, choices : new Targets().names() },
-				{ name : "output", display : "--output=<name>", description : "The file to write, relative to the project folder. Default: build/<project name>.", takesValue : true }
+				{ name : "target", display : "--target=<kind>", description : "What to build: native (a binary) or module (a zip for ForgeBox). Default: native.", takesValue : true, choices : new Targets().names() },
+				{ name : "output", display : "--output=<name>", description : "native: the file to write. module: the folder to write the zip in, or a file that ends in .zip. Relative to the project folder. Default: build/<project name> and build/.", takesValue : true },
+				{ name : "tests", description : "module only: put tests/ in the zip. Default: it is left out." }
 			],
-			examples : [ "build", "build --target=native", "build --output=bin/habits", "build habits --verbose" ],
-			note : "Compiles the Launcher.bx of the project. Needs matchbox on the PATH. The binary needs no BoxLang, no module folder and no app folder."
+			examples : [ "build", "build --target=native", "build --output=bin/habits", "build --target=module", "build --target=module --output=dist", "build habits --verbose" ],
+			note : "native compiles the Launcher.bx of the project and needs matchbox on the PATH; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else."
 		}
 	}
 
@@ -50,6 +57,8 @@ class extends="BaseVerb" {
 		switch ( targets.pick( trim( option( "target" ) ) ) ) {
 			case "native":
 				return buildNative( folder )
+			case "module":
+				return buildModule( folder )
 		}
 		return fail( "There is no builder for the target." )
 	}
@@ -99,6 +108,106 @@ class extends="BaseVerb" {
 			if ( directoryExists( stage ) ) {
 				directoryDelete( stage, true )
 			}
+		}
+	}
+
+	/**
+	 * Zips a module project. The zip is written to a temporary file first and moved into place, so a failed build never leaves a
+	 * half written zip where the last good one was.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return { exitCode, message }
+	 */
+	private struct function buildModule( required string folder ) {
+		var folder = arguments.folder
+		var module = new ModuleApp().inspect( folder )
+		if ( module.problems.len() ) {
+			return fail( "[#folder#] is not a complete module:" & char( 10 ) & module.problems.map( problem => "  " & problem ).toList( char( 10 ) ) )
+		}
+		var output = trim( option( "output" ) )
+		var zipName = module.slug & "-" & module.version & ".zip"
+		var target = ""
+		if ( !len( output ) ) {
+			target = folder & "/build/" & zipName
+		} else {
+			var absolute = reFind( "^(/|[A-Za-z]:)", output ) ? output : folder & "/" & output
+			target = reFindNoCase( "\.zip$", absolute ) ? absolute : reReplace( absolute, "/+$", "" ) & "/" & zipName
+		}
+		var files = moduleFiles( folder, target, isOptionSet( "tests" ) )
+		directoryCreate( getDirectoryFromPath( target ), true, true )
+		var partial = target & ".part"
+		try {
+			writeZip( folder, files, partial )
+			if ( fileExists( target ) ) {
+				fileDelete( target )
+			}
+			fileMove( partial, target )
+		} finally {
+			if ( fileExists( partial ) ) {
+				fileDelete( partial )
+			}
+		}
+		var lines = []
+		if ( isOptionSet( "verbose" ) ) {
+			lines.append( files.map( file => "  " & file ), true )
+		}
+		lines.append( "Built the module [#module.mapping#] #module.version#: #files.len()# files in #target#" )
+		lines.append( "Install it with `bx-module install #module.slug#` once it is on ForgeBox (`box publish`), or unzip it into modules/#module.slug#." )
+		return done( lines.toList( char( 10 ) ), { output : target, files : files, mapping : module.mapping, slug : module.slug, version : module.version } )
+	}
+
+	/**
+	 * The files of a module zip: everything in the project except what a module does not ship (build output, TestBox, hidden
+	 * files and folders, the log, and `tests/` unless asked for).
+	 *
+	 * @folder The project folder.
+	 * @zip The zip that is being written, which is never part of itself.
+	 * @tests Whether tests/ goes in.
+	 *
+	 * @return Relative paths with forward slashes, sorted.
+	 */
+	private array function moduleFiles( required string folder, required string zip, required boolean tests ) {
+		var skipped = [ "build", "baked", "testbox", "node_modules", "boxlang_modules", "tui.log" ]
+		if ( !arguments.tests ) {
+			skipped.append( "tests" )
+		}
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		var zipPath = replace( arguments.zip, char( 92 ), "/", "all" )
+		return new bxModules.bxtui.cli.support.Files().list( arguments.folder ).filter( file => {
+			if ( base & "/" & file == zipPath ) {
+				return false
+			}
+			for ( var part in listToArray( file, "/" ) ) {
+				if ( left( part, 1 ) == "." ) {
+					return false
+				}
+			}
+			var top = listFirst( file, "/" )
+			return !skipped.contains( top )
+		} )
+	}
+
+	/**
+	 * Writes a zip with the files in the order given, forward slashes and a fixed time, so the same project gives the same zip.
+	 *
+	 * @folder The project folder.
+	 * @files Relative paths.
+	 * @target The zip file to write.
+	 */
+	private function writeZip( required string folder, required array files, required string target ) {
+		var out = createObject( "java", "java.io.FileOutputStream" ).init( arguments.target )
+		var zip = createObject( "java", "java.util.zip.ZipOutputStream" ).init( out )
+		try {
+			for ( var file in arguments.files ) {
+				var entry = createObject( "java", "java.util.zip.ZipEntry" ).init( file )
+				entry.setTime( javacast( "long", 315532800000 ) )
+				zip.putNextEntry( entry )
+				zip.write( fileReadBinary( arguments.folder & "/" & file ) )
+				zip.closeEntry()
+			}
+		} finally {
+			zip.close()
 		}
 	}
 

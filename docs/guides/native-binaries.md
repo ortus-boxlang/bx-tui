@@ -33,7 +33,7 @@ build/habits
 
 `bxtui build` compiles the `Launcher.bx` of the project, which is a class with a `main( args )` method: [MatchBox](https://matchbox.boxlang.io) (RUST) takes a class as the entry of a native build and runs its `main`. The entry must be that class itself. A script that only does `new Launcher().main( [] )` does not build ("Can only instantiate classes"). The binary runs from any folder, with the project folder hidden, and passes its arguments to `main`.
 
-`bxtui build --target=native` is the same thing, and the only target that is ready; `--target=module` arrives in a follow up.
+`bxtui build --target=native` is the same thing. The other target, `--target=module`, zips the app as a BoxLang module and needs no MatchBox: see [Packaging an app](packaging.md).
 
 The examples of this repository have class names that start with `examples.` (the bxtop example is built from the root of the repository), so they use the module's own recipe, one script, `bin/build-native.sh`. Run it from the root of the repository:
 

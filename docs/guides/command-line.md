@@ -39,7 +39,7 @@ habits/
 
 The app folders are in the root of the project, so there is no dotted path to get right: the Launcher finds `config/Tui.bx` next to itself. Every verb finds the app there.
 
-`--target` says what the project becomes. `native` is the default and the only one that is ready: `bxtui new habits --target=native` is the same as `bxtui new habits`, and `bxtui build --target=native` makes the binary. `--target=module` (a BoxLang module that carries the app, with a `ModuleConfig.bx` in place of the `Launcher.bx`) is accepted and stops with a message, because it arrives in a follow up.
+`--target` says what the project becomes. `native` is the default: `bxtui new habits --target=native` is the same as `bxtui new habits`, and `bxtui build --target=native` makes the binary. `--target=module` makes a BoxLang module that carries the app: the same `Launcher.bx` and app folders, a `ModuleConfig.bx` (whose `main( args )` calls the Launcher) and a `box.json` of type `boxlang-modules` in place of `Application.bx`. `bxtui build --target=module` zips it as `build/<slug>-<version>.zip` for ForgeBox, and `bxtui run` runs it as `boxlang module:<name>`. The name of a module is lower case letters and digits, so `bxtui new My_Habits --target=module` makes the module `myhabits`. [Packaging an app](packaging.md) has the layout and the commands of both targets.
 
 `bxtui examples` lists the examples, and `bxtui examples counter --copy=counter-copy` copies one out as it is in the repository. To start from someone else's app, `bxtui new habits --repo=owner/repo` downloads a GitHub repository and `--forgebox=<slug>` a ForgeBox package; the download must hold a bx-tui app.
 
@@ -51,7 +51,7 @@ The app folders are in the root of the project, so there is no dotted path to ge
 | Check | `bxtui lint` | Compiles every view, and checks that each key of the keymap and each `x-on` target of a tag is an action that a handler has |
 | See | `bxtui actions` | Lists each action with its keys, buttons, events and command palette label |
 | Test | `bxtui test` | Runs the specs in `tests/specs` on the memory engine and compares the golden screens. `--update-golden` accepts the screens as they are now |
-| Ship | `bxtui build` | Bakes a copy of the app and compiles its `Launcher.bx` into a native binary with `matchbox --target native` |
+| Ship | `bxtui build` | Bakes a copy of the app and compiles its `Launcher.bx` into a native binary with `matchbox --target native`. `--target=module` zips a module project for ForgeBox |
 
 `lint` and `test` exit with 1 when they find a problem, so they work in CI. A missing program (TestBox for `test`, `matchbox` for `build`) exits with 2.
 
