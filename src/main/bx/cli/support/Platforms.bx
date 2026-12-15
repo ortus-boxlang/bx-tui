@@ -1,0 +1,213 @@
+/**
+ * The operating systems and processor architectures a native binary can be built for, and which one this machine is.
+ *
+ * [MatchBox](https://matchbox.boxlang.io) (RUST) ships a runner for five platforms, and these are the five this class knows. Every other
+ * part of the command line asks it, so the names, the Rust target triples (what `matchbox --target` takes) and the names of
+ * the MatchBox downloads are written once:
+ *
+ * | os | arch | Rust target | MatchBox download |
+ * | --- | --- | --- | --- |
+ * | linux | x86_64 | x86_64-unknown-linux-gnu | matchbox-linux-x64 |
+ * | linux | aarch64 | aarch64-unknown-linux-gnu | matchbox-linux-arm64 |
+ * | macos | x86_64 | x86_64-apple-darwin | matchbox-macos-x64 |
+ * | macos | aarch64 | aarch64-apple-darwin | matchbox-macos-arm64 |
+ * | windows | x86_64 | x86_64-pc-windows-msvc | matchbox-windows-x64.exe |
+ *
+ * `plan()` turns what a person typed (`--os` and `--arch`) into the pairs to build. A value that is left out means the same as this
+ * machine, so `bxtui build --os=all` builds every operating system for the architecture of this machine, and `--os=all --arch=all`
+ * builds every supported pair. `outputName()` names the file of a pair: `<app>-<os>-<arch>`, with `.exe` on Windows.
+ *
+ * A spec gives the constructor a host such as `macos-aarch64`, so no spec depends on the machine it runs on.
+ */
+class {
+
+	/** The machine this runs on, as { os, arch }. */
+	property name="hostPair" type="struct";
+
+	static {
+		/** The supported pairs, in the order they are built and listed. */
+		CATALOG = [
+			{ os : "linux", arch : "x86_64", triple : "x86_64-unknown-linux-gnu", asset : "matchbox-linux-x64", ext : "" },
+			{ os : "linux", arch : "aarch64", triple : "aarch64-unknown-linux-gnu", asset : "matchbox-linux-arm64", ext : "" },
+			{ os : "macos", arch : "x86_64", triple : "x86_64-apple-darwin", asset : "matchbox-macos-x64", ext : "" },
+			{ os : "macos", arch : "aarch64", triple : "aarch64-apple-darwin", asset : "matchbox-macos-arm64", ext : "" },
+			{ os : "windows", arch : "x86_64", triple : "x86_64-pc-windows-msvc", asset : "matchbox-windows-x64.exe", ext : ".exe" }
+		]
+	}
+
+	/**
+	 * @host The host to assume, written os-arch (for example linux-aarch64). Empty means this machine.
+	 */
+	function init( string host = "" ) {
+		variables.hostPair = len( arguments.host ) ? { os : listFirst( arguments.host, "-" ), arch : listRest( arguments.host, "-" ) } : detect()
+		return this
+	}
+
+	/**
+	 * @return The operating system names, in order: linux, macos, windows
+	 */
+	array function osNames() {
+		var seen = []
+		for ( var pair in static.CATALOG ) {
+			if ( !seen.contains( pair.os ) ) {
+				seen.append( pair.os )
+			}
+		}
+		return seen
+	}
+
+	/**
+	 * @return The architecture names, in order: x86_64, aarch64
+	 */
+	array function archNames() {
+		var seen = []
+		for ( var pair in static.CATALOG ) {
+			if ( !seen.contains( pair.arch ) ) {
+				seen.append( pair.arch )
+			}
+		}
+		return seen
+	}
+
+	/**
+	 * @return Every supported pair
+	 */
+	array function pairs() {
+		return duplicate( static.CATALOG )
+	}
+
+	/**
+	 * @os An operating system name.
+	 * @arch An architecture name.
+	 *
+	 * @return The pair, or an empty struct when MatchBox has no runner for that combination.
+	 */
+	struct function pairOf( required string os, required string arch ) {
+		for ( var pair in static.CATALOG ) {
+			if ( pair.os == arguments.os && pair.arch == arguments.arch ) {
+				return duplicate( pair )
+			}
+		}
+		return {}
+	}
+
+	/**
+	 * @return The machine this runs on: { os, arch }
+	 */
+	struct function host() {
+		return duplicate( variables.hostPair )
+	}
+
+	/**
+	 * @return The pair of this machine, or an empty struct when MatchBox has no runner for it
+	 */
+	struct function hostTarget() {
+		return pairOf( variables.hostPair.os, variables.hostPair.arch )
+	}
+
+	/**
+	 * @pair A pair from pairs().
+	 *
+	 * @return Whether it is this machine
+	 */
+	boolean function isHost( required struct pair ) {
+		return arguments.pair.os == variables.hostPair.os && arguments.pair.arch == variables.hostPair.arch
+	}
+
+	/**
+	 * @pair A pair from pairs().
+	 *
+	 * @return How a person says it: linux x86_64
+	 */
+	string function label( required struct pair ) {
+		return arguments.pair.os & " " & arguments.pair.arch
+	}
+
+	/**
+	 * Turns `--os` and `--arch` into the pairs to build.
+	 *
+	 * @os The value of `--os`: linux, macos, windows, all, or an empty string for this machine.
+	 * @arch The value of `--arch`: x86_64, aarch64, all, or an empty string for this machine.
+	 *
+	 * @return { problem, explicit, targets }. problem is an empty string when the request is fine, else a sentence. explicit is true when
+	 * either flag was given. targets are the pairs, in the order of pairs(). Without a problem there is always at least one.
+	 */
+	struct function plan( string os = "", string arch = "" ) {
+		var wantOs = lCase( trim( arguments.os ) )
+		var wantArch = lCase( trim( arguments.arch ) )
+		var explicit = len( wantOs ) > 0 || len( wantArch ) > 0
+		var problem = checkName( "--os", wantOs, osNames() ) & checkName( "--arch", wantArch, archNames() )
+		if ( len( problem ) ) {
+			return { problem : trim( problem ), explicit : explicit, targets : [] }
+		}
+		var host = variables.hostPair
+		if ( !len( wantOs ) ) {
+			wantOs = host.os
+		}
+		if ( !len( wantArch ) ) {
+			wantArch = host.arch
+		}
+		var found = static.CATALOG.filter( pair => ( wantOs == "all" || pair.os == wantOs ) && ( wantArch == "all" || pair.arch == wantArch ) )
+		if ( !found.len() ) {
+			var fixed = wantOs != "all" && wantArch != "all"
+			return {
+				problem : fixed && explicit
+					? "MatchBox has no runner for #wantOs# #wantArch#. The supported pairs are: #supported()#."
+					: "MatchBox has no native runner for #wantOs# #wantArch#, so there is nothing to build for this machine. Pass --os and --arch (the supported pairs are: #supported()#).",
+				explicit : explicit,
+				targets : []
+			}
+		}
+		return { problem : "", explicit : explicit, targets : duplicate( found ) }
+	}
+
+	/**
+	 * @pair A pair from pairs().
+	 * @app The name of the app.
+	 *
+	 * @return The file name of the binary: `<app>-<os>-<arch>`, with `.exe` for Windows
+	 */
+	string function outputName( required struct pair, required string app ) {
+		return arguments.app & "-" & arguments.pair.os & "-" & arguments.pair.arch & arguments.pair.ext
+	}
+
+	/**
+	 * @return The supported pairs as a sentence: linux x86_64, linux aarch64 ...
+	 */
+	string function supported() {
+		return static.CATALOG.map( pair => label( pair ) ).toList( ", " )
+	}
+
+	/**
+	 * @flag The flag, for the sentence.
+	 * @value What was typed, in lower case. Empty is fine.
+	 * @names The names it may be, besides all.
+	 *
+	 * @return An empty string, or a sentence that says what is wrong
+	 */
+	private string function checkName( required string flag, required string value, required array names ) {
+		if ( !len( arguments.value ) || arguments.value == "all" || arguments.names.contains( arguments.value ) ) {
+			return ""
+		}
+		var hints = { arm64 : "aarch64", amd64 : "x86_64", x64 : "x86_64", darwin : "macos", mac : "macos", osx : "macos", win : "windows", win32 : "windows" }
+		var hint = hints.keyExists( arguments.value ) ? " Did you mean #hints[ arguments.value ]#?" : ""
+		return "[#arguments.value#] is not a value of #arguments.flag#. Use #arguments.names.toList( ', ' )# or all.#hint# "
+	}
+
+	/**
+	 * @return The machine as the runtime reports it, in the names of this class
+	 */
+	private struct function detect() {
+		var name = lCase( server.os.name ?: "" )
+		var os = findNoCase( "windows", name ) ? "windows" : ( findNoCase( "mac", name ) || findNoCase( "darwin", name ) ? "macos" : "linux" )
+		var raw = lCase( createObject( "java", "java.lang.System" ).getProperty( "os.arch" ) )
+		var arch = raw
+		if ( raw == "amd64" || raw == "x86_64" || raw == "x64" ) {
+			arch = "x86_64"
+		} else if ( raw == "aarch64" || raw == "arm64" ) {
+			arch = "aarch64"
+		}
+		return { os : os, arch : arch }
+	}
+
+}

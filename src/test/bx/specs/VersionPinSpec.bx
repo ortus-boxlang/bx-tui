@@ -1,0 +1,358 @@
+import src.test.bx.support.Cli;
+import bxModules.bxtui.cli.support.VersionPin;
+import bxModules.bxtui.cli.support.MatchBoxRelease;
+import bxModules.bxtui.cli.support.Platforms;
+
+/**
+ * Specs for the `.bvmrc` of a native project: how the file is read (versions, `latest`, `snapshot`, comments, blank, junk,
+ * missing), how a pin becomes a MatchBox download, and what `bxtui new`, `bxtui build` and `bxtui doctor` do with it. No spec
+ * touches the network: the two calls of MatchBoxRelease are replaced, and the downloaded "matchbox" is a small shell script.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * @return The text of a fake matchbox that answers --version and writes its --output file
+	 */
+	private string function fakeMatchBox( string version = "1.0.0-snapshot+331" ) {
+		var nl = char( 10 )
+		return "##!/bin/sh" & nl & "if [ ""$1"" = ""--version"" ]; then echo ""matchbox version " & arguments.version & """; exit 0; fi" & nl & "echo ""$@"" > ""$PWD/../matchbox.args""" & nl & "echo built > ""$8""" & nl
+	}
+
+	/**
+	 * @path Where to write it.
+	 * @text What to write.
+	 */
+	private function writeExecutable( required string path, required string text ) {
+		fileWrite( arguments.path, arguments.text )
+		createObject( "java", "java.io.File" ).init( arguments.path ).setExecutable( true )
+	}
+
+	/**
+	 * @text The text a fake download writes.
+	 *
+	 * @return The SHA256 of it, as a SHA256SUMS line for the linux x86_64 download
+	 */
+	private string function sumsFor( required string text, string file = "matchbox-linux-x64" ) {
+		return lCase( hash( arguments.text.getBytes( "UTF-8" ), "SHA-256" ) ) & "  " & arguments.file & char( 10 )
+	}
+
+	/**
+	 * Makes a MatchBoxRelease whose network is a struct of address to answer.
+	 *
+	 * @cache The cache folder.
+	 * @texts { address : { status, body } }
+	 * @downloaded An array the fake download adds each address to.
+	 * @content What a download writes.
+	 */
+	private function release( required string cache, required struct texts, required array downloaded, string content = "" ) {
+		var made = new MatchBoxRelease( new Platforms( "linux-x86_64" ), arguments.cache )
+		var texts = arguments.texts
+		var downloaded = arguments.downloaded
+		var content = arguments.content
+		made.setTextCaller( ( url ) => texts[ url ] ?: { status : 404, body : "" } )
+		made.setDownloadCaller( ( url, dest ) => {
+			downloaded.append( url )
+			fileWrite( dest, content )
+			return { status : 200 }
+		} )
+		return made
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		var base = "https://downloads.ortussolutions.com/ortussolutions/matchbox"
+
+		describe( "VersionPin", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "reads a version, a snapshot version and the two channel words", () => {
+				var pin = new VersionPin()
+				expect( pin.parse( "1.0.0" ) ).toBe( { valid : true, kind : "version", value : "1.0.0", problem : "" } )
+				expect( pin.parse( "1.0.0" & char( 10 ) ).value ).toBe( "1.0.0" )
+				expect( pin.parse( "v0.13.2" ).value ).toBe( "0.13.2" )
+				expect( pin.parse( "1.0.0-snapshot" ).value ).toBe( "1.0.0-snapshot" )
+				expect( pin.parse( "latest" ) ).toBe( { valid : true, kind : "channel", value : "latest", problem : "" } )
+				expect( pin.parse( "  Snapshot  " & char( 13 ) & char( 10 ) ).value ).toBe( "snapshot" )
+			} );
+
+			it( "ignores blank lines, comments and a byte order mark", () => {
+				expect( pin().parse( char( 10 ) & "## the MatchBox of this app" & char( 10 ) & "1.2.3" & char( 10 ) & char( 10 ) ).value ).toBe( "1.2.3" )
+				expect( pin().parse( char( 65279 ) & "latest" ).value ).toBe( "latest" )
+			} );
+
+			it( "refuses blank text, several lines and junk with a sentence that says what to write", () => {
+				var blank = pin().parse( "   " & char( 10 ) )
+				expect( blank.valid ).toBeFalse()
+				expect( blank.problem ).toInclude( "it is empty" )
+				var two = pin().parse( "1.0.0" & char( 10 ) & "latest" )
+				expect( two.valid ).toBeFalse()
+				expect( two.problem ).toInclude( "2 lines" )
+				for ( var junk in [ "1.0", "1.0.0.0", "stable", "1.x", "^1.0.0", "1.0.0-rc1", "main" ] ) {
+					var found = pin().parse( junk )
+					expect( found.valid ).toBeFalse( junk & " should not be a version" )
+					expect( found.problem ).toInclude( "latest or snapshot" )
+				}
+			} );
+
+			it( "reads the file of a project, and says when there is none", () => {
+				expect( pin().read( work ).exists ).toBeFalse()
+				fileWrite( work & "/.bvmrc", "1.0.0" & char( 10 ) )
+				var found = pin().read( work )
+				expect( found.exists ).toBeTrue()
+				expect( found.value ).toBe( "1.0.0" )
+				fileWrite( work & "/.bvmrc", "banana" )
+				expect( pin().read( work ).valid ).toBeFalse()
+			} );
+
+			it( "writes a pin only when it can be read back", () => {
+				expect( pin().render( "snapshot" ) ).toBe( "snapshot" & char( 10 ) )
+				expect( pin().render( "v1.0.0" ) ).toBe( "1.0.0" & char( 10 ) )
+				expect( () => pin().render( "wat" ) ).toThrow( "BxTui.BadPin" )
+				expect( pin().parse( pin().defaultValue() ).valid ).toBeTrue()
+			} );
+
+		} );
+
+		describe( "MatchBoxRelease", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "resolves a version to its own folder of downloads", () => {
+				var resolved = release( work, {}, [] ).resolve( { kind : "version", value : "0.13.0" } )
+				expect( resolved.version ).toBe( "0.13.0" )
+				expect( resolved.url ).toBe( base & "/0.13.0/matchbox-linux-x64" )
+				expect( resolved.sumsUrl ).toBe( base & "/0.13.0/SHA256SUMS" )
+			} );
+
+			it( "resolves snapshot from version-snapshot.properties", () => {
+				var texts = { "#base#/version-snapshot.properties" : { status : 200, body : "version=1.0.0-snapshot+355" & char( 10 ) & "buildDate=2026-12-14 14:09:12" & char( 10 ) } }
+				var resolved = release( work, texts, [] ).resolve( { kind : "channel", value : "snapshot" } )
+				expect( resolved.version ).toBe( "1.0.0-snapshot+355" )
+				expect( resolved.base ).toBe( "1.0.0-snapshot" )
+				expect( resolved.url ).toBe( base & "/snapshot/matchbox-linux-x64" )
+				expect( resolved.via ).toBe( "version-snapshot.properties" )
+			} );
+
+			it( "resolves latest from version-latest.properties, or from latest/version.json while that file is not published", () => {
+				var texts = { "#base#/latest/version.json" : { status : 200, body : '{"version":"0.13.0","build_version":"0.13.0+52"}' } }
+				var resolved = release( work, texts, [] ).resolve( { kind : "channel", value : "latest" } )
+				expect( resolved.version ).toBe( "0.13.0+52" )
+				expect( resolved.via ).toBe( "latest/version.json" )
+				texts[ "#base#/version-latest.properties" ] = { status : 200, body : "version=0.14.0+9" & char( 10 ) }
+				expect( release( work, texts, [] ).resolve( { kind : "channel", value : "latest" } ).version ).toBe( "0.14.0+9" )
+			} );
+
+			it( "says what it could not read when a channel cannot be resolved", () => {
+				expect( () => release( work, {}, [] ).resolve( { kind : "channel", value : "snapshot" } ) ).toThrow( "BxTui.MatchBoxVersion" )
+				try {
+					release( work, {}, [] ).resolve( { kind : "channel", value : "snapshot" } )
+				} catch ( BxTui.MatchBoxVersion e ) {
+					expect( e.message ).toInclude( "version-snapshot.properties answered 404" )
+					expect( e.message ).toInclude( "install matchbox yourself" )
+				}
+			} );
+
+			it( "knows when the installed matchbox is the pinned one", () => {
+				var made = release( work, {}, [] )
+				var snapshot = { version : "1.0.0-snapshot+355", base : "1.0.0-snapshot" }
+				expect( made.satisfies( { kind : "channel", value : "snapshot" }, snapshot, "1.0.0-snapshot+355" ) ).toBeTrue()
+				expect( made.satisfies( { kind : "channel", value : "snapshot" }, snapshot, "1.0.0-snapshot+331" ) ).toBeFalse()
+				var exact = { version : "0.13.0", base : "0.13.0" }
+				expect( made.satisfies( { kind : "version", value : "0.13.0" }, exact, "0.13.0+52" ) ).toBeTrue()
+				expect( made.satisfies( { kind : "version", value : "0.13.0" }, exact, "0.12.0" ) ).toBeFalse()
+				expect( made.satisfies( { kind : "version", value : "0.13.0" }, exact, "" ) ).toBeFalse()
+			} );
+
+			it( "reads the line of a SHA256SUMS", () => {
+				var made = release( work, {}, [] )
+				var sums = repeatString( "A", 64 ) & "  matchbox-linux-arm64" & char( 10 ) & repeatString( "b", 64 ) & "  matchbox-linux-x64" & char( 10 )
+				expect( made.checksumOf( sums, "matchbox-linux-x64" ) ).toBe( repeatString( "b", 64 ) )
+				expect( made.checksumOf( sums, "matchbox-linux-arm64" ) ).toBe( repeatString( "a", 64 ) )
+				expect( made.checksumOf( sums, "matchbox-macos-x64" ) ).toBe( "" )
+			} );
+
+			it( "downloads once, checks the checksum, keeps the file and makes it executable", () => {
+				var content = fakeMatchBox( "0.13.0" )
+				var texts = { "#base#/0.13.0/SHA256SUMS" : { status : 200, body : sumsFor( content ) } }
+				var downloaded = []
+				var made = release( work & "/cache", texts, downloaded, content )
+				var resolved = made.resolve( { kind : "version", value : "0.13.0" } )
+				var located = made.locate( { kind : "version", value : "0.13.0" }, resolved, "", new bxModules.bxtui.cli.support.Programs() )
+				expect( located.source ).toBe( "download" )
+				var path = made.fetch( resolved )
+				expect( path ).toBe( work & "/cache/0.13.0/matchbox" )
+				expect( createObject( "java", "java.io.File" ).init( path ).canExecute() ).toBeTrue()
+				expect( downloaded ).toBe( [ base & "/0.13.0/matchbox-linux-x64" ] )
+				expect( directoryList( work & "/cache/0.13.0", false, "name" ) ).toBe( [ "matchbox" ] )
+				// the next time the cache answers, and the installed version is read from the program
+				var again = made.locate( { kind : "version", value : "0.13.0" }, resolved, "", new bxModules.bxtui.cli.support.Programs() )
+				expect( again.source ).toBe( "cache" )
+				expect( again.path ).toBe( path )
+			} );
+
+			it( "deletes a download that does not match its checksum and says so", () => {
+				var texts = { "#base#/0.13.0/SHA256SUMS" : { status : 200, body : sumsFor( "something else" ) } }
+				var made = release( work & "/cache", texts, [], fakeMatchBox() )
+				var resolved = made.resolve( { kind : "version", value : "0.13.0" } )
+				expect( () => made.fetch( resolved ) ).toThrow( "BxTui.MatchBoxVersion" )
+				try {
+					made.fetch( resolved )
+				} catch ( BxTui.MatchBoxVersion e ) {
+					expect( e.message ).toInclude( "does not match its checksum" )
+				}
+				expect( fileExists( work & "/cache/0.13.0/matchbox" ) ).toBeFalse()
+				expect( fileExists( work & "/cache/0.13.0/matchbox.part" ) ).toBeFalse()
+			} );
+
+			it( "stops when the version is not published, and when the checksums have no line for the download", () => {
+				var made = release( work & "/cache", {}, [] )
+				try {
+					made.fetch( made.resolve( { kind : "version", value : "9.9.9" } ) )
+					fail( "a missing version must throw" )
+				} catch ( BxTui.MatchBoxVersion e ) {
+					expect( e.message ).toInclude( "9.9.9" )
+					expect( e.message ).toInclude( "is not published" )
+				}
+				var texts = { "#base#/1.0.0/SHA256SUMS" : { status : 200, body : sumsFor( "x", "matchbox-macos-x64" ) } }
+				var other = release( work & "/cache", texts, [], "x" )
+				try {
+					other.fetch( other.resolve( { kind : "version", value : "1.0.0" } ) )
+					fail( "a missing checksum line must throw" )
+				} catch ( BxTui.MatchBoxVersion e ) {
+					expect( e.message ).toInclude( "has no line for matchbox-linux-x64" )
+				}
+			} );
+
+			it( "has no download for a machine MatchBox does not build for", () => {
+				var made = new MatchBoxRelease( new Platforms( "linux-armv7" ), work )
+				expect( () => made.resolve( { kind : "version", value : "1.0.0" } ) ).toThrow( "BxTui.MatchBoxVersion" )
+			} );
+
+		} );
+
+		describe( "bxtui new, build and doctor with a .bvmrc", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "new writes a .bvmrc for a native project and none for a module project", () => {
+				Cli::run( [ "new", "habits", "--template=counter", "--no-tui" ], { cwd : work } )
+				expect( fileRead( work & "/habits/.bvmrc" ) ).toBe( "snapshot" & char( 10 ) )
+				Cli::run( [ "new", "mod", "--template=counter", "--target=module", "--no-tui" ], { cwd : work } )
+				expect( fileExists( work & "/mod/.bvmrc" ) ).toBeFalse()
+				expect( fileRead( work & "/habits/README.md" ) ).toInclude( ".bvmrc" )
+			} );
+
+			it( "build uses the matchbox on the PATH when it is the pinned version", () => {
+				Cli::run( [ "new", "habits", "--template=counter", "--no-tui" ], { cwd : work } )
+				var project = work & "/habits"
+				fileWrite( project & "/.bvmrc", "1.0.0-snapshot" & char( 10 ) )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				writeExecutable( bin & "/matchbox", fakeMatchBox( "1.0.0-snapshot+331" ) )
+				var result = Cli::run( [ "build" ], { cwd : project, _path : bin, _capture : true, _host : "linux-x86_64", _cache : work & "/cache" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( ".bvmrc pins MatchBox 1.0.0-snapshot" )
+				expect( result.out ).toInclude( "Using the matchbox on the PATH (1.0.0-snapshot+331)" )
+				expect( directoryExists( work & "/cache" ) ).toBeFalse()
+			} );
+
+			it( "build downloads the pinned version when the PATH has another, checks it and builds with it", () => {
+				Cli::run( [ "new", "habits", "--template=counter", "--no-tui" ], { cwd : work } )
+				var project = work & "/habits"
+				fileWrite( project & "/.bvmrc", "0.13.0" & char( 10 ) )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				writeExecutable( bin & "/matchbox", fakeMatchBox( "1.0.0-snapshot+331" ) )
+				var content = fakeMatchBox( "0.13.0" )
+				var downloaded = []
+				var texts = { "#base#/0.13.0/SHA256SUMS" : { status : 200, body : sumsFor( content ) } }
+				var context = {
+					cwd : project, _path : bin, _capture : true, _host : "linux-x86_64", _cache : work & "/cache",
+					_text : ( url ) => texts[ url ] ?: { status : 404, body : "" },
+					_download : ( url, dest ) => { downloaded.append( url ); fileWrite( dest, content ); return { status : 200 } }
+				}
+				var result = Cli::run( [ "build", "--output=out/habits" ], context )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( downloaded ).toBe( [ base & "/0.13.0/matchbox-linux-x64" ] )
+				expect( result.out ).toInclude( "Downloading MatchBox 0.13.0" )
+				expect( result.out ).toInclude( "Checked its SHA256" )
+				expect( fileExists( project & "/out/habits" ) ).toBeTrue()
+				// the second build finds it in the cache
+				downloaded.clear()
+				var second = Cli::run( [ "build", "--output=out/habits" ], context )
+				expect( second.exit ).toBe( 0, second.out )
+				expect( downloaded ).toBeEmpty()
+				expect( second.out ).toInclude( "kept in " & work & "/cache" )
+			} );
+
+			it( "build stops with exit 2 when the pinned version cannot be had, and with exit 1 for a .bvmrc it cannot read", () => {
+				Cli::run( [ "new", "habits", "--template=counter", "--no-tui" ], { cwd : work } )
+				var project = work & "/habits"
+				var context = { cwd : project, _path : work, _capture : true, _host : "linux-x86_64", _cache : work & "/cache", _text : ( url ) => { status : 404, body : "" } }
+				fileWrite( project & "/.bvmrc", "9.9.9" )
+				var missing = Cli::run( [ "build" ], context )
+				expect( missing.exit ).toBe( 2 )
+				expect( missing.out ).toInclude( "9.9.9" )
+				fileWrite( project & "/.bvmrc", "banana" )
+				var junk = Cli::run( [ "build" ], context )
+				expect( junk.exit ).toBe( 1 )
+				expect( junk.out ).toInclude( "The .bvmrc of" )
+				expect( junk.out ).toInclude( "latest or snapshot" )
+			} );
+
+			it( "build without a .bvmrc still uses the matchbox on the PATH", () => {
+				Cli::run( [ "new", "habits", "--template=counter", "--no-tui" ], { cwd : work } )
+				var project = work & "/habits"
+				fileDelete( project & "/.bvmrc" )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				writeExecutable( bin & "/matchbox", fakeMatchBox() )
+				var result = Cli::run( [ "build" ], { cwd : project, _path : bin, _capture : true } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).notToInclude( ".bvmrc" )
+			} );
+
+			it( "doctor reports the pin, the installed matchbox and a pin it cannot read", () => {
+				var folder = work & "/p"
+				directoryCreate( folder )
+				var none = jsonDeserialize( Cli::run( [ "doctor", "--json" ], { cwd : folder, _boxlangVersion : "1.20.0", _path : work } ).out ).checks
+				expect( none.filter( c => c.name == ".bvmrc" ) ).toBeEmpty()
+				fileWrite( folder & "/.bvmrc", "1.0.0" )
+				var bin = work & "/bin"
+				directoryCreate( bin )
+				writeExecutable( bin & "/matchbox", fakeMatchBox( "1.0.0-snapshot+331" ) )
+				var checks = jsonDeserialize( Cli::run( [ "doctor", "--json" ], { cwd : folder, _boxlangVersion : "1.20.0", _path : bin } ).out ).checks
+				var pin = checks.filter( c => c.name == ".bvmrc" )[ 1 ]
+				expect( pin.status ).toBe( "ok" )
+				expect( pin.message ).toInclude( "pins MatchBox 1.0.0" )
+				expect( pin.message ).toInclude( "1.0.0-snapshot+331" )
+				expect( pin.message ).toInclude( "downloads 1.0.0" )
+				expect( checks.filter( c => c.name == "MatchBox" )[ 1 ].message ).toInclude( "(1.0.0-snapshot+331)" )
+				fileWrite( folder & "/.bvmrc", "latest" )
+				var channel = jsonDeserialize( Cli::run( [ "doctor", "--json" ], { cwd : folder, _boxlangVersion : "1.20.0", _path : bin } ).out ).checks.filter( c => c.name == ".bvmrc" )[ 1 ]
+				expect( channel.message ).toInclude( "looked up when `bxtui build` runs" )
+				fileWrite( folder & "/.bvmrc", "nonsense" )
+				var bad = Cli::run( [ "doctor", "--json" ], { cwd : folder, _boxlangVersion : "1.20.0", _path : bin } )
+				var warn = jsonDeserialize( bad.out ).checks.filter( c => c.name == ".bvmrc" )[ 1 ]
+				expect( warn.status ).toBe( "warn" )
+				expect( warn.fix ).toInclude( "latest or snapshot" )
+				expect( bad.exit ).toBe( 0 )
+			} );
+
+		} );
+	}
+
+	/**
+	 * @return A VersionPin
+	 */
+	private function pin() {
+		return new VersionPin()
+	}
+
+}

@@ -34,6 +34,8 @@ _bxtui_complete() {
 		case "$verb $flag" in
 			"add --dir") COMPREPLY=($(compgen -d -- "$part")); compopt -o filenames 2>/dev/null ;;
 			"agents --agents") COMPREPLY=($(compgen -W "agents claude cursor" -- "$part")) ;;
+			"build --arch") COMPREPLY=($(compgen -W "x86_64 aarch64 all" -- "$part")) ;;
+			"build --os") COMPREPLY=($(compgen -W "linux macos windows all" -- "$part")) ;;
 			"build --output") COMPREPLY=($(compgen -f -- "$part")); compopt -o filenames 2>/dev/null ;;
 			"build --target") COMPREPLY=($(compgen -W "native module" -- "$part")) ;;
 			"new --target") COMPREPLY=($(compgen -W "native module" -- "$part")) ;;
@@ -51,7 +53,7 @@ _bxtui_complete() {
 			actions) flags="--json" ;;
 			add) flags="--dir= --force --json" ;;
 			agents) flags="--agents= --json" ;;
-			build) flags="--output= --target= --tests" ;;
+			build) flags="--arch= --dry-run --os= --output= --sign --target= --tests" ;;
 			completions) flags="" ;;
 			doctor) flags="--json" ;;
 			examples) flags="--copy= --force --json" ;;

@@ -44,7 +44,11 @@ for cmd in bxtui
     complete -c $cmd -n '__bxtui_using_verb agents' -l agents -x -a 'agents claude cursor'
     complete -c $cmd -n '__bxtui_using_verb agents' -l json
     complete -c $cmd -n '__bxtui_using_verb agents' -a 'sync'
+    complete -c $cmd -n '__bxtui_using_verb build' -l arch -x -a 'x86_64 aarch64 all'
+    complete -c $cmd -n '__bxtui_using_verb build' -l dry-run
+    complete -c $cmd -n '__bxtui_using_verb build' -l os -x -a 'linux macos windows all'
     complete -c $cmd -n '__bxtui_using_verb build' -l output -r
+    complete -c $cmd -n '__bxtui_using_verb build' -l sign
     complete -c $cmd -n '__bxtui_using_verb build' -l target -x -a 'native module'
     complete -c $cmd -n '__bxtui_using_verb build' -l tests
     complete -c $cmd -n '__bxtui_using_verb build' -a '(__fish_complete_directories)'
