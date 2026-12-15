@@ -28,12 +28,12 @@ class {
 			keymap       : { "i" : "counter.increment", "ctrl+r" : "counter.reset", "q" : "app.quit" },
 			labels       : { "counter.increment" : "Count up" },
 			environments : { development : ".*dev.*", production : ".*prod.*" }
-		};
+		}
 	}
 
 	// Called when the environment matches. The struct it returns is merged into settings.
 	function development( app ) {
-		return { step : 5 };
+		return { step : 5 }
 	}
 
 }
@@ -62,12 +62,12 @@ Files in `themes/` are loaded in file name order. A theme can extend only a them
 ```boxlang
 function factory( className ) {
 	switch ( className ) {
-		case "myapp.models.Counter": return new myapp.models.Counter();
-		case "myapp.handlers.Counter": return new myapp.handlers.Counter();
-		case "myapp.config.Tui": return new myapp.config.Tui();
+		case "myapp.models.Counter": return new myapp.models.Counter()
+		case "myapp.handlers.Counter": return new myapp.handlers.Counter()
+		case "myapp.config.Tui": return new myapp.config.Tui()
 	}
 }
-new App( "myapp", { factory : factory } );
+new App( "myapp", { factory : factory } )
 ```
 
 The factory is optional on the JVM. Calling handler methods by name uses `invoke( instance, name, args )`, which [MatchBox](https://matchbox.boxlang.io) gets from its `develop` branch.

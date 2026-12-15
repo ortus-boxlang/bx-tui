@@ -9,8 +9,8 @@ summary: Template views, layouts, components and the closure API.
 A view builds an element tree. The app draws the tree with `Renderer`, keeps focus and control state in an `Interaction`, and rebuilds the tree when the store changes. A view is a template (`.bxm`) in `views/`, or a closure registered with `app.view()`. Both give the same elements.
 
 ```bx
-app.run( "main" );                                    // views/main.bxm, or a closure named main
-app.view( "load", ( ui ) => ui.panel( "Load", () => ui.gauge( 42 ) ) );
+app.run( "main" )                                    // views/main.bxm, or a closure named main
+app.view( "load", ( ui ) => ui.panel( "Load", () => ui.gauge( 42 ) ) )
 ```
 
 ## Template views
@@ -66,10 +66,10 @@ Keys go to the keymap first. While the focused control takes text (`textinput`, 
 ```bx
 app.view( "main", ( ui ) => ui.window( "Monitor", () => {
 	ui.row( () => {
-		ui.panel( "CPU", () => ui.sparkline( store.cpu ) );
-		ui.table( { rows : models.processes.items, onselect : "process.select" }, () => ui.column( "name", "Name" ) );
-	} );
-} ) );
+		ui.panel( "CPU", () => ui.sparkline( store.cpu ) )
+		ui.table( { rows : models.processes.items, onselect : "process.select" }, () => ui.column( "name", "Name" ) )
+	} )
+} ) )
 ```
 
 Each `ui.<control>()` takes its arguments in any order: a function is the body, a struct is the attributes, anything else is the main attribute (`text` for a label, `title` for a panel). Several roots are wrapped in a column. The tags and `ui` build the same elements, so the same golden screens pass for both.

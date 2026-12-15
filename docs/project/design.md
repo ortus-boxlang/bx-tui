@@ -177,7 +177,7 @@ One mechanism on both runtimes. A model's `variables.$bx.registerChangeListener(
 ```boxlang
 // models/ProcessList.bx
 class extends="ortus.boxlang.modules.tui.Model" {
-    property name="processes" default="";
+    property name="processes" default=""
 
     @computed
     function busiest() { return variables.processes.sort( ... ).first() }

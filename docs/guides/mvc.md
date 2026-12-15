@@ -12,15 +12,15 @@ A model is a class that extends `bxModules.bxtui.mvc.Model`. Changing anything i
 class extends="bxModules.bxtui.mvc.Model" {
 
 	function init() {
-		super.init();           // required: starts watching
-		variables.count = 0;
-		variables.log   = [];
-		return this;
+		super.init()           // required: starts watching
+		variables.count = 0
+		variables.log   = []
+		return this
 	}
 
 	function add( n ) {
-		variables.count += n;
-		variables.log.append( "add #n#" );   // a change inside a nested array counts too
+		variables.count += n
+		variables.log.append( "add #n#" )   // a change inside a nested array counts too
 	}
 
 }
@@ -43,12 +43,13 @@ Every struct and array inside a model is watched, and watching costs time each t
 ## Store
 
 ```boxlang
-store = new bxModules.bxtui.mvc.Store();
-store.register( "counter", model );     // name is kept in lower case
-store.model( "counter" );               // UnknownModel when missing
-store.state.title = "hello";            // plain values, writes also mark dirty
-store.dirty();  store.clean();          // the run loop cleans after each frame
-store.version();                        // sum of the model versions and the state version
+store = new bxModules.bxtui.mvc.Store()
+store.register( "counter", model )     // name is kept in lower case
+store.model( "counter" )               // UnknownModel when missing
+store.state.title = "hello"            // plain values, writes also mark dirty
+store.dirty()
+store.clean()                              // the run loop cleans after each frame
+store.version()                        // sum of the model versions and the state version
 ```
 
 ## Context
@@ -78,19 +79,19 @@ Time moves only when the run loop calls `timers.advance( ms )`. The run loop doe
 ## Components
 
 ```boxlang
-component = new bxModules.bxtui.mvc.Component( { title : "hi" }, parent, app );
-component.properties();   // a copy of what the parent passed
-component.state();        // local reactive state, a change marks the store dirty
-component.emit( "picked", { id : 4 } );   // goes to the parent only
-component.mount();        // calls mounted() once
+component = new bxModules.bxtui.mvc.Component( { title : "hi" }, parent, app )
+component.properties()   // a copy of what the parent passed
+component.state()        // local reactive state, a change marks the store dirty
+component.emit( "picked", { id : 4 } )   // goes to the parent only
+component.mount()        // calls mounted() once
 ```
 
 ## App
 
 ```boxlang
-app = new bxModules.bxtui.mvc.App( "myapp", { engine : "memory" } );
-app.runAction( "counter.increment" );
-app.run( ( frame, context ) => { ... } );   // returns { frames, reason, exitCode }
+app = new bxModules.bxtui.mvc.App( "myapp", { engine : "memory" } )
+app.runAction( "counter.increment" )
+app.run( ( frame, context ) => { ... } )   // returns { frames, reason, exitCode }
 ```
 
 Options: `directory`, `environment`, `factory`, `engine`, `mode`, `width`, `height`, `tui`. See [Conventions](conventions.md) for how the folder is read.

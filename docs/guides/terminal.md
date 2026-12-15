@@ -16,13 +16,13 @@ The `terminal` control runs a program inside your app, like a window with a shel
 | `Recorder` | Records a session and replays it without a process |
 
 ```boxlang
-import bxModules.bxtui.terminal.Pty;
+import bxModules.bxtui.terminal.Pty
 
-shell = Pty::open( "sh", [], { cols : 80, rows : 24 } );
+shell = Pty::open( "sh", [], { cols : 80, rows : 24 } )
 // in a view: an element of type terminal
 { type : "terminal", attributes : { id : "shell", pty : shell } }
 // when the app ends
-shell.close();
+shell.close()
 ```
 
 Or let the control open it on the first draw: `{ command : "htop", args : [], cwd : "", env : {} }`.
@@ -55,13 +55,13 @@ Neither BoxLang nor [MatchBox](https://matchbox.boxlang.io) (RUST) can open a ps
 ## Emulator
 
 ```boxlang
-emu = new Emulator( 80, 24 );
-emu.feed( text );          // any chunk, split anywhere
-emu.screen();              // a Buffer copy. screen( 3 ) shows 3 lines of scrollback
-emu.cursor();              // { x, y, visible }
-emu.modes();               // alt, appCursor, bracketedPaste, mouse, mouseSgr, autowrap
-emu.drain();               // replies the program asked for (cursor position, attributes)
-emu.resize( 100, 30 );
+emu = new Emulator( 80, 24 )
+emu.feed( text )          // any chunk, split anywhere
+emu.screen()              // a Buffer copy. screen( 3 ) shows 3 lines of scrollback
+emu.cursor()              // { x, y, visible }
+emu.modes()               // alt, appCursor, bracketedPaste, mouse, mouseSgr, autowrap
+emu.drain()               // replies the program asked for (cursor position, attributes)
+emu.resize( 100, 30 )
 ```
 
 It handles printing with wide and combining characters, cursor movement, erase and edit, scroll regions and scrollback, the alternate screen, SGR (16, 256 and true colors, bold, dim, italic, underline, reverse, strike), line drawing, the common modes, window titles and replies. It never throws: unknown sequences are dropped. The list follows.
@@ -94,15 +94,15 @@ Attributes: `pty`, `recording` or `command` (the first given is used), `scrollba
 ## Recorder
 
 ```boxlang
-log = new Recorder( 80, 24 );
-shell = log.wrap( Pty::open( "sh" ) );      // use it like any Pty
+log = new Recorder( 80, 24 )
+shell = log.wrap( Pty::open( "sh" ) )      // use it like any Pty
 // ... run the app ...
-log.save( "session.rec" );
+log.save( "session.rec" )
 
-recording = Recorder::load( "session.rec" );
-recording.finalScreen();                    // text of the screen at the end
-recording.screens();                        // text after each output chunk
-recording.replay();                         // a ScriptedPty
+recording = Recorder::load( "session.rec" )
+recording.finalScreen()                    // text of the screen at the end
+recording.screens()                        // text after each output chunk
+recording.replay()                         // a ScriptedPty
 { type : "terminal", attributes : { id : "shell", recording : recording } }
 ```
 

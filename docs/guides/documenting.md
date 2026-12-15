@@ -14,14 +14,14 @@ Everything is documented: every class, every property, every function, public an
  *
  * Example:
  *
- *   new Rect( 0, 0, 10, 4 ).area();   // 40
+ *   new Rect( 0, 0, 10, 4 ).area()   // 40
  *
  * @see Size
  */
 class {
 
 	/** The first column. */
-	property name="x" type="numeric";
+	property name="x" type="numeric"
 
 	/**
 	 * Whether a cell is inside.
