@@ -209,7 +209,8 @@ the line, such as the ones in a for header.
 
 ### `Struct renderNative( required string template, required string name )`
 
-The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them.
+The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them, and
+the `.bvmrc` that pins the MatchBox that builds it (see VersionPin).
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

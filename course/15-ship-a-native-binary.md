@@ -12,7 +12,7 @@ tags: [course, ship]
 Habits runs on the JVM. In this lesson you build it as one native executable with [MatchBox](https://matchbox.boxlang.io) (RUST), a file you can copy to a machine that has no BoxLang.
 
 !!! warning "Needs a recent MatchBox"
-    The build needs a [MatchBox](https://matchbox.boxlang.io) (RUST) with the resource functions and packed templates (a `develop` or snapshot build). The steps below follow the [Native binaries](../guides/native-binaries.md) guide of this module, which is the source of truth if a step fails.
+    The build needs a [MatchBox](https://matchbox.boxlang.io) (RUST) with the resource functions and packed templates (a `develop` or snapshot build). You do not have to install it by hand: the `.bvmrc` in your project says which one, and `bxtui build` fetches it. The steps below follow the [Native binaries](../guides/native-binaries.md) guide of this module, which is the source of truth if a step fails.
 
 ## What you will learn
 
@@ -66,6 +66,10 @@ class {
 
 Three things matter here. The entry is the class itself, with an instance method `main( args )`: MatchBox compiles a class as the entry of a native build, and a script that only does `new Launcher().main( [] )` does not build. `baked.Baked` is the class that the build writes next to the Launcher, with the factory of literal `new` calls and the manifest of names. And on the JVM there is no `baked` folder, so `bakedApp()` returns nothing and the app scans its folders as before.
 
+## Which version builds it
+
+`bxtui new` also wrote a `.bvmrc` for Habits: one line, `snapshot`. It says which [MatchBox](https://matchbox.boxlang.io) (RUST) builds the app, the way `.nvmrc` does for Node. The line is a version such as `1.0.0`, or `latest` (the newest stable release), or `snapshot` (the newest development build). `bxtui build` uses the `matchbox` on your PATH when it is that version. When it is not, it downloads the right one into `~/.bxtui`, checks it against the published SHA256SUMS and builds with it. `bxtui doctor` shows what the file pins. A module project has no `.bvmrc`.
+
 ## What the build does
 
 `bxtui build` does not touch your project. It copies the project to a temporary folder and, in the copy:
@@ -80,9 +84,24 @@ bxtui build
 build/habits
 ```
 
-`--output=<name>` picks another file. Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it. `bxtui doctor` checks for it up front.
+`--output=<name>` picks another file. If a [MatchBox](https://matchbox.boxlang.io) cannot be found or downloaded the command stops with exit code 2 and says why. `bxtui doctor` checks for it up front.
 
 The binary runs from any folder, with no BoxLang and no project folder, and passes its arguments to `main`. `bxtui build --target=native` is the same command: native is the default target.
+
+## For other computers
+
+A native binary is made for one platform: the one you build it on. `bxtui build --os=windows` and `--os=all --arch=all` name the others, and `--dry-run` prints what would be built without building:
+
+```bash
+bxtui build --os=all --arch=all --dry-run
+bxtui build --os=all --arch=all --output=dist     # habits-linux-x86_64, habits-macos-aarch64, habits-windows-x86_64.exe ...
+```
+
+Whether one computer can build them all depends on the [MatchBox](https://matchbox.boxlang.io) (RUST) it has: it must carry the runner of each platform, and today a Linux build carries some and not others. When a platform is refused, `bxtui` says which and builds the rest. The way that always works is one build job on a computer of each platform, and [Packaging an app](../guides/packaging.md) has the GitHub Actions file for it.
+
+## Signing
+
+A binary that people download is warned about by macOS (Gatekeeper) and Windows (SmartScreen) unless it is signed. `bxtui build --sign` signs the macOS and Windows binaries and notarizes the macOS ones, with your own certificate: you give the identity in environment variables (never as an argument), and `bxtui` runs `codesign` and `notarytool`, or `signtool`, in the right order and hides every secret. A machine that cannot sign a platform stops before it builds and says why. Linux binaries are not signed. [Packaging an app](../guides/packaging.md) lists the variables and the steps, and the CI file that signs each platform on its own machine.
 
 ## The other way to ship: a module
 
@@ -104,5 +123,6 @@ Run `build/habits` from another folder, with the project folder moved away. Then
 - Why is the entry of the binary a class?
 - What does the build write, and in which folder?
 - Which part of the app is read at run time, and which part is not?
+- Why can one computer not always build the binary of another platform?
 
 You have built Habits from a first frame to a binary. The [Guides](../guides/index.md) and the [reference](../reference/index.md) go deeper into everything you used.

@@ -4,6 +4,7 @@
 
 ## Pages
 
+- [Cross target native builds](https://bxtui.boxlang.io/design/cross-target-native-builds.md) ([HTML](https://bxtui.boxlang.io/design/cross-target-native-builds/index.html))
 - [Geometry](https://bxtui.boxlang.io/guides/geometry.md) ([HTML](https://bxtui.boxlang.io/guides/geometry/index.html))
 - [Hello terminal](https://bxtui.boxlang.io/course/01-hello-terminal.md) ([HTML](https://bxtui.boxlang.io/course/01-hello-terminal/index.html))
 - [Home](https://bxtui.boxlang.io/index.md) ([HTML](https://bxtui.boxlang.io/index.html))
@@ -200,6 +201,7 @@
 - [Markup](https://bxtui.boxlang.io/api/docbox/polyfill/Markup.md) ([HTML](https://bxtui.boxlang.io/api/docbox/polyfill/Markup/index.html))
 - [Maskedinput](https://bxtui.boxlang.io/api/docbox/components/Maskedinput.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Maskedinput/index.html))
 - [MaskedInput](https://bxtui.boxlang.io/api/docbox/controls/MaskedInput.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/MaskedInput/index.html))
+- [MatchBoxRelease](https://bxtui.boxlang.io/api/docbox/cli/support/MatchBoxRelease.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/support/MatchBoxRelease/index.html))
 - [Md](https://bxtui.boxlang.io/api/docbox/components/Md.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Md/index.html))
 - [MemoryEngine](https://bxtui.boxlang.io/api/docbox/engines/MemoryEngine.md) ([HTML](https://bxtui.boxlang.io/api/docbox/engines/MemoryEngine/index.html))
 - [Menubar](https://bxtui.boxlang.io/api/docbox/components/Menubar.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Menubar/index.html))
@@ -222,6 +224,7 @@
 - [Password](https://bxtui.boxlang.io/api/docbox/components/Password.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Password/index.html))
 - [Password](https://bxtui.boxlang.io/api/docbox/controls/Password.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/Password/index.html))
 - [Pixels](https://bxtui.boxlang.io/api/docbox/polyfill/Pixels.md) ([HTML](https://bxtui.boxlang.io/api/docbox/polyfill/Pixels/index.html))
+- [Platforms](https://bxtui.boxlang.io/api/docbox/cli/support/Platforms.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/support/Platforms/index.html))
 - [polyfill](https://bxtui.boxlang.io/api/docbox/polyfill/index.md) ([HTML](https://bxtui.boxlang.io/api/docbox/polyfill/index.html))
 - [Programs](https://bxtui.boxlang.io/api/docbox/cli/support/Programs.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/support/Programs/index.html))
 - [Progress](https://bxtui.boxlang.io/api/docbox/components/Progress.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Progress/index.html))
@@ -261,6 +264,7 @@
 - [Select](https://bxtui.boxlang.io/api/docbox/components/Select.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Select/index.html))
 - [Select](https://bxtui.boxlang.io/api/docbox/controls/Select.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/Select/index.html))
 - [Setup](https://bxtui.boxlang.io/api/docbox/cli/bundle/wizard/handlers/Setup.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/bundle/wizard/handlers/Setup/index.html))
+- [Signer](https://bxtui.boxlang.io/api/docbox/cli/support/Signer.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/support/Signer/index.html))
 - [Size](https://bxtui.boxlang.io/api/docbox/core/Size.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Size/index.html))
 - [Slider](https://bxtui.boxlang.io/api/docbox/components/Slider.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Slider/index.html))
 - [Slider](https://bxtui.boxlang.io/api/docbox/controls/Slider.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/Slider/index.html))
@@ -330,6 +334,7 @@
 - [Tui](https://bxtui.boxlang.io/api/docbox/core/Tui.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Tui/index.html))
 - [Ui](https://bxtui.boxlang.io/api/docbox/core/Ui.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Ui/index.html))
 - [Use](https://bxtui.boxlang.io/api/docbox/components/Use.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Use/index.html))
+- [VersionPin](https://bxtui.boxlang.io/api/docbox/cli/support/VersionPin.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/support/VersionPin/index.html))
 - [ViewBuilder](https://bxtui.boxlang.io/api/docbox/core/ViewBuilder.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/ViewBuilder/index.html))
 - [ViewCompiler](https://bxtui.boxlang.io/api/docbox/core/ViewCompiler.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/ViewCompiler/index.html))
 - [ViewRenderer](https://bxtui.boxlang.io/api/docbox/mvc/ViewRenderer.md) ([HTML](https://bxtui.boxlang.io/api/docbox/mvc/ViewRenderer/index.html))

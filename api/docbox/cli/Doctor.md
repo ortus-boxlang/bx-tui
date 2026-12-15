@@ -13,6 +13,7 @@ tags: [api, docbox]
 - BoxLang: the module declares 1.20 as the oldest version it supports
 - the module: the classes load and the memory engine starts
 - MatchBox: `matchbox` on the PATH, which `build` needs to make a native binary (a warning, because running apps does not need it)
+- the `.bvmrc` of the folder, when there is one: the MatchBox version it pins, and what `build` will do about it (see VersionPin)
 - the terminal: whether there is one, its size, and 24 bit color (COLORTERM)
 
 A check is `ok`, `warn` or `fail`. Only a `fail` makes the exit code 2.
@@ -105,6 +106,21 @@ What this verb is: read by the dispatcher, the help, the completions and the ref
 
 
 ### `Void checkMatchBox( required array checks )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `checks` | `array` | yes | &mdash; | The checks to add to. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Void checkVersionPin( required array checks )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Void checkVersionPin( required array checks )`
+
+Reads the `.bvmrc` of the folder the command was typed in. A folder without one adds no check: a project is not required.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

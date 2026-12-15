@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+	<url><loc>https://bxtui.boxlang.io/design/cross-target-native-builds/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/geometry/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/course/01-hello-terminal/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/index.html</loc></url>
@@ -196,6 +197,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/polyfill/Markup/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Maskedinput/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/MaskedInput/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/MatchBoxRelease/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Md/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/engines/MemoryEngine/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Menubar/index.html</loc></url>
@@ -218,6 +220,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Password/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Password/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/polyfill/Pixels/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/Platforms/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/polyfill/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/Programs/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Progress/index.html</loc></url>
@@ -257,6 +260,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Select/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Select/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/wizard/handlers/Setup/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/Signer/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Size/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Slider/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Slider/index.html</loc></url>
@@ -326,6 +330,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Tui/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Ui/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Use/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/VersionPin/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/ViewBuilder/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/ViewCompiler/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/mvc/ViewRenderer/index.html</loc></url>

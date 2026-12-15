@@ -16,7 +16,8 @@ tags: [api, docbox]
   unzips it into `modules/<slug>`. It holds the module and its app, and no build output, no tests (unless `--tests`), no
   `testbox/` and no hidden folders. The layout is checked first (see ModuleApp).
 
-The native target needs `matchbox`; the module target needs nothing but this module.
+The native target needs `matchbox`, the version the `.bvmrc` of the project pins (see VersionPin and MatchBoxRelease), or the one on the
+PATH when there is no `.bvmrc`; the module target needs nothing but this module.
 
 The native build works on a copy of the project, so the folder of the person is never filled with generated files, and `bxtui run`
 never finds a stale `baked/` folder next to the `Launcher.bx`. In the copy it
@@ -94,13 +95,121 @@ What this verb is: read by the dispatcher, the help, the completions and the ref
 
 ### `Struct buildNative( required string folder )`
 
-Builds a native binary from the Launcher.bx of a project with MatchBox.
+Builds the native binaries of a project: one for each pair `--os` and `--arch` select (this machine by default).
+
+The checks that can fail come first, before anything is built or downloaded: the pairs, the signing tools and identities
+(with `--sign`), the entry of the project and the MatchBox. Then the project is baked once in a copy, and `matchbox` runs once
+for each pair in that copy: `--target native` for the pair of this machine, and `--target <Rust target>` (for example
+`x86_64-apple-darwin`) for another. The second form works only when the `matchbox` carries the runner of that platform:
+when it does not, the message says so and points at the CI recipe. With `--sign` each binary is signed (see Signer) before the
+next one starts. With `--dry-run` it prints the plan and does none of this.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `folder` | `string` | yes | &mdash; | The project folder. |
 
-- **Returns** { exitCode, message }
+- **Returns** { exitCode, message, output, outputs, command }
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Struct dryRun( required string folder, required struct plan, required any platforms, required array outputs, required struct chosen, required any signer )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct dryRun( required string folder, required struct plan, required any platforms, required array outputs, required struct chosen, required any signer )`
+
+Says what `build` would do, and does none of it.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+| `plan` | `struct` | yes | &mdash; | What Platforms.plan() gave. |
+| `platforms` | `any` | yes | &mdash; | The Platforms. |
+| `outputs` | `array` | yes | &mdash; | The files that would be written, one for each target. |
+| `chosen` | `struct` | yes | &mdash; | What chooseMatchBox() found. |
+| `signer` | `any` | yes | &mdash; | The Signer when `--sign` was typed, else an empty string. |
+
+- **Returns** { exitCode, message, targets }
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any outputPaths( required string folder, required struct plan, required any platforms, required string project )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any outputPaths( required string folder, required struct plan, required any platforms, required string project )`
+
+The files a native build writes. One target writes `--output` as a file, and without it `build/<project>` (or
+`build/<project>-<os>-<arch>` when `--os` or `--arch` was typed). More than one write into `--output` as a folder (default
+`build/`), each as `<project>-<os>-<arch>`.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+| `plan` | `struct` | yes | &mdash; | What Platforms.plan() gave. |
+| `platforms` | `any` | yes | &mdash; | The Platforms. |
+| `project` | `string` | yes | &mdash; | The name of the project. |
+
+- **Returns** An array of absolute paths, one for each target, or a sentence when `--output` cannot be used.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Array commandFor( required string matchbox, required string kind, required string stage, required string output )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Array commandFor( required string matchbox, required string kind, required string stage, required string output )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `matchbox` | `string` | yes | &mdash; | The matchbox to run. |
+| `kind` | `string` | yes | &mdash; | `native`, or a Rust target such as x86_64-apple-darwin. |
+| `stage` | `string` | yes | &mdash; | The folder of the build. |
+| `output` | `string` | yes | &mdash; | The file to write. |
+
+- **Returns** The command, as an array
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="String noRunner( required struct pair, required string output )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String noRunner( required struct pair, required string output )`
+
+What to say when this matchbox does not carry the runner of another platform.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `pair` | `struct` | yes | &mdash; | The pair that was asked for. |
+| `output` | `string` | yes | &mdash; | What matchbox printed. |
+
+- **Returns** The sentence
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Struct chooseMatchBox( required string folder, required any programs, boolean dryRun = false )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct chooseMatchBox( required string folder, required any programs, boolean dryRun = false )`
+
+Chooses the matchbox that builds the project. Without a `.bvmrc` it is the one on the PATH. With one it is the version the
+file pins: the one on the PATH when it is that version, else one kept in the cache, else one that is downloaded (see
+MatchBoxRelease).
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+| `programs` | `any` | yes | &mdash; | A Programs. |
+| `dryRun` | `boolean` | no | `false` | True looks, and does not download: a matchbox that is not there yet comes back with an empty path and a note that says where it would come from. |
+
+- **Returns** { path, note, problem, exit }. problem is empty when a matchbox was found; exit is 1 for a mistake of the person and 2 for the environment.
 
 
 </div>

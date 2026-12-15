@@ -23,7 +23,7 @@ tags: [api, docbox]
 | [`cli.bundle.wizard`](cli/bundle/wizard/index.md) | 1 |
 | [`cli.bundle.wizard.config`](cli/bundle/wizard/config/index.md) | 1 |
 | [`cli.bundle.wizard.handlers`](cli/bundle/wizard/handlers/index.md) | 1 |
-| [`cli.support`](cli/support/index.md) | 8 |
+| [`cli.support`](cli/support/index.md) | 12 |
 | [`components`](components/index.md) | 66 |
 | [`controls`](controls/index.md) | 56 |
 | [`core`](core/index.md) | 28 |
@@ -73,9 +73,13 @@ tags: [api, docbox]
 - [`ForgeBoxClient`](cli/support/ForgeBoxClient.md)
 - [`Help`](cli/support/Help.md)
 - [`Mappings`](cli/support/Mappings.md)
+- [`MatchBoxRelease`](cli/support/MatchBoxRelease.md)
+- [`Platforms`](cli/support/Platforms.md)
 - [`Programs`](cli/support/Programs.md)
+- [`Signer`](cli/support/Signer.md)
 - [`Sources`](cli/support/Sources.md)
 - [`Terminal`](cli/support/Terminal.md)
+- [`VersionPin`](cli/support/VersionPin.md)
 - [`Autocomplete`](components/Autocomplete.md)
 - [`Badge`](components/Badge.md)
 - [`Breadcrumbs`](components/Breadcrumbs.md)
