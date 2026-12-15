@@ -23,7 +23,7 @@ class {
 		}
 		var kept = "";
 		var used = 0;
-		for ( var grapheme in bxModules.bxtui.core.Text::graphemes( arguments.text ) ) {
+		for ( var grapheme in bxModules.bxtui.core.Text::segments( arguments.text ) ) {
 			if ( used + grapheme.width > arguments.width ) {
 				break;
 			}

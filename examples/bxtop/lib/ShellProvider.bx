@@ -74,6 +74,13 @@ class extends="examples.bxtop.lib.Provider" {
 	}
 
 	/**
+	 * Starts the first background run and returns at once. Its numbers arrive with a later sample(); rates need one more run.
+	 */
+	function begin() {
+		launch( getTickCount() );
+	}
+
+	/**
 	 * Reads what the last background run wrote and starts the next run.
 	 *
 	 * @now The clock of the caller in milliseconds.

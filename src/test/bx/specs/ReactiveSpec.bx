@@ -34,6 +34,22 @@ class extends="testbox.system.BaseSpec" {
 				expect( seen ).toInclude( "count" );
 			} );
 
+			it( "shallow() counts a new value but does not watch inside it", () => {
+				var tracker = new bxModules.bxtui.mvc.Reactive();
+				var state   = {};
+				tracker.watch( state );
+				tracker.shallow( "rows" );
+				state.rows = [ { a : 1 } ];
+				var assigned = tracker.version();
+				expect( assigned ).toBeGT( 0 );
+				state.rows[ 1 ].a = 2;
+				expect( tracker.version() ).toBe( assigned );
+				state.other = [ { a : 1 } ];
+				var other = tracker.version();
+				state.other[ 1 ].a = 2;
+				expect( tracker.version() ).toBeGT( other );
+			} );
+
 			it( "touch() bumps the version by hand", () => {
 				var counter = new src.test.resources.demoapp.models.Counter();
 				var before  = counter.version();

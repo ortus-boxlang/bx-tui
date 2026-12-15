@@ -44,6 +44,14 @@ class {
 	function prime() {}
 
 	/**
+	 * Starts the first readings without waiting, for an app that draws its first screen at once. The first sample() calls may
+	 * give a blank snapshot until the readings arrive. The default primes, which suits a provider that does not wait.
+	 */
+	function begin() {
+		prime();
+	}
+
+	/**
 	 * The newest snapshot the provider has. It never blocks: a provider that reads in the background starts the next read here and
 	 * gives the one before it.
 	 *

@@ -148,18 +148,15 @@ class {
 	static function procStat( required string text ) {
 		var rows = [];
 		for ( var line in examples.bxtop.lib.Parse::lines( arguments.text ) ) {
+			// one line for each process: no character by character scan and no static call, they cost a second on the JVM
+			// for 500 processes. The last closing parenthesis is the first one of the reversed line.
 			var open  = find( "(", line );
-			var close = 0;
-			for ( var n = len( line ); n > open && open > 0; n-- ) {
-				if ( mid( line, n, 1 ) == ")" ) {
-					close = n;
-					break;
-				}
-			}
-			if ( open < 2 || close == 0 ) {
+			var back  = find( ")", reverse( line ) );
+			var close = back > 0 ? len( line ) - back + 1 : 0;
+			if ( open < 2 || close <= open ) {
 				continue;
 			}
-			var w = examples.bxtop.lib.Parse::words( mid( line, close + 1, len( line ) ) );
+			var w = listToArray( mid( line, close + 1, len( line ) ), " " & char( 9 ) );
 			if ( arrayLen( w ) < 22 || !isNumeric( trim( left( line, open - 1 ) ) ) ) {
 				continue;
 			}
@@ -167,10 +164,10 @@ class {
 				pid      : trim( left( line, open - 1 ) ) + 0,
 				name     : mid( line, open + 1, close - open - 1 ),
 				state    : w[ 1 ],
-				ppid     : examples.bxtop.lib.Parse::num( w[ 2 ] ),
-				ticks    : examples.bxtop.lib.Parse::num( w[ 12 ] ) + examples.bxtop.lib.Parse::num( w[ 13 ] ),
-				threads  : examples.bxtop.lib.Parse::num( w[ 18 ] ),
-				rssPages : examples.bxtop.lib.Parse::num( w[ 22 ] )
+				ppid     : isNumeric( w[ 2 ] ) ? w[ 2 ] + 0 : 0,
+				ticks    : ( isNumeric( w[ 12 ] ) ? w[ 12 ] + 0 : 0 ) + ( isNumeric( w[ 13 ] ) ? w[ 13 ] + 0 : 0 ),
+				threads  : isNumeric( w[ 18 ] ) ? w[ 18 ] + 0 : 0,
+				rssPages : isNumeric( w[ 22 ] ) ? w[ 22 ] + 0 : 0
 			} );
 		}
 		return rows;

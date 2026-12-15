@@ -30,7 +30,7 @@ BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
 matchbox --module build/module examples/counter/run.bxs
 ```
 
-`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The [MatchBox](https://matchbox.boxlang.io) (RUST) debug build draws slowly, about a second a frame.
+`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does.
 
 ## How an example is built
 

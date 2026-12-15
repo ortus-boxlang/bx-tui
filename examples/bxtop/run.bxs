@@ -10,7 +10,7 @@
 // A recorder that wants the same frames every time runs: BXTOP_PROVIDER=fake BXTOP_INTERVAL=0 and presses r for each step.
 import examples.bxtop.Example;
 
-app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true } );
+app = Example::make( { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true, quick : true } );
 try {
 	app.run( "main" );
 } finally {

@@ -18,6 +18,20 @@
  */
 class {
 
+	static {
+		// The widths of texts measured before, by text. Screens draw the same labels every frame.
+		widthCache = {};
+		// The most texts the cache keeps before it starts again, so a stream of new texts cannot grow it without end.
+		widthCacheLimit = 5000;
+		// The width of each code point outside printable ASCII seen before, by code point. Only a few hundred exist on a screen.
+		charCache = {};
+		// The tables of zeroWidthRanges() and wideRanges(), built once
+		// graphemes() of texts split before, for segments(), by text; emptied with widthCache
+		segmentCache = {};
+		zeroRanges = Text::zeroWidthRanges();
+		wideRangeList = Text::wideRanges();
+	}
+
 	/**
 	 * The display width of one code point.
 	 *
@@ -34,17 +48,26 @@ class {
 		if ( cp < 32 || ( cp >= 127 && cp < 160 ) ) {
 			return 0;
 		}
-		for ( var range in Text::zeroWidthRanges() ) {
+		if ( static.charCache.keyExists( cp ) ) {
+			return static.charCache[ cp ];
+		}
+		var found = 1;
+		for ( var range in static.zeroRanges ) {
 			if ( cp >= range[ 1 ] && cp <= range[ 2 ] ) {
-				return 0;
+				found = 0;
+				break;
 			}
 		}
-		for ( var range in Text::wideRanges() ) {
-			if ( cp >= range[ 1 ] && cp <= range[ 2 ] ) {
-				return 2;
+		if ( found == 1 ) {
+			for ( var range in static.wideRangeList ) {
+				if ( cp >= range[ 1 ] && cp <= range[ 2 ] ) {
+					found = 2;
+					break;
+				}
 			}
 		}
-		return 1;
+		static.charCache[ cp ] = found;
+		return found;
 	}
 
 	/**
@@ -110,6 +133,13 @@ class {
 	static function graphemes( required string text ) {
 		var result = [];
 		var source = arguments.text;
+		// printable ASCII is one column a character and has nothing to join
+		if ( Text::isPlainAscii( source ) ) {
+			for ( var c = 1; c <= len( source ); c++ ) {
+				result.append( { symbol : mid( source, c, 1 ), width : 1 } );
+			}
+			return result;
+		}
 		var length = len( source );
 		var joinNext = false;
 		var i = 1;
@@ -152,6 +182,28 @@ class {
 	}
 
 	/**
+	 * graphemes(), kept for the texts split before. The screen draws the same texts every frame, so this splits each once.
+	 * The array is shared: read it, do not change it. Call graphemes() for an array of your own.
+	 *
+	 * @text The text to split.
+	 *
+	 * @return An array of structs { symbol, width }, as graphemes() gives.
+	 */
+	static function segments( required string text ) {
+		var known = static.segmentCache[ arguments.text ] ?: javacast( "null", 0 );
+		// struct keys ignore case: check the text is the same one
+		if ( !isNull( known ) && compare( known.text, arguments.text ) == 0 ) {
+			return known.parts;
+		}
+		var parts = Text::graphemes( arguments.text );
+		if ( static.segmentCache.count() >= static.widthCacheLimit ) {
+			static.segmentCache = {};
+		}
+		static.segmentCache[ arguments.text ] = { text : arguments.text, parts : parts };
+		return parts;
+	}
+
+	/**
 	 * The total display width of some text, in columns.
 	 *
 	 * @text The text to measure. Control characters count as 0.
@@ -159,11 +211,33 @@ class {
 	 * @return The number of columns the text takes.
 	 */
 	static function width( required string text ) {
+		if ( Text::isPlainAscii( arguments.text ) ) {
+			return len( arguments.text );
+		}
+		if ( static.widthCache.keyExists( arguments.text ) ) {
+			return static.widthCache[ arguments.text ];
+		}
 		var total = 0;
-		for ( var cell in Text::graphemes( arguments.text ) ) {
+		for ( var cell in Text::segments( arguments.text ) ) {
 			total += cell.width;
 		}
+		if ( static.widthCache.count() >= static.widthCacheLimit ) {
+			static.widthCache = {};
+		}
+		static.widthCache[ arguments.text ] = total;
 		return total;
+	}
+
+	/**
+	 * Whether a text is only printable ASCII (space to tilde). Such text takes one column a character, so it needs no
+	 * table lookups.
+	 *
+	 * @text The text.
+	 *
+	 * @return True when every character is printable ASCII. True for an empty text.
+	 */
+	static function isPlainAscii( required string text ) {
+		return reFind( "[^\x20-\x7E]", arguments.text ) == 0;
 	}
 
 }

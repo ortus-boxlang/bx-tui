@@ -68,9 +68,12 @@ class {
 	 * Move time forward and run what is due, in the order of their due times.
 	 *
 	 * @milliseconds How far to move.
+	 *
+	 * @return True when at least one timer ran.
 	 */
 	function advance( required numeric milliseconds ) {
 		variables.clock += arguments.milliseconds;
+		var any = false;
 		var ran = true;
 		while ( ran ) {
 			ran = false;
@@ -89,8 +92,10 @@ class {
 				}
 				item.handler();
 				ran = true;
+				any = true;
 			}
 		}
+		return any;
 	}
 
 	/**

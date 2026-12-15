@@ -44,9 +44,11 @@ class {
 	 * @return The seconds, with hundredths.
 	 */
 	static function cpuTime( required string text ) {
+		// no call to Parse::num(): ps prints one of these for each process, and a static call costs more than the sum
 		var total = 0;
 		for ( var part in listToArray( arguments.text, ":" ) ) {
-			total = total * 60 + examples.bxtop.lib.Parse::num( part );
+			var clean = trim( part );
+			total     = total * 60 + ( isNumeric( clean ) ? clean + 0 : 0 );
 		}
 		return total;
 	}
