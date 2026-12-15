@@ -276,7 +276,7 @@ Downloads a MatchBox, checks it against SHA256SUMS and keeps it in the cache.
 
 ### `Void publish( required string from, required string to )`
 
-Puts a verified download in the cache in one step, so a build that runs at the same time never sees half a file and never loses a good one.
+Puts a verified download in the cache. fileMove replaces a file that is already there, so a build that runs at the same time never sees half a file and never loses a good one.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

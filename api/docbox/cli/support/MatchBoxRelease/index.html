@@ -556,7 +556,7 @@ and <code>setDownloadCaller( function( url, destPath ) -&gt; { status } )</code>
 </div>
 <div class="bx-filter-item" data-n="Void publish( required string from, required string to )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 <h3 id="void-publish-required-string-from-required-string-to-"><a href="#void-publish-required-string-from-required-string-to-" id="void-publish-required-string-from-required-string-to-" name="void-publish-required-string-from-required-string-to-" class="anchor"></a><code>Void publish( required string from, required string to )</code></h3>
-<p>Puts a verified download in the cache in one step, so a build that runs at the same time never sees half a file and never loses a good one.</p>
+<p>Puts a verified download in the cache. fileMove replaces a file that is already there, so a build that runs at the same time never sees half a file and never loses a good one.</p>
 <div class="bxsites-table-wrap"><table class="table">
 <thead>
 <tr><th>Parameter</th><th>Type</th><th>Required</th><th>Default</th><th>Description</th></tr>
