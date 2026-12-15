@@ -203,7 +203,9 @@ class {
 			if ( actual != expected ) {
 				throw( type = "BxTui.MatchBoxVersion", message = "The download of #arguments.resolved.url# does not match its checksum (expected #expected#, got #actual#), so it was deleted and is not used." )
 			}
-			createObject( "java", "java.io.File" ).init( partial ).setExecutable( true, false )
+			if ( getFileInfo( partial ).isModeSupported ) {
+				fileSetAccessMode( partial, "755" )
+			}
 			// the url of a moving channel can advance between resolving and downloading: the program has to be the version that was resolved
 			var reported = installedVersion( partial, new Programs() )
 			if ( len( reported ) && !sameVersion( arguments.resolved, reported ) ) {
@@ -232,24 +234,13 @@ class {
 	}
 
 	/**
-	 * Puts a verified download in the cache in one step, so a build that runs at the same time never sees half a file and never loses a good one.
+	 * Puts a verified download in the cache. fileMove replaces a file that is already there, so a build that runs at the same time never sees half a file and never loses a good one.
 	 *
 	 * @from The verified download.
 	 * @to Where it is kept.
 	 */
 	private void function publish( required string from, required string to ) {
-		var Files = createObject( "java", "java.nio.file.Files" )
-		var Paths = createObject( "java", "java.nio.file.Paths" )
-		var options = [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ]
-		var source = Paths.get( arguments.from, [] )
-		var target = Paths.get( arguments.to, [] )
-		try {
-			options.append( createObject( "java", "java.nio.file.StandardCopyOption" ).ATOMIC_MOVE )
-			Files.move( source, target, options )
-		} catch ( any e ) {
-			// a file system without atomic moves still replaces the file in one call
-			Files.move( source, target, [ createObject( "java", "java.nio.file.StandardCopyOption" ).REPLACE_EXISTING ] )
-		}
+		fileMove( arguments.from, arguments.to )
 	}
 
 	/**
