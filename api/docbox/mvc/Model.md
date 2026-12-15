@@ -77,6 +77,27 @@ Start tracking the variables scope. A subclass calls super.init() first.
 
 ## Public methods
 
+<div class="bx-filter-item" data-n="Any shallow( required string keys )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any shallow( required string keys )`
+
+Track variables by assignment only: a new value counts as a change, but the structs and arrays inside it are not
+watched. Call it in init() for a big value that the model replaces whole, such as the rows of a table.
+
+Example:
+
+  super.init();
+  shallow( "rows" );
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `keys` | `string` | yes | &mdash; | A comma separated list of variable names. |
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any version()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

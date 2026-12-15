@@ -47,11 +47,12 @@ Forcing an engine the runtime does not have throws `EngineUnavailableException`.
 
 ## The run loop
 
-`run( view, onEvent )` enters the engine and repeats:
+`run( view, onEvent, wanted )` enters the engine and repeats:
 
-1. Make a fresh `Buffer` the size of the screen and call `view( frame )` to draw into it.
-2. Diff it against the last frame and give the engine only the changed cells.
-3. Wait for one `Event`. A resize event makes the next pass draw at the new size.
+1. When a frame is due, make a fresh `Buffer` the size of the screen and call `view( frame )` to draw into it, then diff it against the last frame and give the engine only the changed cells.
+2. Wait up to 50 ms for one `Event`. A resize event makes the next pass draw at the new size.
+
+A frame is due on the first pass, after every event, and when `wanted()` returns true. `wanted` is optional: it is called once every pass, and an app returns true from it when something changed without an event, such as a timer that loaded new data. Without `wanted` every pass draws. A screen that draws only when it changes uses almost no CPU while it waits. An MVC app passes its own `wanted`: a frame is due when a timer ran, the store changed, a toast closed or the debug overlay shows.
 
 It stops when:
 

@@ -127,6 +127,8 @@ Move time forward and run what is due, in the order of their due times.
 |---|---|---|---|---|
 | `milliseconds` | `numeric` | yes | &mdash; | How far to move. |
 
+- **Returns** True when at least one timer ran.
+
 
 </div>
 

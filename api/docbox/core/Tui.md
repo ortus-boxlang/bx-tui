@@ -43,6 +43,7 @@ Example:
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='all' }" @click="k='all'">All</button>
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='constructor' }" @click="k='constructor'">Constructor</button>
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='public' }" @click="k='public'">Public</button>
+<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='private' }" @click="k='private'">Private</button>
 </div>
 
 
@@ -131,15 +132,16 @@ The options the app was made with, after "auto" values were resolved.
 </div>
 
 
-<div class="bx-filter-item" data-n="Any run( required Any view, Any onEvent )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any run( required Any view, Any onEvent, Any wanted )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any run( required Any view, Any onEvent )`
+### `Any run( required Any view, Any onEvent, Any wanted )`
 
 Run the draw and input loop until the app quits.
 
 Each pass draws the view into a fresh Buffer the size of the screen, sends only the cells that changed to the
-engine, and then waits for one Event. The loop ends when:
+engine, and then waits for one Event. A pass draws only when a frame is due: the first pass, after any event, and
+when wanted returns true. Without wanted every pass draws. The loop ends when:
 
   - the user presses ctrl+c (always),
   - onEvent returns "quit", or
@@ -153,6 +155,7 @@ The engine is always left again, even when the view throws.
 |---|---|---|---|---|
 | `view` | `Any` | yes | &mdash; | A function that takes the frame Buffer and draws into it. |
 | `onEvent` | `Any` | no | &mdash; | A function that takes an Event and returns "quit" to stop. Optional. |
+| `wanted` | `Any` | no | &mdash; | A function with no arguments, called once every pass, that returns true when the screen should be drawn          again though no event arrived, such as after a timer changed the data. Optional. |
 
 - **Returns** A struct { frames, reason }. frames is how many frames were drawn. reason is "quit" or "drained".
 
@@ -197,6 +200,53 @@ change and the terminal speaks kitty, the old pictures are deleted first. An eng
 | `previous` | `Any` | yes | &mdash; | The last frame. |
 | `frame` | `Any` | yes | &mdash; | The frame that was just presented. |
 | `changes` | `array` | yes | &mdash; | The cell patches between the two. |
+
+
+</div>
+
+
+
+</div>
+
+
+<div x-show="(k==='all'||k==='private')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
+
+
+## Private methods
+
+<div class="bx-filter-item" data-n="Any answer( required Any event, Any onEvent, required Any log )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any answer( required Any event, Any onEvent, required Any log )`
+
+Hand one event to the app: ctrl+c always quits, otherwise onEvent decides.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `Any` | yes | &mdash; | The Event. |
+| `onEvent` | `Any` | no | &mdash; | The function of run(), or null. |
+| `log` | `Any` | yes | &mdash; | The DebugLog. |
+
+- **Returns** "quit" to stop the loop, or an empty string.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any answer( required Any event, Any onEvent, required Any log )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any answer( required Any event, Any onEvent, required Any log )`
+
+Hand one event to the app: ctrl+c always quits, otherwise onEvent decides.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `event` | `Any` | yes | &mdash; | The Event. |
+| `onEvent` | `Any` | no | &mdash; | The function of run(), or null. |
+| `log` | `Any` | yes | &mdash; | The DebugLog. |
+
+- **Returns** "quit" to stop the loop, or an empty string.
 
 
 </div>

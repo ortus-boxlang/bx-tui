@@ -108,6 +108,24 @@ Control characters such as newline and tab are dropped.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any segments( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any segments( required string text )`
+
+graphemes(), kept for the texts split before. The screen draws the same texts every frame, so this splits each once.
+The array is shared: read it, do not change it. Call graphemes() for an array of your own.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text to split. |
+
+- **Returns** An array of structs { symbol, width }, as graphemes() gives.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any width( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -120,6 +138,24 @@ The total display width of some text, in columns.
 | `text` | `string` | yes | &mdash; | The text to measure. Control characters count as 0. |
 
 - **Returns** The number of columns the text takes.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any isPlainAscii( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any isPlainAscii( required string text )`
+
+Whether a text is only printable ASCII (space to tilde). Such text takes one column a character, so it needs no
+table lookups.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+
+- **Returns** True when every character is printable ASCII. True for an empty text.
 
 
 </div>
@@ -150,6 +186,42 @@ The display width of one code point.
 The code point ranges that take no column: combining marks, joiners, variation selectors and similar.
 
 - **Returns** An array of two item arrays, each holding the first and the last code point of a range.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any segments( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any segments( required string text )`
+
+graphemes(), kept for the texts split before. The screen draws the same texts every frame, so this splits each once.
+The array is shared: read it, do not change it. Call graphemes() for an array of your own.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text to split. |
+
+- **Returns** An array of structs { symbol, width }, as graphemes() gives.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any isPlainAscii( required string text )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any isPlainAscii( required string text )`
+
+Whether a text is only printable ASCII (space to tilde). Such text takes one column a character, so it needs no
+table lookups.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+
+- **Returns** True when every character is printable ASCII. True for an empty text.
 
 
 </div>

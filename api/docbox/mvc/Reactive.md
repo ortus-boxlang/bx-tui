@@ -28,6 +28,7 @@ Example:
 | `counter` | `numeric` | &mdash; | The number of changes seen so far. |
 | `listeners` | `array` | &mdash; | The functions to call on a change. |
 | `cache` | `struct` | &mdash; | Cached values by name: { version, value }. |
+| `shallowKeys` | `struct` | &mdash; | The keys of the watched target whose new values are not watched inside, as a struct of key to true. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -74,6 +75,24 @@ Create a tracker with nothing watched.
 
 ## Public methods
 
+<div class="bx-filter-item" data-n="Any shallow( required string keys )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any shallow( required string keys )`
+
+Track keys of the watched target by assignment only. Assigning a new value still counts as a change, but the structs
+and arrays inside the value are not watched, so a write inside it later goes unseen. Use it for a big value that is
+replaced whole, such as the rows of a table: watching 500 structs costs about 25 milliseconds on MatchBox and 100 on
+the JVM, every time the rows are assigned.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `keys` | `string` | yes | &mdash; | A comma separated list of key names. |
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any watch( required Any target, numeric depth = 0 )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -90,10 +109,10 @@ Start tracking a struct, an array or a class variables scope. Structs and arrays
 </div>
 
 
-<div class="bx-filter-item" data-n="Any changed( required Any key, Any newValue, Any oldValue )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any changed( required Any key, Any newValue, Any oldValue, boolean top = false )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any changed( required Any key, Any newValue, Any oldValue )`
+### `Any changed( required Any key, Any newValue, Any oldValue, boolean top = false )`
 
 Record a change. The listeners of the runtime call this. A struct or array that was assigned is watched too.
 
@@ -102,6 +121,7 @@ Record a change. The listeners of the runtime call this. A struct or array that 
 | `key` | `Any` | yes | &mdash; | The key or index that changed. |
 | `newValue` | `Any` | no | &mdash; | The new value. |
 | `oldValue` | `Any` | no | &mdash; | The old value. |
+| `top` | `boolean` | no | `false` | True when the key belongs to the target given to watch() itself, where shallow() keys apply. |
 
 
 </div>

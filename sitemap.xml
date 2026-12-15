@@ -11,6 +11,7 @@
 	<url><loc>https://bxtui.boxlang.io/guides/styling/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/project/extensions/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/gallery/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/course/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/reference/polyfill-controls/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/guides/text-and-cells/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/course/03-the-frame-and-the-widget-tree/index.html</loc></url>
@@ -180,7 +181,6 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Label/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Label/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Layout/index.html</loc></url>
-	<url><loc>https://bxtui.boxlang.io/course/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Lint/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Linter/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/List/index.html</loc></url>

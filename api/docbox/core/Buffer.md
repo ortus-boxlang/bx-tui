@@ -29,7 +29,7 @@ Example:
 |---|---|---|---|
 | `width` | `numeric` | &mdash; | The number of columns. |
 | `height` | `numeric` | &mdash; | The number of rows. |
-| `cells` | `array` | &mdash; | The cells in row order, one array of width times height cells. Cell x,y is at position y times width plus x plus 1. |
+| `rows` | `array` | &mdash; | The cells, one array of width cells for each row. Cell x,y is rows[ y + 1 ][ x + 1 ]. Writing text puts a new array in place of a row. |
 | `blank` | `any` | &mdash; | The blank cell used to fill and to erase. One shared instance, because cells are immutable. |
 | `overlayList` | `array` | &mdash; | Raw payloads for rectangles of cells (sixel, kitty): structs { x, y, width, height, bytes }. Cleared with the cells. |
 | `hintStruct` | `struct` | &mdash; | What the engine can do, set by the run loop: the capabilities struct, so a control can pick a protocol. |
@@ -419,6 +419,25 @@ of the other buffer is returned, so the screen is repainted.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any row( required numeric y )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any row( required numeric y )`
+
+The cells of one row, for code that walks the whole grid at once, such as diff() and the engines. Read it, do not
+change it: write through set(), write() and fill(), which keep wide symbols whole.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `y` | `numeric` | yes | &mdash; | The row. |
+
+- **Returns** The array of width Cells.
+- **@throws** BufferBounds When the row is outside the grid.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any load( required array cells )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -445,19 +464,19 @@ Replace all cells at once. Only copy() uses this. It has to be public because it
 
 ## Private methods
 
-<div class="bx-filter-item" data-n="Any cellIndex( required numeric x, required numeric y )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Any putRun( required numeric y, required numeric x, required array cells )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Any cellIndex( required numeric x, required numeric y )`
+### `Any putRun( required numeric y, required numeric x, required array cells )`
 
-The position of a cell in the cells array.
+Put a run of cells into a row from a column on, in place of what was there. The run must fit in the row. A wide
+symbol cut by either end of the run loses its other half, which becomes a blank.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `x` | `numeric` | yes | &mdash; | The column. |
 | `y` | `numeric` | yes | &mdash; | The row. |
-
-- **Returns** A 1 based array index.
+| `x` | `numeric` | yes | &mdash; | The first column. |
+| `cells` | `array` | yes | &mdash; | The Cells, none of them cut in half. |
 
 
 </div>
@@ -493,6 +512,82 @@ Called before a cell is overwritten. If it is half of a wide symbol, blank the o
 |---|---|---|---|---|
 | `x` | `numeric` | yes | &mdash; | The column about to be overwritten. |
 | `y` | `numeric` | yes | &mdash; | The row. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any runOf( required string text, required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any runOf( required string text, required Any style )`
+
+The cells of a text in one style, from column 0: one Cell for each column, a wide symbol followed by its
+continuation. Kept in runCache, so the same text is turned into cells once.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+| `style` | `Any` | yes | &mdash; | The Style. |
+
+- **Returns** The array of Cells, shared: copy it before changing it.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any slice( required array items, required numeric start, required numeric length )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any slice( required array items, required numeric start, required numeric length )`
+
+A copy of part of an array. Unlike arraySlice() it takes a length of 0 and gives an empty array.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `items` | `array` | yes | &mdash; | The array. |
+| `start` | `numeric` | yes | &mdash; | The first position, from 1. |
+| `length` | `numeric` | yes | &mdash; | How many items. |
+
+- **Returns** A new array.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any slice( required array items, required numeric start, required numeric length )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any slice( required array items, required numeric start, required numeric length )`
+
+A copy of part of an array. Unlike arraySlice() it takes a length of 0 and gives an empty array.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `items` | `array` | yes | &mdash; | The array. |
+| `start` | `numeric` | yes | &mdash; | The first position, from 1. |
+| `length` | `numeric` | yes | &mdash; | How many items. |
+
+- **Returns** A new array.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any runOf( required string text, required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any runOf( required string text, required Any style )`
+
+The cells of a text in one style, from column 0: one Cell for each column, a wide symbol followed by its
+continuation. Kept in runCache, so the same text is turned into cells once.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `text` | `string` | yes | &mdash; | The text. |
+| `style` | `Any` | yes | &mdash; | The Style. |
+
+- **Returns** The array of Cells, shared: copy it before changing it.
 
 
 </div>

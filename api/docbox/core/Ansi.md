@@ -219,6 +219,24 @@ The escape character, code 27, that starts every ANSI sequence.
 
 ## Private methods
 
+<div class="bx-filter-item" data-n="Any work( required Any style, required string level )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any work( required Any style, required string level )`
+
+The work of codes(), without the cache.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | `Any` | yes | &mdash; | The Style to translate. |
+| `level` | `string` | yes | &mdash; | The color level. |
+
+- **Returns** The parameters joined with semicolons.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any palette()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -293,6 +311,24 @@ The red, green and blue of a color of the 256 color palette.
 The red, green and blue of the 16 standard colors, in palette order.
 
 - **Returns** An array of 16 arrays of three numbers.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any work( required Any style, required string level )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any work( required Any style, required string level )`
+
+The work of codes(), without the cache.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | `Any` | yes | &mdash; | The Style to translate. |
+| `level` | `string` | yes | &mdash; | The color level. |
+
+- **Returns** The parameters joined with semicolons.
 
 
 </div>

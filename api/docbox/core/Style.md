@@ -24,6 +24,8 @@ Example:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `state` | `struct` | &mdash; | The settings that were set. Possible keys: foreground, background, and the flag names from flags(). |
+| `key` | `string` | &mdash; | The text of toString(), kept once it is built: a Style does not change after init. Empty until then. |
+| `merges` | `struct` | &mdash; | The results of merge(), by the text of the other style: a Style does not change, so the same merge gives the same Style. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -304,7 +306,7 @@ Combine two styles. The other style wins wherever it sets something, and this st
 |---|---|---|---|---|
 | `other` | `Any` | yes | &mdash; | The Style to apply on top of this one. |
 
-- **Returns** A new Style.
+- **Returns** A Style. The same merge again gives the same object.
 
 
 </div>

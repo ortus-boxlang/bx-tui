@@ -28,6 +28,7 @@ Example:
 | `symbol` | `string` | &mdash; | The grapheme the cell shows. A space for a blank cell and an empty string for a continuation. |
 | `style` | `any` | &mdash; | The Style the cell is drawn with. |
 | `width` | `numeric` | &mdash; | The columns the cell takes: 1, 2, or 0 for a continuation cell. |
+| `identity` | `string` | &mdash; | symbol, width and style in one text, built the first time equals() or key() needs it. Empty until then. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -179,6 +180,20 @@ Whether another cell shows the same symbol, with the same width and style.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any key()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any key()`
+
+One text that is the same for two cells exactly when they are equal: the symbol, the width and the style. It is
+built once, so comparing the cells of two frames is a comparison of two texts.
+
+- **Returns** The text.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any toString()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -199,7 +214,65 @@ A short text form for logs and test failures, such as Cell(x) or Cell(continuati
 
 An empty cell: a space with no style. A Buffer starts out filled with these.
 
-- **Returns** A new Cell.
+- **Returns** The Cell, one shared instance: a Cell never changes.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any shared( required string symbol, required Any style, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any shared( required string symbol, required Any style, required numeric width )`
+
+A Cell that is shared with every other caller that asks for the same symbol, style and width. A Cell never changes,
+so a frame can use one object in many places, and finding one costs far less than building one. Use it where many
+cells are made, such as writing text.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `symbol` | `string` | yes | &mdash; | The characters of one grapheme. |
+| `style` | `Any` | yes | &mdash; | The Style. |
+| `width` | `numeric` | yes | &mdash; | The columns: 1 or 2, or 0 for a continuation. |
+
+- **Returns** A Cell. Do not expect a new object.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any sharedOf( required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sharedOf( required Any style )`
+
+The shared cells of one style, by sharedKey(). A loop that writes many cells in one style asks for this once and
+then looks cells up itself, which is much cheaper than calling shared() for each. Add a missing cell with shared().
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | `Any` | yes | &mdash; | The Style. |
+
+- **Returns** The struct of Cells, shared: read it, do not change it.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any sharedKey( required string symbol, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sharedKey( required string symbol, required numeric width )`
+
+The key of a symbol and width in sharedOf(): the width and the character codes. Struct keys ignore case, codes do not.
+A one column printable ASCII character has the key "1:" and its code, such as "1:97" for a.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `symbol` | `string` | yes | &mdash; | The characters of one grapheme. |
+| `width` | `numeric` | yes | &mdash; | The columns. |
+
+- **Returns** The key.
 
 
 </div>
@@ -216,7 +289,28 @@ The right half of a wide symbol. It draws nothing of its own and has a width of 
 |---|---|---|---|---|
 | `style` | `any` | no | &mdash; | The Style of the wide cell it belongs to. Defaults to no style. |
 
-- **Returns** A new Cell.
+- **Returns** The Cell, shared with every other continuation of the same style.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any shared( required string symbol, required Any style, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any shared( required string symbol, required Any style, required numeric width )`
+
+A Cell that is shared with every other caller that asks for the same symbol, style and width. A Cell never changes,
+so a frame can use one object in many places, and finding one costs far less than building one. Use it where many
+cells are made, such as writing text.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `symbol` | `string` | yes | &mdash; | The characters of one grapheme. |
+| `style` | `Any` | yes | &mdash; | The Style. |
+| `width` | `numeric` | yes | &mdash; | The columns: 1 or 2, or 0 for a continuation. |
+
+- **Returns** A Cell. Do not expect a new object.
 
 
 </div>
@@ -229,7 +323,25 @@ The right half of a wide symbol. It draws nothing of its own and has a width of 
 
 An empty cell: a space with no style. A Buffer starts out filled with these.
 
-- **Returns** A new Cell.
+- **Returns** The Cell, one shared instance: a Cell never changes.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any sharedOf( required Any style )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sharedOf( required Any style )`
+
+The shared cells of one style, by sharedKey(). A loop that writes many cells in one style asks for this once and
+then looks cells up itself, which is much cheaper than calling shared() for each. Add a missing cell with shared().
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | `Any` | yes | &mdash; | The Style. |
+
+- **Returns** The struct of Cells, shared: read it, do not change it.
 
 
 </div>
@@ -246,7 +358,26 @@ The right half of a wide symbol. It draws nothing of its own and has a width of 
 |---|---|---|---|---|
 | `style` | `any` | no | &mdash; | The Style of the wide cell it belongs to. Defaults to no style. |
 
-- **Returns** A new Cell.
+- **Returns** The Cell, shared with every other continuation of the same style.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any sharedKey( required string symbol, required numeric width )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any sharedKey( required string symbol, required numeric width )`
+
+The key of a symbol and width in sharedOf(): the width and the character codes. Struct keys ignore case, codes do not.
+A one column printable ASCII character has the key "1:" and its code, such as "1:97" for a.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `symbol` | `string` | yes | &mdash; | The characters of one grapheme. |
+| `width` | `numeric` | yes | &mdash; | The columns. |
+
+- **Returns** The key.
 
 
 </div>

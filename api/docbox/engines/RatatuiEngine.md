@@ -39,6 +39,9 @@ RatatuiEngineSpec checks that every method of the interface exists here.
 | `options` | `struct` | &mdash; | The options given to the constructor. |
 | `rawSupported` | `boolean` | &mdash; | Whether the tui object takes raw output (tui.raw). Without it sixel and kitty are reported as false. |
 | `windowTitle` | `string` | &mdash; | The window title that was last set. |
+| `styleCache` | `struct` | &mdash; | For each style seen, by its text: { codes, look }, the escape codes that tell runs apart and the style for tui.text(). |
+| `styleCacheLevel` | `string` | &mdash; | The color level styleCache was built for. A different level starts the cache again. |
+| `rowRuns` | `array` | &mdash; | For each row of the last frame: { cells, runs }, its cells and the tui.text() calls they made. A row with the same cells makes the same calls. |
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }
@@ -372,6 +375,43 @@ Turn the struct that poll_event returns into an Event. An event or key bx-tui do
 
 
 ## Private methods
+
+<div class="bx-filter-item" data-n="Any lookOf( required Any style, required string level )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any lookOf( required Any style, required string level )`
+
+The escape codes and the tui.text() style of a Style, built once for each style and kept in styleCache.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `style` | `Any` | yes | &mdash; | The Style. |
+| `level` | `string` | yes | &mdash; | The color level. |
+
+- **Returns** A struct { codes, look }.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any runsOf( required array cells, required string level )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any runsOf( required array cells, required string level )`
+
+The tui.text() calls that draw one row: a run of cells with the same style ends at a blank, at a style change, or
+after a gap.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `cells` | `array` | yes | &mdash; | The Cells of the row. |
+| `level` | `string` | yes | &mdash; | The color level. |
+
+- **Returns** An array of structs { x, text, look }.
+
+
+</div>
+
 
 <div class="bx-filter-item" data-n="Any shortcutOf( required Any raw )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 

@@ -553,6 +553,19 @@ The hot reloader. It only polls in debug mode, so without debug it is an inert o
 </div>
 
 
+<div class="bx-filter-item" data-n="Any debugShown()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any debugShown()`
+
+Whether the debug overlay is shown. While it is, every pass draws, so new log lines show.
+
+- **Returns** True when the overlay is shown.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any toggleDebug()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
