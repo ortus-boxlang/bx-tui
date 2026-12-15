@@ -30,6 +30,9 @@ class {
 	/** The name of the app: the folder of its saved keys and theme is named after it. */
 	property name="appName" type="string";
 
+	/** The dotted root of the app: empty for a native Launcher (relative class names), `bxModules.<name>` for the Launcher of a module. */
+	property name="root" type="string";
+
 	/** The baked app of a native build, a struct { factory, manifest }, or an empty struct when the app runs from its folder. */
 	property name="baked" type="struct";
 
@@ -39,13 +42,15 @@ class {
 	 * @directory The folder of the Launcher.bx: `getDirectoryFromPath( getCurrentTemplatePath() )` in it.
 	 * @name The name of the app.
 	 * @baked A struct { factory, manifest } from the baked app of a native build, or an empty struct to run from the folder. Without a manifest the folder is scanned.
+	 * @root The dotted root of the app. Empty (the default) when the app folders sit next to the Launcher.bx and the classes have relative names, as in a native binary. The Launcher.bx of a module gives `bxModules.<name>`: the runtime maps every module to that name, so the classes of the app are found through it whatever the working folder is.
 	 *
 	 * @return The helper.
 	 */
-	function init( required string directory, required string name, struct baked = {} ) {
+	function init( required string directory, required string name, struct baked = {}, string root = "" ) {
 		variables.directory = arguments.directory
 		variables.appName = arguments.name
 		variables.baked = arguments.baked
+		variables.root = arguments.root
 		return this
 	}
 
@@ -81,7 +86,7 @@ class {
 	 * @return An App.
 	 */
 	function make( struct more = {} ) {
-		return new bxModules.bxtui.mvc.App( "", options( arguments.more ) )
+		return new bxModules.bxtui.mvc.App( variables.root, options( arguments.more ) )
 	}
 
 	/**

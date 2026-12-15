@@ -12,7 +12,9 @@
  * code 1 and says which flag to pass. It never overwrites a file without `--force`.
  *
  * `--target` says what the project becomes (see Targets): `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with
- * [MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` is checked here and stops with a message, because the module target arrives in a follow up.
+ * [MatchBox](https://matchbox.boxlang.io) (RUST). `module` is the same app as a BoxLang module (a `ModuleConfig.bx` and a `box.json`
+ * of type boxlang-modules next to the `Launcher.bx`) that `bxtui build --target=module` zips for ForgeBox. The name of a module is
+ * its mapping, so the name is checked and turned into lower case letters and digits (see ModuleApp).
  *
  * Specs reach the network and the questions through the `_download` and `_forgeBox` options and the terminal options of
  * `Terminal`.
@@ -33,14 +35,14 @@ class extends="BaseVerb" {
 				{ name : "template", display : "--template=<name>", description : "Start from a built-in template. Default with --yes: blank.", takesValue : true, choices : new Scaffolder().names() },
 				{ name : "repo", display : "--repo=<owner/repo>", description : "Start from a GitHub repository (owner/repo, owner/repo@branch or its address).", takesValue : true },
 				{ name : "forgebox", display : "--forgebox=<slug>", description : "Start from a ForgeBox package.", takesValue : true },
-				{ name : "target", display : "--target=<kind>", description : "What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (arrives in a follow up). Default: native.", takesValue : true, choices : new Targets().names() },
+				{ name : "target", display : "--target=<kind>", description : "What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (a BoxLang module, zipped for ForgeBox). Default: native.", takesValue : true, choices : new Targets().names() },
 				{ name : "name", display : "--name=<name>", description : "The name of the app. Default: the name of the folder.", takesValue : true },
 				{ name : "yes", description : "Ask nothing: take the defaults." },
 				{ name : "tui", display : "--no-tui", description : "Use plain prompts. They are the only kind there is, so this changes nothing yet." },
 				{ name : "force", description : "Replace files that already exist." }
 			],
-			examples : [ "new habits --template=counter", "new habits", "new habits --template=todo --target=native", "new habits --repo=owner/repo", "new habits --yes" ],
-			note : "Built-in templates: " & new Scaffolder().templates().map( t => "`#t.name#`" ).toList( ", " ) & ". A project has an Application.bx, a Launcher.bx and the app folders in its root. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM."
+			examples : [ "new habits --template=counter", "new habits", "new habits --template=todo --target=native", "new habits --target=module", "new habits --repo=owner/repo", "new habits --yes" ],
+			note : "Built-in templates: " & new Scaffolder().templates().map( t => "`#t.name#`" ).toList( ", " ) & ". A native project has an Application.bx, a Launcher.bx and the app folders in its root; a module project has a ModuleConfig.bx and a box.json instead of the Application.bx. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM."
 		}
 	}
 
@@ -90,6 +92,14 @@ class extends="BaseVerb" {
 			if ( !reFind( "^[A-Za-z][A-Za-z0-9_-]*$", name ) ) {
 				return fail( "[#name#] is not a good app name: start with a letter and use letters, digits, dashes and underscores. Pass --name=<name> to choose another." )
 			}
+			var moduleName = ""
+			if ( targets.pick( trim( option( "target" ) ) ) == "module" && !len( repo ) && !len( forgebox ) ) {
+				var named = new ModuleApp().mappingFor( name )
+				if ( len( named.problem ) ) {
+					return fail( named.problem )
+				}
+				moduleName = named.mapping
+			}
 			if ( !len( repo ) && !len( forgebox ) && !len( template ) ) {
 				template = "blank"
 			}
@@ -103,6 +113,9 @@ class extends="BaseVerb" {
 			}
 			var result = scaffolder.scaffold( target, name, template, isOptionSet( "force" ), targets.pick( trim( option( "target" ) ) ) )
 			var lines = [ "Created #name# from the #template# template in #target#" ]
+			if ( len( moduleName ) ) {
+				lines.append( "It is the module [#moduleName#]: boxlang module:#moduleName# runs it." )
+			}
 			if ( isOptionSet( "verbose" ) ) {
 				lines.append( result.files.map( file => "  " & file ), true )
 			}

@@ -10,7 +10,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 		'actions' = 'List the actions with their keys, buttons and palette entries'
 		'add' = 'Add a model, handler, view, layout, component or theme'
 		'agents' = 'Write the instruction files for AI coding agents'
-		'build' = 'Build the app as a native binary'
+		'build' = 'Build the app as a native binary or a BoxLang module'
 		'completions' = 'Print the tab completion script of a shell'
 		'doctor' = 'Check the environment and say how to fix it'
 		'examples' = 'List the bundled examples, or copy one out'
@@ -44,6 +44,7 @@ Register-ArgumentCompleter -Native -CommandName 'bxtui' -ScriptBlock {
 		'build' = @(
 			@{ Name = 'output'; Value = $true; Choices = @(); Dir = $false }
 			@{ Name = 'target'; Value = $true; Choices = @('native', 'module'); Dir = $false }
+			@{ Name = 'tests'; Value = $false; Choices = @(); Dir = $false }
 		)
 		'build:positional' = 'dir'
 		'completions' = @(

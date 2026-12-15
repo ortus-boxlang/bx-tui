@@ -44,7 +44,7 @@ An option that takes a value is written `--option=value`. The form `--option val
 
 Makes an app in a new folder. The template is `blank`, `counter`, `dashboard`, `todo` or `wizard`; each of the last four is built from the example of the same name in `examples/`, so what you start from is an app that is tested here. A spec fails when a template and its example drift apart.
 
-A project has `Application.bx` (the settings of the application), `Launcher.bx` (the entry: a class with a `main( args )` method) and the app folders (`config`, `models`, `handlers`, `views` ...) in its root, next to `tests/` and `box.json`. `--target` says what the project becomes: `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with [MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` is accepted and stops with a message, because the module target arrives in a follow up.
+A project has `Application.bx` (the settings of the application), `Launcher.bx` (the entry: a class with a `main( args )` method) and the app folders (`config`, `models`, `handlers`, `views` ...) in its root, next to `tests/` and `box.json`. `--target` says what the project becomes: `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with [MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` makes a BoxLang module instead: a `ModuleConfig.bx` and a `box.json` of type `boxlang-modules` next to the `Launcher.bx`, and no `Application.bx`. The name of a module is lower case letters and digits, made from the name of the app. See [Packaging an app](../guides/packaging.md).
 
 In a terminal `new` asks for the name of the app and the template with plain prompts. Flags and `--yes` skip the questions. Without a terminal and without enough flags it stops with exit code 1 and says which flag to give. It never writes into a folder that has files unless you give `--force`.
 
@@ -58,15 +58,15 @@ In a terminal `new` asks for the name of the app and the template with plain pro
 | `--template=<name>` | Start from a built-in template. Default with --yes: blank. |
 | `--repo=<owner/repo>` | Start from a GitHub repository (owner/repo, owner/repo@branch or its address). |
 | `--forgebox=<slug>` | Start from a ForgeBox package. |
-| `--target=<kind>` | What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (arrives in a follow up). Default: native. |
+| `--target=<kind>` | What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (a BoxLang module, zipped for ForgeBox). Default: native. |
 | `--name=<name>` | The name of the app. Default: the name of the folder. |
 | `--yes` | Ask nothing: take the defaults. |
 | `--no-tui` | Use plain prompts. They are the only kind there is, so this changes nothing yet. |
 | `--force` | Replace files that already exist. |
 
-**Examples:** `bxtui new habits --template=counter`, `bxtui new habits`, `bxtui new habits --template=todo --target=native`, `bxtui new habits --repo=owner/repo`, `bxtui new habits --yes`
+**Examples:** `bxtui new habits --template=counter`, `bxtui new habits`, `bxtui new habits --template=todo --target=native`, `bxtui new habits --target=module`, `bxtui new habits --repo=owner/repo`, `bxtui new habits --yes`
 
-Built-in templates: `blank`, `counter`, `dashboard`, `todo`, `wizard`. A project has an Application.bx, a Launcher.bx and the app folders in its root. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM.
+Built-in templates: `blank`, `counter`, `dashboard`, `todo`, `wizard`. A native project has an Application.bx, a Launcher.bx and the app folders in its root; a module project has a ModuleConfig.bx and a box.json instead of the Application.bx. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM.
 
 <!-- /cli:new -->
 
@@ -144,25 +144,26 @@ Runs the `Launcher.bx` of the current folder in a child BoxLang process that own
 
 **Examples:** `bxtui run`, `bxtui run --debug`, `bxtui run examples/counter --engine=memory`
 
-Runs the Launcher.bx of the project. Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`.
+Runs the Launcher.bx of the project (a module project runs as boxlang module:<name>). Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`.
 
 <!-- /cli:run -->
 
 ### `build`
 
-Makes a native binary with `matchbox --target native`. It works on a copy of the project: it bakes the app (compiled views and themes, and `baked/Baked.bx` with the class names), stages a copy of the module in a folder named `bxtui` and runs [MatchBox](https://matchbox.boxlang.io) (RUST) in the copy with `Launcher.bx` as the entry, so nothing generated is left in your project. Only `--target=native` is ready: `--target=module` arrives in a follow up. Without `matchbox` on the PATH it stops with exit code 2.
+Makes a native binary with `matchbox --target native`. It works on a copy of the project: it bakes the app (compiled views and themes, and `baked/Baked.bx` with the class names), stages a copy of the module in a folder named `bxtui` and runs [MatchBox](https://matchbox.boxlang.io) (RUST) in the copy with `Launcher.bx` as the entry, so nothing generated is left in your project. `--target=module` zips a module project as `<slug>-<version>.zip` and needs no `matchbox`. Without `matchbox` on the PATH the native target stops with exit code 2.
 
 <!-- cli:build -->
 **Usage:** `bxtui build [dir] [options]`
 
 | Option | What it does |
 |---|---|
-| `--target=<kind>` | What to build: native (a binary), or module (arrives in a follow up). Default: native. |
-| `--output=<name>` | The file to write, relative to the project folder. Default: build/<project name>. |
+| `--target=<kind>` | What to build: native (a binary) or module (a zip for ForgeBox). Default: native. |
+| `--output=<name>` | native: the file to write. module: the folder to write the zip in, or a file that ends in .zip. Relative to the project folder. Default: build/<project name> and build/. |
+| `--tests` | module only: put tests/ in the zip. Default: it is left out. |
 
-**Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build habits --verbose`
+**Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build --target=module`, `bxtui build --target=module --output=dist`, `bxtui build habits --verbose`
 
-Compiles the Launcher.bx of the project. Needs matchbox on the PATH. The binary needs no BoxLang, no module folder and no app folder.
+native compiles the Launcher.bx of the project and needs matchbox on the PATH; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else.
 
 <!-- /cli:build -->
 

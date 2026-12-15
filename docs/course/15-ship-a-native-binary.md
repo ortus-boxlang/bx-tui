@@ -82,7 +82,18 @@ build/habits
 
 `--output=<name>` picks another file. Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it. `bxtui doctor` checks for it up front.
 
-The binary runs from any folder, with no BoxLang and no project folder, and passes its arguments to `main`. `bxtui build --target=native` is the same command: native is the default target, and the only one that is ready.
+The binary runs from any folder, with no BoxLang and no project folder, and passes its arguments to `main`. `bxtui build --target=native` is the same command: native is the default target.
+
+## The other way to ship: a module
+
+A binary is for people with no BoxLang. If your users have BoxLang, ship Habits as a BoxLang module instead, the way `bx-sites` and `bx-agents` ship. Make a project with `bxtui new habits --target=module`: it has the same folders and the same `Launcher.bx` shape, plus a `ModuleConfig.bx` whose `main( args )` calls the Launcher, and a `box.json` of type `boxlang-modules`. Then:
+
+```bash
+bxtui run                       # boxlang module:habits, from this folder
+bxtui build --target=module     # build/habits-0.1.0.zip, ready for ForgeBox
+```
+
+The module needs no MatchBox to build. [Packaging an app](../guides/packaging.md) has the layout, the name rules and what works on MatchBox today.
 
 ## Try it
 
