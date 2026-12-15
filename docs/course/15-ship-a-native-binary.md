@@ -88,6 +88,17 @@ build/habits
 
 The binary runs from any folder, with no BoxLang and no project folder, and passes its arguments to `main`. `bxtui build --target=native` is the same command: native is the default target.
 
+## For other computers
+
+A native binary is made for one platform: the one you build it on. `bxtui build --os=windows` and `--os=all --arch=all` name the others, and `--dry-run` prints what would be built without building:
+
+```bash
+bxtui build --os=all --arch=all --dry-run
+bxtui build --os=all --arch=all --output=dist     # habits-linux-x86_64, habits-macos-aarch64, habits-windows-x86_64.exe ...
+```
+
+Whether one computer can build them all depends on the [MatchBox](https://matchbox.boxlang.io) (RUST) it has: it must carry the runner of each platform, and today a Linux build carries some and not others. When a platform is refused, `bxtui` says which and builds the rest. The way that always works is one build job on a computer of each platform, and [Packaging an app](../guides/packaging.md) has the GitHub Actions file for it.
+
 ## The other way to ship: a module
 
 A binary is for people with no BoxLang. If your users have BoxLang, ship Habits as a BoxLang module instead, the way `bx-sites` and `bx-agents` ship. Make a project with `bxtui new habits --target=module`: it has the same folders and the same `Launcher.bx` shape, plus a `ModuleConfig.bx` whose `main( args )` calls the Launcher, and a `box.json` of type `boxlang-modules`. Then:
@@ -108,5 +119,6 @@ Run `build/habits` from another folder, with the project folder moved away. Then
 - Why is the entry of the binary a class?
 - What does the build write, and in which folder?
 - Which part of the app is read at run time, and which part is not?
+- Why can one computer not always build the binary of another platform?
 
 You have built Habits from a first frame to a binary. The [Guides](../guides/index.md) and the [reference](../reference/index.md) go deeper into everything you used.

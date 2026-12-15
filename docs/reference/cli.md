@@ -159,9 +159,12 @@ Makes a native binary with `matchbox --target native`. It works on a copy of the
 |---|---|
 | `--target=<kind>` | What to build: native (a binary) or module (a zip for ForgeBox). Default: native. |
 | `--output=<name>` | native: the file to write. module: the folder to write the zip in, or a file that ends in .zip. Relative to the project folder. Default: build/<project name> and build/. |
+| `--os=<name>` | native only: the operating system to build for: linux, macos, windows or all. Default: this machine. |
+| `--arch=<name>` | native only: the processor to build for: x86_64, aarch64 or all. Default: this machine. The pairs MatchBox has a runner for are linux x86_64 and aarch64, macos x86_64 and aarch64, and windows x86_64. |
+| `--dry-run` | native only: print what would be built and which MatchBox would be used, and build or download nothing. |
 | `--tests` | module only: put tests/ in the zip. Default: it is left out. |
 
-**Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build --target=module`, `bxtui build --target=module --output=dist`, `bxtui build habits --verbose`
+**Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build --os=all --arch=all --output=dist`, `bxtui build --os=all --arch=all --dry-run`, `bxtui build --target=module`, `bxtui build --target=module --output=dist`, `bxtui build habits --verbose`
 
 native compiles the Launcher.bx of the project with MatchBox: the version the .bvmrc pins (the matchbox on the PATH when it is that version, else one it downloads and checks), or the matchbox on the PATH when there is no .bvmrc; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else.
 

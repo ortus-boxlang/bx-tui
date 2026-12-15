@@ -1,0 +1,265 @@
+import src.test.bx.support.Cli;
+import bxModules.bxtui.cli.support.Platforms;
+
+/**
+ * Specs for the platforms of `bxtui build`: the table of pairs and how `--os` and `--arch` become the pairs to build, the names of the
+ * files, `--dry-run`, and what a build does for a pair of this machine and for the pairs of other platforms. The matchbox is a small
+ * shell script that records how it was called, and the host is given with the `_host` seam, so no spec depends on the machine it runs on.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Makes a project and a folder with a fake matchbox.
+	 *
+	 * @refuse Rust targets the fake matchbox refuses the way a matchbox without that runner does.
+	 *
+	 * @return { project, bin, calls } with the file that gets one line for each call of matchbox
+	 */
+	private struct function setup( array refuse = [] ) {
+		var result = Cli::run( [ "new", "proj", "--template=counter", "--no-tui" ], { cwd : variables.work } )
+		expect( result.exit ).toBe( 0, result.out )
+		var project = variables.work & "/proj"
+		fileDelete( project & "/.bvmrc" )
+		var bin = variables.work & "/bin"
+		directoryCreate( bin )
+		var nl = char( 10 )
+		var script = "##!/bin/sh" & nl & "echo ""$2"" >> """ & variables.work & "/calls.txt""" & nl
+		for ( var refused in arguments.refuse ) {
+			script &= "if [ ""$2"" = """ & refused & """ ]; then echo ""Error: runner stub for target '" & refused & "' is not embedded""; exit 1; fi" & nl
+		}
+		script &= "echo built > ""$8""" & nl
+		fileWrite( bin & "/matchbox", script )
+		createObject( "java", "java.io.File" ).init( bin & "/matchbox" ).setExecutable( true )
+		return { project : project, bin : bin, calls : variables.work & "/calls.txt" }
+	}
+
+	/**
+	 * @file The calls file.
+	 *
+	 * @return The targets matchbox was called with, in order
+	 */
+	private array function called( required string file ) {
+		return fileExists( arguments.file ) ? listToArray( fileRead( arguments.file, "utf-8" ), char( 10 ) ) : []
+	}
+
+	/**
+	 * @return The names of the targets of a plan, as os-arch
+	 */
+	private array function names( required struct plan ) {
+		return arguments.plan.targets.map( pair => pair.os & "-" & pair.arch )
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+
+		describe( "Platforms", () => {
+
+			it( "knows the five pairs MatchBox has a runner for, with their Rust targets and downloads", () => {
+				var known = new Platforms( "linux-x86_64" )
+				expect( known.pairs().map( pair => pair.os & "-" & pair.arch ) ).toBe( [ "linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-aarch64", "windows-x86_64" ] )
+				expect( known.pairs().map( pair => pair.triple ) ).toBe( [ "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-apple-darwin", "aarch64-apple-darwin", "x86_64-pc-windows-msvc" ] )
+				expect( known.pairs().map( pair => pair.asset ) ).toBe( [ "matchbox-linux-x64", "matchbox-linux-arm64", "matchbox-macos-x64", "matchbox-macos-arm64", "matchbox-windows-x64.exe" ] )
+				expect( known.osNames() ).toBe( [ "linux", "macos", "windows" ] )
+				expect( known.archNames() ).toBe( [ "x86_64", "aarch64" ] )
+			} );
+
+			it( "detects this machine in its own names", () => {
+				var host = new Platforms().host()
+				expect( [ "linux", "macos", "windows" ] ).toInclude( host.os )
+				expect( host.arch.len() ).toBeGT( 0 )
+				expect( new Platforms( "macos-aarch64" ).host() ).toBe( { os : "macos", arch : "aarch64" } )
+				expect( new Platforms( "macos-aarch64" ).isHost( new Platforms().pairOf( "macos", "aarch64" ) ) ).toBeTrue()
+				expect( new Platforms( "macos-aarch64" ).isHost( new Platforms().pairOf( "linux", "aarch64" ) ) ).toBeFalse()
+			} );
+
+			it( "builds for this machine when no flag is given", () => {
+				var plan = new Platforms( "linux-aarch64" ).plan()
+				expect( plan.problem ).toBe( "" )
+				expect( plan.explicit ).toBeFalse()
+				expect( names( plan ) ).toBe( [ "linux-aarch64" ] )
+			} );
+
+			it( "takes a value that is left out as the value of this machine", () => {
+				var known = new Platforms( "linux-x86_64" )
+				expect( names( known.plan( "macos" ) ) ).toBe( [ "macos-x86_64" ] )
+				expect( names( known.plan( "", "aarch64" ) ) ).toBe( [ "linux-aarch64" ] )
+				expect( names( known.plan( "windows" ) ) ).toBe( [ "windows-x86_64" ] )
+				expect( names( known.plan( "all" ) ) ).toBe( [ "linux-x86_64", "macos-x86_64", "windows-x86_64" ] )
+				expect( names( known.plan( "", "all" ) ) ).toBe( [ "linux-x86_64", "linux-aarch64" ] )
+			} );
+
+			it( "builds every supported pair for all and all", () => {
+				var plan = new Platforms( "macos-aarch64" ).plan( "all", "all" )
+				expect( plan.problem ).toBe( "" )
+				expect( plan.explicit ).toBeTrue()
+				expect( names( plan ) ).toBe( [ "linux-x86_64", "linux-aarch64", "macos-x86_64", "macos-aarch64", "windows-x86_64" ] )
+				// all with one fixed value keeps the pairs that exist: windows has no aarch64 runner
+				expect( names( new Platforms( "linux-x86_64" ).plan( "all", "aarch64" ) ) ).toBe( [ "linux-aarch64", "macos-aarch64" ] )
+				expect( names( new Platforms( "linux-x86_64" ).plan( "windows", "all" ) ) ).toBe( [ "windows-x86_64" ] )
+			} );
+
+			it( "refuses a pair MatchBox has no runner for, and lists the ones it has", () => {
+				var plan = new Platforms( "linux-x86_64" ).plan( "windows", "aarch64" )
+				expect( plan.problem ).toInclude( "no runner for windows aarch64" )
+				expect( plan.problem ).toInclude( "linux x86_64, linux aarch64, macos x86_64, macos aarch64, windows x86_64" )
+				expect( plan.targets ).toBeEmpty()
+				// windows on a machine whose own architecture is aarch64: the missing arch means this machine's
+				expect( new Platforms( "macos-aarch64" ).plan( "windows" ).problem ).toInclude( "no runner for windows aarch64" )
+			} );
+
+			it( "refuses an unknown value and suggests the name this tool uses", () => {
+				var known = new Platforms( "linux-x86_64" )
+				expect( known.plan( "plan9" ).problem ).toInclude( "[plan9] is not a value of --os. Use linux, macos, windows or all." )
+				var arm = known.plan( "", "arm64" ).problem
+				expect( arm ).toInclude( "[arm64] is not a value of --arch" )
+				expect( arm ).toInclude( "Did you mean aarch64?" )
+				expect( known.plan( "darwin" ).problem ).toInclude( "Did you mean macos?" )
+				expect( known.plan( "WINDOWS" ).problem ).toBe( "" )
+			} );
+
+			it( "has nothing to build by default on a machine MatchBox has no runner for", () => {
+				var plan = new Platforms( "linux-armv7" ).plan()
+				expect( plan.problem ).toInclude( "no native runner for linux armv7" )
+				expect( plan.problem ).toInclude( "Pass --os and --arch" )
+				expect( names( new Platforms( "linux-armv7" ).plan( "linux", "x86_64" ) ) ).toBe( [ "linux-x86_64" ] )
+			} );
+
+			it( "names a file app-os-arch, with .exe on Windows", () => {
+				var known = new Platforms( "linux-x86_64" )
+				expect( known.outputName( known.pairOf( "linux", "aarch64" ), "habits" ) ).toBe( "habits-linux-aarch64" )
+				expect( known.outputName( known.pairOf( "macos", "x86_64" ), "habits" ) ).toBe( "habits-macos-x86_64" )
+				expect( known.outputName( known.pairOf( "windows", "x86_64" ), "habits" ) ).toBe( "habits-windows-x86_64.exe" )
+			} );
+
+		} );
+
+		describe( "bxtui build --os --arch --dry-run", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "without a flag builds for this machine as before, into build/<project>", () => {
+				var made = setup()
+				var result = Cli::run( [ "build" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( called( made.calls ) ).toBe( [ "native" ] )
+				expect( fileExists( made.project & "/build/proj" ) ).toBeTrue()
+			} );
+
+			it( "names the file after the pair when a flag picks it", () => {
+				var made = setup()
+				var result = Cli::run( [ "build", "--os=windows" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( called( made.calls ) ).toBe( [ "x86_64-pc-windows-msvc" ] )
+				expect( fileExists( made.project & "/build/proj-windows-x86_64.exe" ) ).toBeTrue()
+				var host = Cli::run( [ "build", "--arch=x86_64" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( host.exit ).toBe( 0, host.out )
+				expect( fileExists( made.project & "/build/proj-linux-x86_64" ) ).toBeTrue()
+				// the pair of this machine is built with --target native, never with its Rust target
+				expect( called( made.calls ) ).toBe( [ "x86_64-pc-windows-msvc", "native" ] )
+			} );
+
+			it( "builds every pair into the --output folder, one file each", () => {
+				var made = setup()
+				var result = Cli::run( [ "build", "--os=all", "--arch=all", "--output=dist" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "macos-aarch64" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( called( made.calls ) ).toBe( [ "x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu", "x86_64-apple-darwin", "native", "x86_64-pc-windows-msvc" ] )
+				expect( directoryList( made.project & "/dist", false, "name", "*", "name" ) ).toBe( [ "proj-linux-aarch64", "proj-linux-x86_64", "proj-macos-aarch64", "proj-macos-x86_64", "proj-windows-x86_64.exe" ] )
+				expect( result.out ).toInclude( "Built macos aarch64: " & made.project & "/dist/proj-macos-aarch64" )
+				expect( directoryExists( made.project & "/build" ) ).toBeFalse()
+			} );
+
+			it( "puts several files in build/ when --output is not given", () => {
+				var made = setup()
+				var result = Cli::run( [ "build", "--arch=all" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( directoryList( made.project & "/build", false, "name", "*", "name" ) ).toBe( [ "proj-linux-aarch64", "proj-linux-x86_64" ] )
+			} );
+
+			it( "refuses --output that is a file when more than one target is built", () => {
+				var made = setup()
+				fileWrite( made.project & "/out.bin", "x" )
+				var result = Cli::run( [ "build", "--arch=all", "--output=out.bin" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "is a file" )
+				expect( called( made.calls ) ).toBeEmpty()
+			} );
+
+			it( "builds what it can and fails with a precise message when matchbox carries no runner for a pair", () => {
+				var made = setup( [ "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc" ] )
+				var result = Cli::run( [ "build", "--os=all", "--arch=all", "--output=dist" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "Cannot build linux aarch64 on this machine" )
+				expect( result.out ).toInclude( "does not carry the runner for aarch64-unknown-linux-gnu" )
+				expect( result.out ).toInclude( "Cannot build windows x86_64" )
+				expect( result.out ).toInclude( "Build every platform in CI" )
+				expect( result.out ).toInclude( "Built 3 of 5 targets." )
+				expect( fileExists( made.project & "/dist/proj-linux-x86_64" ) ).toBeTrue()
+				expect( fileExists( made.project & "/dist/proj-macos-aarch64" ) ).toBeTrue()
+				expect( fileExists( made.project & "/dist/proj-linux-aarch64" ) ).toBeFalse()
+			} );
+
+			it( "stops on a bad --os, --arch or pair before it does anything", () => {
+				var made = setup()
+				var context = { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" }
+				var arm = Cli::run( [ "build", "--arch=arm64" ], context )
+				expect( arm.exit ).toBe( 1 )
+				expect( arm.out ).toInclude( "Did you mean aarch64?" )
+				var pair = Cli::run( [ "build", "--os=windows", "--arch=aarch64" ], context )
+				expect( pair.exit ).toBe( 1 )
+				expect( pair.out ).toInclude( "no runner for windows aarch64" )
+				expect( called( made.calls ) ).toBeEmpty()
+			} );
+
+			it( "--dry-run lists what would be built and builds nothing", () => {
+				var made = setup()
+				var result = Cli::run( [ "build", "--os=all", "--arch=all", "--dry-run" ], { cwd : made.project, _path : made.bin, _capture : true, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "Dry run: nothing is built or downloaded." )
+				expect( result.out ).toInclude( "Targets:  5" )
+				expect( result.out ).toInclude( made.project & "/build/proj-windows-x86_64.exe" )
+				expect( result.out ).toInclude( "matchbox --target native (this machine)" )
+				expect( result.out ).toInclude( "matchbox --target aarch64-apple-darwin (the runner of another platform" )
+				expect( called( made.calls ) ).toBeEmpty()
+				expect( directoryExists( made.project & "/build" ) ).toBeFalse()
+				var json = Cli::run( [ "build", "--arch=all", "--dry-run" ], { cwd : made.project, _path : made.bin, _host : "linux-x86_64" } )
+				expect( json.out ).toInclude( "proj-linux-aarch64" )
+			} );
+
+			it( "--dry-run says which MatchBox a .bvmrc would use without downloading it", () => {
+				var made = setup()
+				fileWrite( made.project & "/.bvmrc", "0.13.0" & char( 10 ) )
+				var downloads = []
+				var result = Cli::run( [ "build", "--dry-run" ], {
+					cwd : made.project, _path : variables.work, _host : "linux-x86_64", _cache : variables.work & "/cache",
+					_download : ( url, dest ) => { downloads.append( url ); return { status : 200 } }
+				} )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( ".bvmrc pins MatchBox 0.13.0" )
+				expect( result.out ).toInclude( "Would download MatchBox 0.13.0 from https://downloads.ortussolutions.com/ortussolutions/matchbox/0.13.0/matchbox-linux-x64" )
+				expect( downloads ).toBeEmpty()
+				expect( directoryExists( variables.work & "/cache" ) ).toBeFalse()
+			} );
+
+			it( "--dry-run still fails when matchbox is missing, as a build would", () => {
+				var made = setup()
+				var result = Cli::run( [ "build", "--dry-run" ], { cwd : made.project, _path : variables.work, _host : "linux-x86_64" } )
+				expect( result.exit ).toBe( 2 )
+			} );
+
+			it( "a module build refuses the native flags", () => {
+				var result = Cli::run( [ "new", "mod", "--template=counter", "--target=module", "--no-tui" ], { cwd : variables.work } )
+				expect( result.exit ).toBe( 0, result.out )
+				for ( var flag in [ "--os=linux", "--arch=all", "--dry-run" ] ) {
+					var module = Cli::run( [ "build", "--target=module", flag ], { cwd : variables.work & "/mod" } )
+					expect( module.exit ).toBe( 1, flag )
+					expect( module.out ).toInclude( "only applies to the native target" )
+				}
+			} );
+
+		} );
+	}
+
+}

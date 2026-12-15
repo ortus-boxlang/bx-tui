@@ -69,6 +69,109 @@ What `bxtui build` does with it:
 
 A version that MatchBox has not published, or no network, stops the build with exit code 2 and says which address answered what. `bxtui doctor` reports the pin of the folder you run it in, and which `matchbox` is on the PATH.
 
+## Build for another operating system or processor
+
+A native binary is made from the runner of one platform, so `bxtui build` makes the binary of the machine it runs on. Two flags pick another platform, or several:
+
+```bash
+bxtui build --os=windows                       # build/habits-windows-x86_64.exe
+bxtui build --os=all --arch=all --output=dist  # every platform, one file each in dist/
+bxtui build --os=all --arch=all --dry-run      # what would be built, and with which MatchBox
+```
+
+| `--os` | `--arch` | The file | Rust target (what `matchbox --target` takes) |
+|---|---|---|---|
+| `linux` | `x86_64` | `habits-linux-x86_64` | `x86_64-unknown-linux-gnu` |
+| `linux` | `aarch64` | `habits-linux-aarch64` | `aarch64-unknown-linux-gnu` |
+| `macos` | `x86_64` | `habits-macos-x86_64` | `x86_64-apple-darwin` |
+| `macos` | `aarch64` | `habits-macos-aarch64` | `aarch64-apple-darwin` |
+| `windows` | `x86_64` | `habits-windows-x86_64.exe` | `x86_64-pc-windows-msvc` |
+
+These are the five platforms [MatchBox](https://matchbox.boxlang.io) (RUST) builds its own command line for. A flag you leave out means this machine, so `--os=windows` on an x86_64 machine is windows x86_64, and `--os=windows` on an Apple Silicon Mac is the pair windows aarch64, which does not exist and is refused with the list of the pairs that do. `all` is every value: `--os=all` is every operating system for this machine's processor, `--arch=all` is every processor for this machine's operating system, and both together are all five pairs. `--os=all --arch=aarch64` skips the pairs that do not exist (there is no Windows runner for aarch64 yet).
+
+**The file names.** One target without a flag keeps the old name, `build/habits`. A flag that picks the pair names the file `<project>-<os>-<arch>` (`.exe` for Windows) in `build/`. With more than one target, `--output` is a folder (default `build/`) that gets one file per pair, and a `--output` that is a file is refused. With one target, `--output` is the file.
+
+**`--dry-run`** prints the app, the MatchBox that would be used (with `.bvmrc`: what it pins and where it would come from, and whether it would be downloaded), each target with its file and the `matchbox --target` it would run. It builds, downloads and signs nothing, and it fails with the same exit code a build would when MatchBox or the signing tools are missing.
+
+### What works today, honestly
+
+`bxtui build` builds every pair with the one `matchbox` it has. The pair of this machine always works: it runs `matchbox --target native`. For another pair it runs `matchbox --target <Rust target>`, which the [MatchBox](https://matchbox.boxlang.io) command line accepts but does not document, and which works only for the platforms whose runner that `matchbox` carries. Measured with the Linux x86_64 snapshot (`1.0.0-snapshot+355`) on a Linux x86_64 machine:
+
+| Built on Linux x86_64 | Result |
+|---|---|
+| linux x86_64 | Built, and run: it starts and draws the app |
+| macos x86_64, macos aarch64 | Built (the files are valid Mach-O files). Not run: there is no Mac here |
+| linux aarch64, windows x86_64 | Refused by `matchbox`: "runner stub for target ... is not embedded" |
+
+When `matchbox` refuses a pair, `bxtui` names the pair and the Rust target, still builds the others, exits with 1 and points at the next section. It never writes a file for a pair that `matchbox` did not write. The one way that works for all five on every `matchbox` is a build on a machine of each platform, which is what the recipe does. The features that [MatchBox](https://matchbox.boxlang.io) would need for one machine to build all five are written down in [Cross target native builds](../design/cross-target-native-builds.md).
+
+### Build every platform in CI
+
+One job on a machine of each platform builds that platform with `--target native`, which always works. Put this in `.github/workflows/binaries.yml` of your app (it is a recipe: it has not been run on GitHub from here, only checked for YAML syntax):
+
+```yaml
+name: Binaries
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, arch: x86_64, runner: ubuntu-latest }
+          - { os: linux, arch: aarch64, runner: ubuntu-24.04-arm }
+          - { os: macos, arch: aarch64, runner: macos-latest }
+          - { os: macos, arch: x86_64, runner: macos-15-intel }
+          - { os: windows, arch: x86_64, runner: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up BoxLang and bx-tui
+        uses: ortus-boxlang/setup-boxlang@1.6.0
+        with:
+          modules: bx-tui
+
+      # the version in .bvmrc is downloaded and checked by bxtui build
+      - name: Build the binary of this platform
+        run: boxlang module:bxtui build --os=${{ matrix.os }} --arch=${{ matrix.arch }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: habits-${{ matrix.os }}-${{ matrix.arch }}
+          path: build/habits-*
+          if-no-files-found: error
+
+  checksums:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        run: cd dist && sha256sum habits-* | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+```
+
+The pair is named by `--os` and `--arch`, so the file is `build/habits-<os>-<arch>` (`.exe` on Windows). Change `habits` in the two `habits-` patterns to the name of your project folder.
+
 ## The module
 
 ```bash
