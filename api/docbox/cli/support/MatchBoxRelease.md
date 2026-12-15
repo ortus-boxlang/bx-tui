@@ -25,7 +25,7 @@ The moving names are resolved to a version first, so the answer is the same howe
   falls back to `latest/version.json`
 
 A version that is already installed (the `matchbox` on the PATH answers `--version`) is used as it is. Any other is downloaded
-once into the cache (`~/.bxtui/matchbox/<version>/`, or `BXTUI_HOME`), checked against the `SHA256SUMS` of the same folder
+once into the cache (`~/.bxtui/matchbox/<version>/<download name>/`, or `BXTUI_HOME`), checked against the `SHA256SUMS` of the same folder
 and made executable. A download that does not match its checksum is deleted and the build stops.
 
 Specs replace the two network calls, so no spec touches the network: `setTextCaller( function( url ) -> { status, body } )`
@@ -240,7 +240,7 @@ Downloads a MatchBox, checks it against SHA256SUMS and keeps it in the cache.
 |---|---|---|---|---|
 | `resolved` | `struct` | yes | &mdash; | What resolve() gave. |
 
-- **Returns** Where the program of that version is kept
+- **Returns** Where the program of that version is kept. The download name (matchbox-macos-aarch64, matchbox-macos-x64...) is part of it, so a program for one processor is never taken for another.
 
 
 </div>
@@ -254,6 +254,38 @@ Downloads a MatchBox, checks it against SHA256SUMS and keeps it in the cache.
 
 
 ## Private methods
+
+<div class="bx-filter-item" data-n="Boolean sameVersion( required struct resolved, required string reported )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Boolean sameVersion( required struct resolved, required string reported )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `resolved` | `struct` | yes | &mdash; | What resolve() gave. |
+| `reported` | `string` | yes | &mdash; | The version a downloaded program prints. |
+
+- **Returns** Whether it is the resolved one. A moving name (via is not the .bvmrc) must match the exact build, a pinned version matches whatever its build number.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Void publish( required string from, required string to )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Void publish( required string from, required string to )`
+
+Puts a verified download in the cache in one step, so a build that runs at the same time never sees half a file and never loses a good one.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `from` | `string` | yes | &mdash; | The verified download. |
+| `to` | `string` | yes | &mdash; | Where it is kept. |
+
+
+</div>
+
 
 <div class="bx-filter-item" data-n="Struct channelVersion( required string channel )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 

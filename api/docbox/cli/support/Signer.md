@@ -246,6 +246,17 @@ Replaces every secret and identity value in a text with `***`.
 </div>
 
 
+<div class="bx-filter-item" data-n="String windowsCertificate()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String windowsCertificate()`
+
+- **Returns** The certificate file as an absolute path, so the tools find it from the folder they run in
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="String windowsTool()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
