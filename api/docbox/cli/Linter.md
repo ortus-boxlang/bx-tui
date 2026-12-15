@@ -21,7 +21,7 @@ An action is `handler.method` for every public method of every class in `handler
 handler written as a function (`x-on:change="( e ) => ..."`) is code, not an action name, so it is not checked.
 
   var report = new Linter().check( "/work/habits" )
-  report.problems   // [ { file : "app/views/main.bxm", line : 4, message : "..." } ]
+  report.problems   // [ { file : "views/main.bxm", line : 4, message : "..." } ]
 
 <style>
 .bx-filter-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 1.5rem 0; }

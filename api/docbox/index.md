@@ -10,7 +10,7 @@ tags: [api, docbox]
 | Package | Classes |
 |---|---|
 | [`bifs`](bifs/index.md) | 1 |
-| [`cli`](cli/index.md) | 19 |
+| [`cli`](cli/index.md) | 20 |
 | [`cli.bundle.counter`](cli/bundle/counter/index.md) | 1 |
 | [`cli.bundle.counter.config`](cli/bundle/counter/config/index.md) | 1 |
 | [`cli.bundle.counter.handlers`](cli/bundle/counter/handlers/index.md) | 1 |
@@ -28,7 +28,7 @@ tags: [api, docbox]
 | [`controls`](controls/index.md) | 56 |
 | [`core`](core/index.md) | 28 |
 | [`engines`](engines/index.md) | 4 |
-| [`mvc`](mvc/index.md) | 21 |
+| [`mvc`](mvc/index.md) | 22 |
 | [`polyfill`](polyfill/index.md) | 8 |
 | [`terminal`](terminal/index.md) | 15 |
 
@@ -52,18 +52,19 @@ tags: [api, docbox]
 - [`Replay`](cli/Replay.md)
 - [`Run`](cli/Run.md)
 - [`Scaffolder`](cli/Scaffolder.md)
+- [`Targets`](cli/Targets.md)
 - [`Test`](cli/Test.md)
 - [`Themes`](cli/Themes.md)
-- [`Example`](cli/bundle/counter/Example.md)
+- [`Launcher`](cli/bundle/counter/Launcher.md)
 - [`Tui`](cli/bundle/counter/config/Tui.md)
 - [`Counter`](cli/bundle/counter/handlers/Counter.md)
-- [`Example`](cli/bundle/dashboard/Example.md)
+- [`Launcher`](cli/bundle/dashboard/Launcher.md)
 - [`Tui`](cli/bundle/dashboard/config/Tui.md)
 - [`Dashboard`](cli/bundle/dashboard/handlers/Dashboard.md)
-- [`Example`](cli/bundle/todo/Example.md)
+- [`Launcher`](cli/bundle/todo/Launcher.md)
 - [`Tui`](cli/bundle/todo/config/Tui.md)
 - [`Todo`](cli/bundle/todo/handlers/Todo.md)
-- [`Example`](cli/bundle/wizard/Example.md)
+- [`Launcher`](cli/bundle/wizard/Launcher.md)
 - [`Tui`](cli/bundle/wizard/config/Tui.md)
 - [`Setup`](cli/bundle/wizard/handlers/Setup.md)
 - [`AgentsFile`](cli/support/AgentsFile.md)
@@ -237,6 +238,7 @@ tags: [api, docbox]
 - [`Context`](mvc/Context.md)
 - [`Events`](mvc/Events.md)
 - [`Keymap`](mvc/Keymap.md)
+- [`Launch`](mvc/Launch.md)
 - [`Model`](mvc/Model.md)
 - [`Palette`](mvc/Palette.md)
 - [`Prompts`](mvc/Prompts.md)

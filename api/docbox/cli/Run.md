@@ -10,15 +10,15 @@ tags: [api, docbox]
 
 `run` starts the app of a folder on the BoxLang JVM.
 
-A project made by `new` has a `run.bxs`: that script is the way the app starts (it may start a timer or read saved
-state), so `run` runs it in a child BoxLang process that owns the terminal, with the folder as its working folder. A folder with
-only the app folders (`config/Tui.bx`, `models/` ...), such as an example of this repository, has no script: `run` makes the
-app itself (see AppHost) and runs its `main` view.
+A project has a `Launcher.bx` next to its `Application.bx` and its app folders: that file is the entry of the app (it may start
+a timer or read saved state), so `run` runs it in a child BoxLang process that owns the terminal, with the project folder as
+its working folder. It is the same file that `build` compiles into a native binary. A folder without a `Launcher.bx` is not a
+project: `run` says so and names the file.
 
 `--debug` is the debug mode of the module: the log (`tui.log`), the `f12` overlay and hot reload of views, components,
 layouts and themes. `--engine` picks the engine: `tambo` (the real terminal), `memory` (no terminal: one frame is drawn and
-printed) or `auto`. The script reads the choices from the environment variables `BXTUI_DEBUG` and `BXTUI_ENGINE`, which this
-verb sets, so `boxlang run.bxs` works with the same two variables.
+printed) or `auto`. The Launcher reads the choices from the environment variables `BXTUI_DEBUG` and `BXTUI_ENGINE`, which this
+verb sets, so `boxlang Launcher.bx` works with the same two variables.
 
 ## Annotations
 
@@ -38,7 +38,6 @@ verb sets, so `boxlang run.bxs` works with the same two variables.
 <input type="search" class="bx-filter-search" x-model="q" placeholder="Search...">
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='all' }" @click="k='all'">All</button>
 <button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='public' }" @click="k='public'">Public</button>
-<button type="button" class="bx-filter-chip" :class="{ 'bx-filter-chip-on': k==='private' }" @click="k='private'">Private</button>
 </div>
 
 
@@ -62,52 +61,6 @@ What this verb is: read by the dispatcher, the help, the completions and the ref
 
 
 ### `Any handle()`
-
-- **Returns** { exitCode, message }
-
-
-</div>
-
-
-
-</div>
-
-
-<div x-show="(k==='all'||k==='private')&&(!q||Array.from($el.querySelectorAll('.bx-filter-item')).some(el=>el.dataset.n.toLowerCase().includes(q.toLowerCase())))">
-
-
-## Private methods
-
-<div class="bx-filter-item" data-n="Struct runScript( required string folder, required string engine )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
-
-
-### `Struct runScript( required string folder, required string engine )`
-
-Runs run.bxs in a child process that owns the terminal.
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `folder` | `string` | yes | &mdash; | The project folder. |
-| `engine` | `string` | yes | &mdash; | The engine name of the module. |
-
-- **Returns** { exitCode, message }
-
-
-</div>
-
-
-<div class="bx-filter-item" data-n="Struct runApp( required Any host, required string folder, required string engine )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
-
-
-### `Struct runApp( required Any host, required string folder, required string engine )`
-
-Makes the app of a folder with no run.bxs and runs its main view.
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `host` | `Any` | yes | &mdash; | The AppHost. |
-| `folder` | `string` | yes | &mdash; | The folder. |
-| `engine` | `string` | yes | &mdash; | The engine name of the module. |
 
 - **Returns** { exitCode, message }
 

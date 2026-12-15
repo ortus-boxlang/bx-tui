@@ -146,10 +146,6 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/engines/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Event/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/mvc/Events/index.html</loc></url>
-	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/counter/Example/index.html</loc></url>
-	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/dashboard/Example/index.html</loc></url>
-	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/todo/Example/index.html</loc></url>
-	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/wizard/Example/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Examples/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Filepicker/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/FilePicker/index.html</loc></url>
@@ -180,6 +176,11 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/polyfill/Kit/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Label/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Label/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/mvc/Launch/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/counter/Launcher/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/dashboard/Launcher/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/todo/Launcher/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/bundle/wizard/Launcher/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Layout/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Lint/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Linter/index.html</loc></url>
@@ -280,6 +281,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Tabs/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Tabs/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/engines/TamboEngine/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Targets/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Term/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/support/Terminal/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Terminal/index.html</loc></url>

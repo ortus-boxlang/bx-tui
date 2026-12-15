@@ -5,4 +5,4 @@ tags: [api, docbox]
 
 # cli.bundle.dashboard
 
-- [`Example`](Example.md)
+- [`Launcher`](Launcher.md)

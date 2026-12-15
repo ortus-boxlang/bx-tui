@@ -47,7 +47,7 @@ Loads the app at a dotted path.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `root` | `string` | yes | &mdash; | The dotted path the runtime resolves, such as src.test.resources.demoapp. |
+| `root` | `string` | yes | &mdash; | The dotted path the runtime resolves, such as src.test.resources.demoapp. Empty for an app whose folders are next to the              file that starts it (a `Launcher.bx`): then the classes are reached by a relative path such as config.Tui. |
 | `directory` | `string` | no | &mdash; | The folder on disk. Defaults to the folder the root maps to. |
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
@@ -55,6 +55,25 @@ Loads the app at a dotted path.
 
 - **Returns** A struct with root, directory, settings, theme, keymap, labels, environment, models, handlers and folders.
 - **@throws** AppNotFound When the folder does not exist.
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any className( required string root, required string path )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any className( required string root, required string path )`
+
+The dotted name of a class of the app: the root and the path inside the app. An app with no root (its folders are next to
+the file that starts it) has relative names such as config.Tui.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `root` | `string` | yes | &mdash; | The dotted root of the app, or an empty string. |
+| `path` | `string` | yes | &mdash; | The path inside the app, such as config.Tui or models.Counter. |
+
+- **Returns** The class name.
 
 
 </div>
@@ -181,7 +200,7 @@ Loads the app at a dotted path.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `root` | `string` | yes | &mdash; | The dotted path the runtime resolves, such as src.test.resources.demoapp. |
+| `root` | `string` | yes | &mdash; | The dotted path the runtime resolves, such as src.test.resources.demoapp. Empty for an app whose folders are next to the              file that starts it (a `Launcher.bx`): then the classes are reached by a relative path such as config.Tui. |
 | `directory` | `string` | no | &mdash; | The folder on disk. Defaults to the folder the root maps to. |
 | `environment` | `string` | no | &mdash; | The environment name to use. Defaults to the first environment whose pattern matches the ENVIRONMENT variable, then the host name. |
 | `factory` | `any` | no | &mdash; | A function( dottedClassName ) that returns a new instance. Defaults to a dynamic new. MatchBox only creates classes it has seen              at compile time, so a MatchBox app passes a factory that names its classes (see docs/guides/conventions.md). |
@@ -220,6 +239,25 @@ a baked app does not make.
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `folder` | `string` | yes | &mdash; | The folder on disk. |
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any className( required string root, required string path )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any className( required string root, required string path )`
+
+The dotted name of a class of the app: the root and the path inside the app. An app with no root (its folders are next to
+the file that starts it) has relative names such as config.Tui.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `root` | `string` | yes | &mdash; | The dotted root of the app, or an empty string. |
+| `path` | `string` | yes | &mdash; | The path inside the app, such as config.Tui or models.Counter. |
+
+- **Returns** The class name.
 
 
 </div>

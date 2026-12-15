@@ -72,7 +72,7 @@ A live shell in the terminal pane echoes the typed line differently per shell: m
 
 ## Examples cannot find their classes
 
-The examples resolve their classes from the working folder. Run them from the root of the repository: `boxlang examples/counter/run.bxs`. On [MatchBox](https://matchbox.boxlang.io) pass the module: `matchbox --module build/module examples/counter/run.bxs`.
+`bxtop` resolves its classes from the working folder (they are named `examples.bxtop.*`). Run it from the root of the repository: `boxlang examples/bxtop/Launcher.bx`. On [MatchBox](https://matchbox.boxlang.io) pass the module: `matchbox --module build/module examples/bxtop/Launcher.bx`.
 
 ## A native binary cannot find a template or a theme
 

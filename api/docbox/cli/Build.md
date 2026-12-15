@@ -1,6 +1,6 @@
 ---
 title: "Build"
-summary: "`build` makes a native binary of an app with MatchBox (https://matchbox.boxlang.io): it bakes the app (the views, layouts and components are compiled once, the theme files become resources and `Baked.bx` names the classes, see Baker), copies the module into a folder named `bxtui` (MatchBox names a module after its folder) and runs matchbox --target native --module <staged module> --resources app/baked/resources --output <name> run-native.bxs in the project folder."
+summary: "`build` makes the project of a folder into the kind of thing `--target` names."
 tags: [api, docbox]
 ---
 
@@ -8,15 +8,20 @@ tags: [api, docbox]
 
 `cli.Build` &middot; Class
 
-`build` makes a native binary of an app with MatchBox (https://matchbox.boxlang.io): it bakes the app (the views, layouts and
-components are compiled once, the theme files become resources and `Baked.bx` names the classes, see Baker), copies the module
-into a folder named `bxtui` (MatchBox names a module after its folder) and runs
+`build` makes the project of a folder into the kind of thing `--target` names. Only `native` is ready: a native binary that
+[MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`. `--target=module` is accepted by the command line and
+says that it arrives in a follow up (see Targets): its builder takes the place of `buildModule` next to `buildNative`.
 
-  matchbox --target native --module <staged module> --resources app/baked/resources --output <name> run-native.bxs
+The native build works on a copy of the project, so the folder of the person is never filled with generated files, and `bxtui run`
+never finds a stale `baked/` folder next to the `Launcher.bx`. In the copy it
 
-in the project folder. It is the same recipe as `bin/build-native.sh` of the repository, for a project made by `new`: the app
-is in an `app` folder next to `run-native.bxs`, the entry of the binary. Only the native target exists. The JVM folder, module
-and jar targets are not part of the command yet, so there is no option for them.
+1. bakes the app (the views, layouts and components are compiled once, the theme files become resources and `baked/Baked.bx`
+   names the classes, see Baker)
+2. copies the module into a folder named `bxtui` (MatchBox names a module after its folder)
+3. runs `matchbox --target native --module <staged module> --resources baked/resources --output <name> Launcher.bx` in the copy
+
+The entry is the `Launcher.bx` class itself: a `.bxs` shim that instantiates it does not compile (MatchBox says "Can only
+instantiate classes"). `bin/build-native.sh` is the same recipe for the examples of this repository.
 
 Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it.
 
@@ -77,6 +82,40 @@ What this verb is: read by the dispatcher, the help, the completions and the ref
 
 
 ## Private methods
+
+<div class="bx-filter-item" data-n="Struct buildNative( required string folder )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct buildNative( required string folder )`
+
+Builds a native binary from the Launcher.bx of a project with MatchBox.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `folder` | `string` | yes | &mdash; | The project folder. |
+
+- **Returns** { exitCode, message }
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="Any copyProject( required string from, required string to )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any copyProject( required string from, required string to )`
+
+Copies the files a build needs: the project without the folders it generates or does not ship (build, baked, tests,
+testbox, and every folder that starts with a dot).
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `from` | `string` | yes | &mdash; | The project folder. |
+| `to` | `string` | yes | &mdash; | The folder to write. |
+
+
+</div>
+
 
 <div class="bx-filter-item" data-n="String moduleFolder()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 

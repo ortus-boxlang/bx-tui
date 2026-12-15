@@ -15,9 +15,10 @@ own app can use it too:
 
   var app = new bxModules.bxtui.cli.AppHost().make( projectFolder, { engine : "memory", width : 72, height : 22 } )
 
-A project folder holds the app in one of two shapes: the app folders (`config/Tui.bx`, `models/` ...) directly in it, as
-the examples of this repository do, or in a folder named `app` inside it, as `bxtui new` writes them next to `run.bxs`,
-`tests/` and `box.json`. `find()` accepts both.
+A project folder holds the app folders (`config/Tui.bx`, `models/`, `handlers/`, `views/` ...) directly in it, next to
+`Application.bx`, `Launcher.bx`, `tests/` and `box.json`, as `bxtui new` writes them and as the examples of this repository
+are. The `Launcher.bx` finds its own folder, so the app has no dotted path of its own: this class gives it one for the
+commands that run it in the process of the command line.
 
 Every folder keeps one mapping for the life of the process, because the runtime keeps the classes it found under a
 mapping name and would keep serving the old ones if the name pointed somewhere else.
@@ -49,7 +50,7 @@ mapping name and would keep serving the old ones if the name pointed somewhere e
 
 ### `String find( required string folder )`
 
-The folder that holds the app: the folder itself or its `app` folder.
+The folder that holds the app: the project folder itself.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

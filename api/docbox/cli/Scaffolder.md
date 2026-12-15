@@ -10,16 +10,19 @@ tags: [api, docbox]
 
 Writes the folders of a new app. Four of the five templates are built from the examples of this repository: the module
 ships a copy of each example in `cli/bundle` (kept equal to `examples/` by `tools/sync-cli-bundle.bxs` and a spec), and the
-scaffold is that copy with three changes:
+scaffold is that copy with two changes:
 
-- the app folders (`config`, `models`, `handlers`, `views`, `layouts`, `components`, `themes`) go into `app/`, next to the
-  `run.bxs` that starts them, so the dotted path of the app is `app` on the JVM and on [MatchBox](https://matchbox.boxlang.io), and a native build can bake it
 - the title in `config/Tui.bx` becomes the name of the app
 - the trailing semicolons of the `.bx` and `.bxm` files are removed, because new code is written without them
 
-`Example.bx`, the example's own `run.bxs`, its `tour.txt` and its readme are not copied: the scaffold has its own
-`run.bxs`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`. The `blank` template is not an example:
-it is the smallest app that has a model, a handler, a view and a key.
+The app folders (`config`, `models`, `handlers`, `views`, `layouts`, `components`, `themes`) go in the root of the project, next
+to the two files that start it: `Application.bx` (the settings of the application) and `Launcher.bx` (the entry, a class with
+a `main( args )` method that `bxtui run` runs and `bxtui build` compiles). The scaffold has its own `Application.bx` and
+`Launcher.bx`, a spec, a golden screen, a readme, a `.gitignore` and a `box.json`; the `Example.bx`, `tour.txt` and readme of the
+example are not copied. The `blank` template is not an example: it is the smallest app that has a model, a handler, a view and a key.
+
+What a project is made of depends on the target (see Targets). `render()` asks `renderNative()` for the native target, which
+is the only one that is ready: the files of a module target come from a `renderModule()` that sits next to it.
 
   var scaffolder = new Scaffolder()
   scaffolder.scaffold( "/work/habits", "habits", "counter", false )
@@ -112,10 +115,10 @@ it is the smallest app that has a model, a handler, a view and a key.
 </div>
 
 
-<div class="bx-filter-item" data-n="Struct render( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Struct render( required string template, required string name, string target = &quot;native&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Struct render( required string template, required string name )`
+### `Struct render( required string template, required string name, string target = "native" )`
 
 Gives the files of a scaffold without writing them.
 
@@ -123,17 +126,19 @@ Gives the files of a scaffold without writing them.
 |---|---|---|---|---|
 | `template` | `string` | yes | &mdash; | A template name. |
 | `name` | `string` | yes | &mdash; | The name of the app. |
+| `target` | `string` | no | `native` | The target of the project: native (the default). |
 
 - **Returns** A struct of relative path to the text of the file, in the order they are written. The golden screen is not in it: it needs the app to run.
+- **@throws** BxTui.TargetNotReady When the target has no generator yet.
 
 
 </div>
 
 
-<div class="bx-filter-item" data-n="Struct scaffold( required string folder, required string name, required string template, boolean force = false )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="Struct scaffold( required string folder, required string name, required string template, boolean force = false, string target = &quot;native&quot; )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `Struct scaffold( required string folder, required string name, required string template, boolean force = false )`
+### `Struct scaffold( required string folder, required string name, required string template, boolean force = false, string target = "native" )`
 
 Writes a scaffold, then draws the first screen of the new app on the memory engine and stores it as the golden
 screen of the spec.
@@ -144,9 +149,10 @@ screen of the spec.
 | `name` | `string` | yes | &mdash; | The name of the app. |
 | `template` | `string` | yes | &mdash; | A template name. |
 | `force` | `boolean` | no | `false` | Whether to overwrite files that are already there. |
+| `target` | `string` | no | `native` | The target of the project: native (the default). |
 
 - **Returns** A struct { folder, files, golden } with the relative paths written and whether the golden screen was made.
-- **@throws** BxTui.WouldOverwrite When a file exists and force is false.
+- **@throws** BxTui.TargetNotReady When the target has no generator yet.
 
 
 </div>
@@ -196,6 +202,24 @@ the line, such as the ones in a for header.
 
 ## Private methods
 
+<div class="bx-filter-item" data-n="Struct renderNative( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Struct renderNative( required string template, required string name )`
+
+The files of a project for the native target: the app folders in the root, `Application.bx` and `Launcher.bx` next to them.
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `template` | `string` | yes | &mdash; | A template name that exists. |
+| `name` | `string` | yes | &mdash; | The name of the app. |
+
+- **Returns** A struct of relative path to the text of the file.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Boolean writeGolden( required string root, required string template )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
@@ -233,52 +257,50 @@ Puts the name of the app in the title setting of config/Tui.bx.
 </div>
 
 
-<div class="bx-filter-item" data-n="String startup( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="String startup( required string template )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `String startup( required string template, required string name )`
+### `String startup( required string template )`
 
-The lines that a template adds to run.bxs before the first screen: the dashboard starts its timer and the todo app reads
+The lines that a template adds to `main()` before the first screen: the dashboard starts its timer and the todo app reads
 what it saved, as their examples do.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `template` | `string` | yes | &mdash; | The template name. |
-| `name` | `string` | yes | &mdash; | The name of the app. |
 
-- **Returns** The lines, or an empty string.
+- **Returns** The lines, each with its two tabs and a line break, or an empty string.
 
 
 </div>
 
 
-<div class="bx-filter-item" data-n="String nativeScript( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+<div class="bx-filter-item" data-n="String applicationText( required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 
-### `String nativeScript( required string template, required string name )`
+### `String applicationText( required string name )`
+
+| Parameter | Type | Required | Default | Description |
+|---|---|---|---|---|
+| `name` | `string` | yes | &mdash; | The name of the app. |
+
+- **Returns** The text of Application.bx: the name of the application and a note about mappings and datasources
+
+
+</div>
+
+
+<div class="bx-filter-item" data-n="String launcherText( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `String launcherText( required string template, required string name )`
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
 | `template` | `string` | yes | &mdash; | The template name. |
 | `name` | `string` | yes | &mdash; | The name of the app. |
 
-- **Returns** The text of run-native.bxs, the entry of the binary that `bxtui build` makes: the same start as run.bxs, with the classes and the compiled templates that `build` bakes into the binary
-
-
-</div>
-
-
-<div class="bx-filter-item" data-n="String runScript( required string template, required string name )" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
-
-
-### `String runScript( required string template, required string name )`
-
-| Parameter | Type | Required | Default | Description |
-|---|---|---|---|---|
-| `template` | `string` | yes | &mdash; | The template name. |
-| `name` | `string` | yes | &mdash; | The name of the app. |
-
-- **Returns** The text of run.bxs
+- **Returns** The text of Launcher.bx, the entry of the project: `bxtui run`, `boxlang Launcher.bx` and a native binary made by `bxtui build` all start it
 
 
 </div>

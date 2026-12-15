@@ -14,6 +14,7 @@ tags: [api, docbox]
 - [`Context`](Context.md)
 - [`Events`](Events.md)
 - [`Keymap`](Keymap.md)
+- [`Launch`](Launch.md)
 - [`Model`](Model.md)
 - [`Palette`](Palette.md)
 - [`Prompts`](Prompts.md)

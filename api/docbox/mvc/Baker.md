@@ -34,7 +34,7 @@ theme, a model or a handler. See docs/guides/native-binaries.md.
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `root` | `string` | &mdash; | The dotted path of the app, such as examples.bxtop. |
+| `root` | `string` | &mdash; | The dotted path of the app, such as examples.bxtop. Empty for an app that sits next to its Launcher.bx. |
 | `directory` | `string` | &mdash; | The app folder. |
 | `build` | `string` | &mdash; | The name of the build folder inside the app folder. |
 | `includePath` | `string` | &mdash; | The path the baked templates are included by, such as /examples/bxtop/baked: a path under the working folder of the build. |
@@ -72,7 +72,7 @@ Create a baker.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `root` | `string` | yes | &mdash; | The dotted path of the app. |
+| `root` | `string` | yes | &mdash; | The dotted path of the app, or an empty string for an app that sits next to its Launcher.bx (its classes have relative names). |
 | `directory` | `string` | yes | &mdash; | The app folder. |
 | `build` | `string` | no | `baked` | The name of the build folder inside the app folder. |
 | `include` | `string` | no | &mdash; | The path the baked templates are included by. Defaults to the build folder as a path under the working folder,            which is what / stands for in a program run from source and in a MatchBox build, such as /examples/bxtop/baked            when the baker and the build run in the root of the repository. Give it when the build folder is not under the            working folder. |

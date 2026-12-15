@@ -305,7 +305,7 @@
 <div class="bt-term" style="animation:glow 5s ease-in-out infinite">
 <div class="bt-tbar"><i style="background:#e34e46"></i><i style="background:var(--bt-y)"></i><i style="background:var(--bt-g)"></i><span class="bt-mono" style="margin-left:10px;font-size:12px;color:var(--bt-mut2)">counter</span></div>
 <div class="bt-mono" style="padding:20px;font-size:14px;line-height:1.7;color:var(--bt-tx)">
-<div class="bt-ty" style="color:var(--bt-mut2)"><span style="color:var(--bt-g)">$</span> boxlang run.bxs</div>
+<div class="bt-ty" style="color:var(--bt-mut2)"><span style="color:var(--bt-g)">$</span> boxlang Launcher.bx</div>
 <div style="display:flex;gap:16px;margin-top:12px">
 <div style="flex:1;border:1px solid var(--bt-c);border-radius:8px;padding:10px 12px"><div style="color:var(--bt-mut2);font-size:12px">Count</div><div style="font-size:34px;color:var(--bt-g);font-weight:700"><span class="bt-cnt"></span></div><div style="color:var(--bt-mut2);font-size:12px">step 1</div></div>
 <div style="flex:1;border:1px solid rgba(var(--bt-w),.2);border-radius:8px;padding:10px 12px"><div style="color:var(--bt-mut2);font-size:12px">Goal 25</div><div class="bt-bar" style="margin-top:14px"><div class="bt-b1"></div></div><div style="margin-top:10px;color:var(--bt-c);font-size:12px">next milestone 10</div></div></div>
@@ -498,25 +498,26 @@
 <div style="flex:1;min-width:0;padding-bottom:34px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Install the module</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">One command from the BoxLang module manager, once the first release is out. Until then, <a href="/getting-started/#build-the-module">build the module</a>.</p><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> bx-module install bx-tui</pre></div></div></div>
 <div style="display:flex;gap:28px">
 <div style="display:flex;flex-direction:column;align-items:center"><span class="bt-chip bt-c" style="width:48px;height:48px;font-weight:700;font-size:20px;flex:none">2</span><div class="bt-railv" style="flex:1;margin-top:8px;min-height:40px"><span class="bt-dot"></span></div></div>
-<div style="flex:1;min-width:0;padding-bottom:34px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Scaffold an app</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">Makes an app from a template (blank, counter, dashboard, todo or wizard): models, handlers, a bxm view, a layout, config and a spec. <a href="/course/02-scaffold-with-bxtui-new/">Lesson 2</a> walks through it.</p><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> bxtui new myapp --template=counter
+<div style="flex:1;min-width:0;padding-bottom:34px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Scaffold an app</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">Makes an app from a template (blank, counter, dashboard, todo or wizard): a Launcher.bx, models, handlers, a bxm view, a layout, config and a spec. <a href="/course/02-scaffold-with-bxtui-new/">Lesson 2</a> walks through it.</p><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> bxtui new myapp --template=counter
 
 <span class="bt-s1">+</span> myapp/
-<span class="bt-s1">+</span>   app/models/Counter.bx
-<span class="bt-s1">+</span>   app/handlers/Counter.bx
-<span class="bt-s1">+</span>   app/views/main.bxm
-<span class="bt-s1">+</span>   app/layouts/frame.bxm
-<span class="bt-s1">+</span>   app/config/Tui.bx
+<span class="bt-s1">+</span>   models/Counter.bx
+<span class="bt-s1">+</span>   handlers/Counter.bx
+<span class="bt-s1">+</span>   views/main.bxm
+<span class="bt-s1">+</span>   layouts/frame.bxm
+<span class="bt-s1">+</span>   config/Tui.bx
 <span class="bt-s1">+</span>   tests/specs/AppSpec.bx
-<span class="bt-s1">+</span>   run.bxs</pre></div></div></div>
+<span class="bt-s1">+</span>   Application.bx
+<span class="bt-s1">+</span>   Launcher.bx</pre></div></div></div>
 <div style="display:flex;gap:28px">
 <div style="display:flex;flex-direction:column;align-items:center"><span class="bt-chip" style="width:48px;height:48px;font-weight:700;font-size:20px;flex:none">3</span></div>
 <div style="flex:1;min-width:0;padding-bottom:0px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Run it on both</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">The same files run on the JVM or compile to a native Rust binary.</p><div style="position:relative;margin-top:16px"><input class="bt-rd" type="radio" name="run" id="q1" checked><input class="bt-rd" type="radio" name="run" id="q2">
 <div class="bt-tabs" style="margin-top:0"><label for="q1"><svg class="bt-i" aria-hidden="true"><use href="#i-coffee"/></svg>BoxLang JVM</label><label for="q2"><svg class="bt-i" aria-hidden="true"><use href="#i-cpu"/></svg><a href="https://matchbox.boxlang.io">MatchBox</a> (RUST)</label></div>
 <div class="bt-panels" style="margin-top:14px"><div class="bt-pn bt-z1"><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> cd myapp
 <span class="bt-s1">$</span> bxtui run</pre></div></div><div class="bt-pn bt-z2"><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> cd myapp
-<span class="bt-s1">$</span> matchbox --module build/module run.bxs
-<span class="bt-c1"># a native binary: see lesson 15</span>
-<span class="bt-s1">$</span> bxtui build</pre></div></div></div></div></div></div>
+<span class="bt-c1"># compiles Launcher.bx to a native binary: see lesson 15</span>
+<span class="bt-s1">$</span> bxtui build
+<span class="bt-s1">$</span> build/myapp</pre></div></div></div></div></div></div>
 </div></div></section>
 
 <!-- course -->

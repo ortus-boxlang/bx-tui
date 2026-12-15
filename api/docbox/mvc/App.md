@@ -29,6 +29,7 @@ actions app.quit and app.redraw. The method is called with the context.
 | `themesInstance` | `any` | &mdash; | The Themes registered for this app. |
 | `assetSet` | `any` | &mdash; | The Assets the app reads its small files from: its folder on disk, or the resources of a native binary. |
 | `session` | `any` | &mdash; | The Tui session the app draws and reads input through. |
+| `appName` | `string` | &mdash; | The name given in the options, or an empty string. |
 | `activeTheme` | `string` | &mdash; | The name of the theme in use. |
 | `quitCode` | `numeric` | &mdash; | The exit code requested by quit() or exit(). |
 | `quitting` | `boolean` | &mdash; | True once a quit was requested, so the run loop stops. |
@@ -81,8 +82,8 @@ Loads the app and builds everything it needs. Nothing is drawn yet.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `root` | `string` | yes | &mdash; | The dotted path of the app folder. |
-| `options` | `struct` | no | `{}` | directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead). |
+| `root` | `string` | yes | &mdash; | The dotted path of the app folder, or an empty string when the folders of the app are next to the Launcher.bx that starts it (the classes then have relative names, see Launch). |
+| `options` | `struct` | no | `{}` | name (the name of the app, which names the folder of the saved keys; default: the last part of the root), directory (folder on disk), environment (name), factory (see AppLoader), manifest (a baked app, see Baker), resources (an object that serves the resources instead of the resource functions, see Assets), engine, width, height and mode for the tui() session, tui (a ready session to use instead). |
 
 
 </div>
@@ -599,7 +600,7 @@ Draws the debug overlay when it is on. The run loop calls it after the windows.
 
 ### `Any name()`
 
-The app name: the title setting is for people, so this is the last part of the root, in lower case.
+The app name: the `name` option when it was given, else the last part of the root, in lower case. The title setting is for people.
 
 
 </div>

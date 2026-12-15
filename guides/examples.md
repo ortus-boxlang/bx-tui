@@ -23,22 +23,23 @@ The readmes live in the repository, next to the code, so they are linked to GitH
 
 ## Run one
 
-From the repository root, with the module built (see [Getting started](../getting-started.md)):
+With the module built (see [Getting started](../getting-started.md)). The `bxtop` example has dotted class names, so run that one from the repository root:
 
 ```bash
-BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
 ```
 
 `BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does.
 
 ## How an example is built
 
-Every example has the same shape, the [app folder](conventions.md):
+Every example has the same shape, the [app folder](conventions.md), and it is the shape of a project made by `bxtui new`:
 
 | Path | Holds |
 | --- | --- |
-| `run.bxs` | Starts the app. It works with `boxlang` and with `matchbox --module build/module` |
+| `Launcher.bx` | The entry: a class with a `main( args )` method. It works with `boxlang`, with `matchbox --module build/module` and, compiled by `bxtui build`, as a native binary |
+| `Application.bx` | The settings of the application: its name, and later its mappings and datasources |
 | `config/Tui.bx` | Settings, theme and keymap |
 | `models/` | Reactive models |
 | `handlers/` | Actions, one method each |

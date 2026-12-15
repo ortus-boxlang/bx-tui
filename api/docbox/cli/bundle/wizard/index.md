@@ -5,4 +5,4 @@ tags: [api, docbox]
 
 # cli.bundle.wizard
 
-- [`Example`](Example.md)
+- [`Launcher`](Launcher.md)

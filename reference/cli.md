@@ -44,6 +44,8 @@ An option that takes a value is written `--option=value`. The form `--option val
 
 Makes an app in a new folder. The template is `blank`, `counter`, `dashboard`, `todo` or `wizard`; each of the last four is built from the example of the same name in `examples/`, so what you start from is an app that is tested here. A spec fails when a template and its example drift apart.
 
+A project has `Application.bx` (the settings of the application), `Launcher.bx` (the entry: a class with a `main( args )` method) and the app folders (`config`, `models`, `handlers`, `views` ...) in its root, next to `tests/` and `box.json`. `--target` says what the project becomes: `native` (the default) is a `Launcher.bx` that `bxtui build` compiles with [MatchBox](https://matchbox.boxlang.io) (RUST). `--target=module` is accepted and stops with a message, because the module target arrives in a follow up.
+
 In a terminal `new` asks for the name of the app and the template with plain prompts. Flags and `--yes` skip the questions. Without a terminal and without enough flags it stops with exit code 1 and says which flag to give. It never writes into a folder that has files unless you give `--force`.
 
 `--repo` downloads the archive of a GitHub repository and `--forgebox` a ForgeBox package; both must hold a bx-tui app (a `config/Tui.bx` or a `handlers` or `views` folder).
@@ -56,20 +58,21 @@ In a terminal `new` asks for the name of the app and the template with plain pro
 | `--template=<name>` | Start from a built-in template. Default with --yes: blank. |
 | `--repo=<owner/repo>` | Start from a GitHub repository (owner/repo, owner/repo@branch or its address). |
 | `--forgebox=<slug>` | Start from a ForgeBox package. |
+| `--target=<kind>` | What the project becomes: native (a Launcher.bx that is compiled to a binary) or module (arrives in a follow up). Default: native. |
 | `--name=<name>` | The name of the app. Default: the name of the folder. |
 | `--yes` | Ask nothing: take the defaults. |
 | `--no-tui` | Use plain prompts. They are the only kind there is, so this changes nothing yet. |
 | `--force` | Replace files that already exist. |
 
-**Examples:** `bxtui new habits --template=counter`, `bxtui new habits`, `bxtui new habits --repo=owner/repo`, `bxtui new habits --yes`
+**Examples:** `bxtui new habits --template=counter`, `bxtui new habits`, `bxtui new habits --template=todo --target=native`, `bxtui new habits --repo=owner/repo`, `bxtui new habits --yes`
 
-Built-in templates: `blank`, `counter`, `dashboard`, `todo`, `wizard`. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM.
+Built-in templates: `blank`, `counter`, `dashboard`, `todo`, `wizard`. A project has an Application.bx, a Launcher.bx and the app folders in its root. The apps `new` writes run on the JVM and as native binaries; this command runs on the JVM.
 
 <!-- /cli:new -->
 
 ### `examples`
 
-Lists the examples that are templates, shows one, or copies one out with `--copy`. The copy is the example as it is in the repository, with its `Example.bx`, `run.bxs` and `tour.txt`.
+Lists the examples that are templates, shows one, or copies one out with `--copy`. The copy is the example as it is in the repository, with its `Launcher.bx`, `Application.bx` and `tour.txt`.
 
 <!-- cli:examples -->
 **Usage:** `bxtui examples [name] [options]`
@@ -129,7 +132,7 @@ Without a shell, the shell of $SHELL is used. Redirect the output to the file yo
 
 ### `run`
 
-Runs the app of the current folder. A project made by `new` has a `run.bxs`; `run` runs it in a child BoxLang process that owns the terminal, with `BXTUI_DEBUG` and `BXTUI_ENGINE` set from the options. A folder with only the app folders is run in this process. With `--engine=memory` no terminal is needed: one frame is printed.
+Runs the `Launcher.bx` of the current folder in a child BoxLang process that owns the terminal, with the project folder as its working folder and `BXTUI_DEBUG` and `BXTUI_ENGINE` set from the options. A folder without a `Launcher.bx` is not a project: the command says so and names the file. With `--engine=memory` no terminal is needed: one frame is printed.
 
 <!-- cli:run -->
 **Usage:** `bxtui run [dir] [options]`
@@ -141,24 +144,25 @@ Runs the app of the current folder. A project made by `new` has a `run.bxs`; `ru
 
 **Examples:** `bxtui run`, `bxtui run --debug`, `bxtui run examples/counter --engine=memory`
 
-Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`.
+Runs the Launcher.bx of the project. Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`.
 
 <!-- /cli:run -->
 
 ### `build`
 
-Makes a native binary with `matchbox --target native`, the same recipe as `bin/build-native.sh`: it bakes the app, stages a copy of the module in a folder named `bxtui` and runs [MatchBox](https://matchbox.boxlang.io) (RUST) in the project folder with `run-native.bxs` as the entry. Only the native target exists. Without `matchbox` on the PATH it stops with exit code 2.
+Makes a native binary with `matchbox --target native`. It works on a copy of the project: it bakes the app (compiled views and themes, and `baked/Baked.bx` with the class names), stages a copy of the module in a folder named `bxtui` and runs [MatchBox](https://matchbox.boxlang.io) (RUST) in the copy with `Launcher.bx` as the entry, so nothing generated is left in your project. Only `--target=native` is ready: `--target=module` arrives in a follow up. Without `matchbox` on the PATH it stops with exit code 2.
 
 <!-- cli:build -->
 **Usage:** `bxtui build [dir] [options]`
 
 | Option | What it does |
 |---|---|
+| `--target=<kind>` | What to build: native (a binary), or module (arrives in a follow up). Default: native. |
 | `--output=<name>` | The file to write, relative to the project folder. Default: build/<project name>. |
 
-**Examples:** `bxtui build`, `bxtui build --output=bin/habits`, `bxtui build habits --verbose`
+**Examples:** `bxtui build`, `bxtui build --target=native`, `bxtui build --output=bin/habits`, `bxtui build habits --verbose`
 
-Needs matchbox on the PATH. The binary needs no BoxLang, no module folder and no app folder.
+Compiles the Launcher.bx of the project. Needs matchbox on the PATH. The binary needs no BoxLang, no module folder and no app folder.
 
 <!-- /cli:build -->
 

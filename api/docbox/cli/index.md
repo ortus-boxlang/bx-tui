@@ -22,5 +22,6 @@ tags: [api, docbox]
 - [`Replay`](Replay.md)
 - [`Run`](Run.md)
 - [`Scaffolder`](Scaffolder.md)
+- [`Targets`](Targets.md)
 - [`Test`](Test.md)
 - [`Themes`](Themes.md)
