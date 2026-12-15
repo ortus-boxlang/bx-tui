@@ -161,8 +161,8 @@ class extends="testbox.system.BaseSpec" {
 				directoryCreate( dir );
 				var file = dir & "/a.bxm";
 				fileWrite( file, "x" );
-				var fake = { files : [ file ], stamp : "1" };
-				var renderer = { files : () => fake.files, stampOf : ( f ) => fake.stamp };
+				var fake = { files : [ file ], stamp : "1", resets : 0 };
+				var renderer = { files : () => fake.files, stampOf : ( f ) => fake.stamp, reset : () => fake.resets++ };
 				var store = new bxModules.bxtui.mvc.Store();
 				store.clean();
 				var reloader = new bxModules.bxtui.mvc.Reloader( renderer, store, bxModules.bxtui.core.DebugLog::disabled(), { interval : 100 } );
@@ -172,7 +172,19 @@ class extends="testbox.system.BaseSpec" {
 				expect( reloader.advance( 60 ) ).toBeTrue();
 				expect( store.dirty() ).toBeTrue();
 				expect( reloader.reloads() ).toBe( 1 );
+				expect( fake.resets ).toBe( 1, "the renderer reads its files again" );
 				directoryDelete( dir, true );
+			} );
+
+			it( "renders a template again without compiling it again", () => {
+				var app = TemplateApp::make( { tui : tui( engine = "memory", width = 44, height = 16 ) } );
+				app.buildView( "main" );
+				var renderer = app.renderer();
+				var before   = renderer.files();
+				expect( arrayLen( before ) ).toBeGT( 0 );
+				// a second render right away finds the compiled template without a new compile
+				app.buildView( "main" );
+				expect( renderer.files() ).toBe( before );
 			} );
 
 			it( "registers the theme files of the app folder", () => {
@@ -189,7 +201,7 @@ class extends="testbox.system.BaseSpec" {
 				var files = new bxModules.bxtui.mvc.ThemeFiles( themes, new bxModules.bxtui.mvc.Assets( dir ), "" );
 				expect( files.loadAll().names ).toBe( [ "night" ] );
 				expect( themes.get( "night" ).style( "primary" ).getForeground().toString() ).toInclude( "red" );
-				var renderer = { files : () => [], stampOf : ( f ) => "" };
+				var renderer = { files : () => [], stampOf : ( f ) => "", reset : () => true };
 				var store = new bxModules.bxtui.mvc.Store();
 				store.clean();
 				var reloader = new bxModules.bxtui.mvc.Reloader( renderer, store, bxModules.bxtui.core.DebugLog::disabled(), { interval : 100, themes : files } );

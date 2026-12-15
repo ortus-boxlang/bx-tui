@@ -145,4 +145,27 @@ expect( original.rowText( 0 ), "abc", "copy does not change the original" );
 expect( duplicate.rowText( 0 ), "xyz", "copy has its own cells" );
 expect( duplicate.width(), 3, "copy keeps the size" );
 
+// plain text over half of a wide symbol, writeColumn and restyle
+mixed = new Buffer( 6, 1 );
+mixed.write( 0, 0, "世世" );
+mixed.write( 1, 0, "ab" );
+expect( mixed.rowText( 0 ), " ab   ", "plain text blanks the other half" );
+column = new Buffer( 4, 3 );
+column.write( 0, 0, "世世" );
+column.writeColumn( 1, -1, "│", 3, new Style().bold() );
+expect( column.toText(), " │世" & char( 10 ) & " │  " & char( 10 ) & "    ", "writeColumn" );
+expect( column.get( 1, 1 ).style().flag( "bold" ), true, "writeColumn style" );
+lit = new Buffer( 4, 1 );
+lit.write( 1, 0, "世" );
+lit.restyle( 0, 0, 2, new Style().bold() );
+expect( lit.get( 2, 0 ).isContinuation(), true, "restyle keeps the pair" );
+expect( lit.get( 2, 0 ).style().flag( "bold" ), true, "restyle right half" );
+expect( lit.get( 3, 0 ).style().flag( "bold" ), false, "restyle stops" );
+expect( Text::isNarrow( "│─▇⣿ab" ), true, "isNarrow box and braille" );
+expect( Text::isNarrow( "é" ), false, "isNarrow accent" );
+expect( Text::width( "▁▂▃" ), 3, "width of blocks" );
+shared = Cell::sharedOf( new Style().italic() );
+Cell::shared( "q", new Style().italic(), 1 );
+expect( structCount( Cell::sharedOf( new Style().italic() ) ) >= 1, true, "sharedOf sees shared()" );
+
 println( "buffer ok" );
