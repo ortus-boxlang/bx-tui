@@ -82,8 +82,8 @@ Create a tracker with nothing watched.
 
 Track keys of the watched target by assignment only. Assigning a new value still counts as a change, but the structs
 and arrays inside the value are not watched, so a write inside it later goes unseen. Use it for a big value that is
-replaced whole, such as the rows of a table: watching 500 structs costs about 25 milliseconds on MatchBox and 100 on
-the JVM, every time the rows are assigned.
+replaced whole, such as the rows of a table: watching 500 structs of eight keys costs
+about 20 milliseconds on MatchBox and 25 on the JVM, every time the rows are assigned.
 
 | Parameter | Type | Required | Default | Description |
 |---|---|---|---|---|

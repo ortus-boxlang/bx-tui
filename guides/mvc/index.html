@@ -364,7 +364,7 @@
 </tbody>
 </table></div>
 <p>Reads are not tracked. A cached value depends on the whole model version.</p>
-<p>Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 25 ms on MatchBox and 100 ms on the JVM for an array of 500 structs. A model that replaces a big list whole on each update, such as the rows of a table, calls <code>shallow()</code> in <code>init()</code> for it.</p>
+<p>Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 20 ms on MatchBox and 25 ms on the JVM for an array of 500 structs of eight keys. A model that replaces a big list whole on each update, such as the rows of a table, calls <code>shallow()</code> in <code>init()</code> for it.</p>
 <h2 id="store"><a href="#store" id="store" name="store" class="anchor"></a>Store</h2>
 <pre><code class="language-boxlang">store = new bxModules.bxtui.mvc.Store()
 store.register( &quot;counter&quot;, model )     // name is kept in lower case

@@ -38,7 +38,7 @@ class extends="bxModules.bxtui.mvc.Model" {
 
 Reads are not tracked. A cached value depends on the whole model version.
 
-Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 25 ms on MatchBox and 100 ms on the JVM for an array of 500 structs. A model that replaces a big list whole on each update, such as the rows of a table, calls `shallow()` in `init()` for it.
+Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 20 ms on MatchBox and 25 ms on the JVM for an array of 500 structs of eight keys. A model that replaces a big list whole on each update, such as the rows of a table, calls `shallow()` in `init()` for it.
 
 ## Store
 
