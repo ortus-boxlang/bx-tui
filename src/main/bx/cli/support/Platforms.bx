@@ -200,7 +200,8 @@ class {
 	private struct function detect() {
 		var name = lCase( server.os.name ?: "" )
 		var os = findNoCase( "windows", name ) ? "windows" : ( findNoCase( "mac", name ) || findNoCase( "darwin", name ) ? "macos" : "linux" )
-		var raw = lCase( createObject( "java", "java.lang.System" ).getProperty( "os.arch" ) )
+		// the JVM spelling (amd64) on both runtimes; a MatchBox built before its server scope matched BoxLang's says x86_64
+		var raw = lCase( server.os.arch ?: "" )
 		var arch = raw
 		if ( raw == "amd64" || raw == "x86_64" || raw == "x64" ) {
 			arch = "x86_64"
