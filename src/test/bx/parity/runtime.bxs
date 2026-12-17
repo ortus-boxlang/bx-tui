@@ -4,7 +4,8 @@ function expect( actual, expected, label ) {
     if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
 }
 
-onMatchBox = server.boxlang.compiler == "matchbox";
+// a MatchBox built before its server scope matched BoxLang's has no compiler key
+onMatchBox = !structKeyExists( server.boxlang, "compiler" ) || server.boxlang.compiler == "matchbox";
 expect( bxModules.bxtui.core.Runtime::isJvm(), !onMatchBox, "isJvm" );
 expect( arrayFindNoCase( bxModules.bxtui.core.Engines::available(), "tamboui" ) > 0, !onMatchBox, "tamboui only on the JVM" );
 println( "runtime ok" );

@@ -7,13 +7,14 @@
 class {
 
 	/**
-	 * Whether this is BoxLang on the JVM. MatchBox fills server.rust, which the JVM does not have. (server.java is no
-	 * test: MatchBox has it too, empty.)
+	 * Whether this is BoxLang on the JVM. MatchBox fills server.rust, which the JVM does not have. server.java alone is no
+	 * test: MatchBox has it too, empty. A MatchBox built before server.rust existed has neither key, so the JVM is the
+	 * runtime with a server.java and no server.rust.
 	 *
 	 * @return True on the JVM, false on MatchBox.
 	 */
 	static boolean function isJvm() {
-		return !structKeyExists( server, "rust" );
+		return !structKeyExists( server, "rust" ) && structKeyExists( server, "java" );
 	}
 
 }

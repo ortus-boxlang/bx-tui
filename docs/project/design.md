@@ -410,7 +410,7 @@ Found while building M7 and M8. Each is worked around in bx-tui.
 | [MatchBox](https://matchbox.boxlang.io) | An array literal of arrays (`[ a, b ]`) iterates copies, so `.sort()` on the loop variable is lost | `arraySort( arr, cb )` on the real variable (file picker) |
 | [MatchBox](https://matchbox.boxlang.io) | `getFunctionList()` throws and `isDefined( "imageDecode" )` is false for a BIF | `Decoder` probes by calling the BIF on a missing file and reading the error text |
 | [MatchBox](https://matchbox.boxlang.io) | A missing BIF reads "key [name] was not located in any scope" (or "Can only call functions" with arguments) | The probe matches both texts |
-| Both | `server.rust` exists only on MatchBox (MatchBox has an empty `server.java` too) | `core.Runtime::isJvm()` is the one check; it picks ImageIO, the streaming Pty and the TamboUI engine |
+| Both | `server.rust` exists only on MatchBox, which has an empty `server.java` too (a MatchBox built before `server.rust` has neither key) | `core.Runtime::isJvm()` is the one check; it picks ImageIO, the streaming Pty and the TamboUI engine |
 | Both | BoxLang file BIFs and `getCanonicalPath` resolve relative paths against the script folder, Java `File` against the working folder | Tests and the file picker use absolute paths |
 | Both | In specs `session` is a reserved scope, and a function declared inside `describe` cannot see sibling `var`s | Other names and closure variables |
 | BoxLang | A static called through a variable alias (`E = Event; E::key`) fails in a script | Call the class by its full name |
