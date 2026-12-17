@@ -68,7 +68,7 @@ class extends="testbox.system.BaseSpec" {
 			it( "detects this machine in its own names", () => {
 				var host = new Platforms().host()
 				expect( [ "linux", "macos", "windows" ] ).toInclude( host.os )
-				expect( host.arch.len() ).toBeGT( 0 )
+				expect( [ "x86_64", "aarch64" ] ).toInclude( host.arch )
 				expect( new Platforms( "macos-aarch64" ).host() ).toBe( { os : "macos", arch : "aarch64" } )
 				expect( new Platforms( "macos-aarch64" ).isHost( new Platforms().pairOf( "macos", "aarch64" ) ) ).toBeTrue()
 				expect( new Platforms( "macos-aarch64" ).isHost( new Platforms().pairOf( "linux", "aarch64" ) ) ).toBeFalse()
