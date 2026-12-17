@@ -123,11 +123,11 @@ class extends="testbox.system.BaseSpec" {
 				} );
 			};
 			contract( "files" );
-			if ( structKeyExists( server, "java" ) ) {
+			if ( bxModules.bxtui.core.Runtime::isJvm() ) {
 				contract( "stream" );
 			}
 			it( "opens the streaming transport on the JVM and the files transport elsewhere", () => {
-				expect( Pty::transport() ).toBe( structKeyExists( server, "java" ) ? "stream" : "files" );
+				expect( Pty::transport() ).toBe( bxModules.bxtui.core.Runtime::isJvm() ? "stream" : "files" );
 			} );
 
 		} );

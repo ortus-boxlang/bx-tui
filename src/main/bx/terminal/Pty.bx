@@ -82,7 +82,7 @@ class {
 			throw( type = "PtyUnavailable", message = reason );
 		}
 		var wanted = lCase( arguments.options.transport ?: "auto" );
-		if ( wanted != "files" && structKeyExists( server, "java" ) ) {
+		if ( wanted != "files" && bxModules.bxtui.core.Runtime::isJvm() ) {
 			try {
 				return new bxModules.bxtui.terminal.StreamPty( arguments.command, arguments.args, arguments.options );
 			} catch ( any problem ) {
@@ -102,7 +102,7 @@ class {
 	 * @return "stream" on the JVM, "files" on MatchBox.
 	 */
 	static function transport() {
-		return structKeyExists( server, "java" ) ? "stream" : "files";
+		return bxModules.bxtui.core.Runtime::isJvm() ? "stream" : "files";
 	}
 
 }
