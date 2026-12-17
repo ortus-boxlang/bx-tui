@@ -1,0 +1,44 @@
+<bx:script>
+board  = models.board;
+audio  = models.audio;
+status = board.status();
+face   = status == "lost" ? "😵" : ( status == "won" ? "😎" : "🙂" );
+cell   = board.tileWidth();
+wide   = board.cols() * cell;
+total  = board.rows() * board.cols() - board.mines();
+mines  = examples.minesweeper.lib.Digits::big( board.minesLeft() );
+clock  = examples.minesweeper.lib.Digits::big( min( 999, board.elapsed() ) );
+tall   = max( board.rows() + 2, 17 );
+</bx:script>
+<bx:spacer />
+<bx:row height="#tall#">
+	<bx:spacer />
+	<bx:column width="#wide + 2#">
+		<bx:panel id="field" title="Field" border="rounded" height="#board.rows() + 2#">
+			<bx:cellgrid id="board" cells="#board.cells()#" cellWidth="#cell#" cursor="#board.cursor()#" x-on:change="mines.move" x-on:activate="mines.open" />
+		</bx:panel>
+		<bx:spacer />
+	</bx:column>
+	<bx:spacer width="1" />
+	<bx:column width="15">
+		<bx:card id="mines" title="💣 Mines" border="rounded" height="5">
+			<bx:label text="#mines[ 1 ]#" align="center" style="mines.led" height="1" />
+			<bx:label text="#mines[ 2 ]#" align="center" style="mines.led" height="1" />
+			<bx:label text="#mines[ 3 ]#" align="center" style="mines.led" height="1" />
+		</bx:card>
+		<bx:card id="time" title="🕑 Time" border="rounded" height="5">
+			<bx:label text="#clock[ 1 ]#" align="center" style="mines.led" height="1" />
+			<bx:label text="#clock[ 2 ]#" align="center" style="mines.led" height="1" />
+			<bx:label text="#clock[ 3 ]#" align="center" style="mines.led" height="1" />
+		</bx:card>
+		<bx:card id="game" title="#face# #board.levelLabel()#" border="rounded" height="5">
+			<bx:progress value="#total - board.safeLeft()#" max="#total#" height="1" style="success" />
+			<bx:label text="🏁 #board.safeLeft()# left" style="success" height="1" />
+			<bx:label text="🎯 #board.moves()# moves" style="warning" height="1" />
+		</bx:card>
+		<bx:label text="#audio.label()#" style="muted" height="1" />
+		<bx:spacer />
+	</bx:column>
+	<bx:spacer />
+</bx:row>
+<bx:spacer />

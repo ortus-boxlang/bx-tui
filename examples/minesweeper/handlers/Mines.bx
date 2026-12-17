@@ -1,0 +1,298 @@
+/**
+ * The actions of BxMineSweeper. Every public method is an action named mines.<method>, so a key, a click on the board
+ * and the command palette all reach the same code. The board answers what happened and this class plays the sound of
+ * it and opens the end of game window.
+ */
+class {
+
+	/**
+	 * Starts the theme and the clock that redraws the timer, once.
+	 *
+	 * @context The call context.
+	 */
+	function start( context ) {
+		var state = context.store.state;
+		if ( ( state.timer ?: 0 ) > 0 ) {
+			return;
+		}
+		sound( context ).effect( "start" );
+		sound( context ).music( 0 );
+		state.timer = context.every( context.getSetting( "tick" ), () => {
+			if ( context.model( "board" ).status() == "playing" ) {
+				context.redraw();
+			}
+		} );
+	}
+
+	/**
+	 * The board moved its cursor: keep the board model in step.
+	 *
+	 * @context The call context.
+	 */
+	function move( context ) {
+		var to = context.event().value;
+		context.model( "board" ).moveTo( to.row, to.col );
+		sound( context ).effect( "move" );
+	}
+
+	/**
+	 * A cell was activated, by enter, space or the mouse. The left button opens a closed cell and chords an open number,
+	 * the right button flags, the middle button chords.
+	 *
+	 * @context The call context.
+	 */
+	function open( context ) {
+		var at    = context.event().value;
+		var board = context.model( "board" );
+		board.moveTo( at.row, at.col );
+		switch ( at.button ?: "left" ) {
+			case "right":
+				flagAt( context, at.row, at.col );
+				return;
+			case "middle":
+				settle( context, board.chord( at.row, at.col ), "chord" );
+				return;
+		}
+		if ( board.cell( at.row, at.col ).open ) {
+			settle( context, board.chord( at.row, at.col ), "chord" );
+		} else {
+			settle( context, board.reveal( at.row, at.col ), "reveal" );
+		}
+	}
+
+	/**
+	 * Flags or unflags the cell under the cursor.
+	 *
+	 * @context The call context.
+	 */
+	function flag( context ) {
+		var at = context.model( "board" ).cursor();
+		flagAt( context, at.row, at.col );
+	}
+
+	/**
+	 * Chords on the cell under the cursor.
+	 *
+	 * @context The call context.
+	 */
+	function chord( context ) {
+		var board = context.model( "board" );
+		var at    = board.cursor();
+		settle( context, board.chord( at.row, at.col ), "chord" );
+	}
+
+	/**
+	 * Moves the cursor left.
+	 *
+	 * @context The call context.
+	 */
+	function left( context ) { step( context, 0, -1 ); }
+
+	/**
+	 * Moves the cursor right.
+	 *
+	 * @context The call context.
+	 */
+	function right( context ) { step( context, 0, 1 ); }
+
+	/**
+	 * Moves the cursor up.
+	 *
+	 * @context The call context.
+	 */
+	function up( context ) { step( context, -1, 0 ); }
+
+	/**
+	 * Moves the cursor down.
+	 *
+	 * @context The call context.
+	 */
+	function down( context ) { step( context, 1, 0 ); }
+
+	/**
+	 * Starts a new game at the same level, closing the end of game window.
+	 *
+	 * @context The call context.
+	 */
+	function restart( context ) {
+		fresh( context, context.model( "board" ).level() );
+	}
+
+	/**
+	 * Starts a new game at the next level: easy, medium, hard, then easy again.
+	 *
+	 * @context The call context.
+	 */
+	function level( context ) {
+		var order = examples.minesweeper.models.Board::levelOrder();
+		var at    = arrayFind( order, context.model( "board" ).level() );
+		fresh( context, order[ ( at % arrayLen( order ) ) + 1 ] );
+	}
+
+	/**
+	 * Mutes or unmutes the sound.
+	 *
+	 * @context The call context.
+	 */
+	function mute( context ) {
+		var muted = context.model( "audio" ).toggle();
+		context.toast( muted ? "🔇 Sound muted" : "🔊 Sound on", "info", 1500 );
+	}
+
+	/**
+	 * Opens a window with the keys and the mouse buttons.
+	 *
+	 * @context The call context.
+	 */
+	function help( context ) {
+		var rows = [
+			"arrows hjkl  move",
+			"space enter  open a cell, or chord a number",
+			"f            flag",
+			"c            chord",
+			"r n          new game",
+			"d            next difficulty",
+			"m            mute",
+			"q            quit",
+			"",
+			"mouse left   open, or chord a number",
+			"mouse right  flag",
+			"mouse middle chord",
+			"",
+			context.model( "audio" ).describe()
+		];
+		info( context, "Keys", rows, 50 );
+	}
+
+	/**
+	 * Closes the top window.
+	 *
+	 * @context The call context.
+	 */
+	function closeWindow( context ) {
+		context.closeWindow();
+	}
+
+	/**
+	 * Flags a cell and plays its sound.
+	 *
+	 * @context The call context.
+	 * @row     The row.
+	 * @col     The column.
+	 */
+	private function flagAt( required context, required numeric row, required numeric col ) {
+		var result = arguments.context.model( "board" ).toggleFlag( arguments.row, arguments.col );
+		sound( arguments.context ).effect( result == "ignored" ? "invalid" : result );
+	}
+
+	/**
+	 * Moves the cursor by a step.
+	 *
+	 * @context The call context.
+	 * @dRow    Rows.
+	 * @dCol    Columns.
+	 */
+	private function step( required context, required numeric dRow, required numeric dCol ) {
+		arguments.context.model( "board" ).step( arguments.dRow, arguments.dCol );
+		sound( arguments.context ).effect( "move" );
+	}
+
+	/**
+	 * Plays the sound of a reveal or a chord, moves the music on and ends the game when it is over.
+	 *
+	 * @context The call context.
+	 * @result  What the board answered: { result, opened }.
+	 * @kind    reveal or chord.
+	 */
+	private function settle( required context, required struct result, required string kind ) {
+		var board  = arguments.context.model( "board" );
+		var player = sound( arguments.context );
+		switch ( arguments.result.result ) {
+			case "mine":
+				player.stopMusic( 0.1 );
+				player.effect( "boom" );
+				ending( arguments.context, false );
+				return;
+			case "won":
+				player.stopMusic( 0.2 );
+				player.effect( "win" );
+				ending( arguments.context, true );
+				return;
+			case "safe":
+				if ( arguments.result.opened > 1 ) {
+					player.cascade( arguments.result.opened );
+				} else {
+					player.effect( arguments.kind == "chord" ? "chord" : "reveal" );
+				}
+				player.music( board.progress() );
+				return;
+		}
+		player.effect( "invalid" );
+	}
+
+	/**
+	 * Starts a new game and the music again.
+	 *
+	 * @context The call context.
+	 * @level   The level.
+	 */
+	private function fresh( required context, required string level ) {
+		for ( var n = 1; n <= 10 && arguments.context.closeWindow(); n++ ) {
+		}
+		arguments.context.model( "board" ).newGame( arguments.level, arguments.context.getSetting( "seed", 0 ) );
+		var player = sound( arguments.context );
+		player.stopMusic( 0.1 );
+		player.effect( "start" );
+		player.music( 0 );
+	}
+
+	/**
+	 * Opens the window at the end of a game.
+	 *
+	 * @context The call context.
+	 * @won     True for a win.
+	 */
+	private function ending( required context, required boolean won ) {
+		var board = arguments.context.model( "board" );
+		var lines = arguments.won
+			? [ "🎉  You cleared the field!", "", board.levelLabel() & " in " & board.elapsed() & " s and " & board.moves() & " moves", "", "r  play again    d  next level" ]
+			: [ "💥  BOOM! A mine.", "", board.safeLeft() & " safe cells were left after " & board.moves() & " moves", "", "r  try again    esc  look at the field" ];
+		info( arguments.context, arguments.won ? "You win" : "Game over", lines, 52 );
+	}
+
+	/**
+	 * Opens a popover with lines of text that escape closes.
+	 *
+	 * @context The call context.
+	 * @title   The title.
+	 * @lines   The lines.
+	 * @width   The width.
+	 */
+	private function info( required context, required string title, required array lines, required numeric width ) {
+		var shown = arguments.lines;
+		var id = arguments.context.openWindow( {
+			kind    : "popover",
+			title   : arguments.title,
+			width   : arguments.width,
+			height  : arrayLen( shown ) + 2,
+			content : ( ctx ) => new bxModules.bxtui.core.ViewBuilder().root( ( ui ) => ui.column( () => {
+				for ( var line in shown ) {
+					ui.label( " " & line, { height : 1 } );
+				}
+			} ) )
+		} );
+		arguments.context.keys().bind( "escape", "mines.closeWindow", "window:" & id );
+	}
+
+	/**
+	 * The sound.
+	 *
+	 * @context The call context.
+	 *
+	 * @return The sound object.
+	 */
+	private function sound( required context ) {
+		return arguments.context.model( "audio" ).player();
+	}
+
+}

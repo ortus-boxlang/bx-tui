@@ -157,7 +157,8 @@ class {
 	}
 
 	/**
-	 * Fill an area with one style, keeping its text. Used for highlights and bars.
+	 * Fill an area with one style, keeping its text. Used for highlights and bars. The right half of a wide symbol, such
+	 * as an emoji, is skipped: the style of the left half covers both columns.
 	 *
 	 * @area  The Rect.
 	 * @style The Style to put on every cell.
@@ -167,6 +168,9 @@ class {
 			for ( var column = arguments.area.x(); column < arguments.area.right(); column++ ) {
 				if ( variables.buffer.inBounds( column, row ) ) {
 					var cell = variables.buffer.get( column, row );
+					if ( cell.isContinuation() ) {
+						continue;
+					}
 					variables.buffer.set( column, row, cell.withStyle( cell.style().merge( arguments.style ) ) );
 				}
 			}

@@ -1,0 +1,25 @@
+╭─ 💣 BxMineSweeper ───────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│            ╭─ Field ────────────────────────────╮ ╭─ 💣 Mines ──╮            │
+│            │ 1   1   1           2   🚩  2      │ │  _   _   _  │            │
+│            │ 2   🚩  2           3   🚩  3      │ │ | | | | | | │            │
+│            │ 2   🚩  2           2   🚩  2      │ │ |_| |_| |_| │            │
+│            │ 1   1   1           1   1   1      │ ╰─────────────╯            │
+│            │╭─ You win ────────────────────────────────────────╮╮            │
+│            ││ 🎉  You cleared the field!                       ││            │
+│            ││                                                  ││            │
+│            ││ Easy in 0 s and 12 moves                         ││            │
+│            ││                                                  │╯            │
+│            ╰│ r  play again    d  next level                   │╮            │
+│             ╰──────────────────────────────────────────────────╯│            │
+│                                                   │ 🏁 0 left   │            │
+│                                                   │ 🎯 12 moves │            │
+│                                                   ╰─────────────╯            │
+│                                                   🔊 sound on                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│arrows space  f flag  c chord  r new  d level  m mute  ? keys  q quit         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+-- won, easy, cursor 9,9, flags 10, safe 0, moves 12, muted false, windows 1, sounds 26: reveal music(95) reveal music(97) reveal music(98) stop win

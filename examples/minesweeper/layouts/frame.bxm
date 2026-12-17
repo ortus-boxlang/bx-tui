@@ -1,0 +1,4 @@
+<bx:panel title="#settings.title#" border="rounded">
+	<bx:slot />
+	<bx:label text="arrows space  f flag  c chord  r new  d level  m mute  ? keys  q quit" height="1" style="muted" />
+</bx:panel>

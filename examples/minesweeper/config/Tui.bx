@@ -1,0 +1,53 @@
+/**
+ * The configuration of BxMineSweeper: settings, the theme, the keys and the labels the command palette shows. The
+ * arrows, enter and space go to the board itself, so they are not in the keymap.
+ */
+class {
+
+	/**
+	 * Settings, theme, keymap, palette labels and environments.
+	 *
+	 * @return A struct the app loader reads.
+	 */
+	function configure() {
+		return {
+			settings     : { title : "💣 BxMineSweeper", layout : "frame", tick : 1000, sound : "speakers" },
+			theme        : "minefield",
+			keymap       : {
+				"f"     : "mines.flag",
+				"c"     : "mines.chord",
+				"h"     : "mines.left",
+				"j"     : "mines.down",
+				"k"     : "mines.up",
+				"l"     : "mines.right",
+				"r"     : "mines.restart",
+				"n"     : "mines.restart",
+				"d"     : "mines.level",
+				"m"     : "mines.mute",
+				"?"     : "mines.help",
+				"q"     : "app.quit"
+			},
+			labels       : {
+				"mines.flag"    : "Flag or unflag the cell under the cursor",
+				"mines.chord"   : "Open around a number whose flags are all placed",
+				"mines.restart" : "New game",
+				"mines.level"   : "Next difficulty (easy, medium, hard)",
+				"mines.mute"    : "Mute or unmute the sound",
+				"mines.help"    : "Show the keys"
+			},
+			environments : { test : "^bxtui-test$" }
+		};
+	}
+
+	/**
+	 * Overrides for the test environment: no sound and a clock that does not tick by itself.
+	 *
+	 * @app The loaded app struct.
+	 *
+	 * @return Settings to merge.
+	 */
+	function test( app ) {
+		return { tick : 600000, sound : "off" };
+	}
+
+}

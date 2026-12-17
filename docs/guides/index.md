@@ -36,7 +36,7 @@ Start with [Getting started](../getting-started.md). Lookup pages (controls, the
 - [Prompts and wizard](prompts.md): inline questions and multi step forms
 - [Debugging](debugging.md): `tui.log`, the overlay and hot reload
 - [Terminal pane](terminal.md): a child process in a pseudo-terminal, the emulator and the recorder
-- [Examples](examples.md): eight apps that run on both runtimes
+- [Examples](examples.md): nine apps that run on both runtimes
 - [Native binaries](native-binaries.md): bake an app and build it as one MatchBox binary
 - [Version files](../reference/version-files.md): `version-snapshot.properties` and `version-latest.properties` on the downloads server
 - [The replay gallery](replay-gallery.md): how the recordings of the site are declared, played and recorded again

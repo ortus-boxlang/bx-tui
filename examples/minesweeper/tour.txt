@@ -1,0 +1,32 @@
+# The tour of BxMineSweeper. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/minesweeper.cast.
+title BxMineSweeper, a bx-tui example
+size 80 24
+pace 300
+wait 1500
+# the first move is always safe and opens an area
+key space
+wait 1200
+# move with the arrows and flag the two mines on the right
+key up up right right
+key f
+key up
+key f
+wait 800
+# a mouse press opens a cell
+press 14 4
+wait 1000
+# the keys
+key ?
+wait 2200
+key escape
+wait 500
+# step on a mine: every mine shows
+press 38 4
+wait 2500
+key escape
+wait 1500
+# a new game at the next level
+key d
+wait 600
+key space
+wait 2000

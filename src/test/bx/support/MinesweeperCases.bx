@@ -1,0 +1,204 @@
+/**
+ * Runs BxMineSweeper on the memory engine at 80 by 24 with a seeded field, a stopped clock and a fake sound, and
+ * records its screens. A step is a key ("space", "f", "?"), or one of these, turned into events here so the cases do
+ * not depend on where the board is drawn: "cell R C" (left press on a cell), "rcell R C" (right press), "mine" (left
+ * press on the first mine) and "solve" (left press on every closed safe cell). The screens are compared with golden
+ * files in src/test/resources/golden/examples/minesweeper; UPDATE_GOLDEN=1 rewrites them.
+ */
+class {
+
+	/**
+	 * The cases.
+	 *
+	 * @return An array of structs { name, steps }.
+	 */
+	static function cases() {
+		return [
+			{ name : "start", steps : [] },
+			{ name : "first-reveal", steps : [ "space" ] },
+			{ name : "keys-flag", steps : [ "space", "k", "k", "k", "k", "h", "h", "h", "h", "f", "right", "f", "f" ] },
+			{ name : "mouse", steps : [ "cell 5 5", "rcell 1 1", "rcell 1 1", "rcell 9 9", "cell 9 9" ] },
+			{ name : "lose", steps : [ "space", "mine" ] },
+			{ name : "lose-look", steps : [ "space", "mine", "escape" ] },
+			{ name : "win", steps : [ "space", "solve" ] },
+			{ name : "restart", steps : [ "space", "mine", "r" ] },
+			{ name : "level", steps : [ "d", "space" ] },
+			{ name : "hard", steps : [ "d", "d", "space" ] },
+			{ name : "help", steps : [ "?" ] },
+			{ name : "mute", steps : [ "m" ] }
+		];
+	}
+
+	/**
+	 * The cases that also run on MatchBox.
+	 *
+	 * @return An array of names.
+	 */
+	static function parityCases() {
+		return [ "start", "first-reveal", "mouse", "lose", "win" ];
+	}
+
+	/**
+	 * A new app on a memory screen, with the fake sound.
+	 *
+	 * @sound The FakeSound.
+	 *
+	 * @return The App.
+	 */
+	static function make( required sound ) {
+		var app = examples.minesweeper.Example::make( {
+			engine      : "memory",
+			width       : 80,
+			height      : 24,
+			environment : "test",
+			seed        : 42,
+			level       : "easy",
+			sound       : arguments.sound,
+			start       : true
+		} );
+		app.store().model( "board" ).setClock( () => 0 );
+		return app;
+	}
+
+	/**
+	 * Run a case and give the screen and a line about the state.
+	 *
+	 * @caseName The case name.
+	 *
+	 * @return The text compared with the golden file.
+	 */
+	static function record( required string caseName ) {
+		var run   = MinesweeperCases::cases().filter( ( c ) => c.name == caseName )[ 1 ];
+		var sound = new src.test.bx.support.FakeSound();
+		var app   = MinesweeperCases::make( sound );
+		// draw once, so the board is placed before a step works out where a cell is
+		app.run( "main" );
+		for ( var step in run.steps ) {
+			MinesweeperCases::feed( app, step );
+			app.run( "main" );
+		}
+		return app.terminal().engine().toText( true ) & char( 10 ) & "-- " & MinesweeperCases::summary( app, sound ) & char( 10 );
+	}
+
+	/**
+	 * Queue the events of one step.
+	 *
+	 * @app  The App.
+	 * @step The step.
+	 */
+	static function feed( required app, required string step ) {
+		var engine = arguments.app.terminal().engine();
+		var board  = arguments.app.store().model( "board" );
+		var words  = listToArray( arguments.step, " " );
+		switch ( words[ 1 ] ) {
+			case "cell":
+			case "rcell":
+				var at = MinesweeperCases::spot( arguments.app, words[ 2 ], words[ 3 ] );
+				engine.send( bxModules.bxtui.core.Event::mouse( "press", at.x, at.y, words[ 1 ] == "cell" ? "left" : "right" ) );
+				return;
+			case "mine":
+				for ( var r = 1; r <= board.rows(); r++ ) {
+					for ( var c = 1; c <= board.cols(); c++ ) {
+						if ( board.cell( r, c ).mine ) {
+							var hit = MinesweeperCases::spot( arguments.app, r, c );
+							engine.send( bxModules.bxtui.core.Event::mouse( "press", hit.x, hit.y, "left" ) );
+							return;
+						}
+					}
+				}
+				return;
+			case "solve":
+				for ( var r = 1; r <= board.rows(); r++ ) {
+					for ( var c = 1; c <= board.cols(); c++ ) {
+						var here = board.cell( r, c );
+						if ( !here.mine && !here.open ) {
+							var safe = MinesweeperCases::spot( arguments.app, r, c );
+							engine.send( bxModules.bxtui.core.Event::mouse( "press", safe.x, safe.y, "left" ) );
+						}
+					}
+				}
+				return;
+		}
+		engine.send( arguments.step );
+	}
+
+	/**
+	 * Where a cell is on the screen, from the area the board was drawn in.
+	 *
+	 * @app The App.
+	 * @row The row.
+	 * @col The column.
+	 *
+	 * @return { x, y }.
+	 */
+	static function spot( required app, required numeric row, required numeric col ) {
+		var board = arguments.app.store().model( "board" );
+		var width = board.tileWidth();
+		var area  = MinesweeperCases::boardArea( arguments.app );
+		return { x : area.x() + ( arguments.col - 1 ) * width, y : area.y() + arguments.row - 1 };
+	}
+
+	/**
+	 * The area the board was drawn in on the last frame.
+	 *
+	 * @app The App.
+	 *
+	 * @return A Rect.
+	 */
+	static function boardArea( required app ) {
+		var area = arguments.app.interaction().areaOf( "board" );
+		if ( isNull( area ) ) {
+			throw( type = "NotDrawn", message = "The board was not drawn." );
+		}
+		return area;
+	}
+
+	/**
+	 * One line about the game and the last sounds, written under the screen.
+	 *
+	 * @app   The App.
+	 * @sound The FakeSound.
+	 *
+	 * @return The text.
+	 */
+	static function summary( required app, required sound ) {
+		var board  = arguments.app.store().model( "board" );
+		var calls  = arguments.sound.calls();
+		var recent = calls.len() > 8 ? calls.slice( calls.len() - 7, 8 ) : calls;
+		var cursor = board.cursor();
+		return board.status() & ", " & board.level() & ", cursor " & cursor.row & "," & cursor.col & ", flags " & board.flags()
+			& ", safe " & board.safeLeft() & ", moves " & board.moves() & ", muted " & arguments.app.store().model( "audio" ).muted()
+			& ", windows " & arguments.app.windows().list().len() & ", sounds " & calls.len() & ": " & recent.toList( " " );
+	}
+
+	/**
+	 * The path of a golden file.
+	 *
+	 * @caseName The case name.
+	 *
+	 * @return The path.
+	 */
+	static function path( required string caseName ) {
+		return getDirectoryFromPath( getCurrentTemplatePath() ) & "../../resources/golden/examples/minesweeper/" & arguments.caseName & ".txt";
+	}
+
+	/**
+	 * Run a case and compare it with its golden file, or rewrite the file when UPDATE_GOLDEN is 1.
+	 *
+	 * @caseName The case name.
+	 *
+	 * @return An empty string when it matches, otherwise the text that was drawn.
+	 */
+	static function check( required string caseName ) {
+		var shown = MinesweeperCases::record( arguments.caseName );
+		if ( getSystemSetting( "UPDATE_GOLDEN", "" ) == "1" ) {
+			var folder = getDirectoryFromPath( MinesweeperCases::path( "x" ) );
+			if ( !directoryExists( folder ) ) {
+				directoryCreate( folder, true );
+			}
+			fileWrite( MinesweeperCases::path( arguments.caseName ), shown );
+		}
+		return shown == fileRead( MinesweeperCases::path( arguments.caseName ) ) ? "" : shown;
+	}
+
+}

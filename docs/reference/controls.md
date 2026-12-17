@@ -216,6 +216,20 @@ A small chart of a series on one line. Attributes: values (numbers), max (defaul
 A heat strip: one cell per value from 0 to 1, in a character that grows with the value (" .:oO@") and a
 color that goes green, yellow, red. Attribute: values.
 
+### `cellgrid`
+
+A board of cells in rows and columns with a cursor, for games, calendars and pixel editors. Attributes: cells (an
+array of rows, each an array of cells; a cell is a string or `{ text, style }` where style is a theme token),
+cellWidth (the columns one cell takes, default 2), cursor (`{ row, col }`, where the cursor starts; a new value moves
+it). Keys: up, down, left, right, home and end move the cursor (action "change" with `{ row, col }`), enter and space
+activate the cell under it (action "activate" with `{ row, col, button : "left" }`). Mouse: a press on a cell moves
+the cursor there and activates it, with the button pressed ("left", "middle" or "right"). Other keys are not used, so
+the keymap gets them. Theme tokens: `cellgrid`, `cellgrid.cursor` (falls back to `selected`).
+
+```boxlang
+<bx:cellgrid id="board" cells="#board.cells()#" cellWidth="3" x-on:change="mines.move" x-on:activate="mines.open" />
+```
+
 ### `badge`
 
 A short label in a colored chip, drawn as <text>. Attributes: text, kind ("primary", "success", "warning" or

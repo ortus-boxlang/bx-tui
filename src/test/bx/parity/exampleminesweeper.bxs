@@ -1,0 +1,11 @@
+// BxMineSweeper gives the same screens on every runtime: a seeded field, a stopped clock and a fake sound.
+// UPDATE_GOLDEN=1 rewrites the goldens.
+import src.test.bx.support.MinesweeperCases;
+
+for ( name in MinesweeperCases::parityCases() ) {
+    problem = MinesweeperCases::check( name );
+    if ( len( problem ) ) {
+        throw( "failed: minesweeper example case [" & name & "] differs from its golden file. Got:" & char( 10 ) & problem );
+    }
+}
+println( "exampleminesweeper ok" );

@@ -1,0 +1,483 @@
+/**
+ * The mine field of BxMineSweeper: the cells, the mines, the flags, the cursor and the rules. It draws nothing. The
+ * mines are laid on the first reveal, never on the cell that was opened or the eight around it, so the first move is
+ * always safe and opens an area. A seed makes the field the same on every runtime, through a small random generator
+ * of its own (Park and Miller), so a spec or a recording can replay a game.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts an easy game.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.clock = () => getTickCount();
+		variables.level = "easy";
+		variables.seed  = 0;
+		newGame( "easy" );
+		return this;
+	}
+
+	/**
+	 * The difficulty levels, by name: rows, columns and mines.
+	 *
+	 * @return A struct of structs { label, rows, cols, mines }.
+	 */
+	static function levels() {
+		return {
+			easy   : { label : "Easy", rows : 9, cols : 9, mines : 10 },
+			medium : { label : "Medium", rows : 16, cols : 16, mines : 40 },
+			hard   : { label : "Hard", rows : 16, cols : 30, mines : 99 }
+		};
+	}
+
+	/**
+	 * The level names in order, easy first.
+	 *
+	 * @return An array of names.
+	 */
+	static function levelOrder() {
+		return [ "easy", "medium", "hard" ];
+	}
+
+	/**
+	 * Starts a new game. The field is empty until the first reveal.
+	 *
+	 * @level The level name, the current one when left out.
+	 * @seed  The seed of the mines, a new one from the clock when 0.
+	 */
+	function newGame( string level = variables.level, numeric seed = 0 ) {
+		if ( !Board::levels().keyExists( arguments.level ) ) {
+			throw( type = "InvalidArgument", message = "Unknown level [#arguments.level#]. Levels: easy, medium, hard." );
+		}
+		var shape        = Board::levels()[ arguments.level ];
+		variables.level  = arguments.level;
+		variables.rows   = shape.rows;
+		variables.cols   = shape.cols;
+		variables.mines  = shape.mines;
+		variables.seed   = arguments.seed;
+		variables.status = "ready";
+		variables.moves  = 0;
+		variables.flags  = 0;
+		variables.opened = 0;
+		variables.cursor = { row : int( ( shape.rows + 1 ) / 2 ), col : int( ( shape.cols + 1 ) / 2 ) };
+		variables.boom   = { row : 0, col : 0 };
+		variables.started  = 0;
+		variables.finished = 0;
+		variables.grid   = [];
+		for ( var r = 1; r <= shape.rows; r++ ) {
+			var line = [];
+			for ( var c = 1; c <= shape.cols; c++ ) {
+				line.append( { mine : false, open : false, flag : false, adjacent : 0 } );
+			}
+			variables.grid.append( line );
+		}
+	}
+
+	/**
+	 * Replace the clock, so a spec can fix the time.
+	 *
+	 * @clock A function with no arguments that gives milliseconds.
+	 */
+	function setClock( required clock ) {
+		variables.clock = arguments.clock;
+	}
+
+	/** The level name. */
+	function level() { return variables.level; }
+
+	/** The label of the level. */
+	function levelLabel() { return Board::levels()[ variables.level ].label; }
+
+	/** The number of rows. */
+	function rows() { return variables.rows; }
+
+	/** The number of columns. */
+	function cols() { return variables.cols; }
+
+	/**
+	 * How many columns one cell of the board takes on screen: 4 on a narrow field, 3 on a medium one and 2 on a wide
+	 * one, so every level fits in 80 columns.
+	 *
+	 * @return 2, 3 or 4.
+	 */
+	function tileWidth() { return variables.cols > 20 ? 2 : ( variables.cols > 9 ? 3 : 4 ); }
+
+	/** The number of mines. */
+	function mines() { return variables.mines; }
+
+	/** ready (no reveal yet), playing, won or lost. */
+	function status() { return variables.status; }
+
+	/** Whether the game has ended. */
+	function over() { return variables.status == "won" || variables.status == "lost"; }
+
+	/** The moves made: reveals and chords that opened something. */
+	function moves() { return variables.moves; }
+
+	/** The flags placed. */
+	function flags() { return variables.flags; }
+
+	/** The mines not yet flagged. It goes below zero with too many flags. */
+	function minesLeft() { return variables.mines - variables.flags; }
+
+	/** The safe cells not yet opened. */
+	function safeLeft() { return variables.rows * variables.cols - variables.mines - variables.opened; }
+
+	/** How much of the safe cells is open, from 0 to 1. */
+	function progress() { return variables.opened / ( variables.rows * variables.cols - variables.mines ); }
+
+	/** The cursor, { row, col }. */
+	function cursor() { return duplicate( variables.cursor ); }
+
+	/** The cell that blew up, { row, col }, or row 0. */
+	function boom() { return duplicate( variables.boom ); }
+
+	/**
+	 * The seconds since the first reveal, stopped when the game ends.
+	 *
+	 * @return A whole number of seconds.
+	 */
+	function elapsed() {
+		if ( variables.started == 0 ) {
+			return 0;
+		}
+		var until = variables.finished > 0 ? variables.finished : variables.clock();
+		return int( ( until - variables.started ) / 1000 );
+	}
+
+	/**
+	 * One cell.
+	 *
+	 * @row The row, from 1.
+	 * @col The column, from 1.
+	 *
+	 * @return A copy of { mine, open, flag, adjacent }.
+	 */
+	function cell( required numeric row, required numeric col ) {
+		return duplicate( variables.grid[ arguments.row ][ arguments.col ] );
+	}
+
+	/**
+	 * Move the cursor to a cell. A cell outside the field is ignored.
+	 *
+	 * @row The row, from 1.
+	 * @col The column, from 1.
+	 */
+	function moveTo( required numeric row, required numeric col ) {
+		if ( inside( arguments.row, arguments.col ) ) {
+			variables.cursor = { row : arguments.row, col : arguments.col };
+		}
+	}
+
+	/**
+	 * Move the cursor by a step, stopping at the edges.
+	 *
+	 * @dRow Rows to move, -1, 0 or 1.
+	 * @dCol Columns to move, -1, 0 or 1.
+	 */
+	function step( required numeric dRow, required numeric dCol ) {
+		moveTo(
+			max( 1, min( variables.rows, variables.cursor.row + arguments.dRow ) ),
+			max( 1, min( variables.cols, variables.cursor.col + arguments.dCol ) )
+		);
+	}
+
+	/**
+	 * Open a cell. The first reveal lays the mines. An empty cell opens its neighbours, and theirs, until numbers.
+	 *
+	 * @row The row, from 1.
+	 * @col The column, from 1.
+	 *
+	 * @return A struct { result, opened }: result is safe, mine, won, already, flagged or ignored; opened counts the
+	 *         cells this move opened.
+	 */
+	function reveal( required numeric row, required numeric col ) {
+		if ( over() || !inside( arguments.row, arguments.col ) ) {
+			return { result : "ignored", opened : 0 };
+		}
+		var target = variables.grid[ arguments.row ][ arguments.col ];
+		if ( target.open ) {
+			return { result : "already", opened : 0 };
+		}
+		if ( target.flag ) {
+			return { result : "flagged", opened : 0 };
+		}
+		if ( variables.status == "ready" ) {
+			layMines( arguments.row, arguments.col );
+			variables.status  = "playing";
+			variables.started = variables.clock();
+		}
+		variables.moves++;
+		if ( target.mine ) {
+			lose( arguments.row, arguments.col );
+			return { result : "mine", opened : 0 };
+		}
+		var opened = flood( arguments.row, arguments.col );
+		return { result : checkWin() ? "won" : "safe", opened : opened };
+	}
+
+	/**
+	 * Place or lift a flag on a closed cell.
+	 *
+	 * @row The row, from 1.
+	 * @col The column, from 1.
+	 *
+	 * @return flag, unflag or ignored.
+	 */
+	function toggleFlag( required numeric row, required numeric col ) {
+		if ( over() || !inside( arguments.row, arguments.col ) ) {
+			return "ignored";
+		}
+		var target = variables.grid[ arguments.row ][ arguments.col ];
+		if ( target.open ) {
+			return "ignored";
+		}
+		target.flag = !target.flag;
+		variables.flags += target.flag ? 1 : -1;
+		return target.flag ? "flag" : "unflag";
+	}
+
+	/**
+	 * Open every closed, unflagged neighbour of an open number whose flags around it match it.
+	 *
+	 * @row The row, from 1.
+	 * @col The column, from 1.
+	 *
+	 * @return A struct { result, opened }, as reveal gives; result is ignored when the number and the flags differ.
+	 */
+	function chord( required numeric row, required numeric col ) {
+		if ( over() || !inside( arguments.row, arguments.col ) ) {
+			return { result : "ignored", opened : 0 };
+		}
+		var target = variables.grid[ arguments.row ][ arguments.col ];
+		if ( !target.open || target.adjacent == 0 ) {
+			return { result : "ignored", opened : 0 };
+		}
+		var flagged = 0;
+		for ( var near in neighbours( arguments.row, arguments.col ) ) {
+			flagged += variables.grid[ near.row ][ near.col ].flag ? 1 : 0;
+		}
+		if ( flagged != target.adjacent ) {
+			return { result : "ignored", opened : 0 };
+		}
+		var opened = 0;
+		variables.moves++;
+		for ( var near in neighbours( arguments.row, arguments.col ) ) {
+			var other = variables.grid[ near.row ][ near.col ];
+			if ( other.open || other.flag ) {
+				continue;
+			}
+			if ( other.mine ) {
+				lose( near.row, near.col );
+				return { result : "mine", opened : opened };
+			}
+			opened += flood( near.row, near.col );
+		}
+		if ( opened == 0 ) {
+			return { result : "ignored", opened : 0 };
+		}
+		return { result : checkWin() ? "won" : "safe", opened : opened };
+	}
+
+	/**
+	 * The field for the cellgrid control: one { text, style } per cell. Closed cells are tiles, flags red flags on
+	 * tiles, open cells their number in its color or blank. After a loss every mine shows, the one that blew up as an
+	 * explosion, and a flag on a safe cell as a no entry sign.
+	 *
+	 * @return An array of rows.
+	 */
+	function cells() {
+		var out = [];
+		var lost = variables.status == "lost";
+		for ( var r = 1; r <= variables.rows; r++ ) {
+			var line = [];
+			for ( var c = 1; c <= variables.cols; c++ ) {
+				line.append( face( variables.grid[ r ][ c ], lost, r == variables.boom.row && c == variables.boom.col, ( r + c ) % 2 == 1 ) );
+			}
+			out.append( line );
+		}
+		return out;
+	}
+
+	/**
+	 * Lay the mines with the seed, away from the first cell and its neighbours when the field has room.
+	 *
+	 * @row The first row opened.
+	 * @col The first column opened.
+	 */
+	private function layMines( required numeric row, required numeric col ) {
+		if ( variables.seed == 0 ) {
+			variables.seed = ( getTickCount() % 2147483646 ) + 1;
+		}
+		var state = variables.seed;
+		var free  = [];
+		for ( var r = 1; r <= variables.rows; r++ ) {
+			for ( var c = 1; c <= variables.cols; c++ ) {
+				if ( abs( r - arguments.row ) > 1 || abs( c - arguments.col ) > 1 ) {
+					free.append( { row : r, col : c } );
+				}
+			}
+		}
+		// a field too small for the safe area keeps only the first cell safe
+		if ( arrayLen( free ) < variables.mines ) {
+			free = [];
+			for ( var r = 1; r <= variables.rows; r++ ) {
+				for ( var c = 1; c <= variables.cols; c++ ) {
+					if ( r != arguments.row || c != arguments.col ) {
+						free.append( { row : r, col : c } );
+					}
+				}
+			}
+		}
+		for ( var n = 1; n <= variables.mines; n++ ) {
+			state = ( state * 48271 ) % 2147483647;
+			var pick = ( state % arrayLen( free ) ) + 1;
+			variables.grid[ free[ pick ].row ][ free[ pick ].col ].mine = true;
+			free.deleteAt( pick );
+		}
+		for ( var r = 1; r <= variables.rows; r++ ) {
+			for ( var c = 1; c <= variables.cols; c++ ) {
+				var count = 0;
+				for ( var near in neighbours( r, c ) ) {
+					count += variables.grid[ near.row ][ near.col ].mine ? 1 : 0;
+				}
+				variables.grid[ r ][ c ].adjacent = count;
+			}
+		}
+	}
+
+	/**
+	 * Open a safe cell and, when it is empty, everything connected to it up to the numbers. Flags are kept closed.
+	 *
+	 * @row The row.
+	 * @col The column.
+	 *
+	 * @return The cells opened.
+	 */
+	private function flood( required numeric row, required numeric col ) {
+		var opened = 0;
+		var todo   = [ { row : arguments.row, col : arguments.col } ];
+		while ( arrayLen( todo ) ) {
+			var at = todo[ arrayLen( todo ) ];
+			todo.deleteAt( arrayLen( todo ) );
+			var here = variables.grid[ at.row ][ at.col ];
+			if ( here.open || here.flag || here.mine ) {
+				continue;
+			}
+			here.open = true;
+			opened++;
+			if ( here.adjacent == 0 ) {
+				for ( var near in neighbours( at.row, at.col ) ) {
+					todo.append( near );
+				}
+			}
+		}
+		variables.opened += opened;
+		return opened;
+	}
+
+	/**
+	 * End the game on a mine.
+	 *
+	 * @row The row of the mine.
+	 * @col The column of the mine.
+	 */
+	private function lose( required numeric row, required numeric col ) {
+		variables.grid[ arguments.row ][ arguments.col ].open = true;
+		variables.boom     = { row : arguments.row, col : arguments.col };
+		variables.status   = "lost";
+		variables.finished = variables.clock();
+	}
+
+	/**
+	 * End the game when every safe cell is open, and flag every mine.
+	 *
+	 * @return True when the game is won.
+	 */
+	private function checkWin() {
+		if ( safeLeft() > 0 ) {
+			return false;
+		}
+		for ( var line in variables.grid ) {
+			for ( var here in line ) {
+				if ( here.mine && !here.flag ) {
+					here.flag = true;
+					variables.flags++;
+				}
+			}
+		}
+		variables.status   = "won";
+		variables.finished = variables.clock();
+		return true;
+	}
+
+	/**
+	 * The cells around one, inside the field.
+	 *
+	 * @row The row.
+	 * @col The column.
+	 *
+	 * @return An array of { row, col }.
+	 */
+	private function neighbours( required numeric row, required numeric col ) {
+		var out = [];
+		for ( var r = arguments.row - 1; r <= arguments.row + 1; r++ ) {
+			for ( var c = arguments.col - 1; c <= arguments.col + 1; c++ ) {
+				if ( ( r != arguments.row || c != arguments.col ) && inside( r, c ) ) {
+					out.append( { row : r, col : c } );
+				}
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * Whether a cell is on the field.
+	 *
+	 * @row The row.
+	 * @col The column.
+	 *
+	 * @return True or false.
+	 */
+	private function inside( required numeric row, required numeric col ) {
+		return arguments.row >= 1 && arguments.row <= variables.rows && arguments.col >= 1 && arguments.col <= variables.cols;
+	}
+
+	/**
+	 * How one cell looks. Closed cells and flags are tiles in two shades, like a checkerboard, so the field reads at a
+	 * glance; open cells are dark, with the number in its own color.
+	 *
+	 * @here The cell.
+	 * @lost Whether the game is lost.
+	 * @boom Whether this is the mine that blew up.
+	 * @odd  Whether the cell is on the second shade of the checkerboard.
+	 *
+	 * @return A struct { text, style }.
+	 */
+	private function face( required struct here, required boolean lost, required boolean boom, required boolean odd ) {
+		var shade = arguments.odd ? "b" : "a";
+		if ( arguments.boom ) {
+			return { text : "💥", style : "mines.boom" };
+		}
+		if ( arguments.lost && arguments.here.mine && !arguments.here.flag ) {
+			return { text : "💣", style : "mines.mine" };
+		}
+		if ( arguments.lost && arguments.here.flag && !arguments.here.mine ) {
+			return { text : "🚫", style : "mines.wrong" };
+		}
+		if ( arguments.here.flag ) {
+			return { text : "🚩", style : "mines.closed." & shade };
+		}
+		if ( !arguments.here.open ) {
+			return { text : " ", style : "mines.closed." & shade };
+		}
+		if ( arguments.here.adjacent == 0 ) {
+			return { text : " ", style : "mines.open" };
+		}
+		return { text : toString( arguments.here.adjacent ), style : "mines.n" & arguments.here.adjacent };
+	}
+
+}

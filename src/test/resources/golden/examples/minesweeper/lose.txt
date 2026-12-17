@@ -1,0 +1,25 @@
+╭─ 💣 BxMineSweeper ───────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│            ╭─ Field ────────────────────────────╮ ╭─ 💣 Mines ──╮            │
+│            │         1           2   💥  2      │ │  _       _  │            │
+│            │     💣  2           3   💣  3      │ │ | |   | | | │            │
+│            │     💣  2           2   💣  2      │ │ |_|   | |_| │            │
+│            │ 1   1   1           1   1   1      │ ╰─────────────╯            │
+│            │╭─ Game over ──────────────────────────────────────╮╮            │
+│            ││ 💥  BOOM! A mine.                                ││            │
+│            ││                                                  ││            │
+│            ││ 11 safe cells were left after 2 moves            ││            │
+│            ││                                                  │╯            │
+│            ╰│ r  try again    esc  look at the field           │╮            │
+│             ╰──────────────────────────────────────────────────╯│            │
+│                                                   │ 🏁 11 left  │            │
+│                                                   │ 🎯 2 moves  │            │
+│                                                   ╰─────────────╯            │
+│                                                   🔊 sound on                │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│arrows space  f flag  c chord  r new  d level  m mute  ? keys  q quit         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+-- lost, easy, cursor 1,7, flags 0, safe 11, moves 2, muted false, windows 1, sounds 6: start music(0) cascade(60) music(84) stop boom

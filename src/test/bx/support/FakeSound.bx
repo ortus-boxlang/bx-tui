@@ -1,0 +1,85 @@
+/**
+ * A sound for the BxMineSweeper specs: it plays nothing and writes down every call, so a golden can show what the game
+ * would have played. It follows the interface of examples.minesweeper.lib.SilentSound.
+ */
+class {
+
+	/**
+	 * Starts with an empty log.
+	 *
+	 * @return This object.
+	 */
+	function init() {
+		variables.calls = [];
+		return this;
+	}
+
+	/**
+	 * What plays the sound.
+	 *
+	 * @return "fake".
+	 */
+	function name() { return "fake"; }
+
+	/**
+	 * Why there is no sound: there is, as far as the game knows.
+	 *
+	 * @return An empty string.
+	 */
+	function reason() { return ""; }
+
+	/**
+	 * Whether sound is heard.
+	 *
+	 * @return True.
+	 */
+	function playing() { return true; }
+
+	/**
+	 * Write down an effect.
+	 *
+	 * @name The effect.
+	 */
+	function effect( required string name ) { variables.calls.append( arguments.name ); }
+
+	/**
+	 * Write down a cascade.
+	 *
+	 * @opened The cells opened.
+	 */
+	function cascade( required numeric opened ) { variables.calls.append( "cascade(" & arguments.opened & ")" ); }
+
+	/**
+	 * Write down the music, with the progress in percent.
+	 *
+	 * @progress From 0 to 1.
+	 */
+	function music( required numeric progress ) { variables.calls.append( "music(" & int( arguments.progress * 100 ) & ")" ); }
+
+	/**
+	 * Write down that the music stopped.
+	 *
+	 * @fade Seconds of fade.
+	 */
+	function stopMusic( numeric fade = 0.5 ) { variables.calls.append( "stop" ); }
+
+	/**
+	 * Write down a mute.
+	 *
+	 * @muted True to mute.
+	 */
+	function setMuted( required boolean muted ) { variables.calls.append( arguments.muted ? "mute" : "unmute" ); }
+
+	/**
+	 * Write down a close.
+	 */
+	function close() { variables.calls.append( "close" ); }
+
+	/**
+	 * Every call, oldest first.
+	 *
+	 * @return An array of strings.
+	 */
+	function calls() { return duplicate( variables.calls ); }
+
+}

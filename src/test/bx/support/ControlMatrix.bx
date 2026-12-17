@@ -106,6 +106,8 @@ class {
 				return bxModules.bxtui.core.Event::key( words[ 2 ] );
 			case "press":
 				return bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "left" );
+			case "rpress":
+				return bxModules.bxtui.core.Event::mouse( "press", words[ 2 ], words[ 3 ], "right" );
 			case "drag":
 				return bxModules.bxtui.core.Event::mouse( "drag", words[ 2 ], words[ 3 ], "left" );
 			case "release":
@@ -191,6 +193,10 @@ class {
 				root : n( "select", { options : fruit } ) },
 			{ name : "listbox", width : 20, height : 3, steps : [ "key down", "key down", "key down", "key end", "key enter", "key home", "press 4 1", "scrolldown 3 1", "scrollup 3 1" ],
 				root : n( "list", { options : fruit } ) },
+			{ name : "cellgrid", width : 12, height : 3, steps : [ "key right", "key down", "key end", "key home", "key up", "key left", "key space", "key enter", "press 7 1", "rpress 2 2", "press 11 2", "key x" ],
+				root : n( "cellgrid", { cellWidth : 3, cells : [ [ "a", "💣", "c" ], [ { text : "1", style : "danger" }, "2", "3" ], [ "x", "y", "z" ] ] } ) },
+			{ name : "cellgrid-cursor", width : 12, height : 2, steps : [ "key right", "key enter" ],
+				root : n( "cellgrid", { cursor : { row : 2, col : 2 }, cells : [ [ "a", "b" ], [ "c", "d" ] ] } ) },
 			{ name : "multiselect", width : 20, height : 3, steps : [ "key space", "key down", "key space", "press 4 2", "key enter" ],
 				root : n( "multiselect", { options : fruit } ) },
 			{ name : "textinput", width : 12, height : 1, steps : [ "key h", "key i", "key shift+a", "key left", "key backspace", "key home", "key delete", "key end", "key ctrl+u", "key x", "key enter", "press 0 0" ],

@@ -1,0 +1,12 @@
+== cellgrid-cursor 12x2
+focus e0
+a b
+c d
+> key right => none
+focus e0
+a b
+c d
+> key enter => {name:activate,target:e0,value:{button:left,col:2,row:2}}
+focus e0
+a b
+c d

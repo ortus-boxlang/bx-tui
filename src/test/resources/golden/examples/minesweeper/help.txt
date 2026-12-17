@@ -1,0 +1,25 @@
+╭─ 💣 BxMineSweeper ───────────────────────────────────────────────────────────╮
+│                                                                              │
+│                                                                              │
+│            ╭─ Field ────────────────────────────╮ ╭─ 💣 Mines ──╮            │
+│            │ ╭─ Keys ─────────────────────────────────────────╮ │            │
+│            │ │ arrows hjkl  move                              │ │            │
+│            │ │ space enter  open a cell, or chord a number    │ │            │
+│            │ │ f            flag                              │─╯            │
+│            │ │ c            chord                             │─╮            │
+│            │ │ r n          new game                          │ │            │
+│            │ │ d            next difficulty                   │ │            │
+│            │ │ m            mute                              │ │            │
+│            │ │ q            quit                              │─╯            │
+│            ╰─│                                                │─╮            │
+│              │ mouse left   open, or chord a number           │ │            │
+│              │ mouse right  flag                              │ │            │
+│              │ mouse middle chord                             │ │            │
+│              │                                                │─╯            │
+│              │ 🔊 sound on                                    │              │
+│              ╰────────────────────────────────────────────────╯              │
+│                                                                              │
+│                                                                              │
+│arrows space  f flag  c chord  r new  d level  m mute  ? keys  q quit         │
+╰──────────────────────────────────────────────────────────────────────────────╯
+-- ready, easy, cursor 5,5, flags 0, safe 71, moves 0, muted false, windows 1, sounds 2: start music(0)

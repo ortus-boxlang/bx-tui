@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+* `cellgrid` control: a board of cells with a cursor; arrows move it (`change`), enter, space and the mouse activate a cell (`activate` with `{ row, col, button }`, so a right click is told apart). Tag `<bx:cellgrid>`, `ui.cellgrid()`, theme tokens `cellgrid` and `cellgrid.cursor`
+* `examples/minesweeper`: BxMineSweeper, a mine field game on `cellgrid` with keyboard and mouse, flags, chording, three difficulties, a timer, emoji, and music and sound effects through bx-audio when it is installed
 * Docs site structure: the milestone plans (M1 to M10), the deferred items plan and the bx-ui-forms name clash page are no longer published (the facts that were still useful moved into the terminal guide and the design); new Help section (FAQ, troubleshooting, getting help, contributing, release notes), new Reference section (controls, polyfill controls, themes, events and keys, configuration, `bxtui-record`, version files), a Project section (design, extensions), and the API landing page; the docs tree starts closed (`navExpandAll: false`)
 * Docs site header and footer: the standard Ortus product header and footer on every page (skip link, primary links, search, theme toggle, BoxLang ecosystem menu, four footer columns, social links), responsive and keyboard accessible
 * `DocLinks::unlisted` takes a section, and `DocsSpec` checks the index of the reference, help and project sections

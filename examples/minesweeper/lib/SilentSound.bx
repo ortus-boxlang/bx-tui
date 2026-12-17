@@ -1,0 +1,80 @@
+/**
+ * The sound of BxMineSweeper when there is none: every call does nothing. It is also the interface of a sound, which
+ * ChipSound and the fake of the specs follow: name, playing, effect, cascade, music, stopMusic, setMuted and close.
+ */
+class {
+
+	/**
+	 * Makes the silent sound.
+	 *
+	 * @reason Why there is no sound, shown in the help window.
+	 *
+	 * @return This object.
+	 */
+	function init( string reason = "sound is off" ) {
+		variables.reason = arguments.reason;
+		return this;
+	}
+
+	/**
+	 * What plays the sound.
+	 *
+	 * @return "silent".
+	 */
+	function name() { return "silent"; }
+
+	/**
+	 * Why there is no sound.
+	 *
+	 * @return The reason.
+	 */
+	function reason() { return variables.reason; }
+
+	/**
+	 * Whether sound is heard.
+	 *
+	 * @return False.
+	 */
+	function playing() { return false; }
+
+	/**
+	 * Play a sound effect.
+	 *
+	 * @name The effect: move, reveal, flag, unflag, chord, invalid, start, boom or win.
+	 */
+	function effect( required string name ) {}
+
+	/**
+	 * Play the run of a cascade.
+	 *
+	 * @opened The cells opened.
+	 */
+	function cascade( required numeric opened ) {}
+
+	/**
+	 * Start the theme, or follow the game: faster and higher as it clears, the tense theme near the end.
+	 *
+	 * @progress How much of the field is open, from 0 to 1.
+	 */
+	function music( required numeric progress ) {}
+
+	/**
+	 * Stop the music.
+	 *
+	 * @fade Seconds of fade.
+	 */
+	function stopMusic( numeric fade = 0.5 ) {}
+
+	/**
+	 * Mute or unmute everything.
+	 *
+	 * @muted True to mute.
+	 */
+	function setMuted( required boolean muted ) {}
+
+	/**
+	 * Let go of the sound card.
+	 */
+	function close() {}
+
+}

@@ -22,7 +22,7 @@ layout: home
 </div>
 
 <div class="bx-cta" style="margin-top:1.5rem">
-<a class="bx-btn bx-btn--primary" href="gallery.md">See the eight examples run</a>
+<a class="bx-btn bx-btn--primary" href="gallery.md">See the nine examples run</a>
 <a class="bx-btn" href="guides/index.md">Read the guides</a>
 </div>
 
@@ -113,7 +113,7 @@ The keys of the files and how they are written are in [Version files](reference/
 <div class="bx-cards">
 <div class="bx-card"><h3><a href="getting-started/index.md">Getting started</a></h3><p>Build the module, draw a first screen, run an example and the tests.</p></div>
 <div class="bx-card"><h3><a href="guides/index.md">Guides</a></h3><p>Geometry, styling, layout, controls, the app framework, prompts, themes and native binaries.</p></div>
-<div class="bx-card"><h3><a href="guides/examples.md">Examples</a></h3><p>Eight small apps and what each one shows, with the source in the repository.</p></div>
+<div class="bx-card"><h3><a href="guides/examples.md">Examples</a></h3><p>Nine small apps and what each one shows, with the source in the repository.</p></div>
 <div class="bx-card"><h3><a href="api/index.md">API reference</a></h3><p>Every class and function of the module, from the DocBox comments.</p></div>
 <div class="bx-card"><h3><a href="commandbox/index.md">CommandBox</a></h3><p>What bx-tui can do for CommandBox modules today, and what is still to be tried.</p></div>
 <div class="bx-card"><h3><a href="guides/replay-gallery.md">Add a recording</a></h3><p>How to add an example to the gallery and how to record it again.</p></div>
@@ -133,7 +133,7 @@ The keys of the files and how they are written are in [Version files](reference/
 | Controls | Core, polyfill and tag controls, themes | [Controls](reference/controls.md), [Polyfill controls](reference/polyfill-controls.md), [Views](guides/views.md), [Themes](reference/themes.md) |
 | App framework | Models, store, actions, keymap, windows, prompts, wizard, debug mode | [Models](guides/mvc.md), [Actions](guides/actions.md), [Windows](guides/windows.md), [Prompts](guides/prompts.md), [Debugging](guides/debugging.md) |
 | Terminal | `Pty`, `Emulator`, `Input`, `Recorder`, the `terminal` control | [Terminal pane](guides/terminal.md) |
-| Examples | Eight apps for both runtimes | [Examples](guides/examples.md) |
+| Examples | Nine apps for both runtimes | [Examples](guides/examples.md) |
 | Tools | `bxtui-record`, a TuiKit migration guide | [Recorder](reference/bxtui-record.md), [Migrating from TuiKit](guides/migrating.md) |
 | Reference | Controls, themes, events and keys, the `tui()` function, configuration, the recorder tool | [Reference](reference/index.md) |
 

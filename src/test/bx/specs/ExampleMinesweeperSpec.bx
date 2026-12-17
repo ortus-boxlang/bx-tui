@@ -1,0 +1,40 @@
+import src.test.bx.support.MinesweeperCases;
+
+/**
+ * BxMineSweeper on the memory engine: one spec per case, compared with its golden screen. A part of the same cases runs
+ * on MatchBox in parity/exampleminesweeper.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares one spec for each case.
+	 */
+	function run( testResults, testBox ) {
+		describe( "minesweeper example", () => {
+			for ( var c in MinesweeperCases::cases() ) {
+				caseSpec( c.name );
+			}
+			it( "draws the whole field on every level at 80 by 24", () => {
+				for ( var level in examples.minesweeper.models.Board::levelOrder() ) {
+					var app = examples.minesweeper.Example::make( { engine : "memory", width : 80, height : 24, environment : "test", seed : 42, sound : "off", level : level } );
+					app.run( "main" );
+					var area  = app.interaction().areaOf( "board" );
+					var board = app.store().model( "board" );
+					expect( area.width() & "x" & area.height() ).toBe( ( board.cols() * board.tileWidth() ) & "x" & board.rows(), level );
+				}
+			} );
+		} );
+	}
+
+	/**
+	 * Declares the spec of one case. A function of its own, so each spec keeps its own case and not the last of the loop.
+	 *
+	 * @caseName The case name.
+	 */
+	private function caseSpec( required string caseName ) {
+		it( arguments.caseName & " matches its golden screen", () => {
+			expect( MinesweeperCases::check( caseName ) ).toBe( "" );
+		} );
+	}
+
+}

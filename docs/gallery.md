@@ -1,7 +1,7 @@
 ---
 title: Gallery
 order: 3
-summary: Eight example apps, recorded in a terminal and played back here. Nothing runs live: each card replays a session of the real app.
+summary: Nine example apps, recorded in a terminal and played back here. Nothing runs live: each card replays a session of the real app.
 layout: gallery
 ---
 

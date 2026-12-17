@@ -1,0 +1,310 @@
+/**
+ * The rules of the BxMineSweeper board, with seeded fields so every game here is the same on every run.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "minesweeper board", () => {
+
+			it( "starts ready, with the shape of its level", () => {
+				var board = new examples.minesweeper.models.Board();
+				expect( board.status() ).toBe( "ready" );
+				expect( board.rows() & "x" & board.cols() & "/" & board.mines() ).toBe( "9x9/10" );
+				board.newGame( "hard", 1 );
+				expect( board.rows() & "x" & board.cols() & "/" & board.mines() ).toBe( "16x30/99" );
+				expect( board.levelLabel() ).toBe( "Hard" );
+				expect( () => board.newGame( "insane" ) ).toThrow( "InvalidArgument" );
+			} );
+
+			it( "lays the mines on the first reveal, never on or next to the first cell", () => {
+				for ( var seed = 1; seed <= 25; seed++ ) {
+					var board = seeded( "medium", seed );
+					var first = board.reveal( 8, 8 );
+					expect( first.result ).toBe( "safe" );
+					expect( first.opened ).toBeGTE( 9 );
+					expect( countMines( board ) ).toBe( 40 );
+					for ( var r = 7; r <= 9; r++ ) {
+						for ( var c = 7; c <= 9; c++ ) {
+							expect( board.cell( r, c ).mine ).toBeFalse();
+						}
+					}
+				}
+			} );
+
+			it( "gives the same field for the same seed", () => {
+				var a = seeded( "easy", 7 );
+				var b = seeded( "easy", 7 );
+				a.reveal( 1, 1 );
+				b.reveal( 1, 1 );
+				expect( mineMap( a ) ).toBe( mineMap( b ) );
+				var other = seeded( "easy", 8 );
+				other.reveal( 1, 1 );
+				expect( mineMap( other ) ).notToBe( mineMap( a ) );
+			} );
+
+			it( "counts the mines around each cell", () => {
+				var board = seeded( "easy", 3 );
+				board.reveal( 5, 5 );
+				for ( var r = 1; r <= 9; r++ ) {
+					for ( var c = 1; c <= 9; c++ ) {
+						if ( board.cell( r, c ).mine ) {
+							continue;
+						}
+						var count = 0;
+						for ( var rr = r - 1; rr <= r + 1; rr++ ) {
+							for ( var cc = c - 1; cc <= c + 1; cc++ ) {
+								if ( rr >= 1 && rr <= 9 && cc >= 1 && cc <= 9 && board.cell( rr, cc ).mine ) {
+									count++;
+								}
+							}
+						}
+						expect( board.cell( r, c ).adjacent ).toBe( count );
+					}
+				}
+			} );
+
+			it( "flags and unflags closed cells, and a flag keeps a cell from opening", () => {
+				var board = seeded( "easy", 2 );
+				expect( board.toggleFlag( 1, 1 ) ).toBe( "flag" );
+				expect( board.minesLeft() ).toBe( 9 );
+				expect( board.reveal( 1, 1 ).result ).toBe( "flagged" );
+				expect( board.toggleFlag( 1, 1 ) ).toBe( "unflag" );
+				expect( board.minesLeft() ).toBe( 10 );
+				board.reveal( 5, 5 );
+				expect( board.toggleFlag( 5, 5 ) ).toBe( "ignored" );
+				expect( board.reveal( 5, 5 ).result ).toBe( "already" );
+			} );
+
+			it( "loses on a mine and shows every mine", () => {
+				var board = seeded( "easy", 4 );
+				board.reveal( 5, 5 );
+				var mine = firstMine( board );
+				var result = board.reveal( mine.row, mine.col );
+				expect( result.result ).toBe( "mine" );
+				expect( board.status() ).toBe( "lost" );
+				expect( board.boom() ).toBe( mine );
+				var faces = board.cells();
+				expect( faces[ mine.row ][ mine.col ].text ).toBe( "💥" );
+				var bombs = 0;
+				for ( var line in faces ) {
+					for ( var face in line ) {
+						bombs += face.text == "💣" ? 1 : 0;
+					}
+				}
+				expect( bombs ).toBe( 9 );
+				expect( board.reveal( 1, 1 ).result ).toBe( "ignored" );
+			} );
+
+			it( "wins when every safe cell is open, and flags the mines", () => {
+				var board = seeded( "easy", 5 );
+				board.reveal( 5, 5 );
+				var last = "";
+				for ( var r = 1; r <= 9; r++ ) {
+					for ( var c = 1; c <= 9; c++ ) {
+						if ( !board.cell( r, c ).mine && !board.cell( r, c ).open ) {
+							last = board.reveal( r, c ).result;
+						}
+					}
+				}
+				expect( last ).toBe( "won" );
+				expect( board.status() ).toBe( "won" );
+				expect( board.safeLeft() ).toBe( 0 );
+				expect( board.flags() ).toBe( 10 );
+				expect( board.progress() ).toBe( 1 );
+			} );
+
+			it( "chords: opens the neighbours of a number when its flags match", () => {
+				var board = seeded( "easy", 6 );
+				board.reveal( 5, 5 );
+				var target = {};
+				for ( var r = 1; r <= 9 && target.isEmpty(); r++ ) {
+					for ( var c = 1; c <= 9; c++ ) {
+						var here = board.cell( r, c );
+						if ( here.open && here.adjacent > 0 && closedSafeNear( board, r, c ) > 0 ) {
+							target = { row : r, col : c };
+							break;
+						}
+					}
+				}
+				expect( target.isEmpty() ).toBeFalse();
+				expect( board.chord( target.row, target.col ).result ).toBe( "ignored" );
+				for ( var near in around( target.row, target.col ) ) {
+					if ( board.cell( near.row, near.col ).mine ) {
+						board.toggleFlag( near.row, near.col );
+					}
+				}
+				var result = board.chord( target.row, target.col );
+				expect( listFind( "safe,won", result.result ) ).toBeGT( 0 );
+				expect( result.opened ).toBeGT( 0 );
+				expect( closedSafeNear( board, target.row, target.col ) ).toBe( 0 );
+			} );
+
+			it( "chords onto a mine when a flag is wrong", () => {
+				var board = seeded( "easy", 6 );
+				board.reveal( 5, 5 );
+				var done = false;
+				for ( var r = 1; r <= 9 && !done; r++ ) {
+					for ( var c = 1; c <= 9 && !done; c++ ) {
+						var here = board.cell( r, c );
+						if ( !here.open || here.adjacent != 1 ) {
+							continue;
+						}
+						var safe = {};
+						var hasMine = false;
+						for ( var near in around( r, c ) ) {
+							var other = board.cell( near.row, near.col );
+							hasMine = hasMine || other.mine;
+							if ( !other.open && !other.mine && safe.isEmpty() ) {
+								safe = near;
+							}
+						}
+						if ( hasMine && !safe.isEmpty() ) {
+							board.toggleFlag( safe.row, safe.col );
+							expect( board.chord( r, c ).result ).toBe( "mine" );
+							expect( board.status() ).toBe( "lost" );
+							expect( board.cells()[ safe.row ][ safe.col ].text ).toBe( "🚫" );
+							done = true;
+						}
+					}
+				}
+				expect( done ).toBeTrue();
+			} );
+
+			it( "keeps time from the first reveal to the end", () => {
+				var board = new examples.minesweeper.models.Board();
+				var now = { ms : 1000 };
+				board.setClock( () => now.ms );
+				board.newGame( "easy", 9 );
+				expect( board.elapsed() ).toBe( 0 );
+				board.reveal( 5, 5 );
+				now.ms = 13500;
+				expect( board.elapsed() ).toBe( 12 );
+				var mine = firstMine( board );
+				board.reveal( mine.row, mine.col );
+				now.ms = 99000;
+				expect( board.elapsed() ).toBe( 12 );
+			} );
+
+			it( "moves the cursor inside the field", () => {
+				var board = seeded( "easy", 1 );
+				expect( board.cursor() ).toBe( { row : 5, col : 5 } );
+				board.moveTo( 1, 1 );
+				board.step( -1, -1 );
+				expect( board.cursor() ).toBe( { row : 1, col : 1 } );
+				board.moveTo( 20, 20 );
+				expect( board.cursor() ).toBe( { row : 1, col : 1 } );
+				board.step( 1, 1 );
+				expect( board.cursor() ).toBe( { row : 2, col : 2 } );
+			} );
+
+		} );
+	}
+
+	/**
+	 * A board with a fixed seed.
+	 *
+	 * @level The level.
+	 * @seed  The seed.
+	 *
+	 * @return The board.
+	 */
+	private function seeded( required string level, required numeric seed ) {
+		var board = new examples.minesweeper.models.Board();
+		board.newGame( arguments.level, arguments.seed );
+		return board;
+	}
+
+	/**
+	 * How many mines a board has.
+	 *
+	 * @board The board.
+	 *
+	 * @return The count.
+	 */
+	private function countMines( required board ) {
+		var count = 0;
+		for ( var r = 1; r <= arguments.board.rows(); r++ ) {
+			for ( var c = 1; c <= arguments.board.cols(); c++ ) {
+				count += arguments.board.cell( r, c ).mine ? 1 : 0;
+			}
+		}
+		return count;
+	}
+
+	/**
+	 * The mines as text, one character per cell.
+	 *
+	 * @board The board.
+	 *
+	 * @return The text.
+	 */
+	private function mineMap( required board ) {
+		var out = "";
+		for ( var r = 1; r <= arguments.board.rows(); r++ ) {
+			for ( var c = 1; c <= arguments.board.cols(); c++ ) {
+				out &= arguments.board.cell( r, c ).mine ? "*" : ".";
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * The first mine, row by row.
+	 *
+	 * @board The board.
+	 *
+	 * @return { row, col }.
+	 */
+	private function firstMine( required board ) {
+		for ( var r = 1; r <= arguments.board.rows(); r++ ) {
+			for ( var c = 1; c <= arguments.board.cols(); c++ ) {
+				if ( arguments.board.cell( r, c ).mine ) {
+					return { row : r, col : c };
+				}
+			}
+		}
+		return {};
+	}
+
+	/**
+	 * The cells around one on an easy board.
+	 *
+	 * @row The row.
+	 * @col The column.
+	 *
+	 * @return An array of { row, col }.
+	 */
+	private function around( required numeric row, required numeric col ) {
+		var out = [];
+		for ( var r = arguments.row - 1; r <= arguments.row + 1; r++ ) {
+			for ( var c = arguments.col - 1; c <= arguments.col + 1; c++ ) {
+				if ( ( r != arguments.row || c != arguments.col ) && r >= 1 && r <= 9 && c >= 1 && c <= 9 ) {
+					out.append( { row : r, col : c } );
+				}
+			}
+		}
+		return out;
+	}
+
+	/**
+	 * The closed safe cells around one.
+	 *
+	 * @board The board.
+	 * @row   The row.
+	 * @col   The column.
+	 *
+	 * @return The count.
+	 */
+	private function closedSafeNear( required board, required numeric row, required numeric col ) {
+		var count = 0;
+		for ( var near in around( arguments.row, arguments.col ) ) {
+			var other = arguments.board.cell( near.row, near.col );
+			count += !other.open && !other.mine ? 1 : 0;
+		}
+		return count;
+	}
+
+}

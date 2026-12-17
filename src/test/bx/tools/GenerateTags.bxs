@@ -9,7 +9,7 @@
 // The module must be reachable as bxModules.bxtui, as in src/test/run.sh, so run it through that script's HOME or copy the catalog.
 primary = {
 	panel : "title", card : "title", label : "text", text : "text", paragraph : "text", badge : "text", button : "label",
-	checkbox : "label", toggle : "label", gauge : "value", progress : "value", sparkline : "values", heat : "values", table : "rows",
+	checkbox : "label", toggle : "label", gauge : "value", progress : "value", sparkline : "values", heat : "values", cellgrid : "cells", table : "rows",
 	listbox : "options", list : "options", select : "options", segmented : "options", radiogroup : "options", checkboxgroup : "options",
 	multiselect : "options", textinput : "value", input : "value", menubar : "menus", logview : "lines", spinner : "text", toast : "message",
 	tooltip : "tip", divider : "label", textarea : "value", numberinput : "value", maskedinput : "value", password : "value",
