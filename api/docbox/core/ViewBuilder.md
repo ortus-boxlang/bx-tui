@@ -396,6 +396,19 @@ A list with one selected. An array is the options.
 </div>
 
 
+<div class="bx-filter-item" data-n="Any cellgrid()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
+
+
+### `Any cellgrid()`
+
+A board of cells with a cursor. An array of rows is the cells.
+
+- **Returns** The element.
+
+
+</div>
+
+
 <div class="bx-filter-item" data-n="Any list()" x-show="!q||$el.dataset.n.toLowerCase().includes(q.toLowerCase())">
 
 

@@ -24,8 +24,8 @@ tags: [api, docbox]
 | [`cli.bundle.wizard.config`](cli/bundle/wizard/config/index.md) | 1 |
 | [`cli.bundle.wizard.handlers`](cli/bundle/wizard/handlers/index.md) | 1 |
 | [`cli.support`](cli/support/index.md) | 12 |
-| [`components`](components/index.md) | 66 |
-| [`controls`](controls/index.md) | 56 |
+| [`components`](components/index.md) | 67 |
+| [`controls`](controls/index.md) | 57 |
 | [`core`](core/index.md) | 29 |
 | [`engines`](engines/index.md) | 4 |
 | [`mvc`](mvc/index.md) | 22 |
@@ -85,6 +85,7 @@ tags: [api, docbox]
 - [`Breadcrumbs`](components/Breadcrumbs.md)
 - [`Button`](components/Button.md)
 - [`Card`](components/Card.md)
+- [`Cellgrid`](components/Cellgrid.md)
 - [`Checkbox`](components/Checkbox.md)
 - [`Checkboxgroup`](components/Checkboxgroup.md)
 - [`Code`](components/Code.md)
@@ -151,6 +152,7 @@ tags: [api, docbox]
 - [`Box`](controls/Box.md)
 - [`Breadcrumbs`](controls/Breadcrumbs.md)
 - [`Button`](controls/Button.md)
+- [`CellGrid`](controls/CellGrid.md)
 - [`Checkbox`](controls/Checkbox.md)
 - [`CheckboxGroup`](controls/CheckboxGroup.md)
 - [`Column`](controls/Column.md)

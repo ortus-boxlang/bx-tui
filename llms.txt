@@ -102,6 +102,8 @@
 - [Card](https://bxtui.boxlang.io/api/docbox/components/Card.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Card/index.html))
 - [Cast](https://bxtui.boxlang.io/api/docbox/terminal/Cast.md) ([HTML](https://bxtui.boxlang.io/api/docbox/terminal/Cast/index.html))
 - [Cell](https://bxtui.boxlang.io/api/docbox/core/Cell.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Cell/index.html))
+- [Cellgrid](https://bxtui.boxlang.io/api/docbox/components/Cellgrid.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Cellgrid/index.html))
+- [CellGrid](https://bxtui.boxlang.io/api/docbox/controls/CellGrid.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/CellGrid/index.html))
 - [Checkbox](https://bxtui.boxlang.io/api/docbox/components/Checkbox.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Checkbox/index.html))
 - [Checkbox](https://bxtui.boxlang.io/api/docbox/controls/Checkbox.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/Checkbox/index.html))
 - [Checkboxgroup](https://bxtui.boxlang.io/api/docbox/components/Checkboxgroup.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Checkboxgroup/index.html))

@@ -98,6 +98,8 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Card/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/terminal/Cast/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Cell/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Cellgrid/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/CellGrid/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Checkbox/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Checkbox/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Checkboxgroup/index.html</loc></url>
