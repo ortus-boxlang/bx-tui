@@ -1,0 +1,38 @@
+/**
+ * The entry of chat. Run it with `bxtui run` or `boxlang Launcher.bx` in this folder.
+ *
+ * MatchBox (RUST) only creates classes it saw at compile time, so `classes()` names them: the same names the baker writes
+ * into `Baked.bx` for a native binary. On the JVM the folder is scanned and `classes()` is not needed.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "chat" )
+		var app = launch.make( { factory : classes } )
+		app.run( "main" )
+		launch.show( app )
+	}
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The class name, relative to this folder.
+	 *
+	 * @return A new instance.
+	 */
+	private function classes( required string className ) {
+		switch ( arguments.className ) {
+			case "config.Tui": return new config.Tui()
+			case "models.Chat": return new models.Chat()
+			case "models.Assistant": return new models.Assistant()
+			case "handlers.Chat": return new handlers.Chat()
+		}
+		throw( type = "UnknownClass", message = arguments.className )
+	}
+
+}

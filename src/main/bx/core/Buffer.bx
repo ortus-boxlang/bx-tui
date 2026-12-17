@@ -26,8 +26,8 @@ class {
 	/** The number of rows. */
 	property name="height" type="numeric";
 
-	/** The cells in row order, one array of width times height cells. Cell x,y is at position y times width plus x plus 1. */
-	property name="cells" type="array";
+	/** The cells, one array of width cells for each row. Cell x,y is rows[ y + 1 ][ x + 1 ]. Writing text puts a new array in place of a row. */
+	property name="rows" type="array";
 
 	/** The blank cell used to fill and to erase. One shared instance, because cells are immutable. */
 	property name="blank";
@@ -37,6 +37,25 @@ class {
 
 	/** What the engine can do, set by the run loop: the capabilities struct, so a control can pick a protocol. */
 	property name="hintStruct" type="struct";
+
+	/**
+	 * For each row, whether it may hold half of a wide symbol. A row without one needs no care when text replaces part
+	 * of it, so write() splices it at once. Set when a wide cell goes in; cleared only when a fill covers the whole row.
+	 */
+	property name="wideRows" type="array";
+
+	/** The Style of write() without one. Styles do not change once made, so one serves every call. */
+	property name="noStyle";
+
+	static {
+		// The cells of a text in one style, as write() puts them in a row: by style text, then by text, { text, cells, plain }.
+		// plain is true when no cell is wide, so the run can go into a row without the checks for wide symbols.
+		// Screens write the same labels every frame, so each text is turned into cells once.
+		runCache = {};
+		// How many texts runCache holds before it starts again
+		runCount = 0;
+		runLimit = 5000;
+	}
 
 	/**
 	 * Create a Buffer filled with blank cells.
@@ -52,10 +71,16 @@ class {
 		variables.blank  = bxModules.bxtui.core.Cell::blank();
 		variables.overlayList = [];
 		variables.hintStruct  = {};
-		variables.cells  = [];
-		var total = variables.width * variables.height;
-		for ( var i = 1; i <= total; i++ ) {
-			variables.cells.append( variables.blank );
+		variables.rows   = [];
+		variables.wideRows = [];
+		variables.noStyle  = javacast( "null", 0 );
+		var blankRow = [];
+		for ( var x = 1; x <= variables.width; x++ ) {
+			blankRow.append( variables.blank );
+		}
+		for ( var y = 1; y <= variables.height; y++ ) {
+			variables.rows.append( Buffer::slice( blankRow, 1, variables.width ) );
+			variables.wideRows.append( false );
 		}
 		return this;
 	}
@@ -112,7 +137,7 @@ class {
 	 */
 	function get( required numeric x, required numeric y ) {
 		requireInBounds( arguments.x, arguments.y );
-		return variables.cells[ cellIndex( arguments.x, arguments.y ) ];
+		return variables.rows[ arguments.y + 1 ][ arguments.x + 1 ];
 	}
 
 	/**
@@ -139,12 +164,14 @@ class {
 			cell = bxModules.bxtui.core.Cell::blank().withStyle( cell.style() );
 		}
 		breakWide( x, y );
+		var row = variables.rows[ y + 1 ];
 		if ( cell.isWide() ) {
+			variables.wideRows[ y + 1 ] = true;
 			breakWide( x + 1, y );
-			variables.cells[ cellIndex( x, y ) ] = cell;
-			variables.cells[ cellIndex( x + 1, y ) ] = bxModules.bxtui.core.Cell::continuation( cell.style() );
+			row[ x + 1 ] = cell;
+			row[ x + 2 ] = bxModules.bxtui.core.Cell::continuation( cell.style() );
 		} else {
-			variables.cells[ cellIndex( x, y ) ] = cell;
+			row[ x + 1 ] = cell;
 		}
 		return this;
 	}
@@ -163,35 +190,141 @@ class {
 	 * @return The number of columns written, not counting what was clipped.
 	 */
 	function write( required numeric x, required numeric y, required string text, any style ) {
-		var style = isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style;
 		if ( arguments.y < 0 || arguments.y >= variables.height ) {
 			return 0;
 		}
-		var column  = arguments.x;
-		var written = 0;
-		for ( var grapheme in bxModules.bxtui.core.Text::graphemes( arguments.text ) ) {
-			var cellWidth = grapheme.width;
-			if ( column >= variables.width ) {
-				break;
+		if ( isNull( arguments.style ) && isNull( variables.noStyle ) ) {
+			variables.noStyle = new bxModules.bxtui.core.Style();
+		}
+		var style = isNull( arguments.style ) ? variables.noStyle : arguments.style;
+		var entry = Buffer::runOf( arguments.text, style );
+		var run   = entry.cells;
+		var start = max( 0, arguments.x );
+		var count = min( variables.width, arguments.x + arrayLen( run ) ) - start;
+		if ( count <= 0 ) {
+			return 0;
+		}
+		// the common case, plain text into a row without wide symbols: nothing can be cut in half, so the row is spliced
+		// here with no other call. Each call costs more than the copying (see the Speed section of docs/guides/buffer.md)
+		if ( entry.plain && !variables.wideRows[ arguments.y + 1 ] ) {
+			var old  = variables.rows[ arguments.y + 1 ];
+			var stop = start + count;
+			var next = start > 0 ? arraySlice( old, 1, start ) : [];
+			next.append( count == arrayLen( run ) ? run : arraySlice( run, start - arguments.x + 1, count ), true );
+			if ( stop < variables.width ) {
+				next.append( arraySlice( old, stop + 1, variables.width - stop ), true );
 			}
-			// left of the screen: advance without drawing. A wide character cut by the edge leaves its visible half blank.
-			if ( column < 0 ) {
-				if ( column + cellWidth > 0 ) {
-					set( 0, arguments.y, bxModules.bxtui.core.Cell::blank().withStyle( style ) );
-				}
-				column += cellWidth;
+			variables.rows[ arguments.y + 1 ] = next;
+			return count;
+		}
+		var cells   = Buffer::slice( run, start - arguments.x + 1, count );
+		var written = count;
+		// a wide character cut by an edge is not drawn: the half that shows is a blank
+		if ( cells[ 1 ].isContinuation() ) {
+			cells[ 1 ] = bxModules.bxtui.core.Cell::shared( " ", style, 1 );
+			written--;
+		}
+		if ( cells[ count ].isWide() ) {
+			cells[ count ] = bxModules.bxtui.core.Cell::shared( " ", style, 1 );
+			written--;
+		}
+		putRun( arguments.y, start, cells, entry.plain );
+		return written;
+	}
+
+	/**
+	 * Write one symbol down a column: the same symbol on count rows, starting at a position. Box sides use it, which
+	 * would otherwise be one write() for each row. Rows outside the grid are skipped.
+	 *
+	 * @x      The column. A column outside the grid writes nothing.
+	 * @y      The first row. Can be negative.
+	 * @symbol The text for each row, usually one character such as a border line.
+	 * @count  How many rows.
+	 * @style  The Style. Defaults to no style.
+	 *
+	 * @return This Buffer.
+	 */
+	function writeColumn( required numeric x, required numeric y, required string symbol, required numeric count, any style ) {
+		if ( isNull( arguments.style ) && isNull( variables.noStyle ) ) {
+			variables.noStyle = new bxModules.bxtui.core.Style();
+		}
+		var style = isNull( arguments.style ) ? variables.noStyle : arguments.style;
+		var first = max( 0, arguments.y );
+		var last  = min( variables.height, arguments.y + arguments.count ) - 1;
+		if ( arguments.x < 0 || arguments.x >= variables.width || first > last ) {
+			return this;
+		}
+		var entry = Buffer::runOf( arguments.symbol, style );
+		var run   = entry.cells;
+		var size  = min( arrayLen( run ), variables.width - arguments.x );
+		for ( var row = first; row <= last; row++ ) {
+			// the splice of write(), for a plain symbol in a row without wide symbols; anything else goes through write()
+			if ( !entry.plain || variables.wideRows[ row + 1 ] || size <= 0 ) {
+				write( arguments.x, row, arguments.symbol, style );
 				continue;
 			}
-			// a wide character that does not fit leaves its visible half blank and ends the line
-			if ( column + cellWidth > variables.width ) {
-				set( column, arguments.y, bxModules.bxtui.core.Cell::blank().withStyle( style ) );
-				break;
+			var old  = variables.rows[ row + 1 ];
+			var stop = arguments.x + size;
+			var next = arguments.x > 0 ? arraySlice( old, 1, arguments.x ) : [];
+			next.append( size == arrayLen( run ) ? run : arraySlice( run, 1, size ), true );
+			if ( stop < variables.width ) {
+				next.append( arraySlice( old, stop + 1, variables.width - stop ), true );
 			}
-			set( column, arguments.y, new bxModules.bxtui.core.Cell( grapheme.symbol, style, cellWidth ) );
-			column  += cellWidth;
-			written += cellWidth;
+			variables.rows[ row + 1 ] = next;
 		}
-		return written;
+		return this;
+	}
+
+	/**
+	 * Merge a style into the cells of part of a row, keeping their symbols: the cells get their own style merged with
+	 * this one on top, as for a highlighted row. A wide symbol keeps its two halves together: the right half takes the
+	 * style of its left half. A right half at the start whose left half is outside the part is left as it is.
+	 *
+	 * @x     The first column. The part is clipped to the grid.
+	 * @y     The row. A row outside the grid changes nothing.
+	 * @count How many columns.
+	 * @style The Style to merge on top.
+	 *
+	 * @return This Buffer.
+	 */
+	function restyle( required numeric x, required numeric y, required numeric count, required style ) {
+		var first = max( 0, arguments.x );
+		var stop  = min( variables.width, arguments.x + arguments.count );
+		if ( arguments.y < 0 || arguments.y >= variables.height || first >= stop ) {
+			return this;
+		}
+		var next = arraySlice( variables.rows[ arguments.y + 1 ], 1, variables.width );
+		// a highlight covers many cells of few kinds: each kind of cell (symbol, width and style, see Cell.key()) is
+		// restyled once. Struct keys ignore case, so the key is checked as well
+		var known  = {};
+		var merged = javacast( "null", 0 );
+		for ( var column = first + 1; column <= stop; column++ ) {
+			var cell = next[ column ];
+			var key  = cell.key();
+			var hit  = known[ key ] ?: javacast( "null", 0 );
+			if ( isNull( hit ) || compare( hit.key, key ) != 0 ) {
+				var width = cell.width();
+				if ( width == 0 ) {
+					// the right half follows its left half, which was restyled just before it
+					if ( column == first + 1 || isNull( merged ) ) {
+						continue;
+					}
+					hit = { key : key, cell : bxModules.bxtui.core.Cell::continuation( merged ), merged : merged };
+				} else {
+					var style = cell.style().merge( arguments.style );
+					hit = { key : key, cell : bxModules.bxtui.core.Cell::shared( cell.symbol(), style, width ), merged : style };
+				}
+				known[ key ] = hit;
+			}
+			next[ column ] = hit.cell;
+			merged = hit.merged;
+		}
+		// a wide symbol in the last column of the part takes its right half along
+		if ( stop < variables.width && next[ stop + 1 ].width() == 0 && !isNull( merged ) && next[ stop ].width() == 2 ) {
+			next[ stop + 1 ] = bxModules.bxtui.core.Cell::continuation( merged );
+		}
+		variables.rows[ arguments.y + 1 ] = next;
+		return this;
 	}
 
 	/**
@@ -204,9 +337,28 @@ class {
 	 */
 	function fill( required rect, required cell ) {
 		var area = area().intersect( arguments.rect );
+		if ( area.isEmpty() ) {
+			return this;
+		}
+		// a wide cell claims two columns each time, so set() places it; any other cell goes in as one run a row
+		if ( arguments.cell.isWide() || arguments.cell.isContinuation() ) {
+			for ( var y = area.y(); y < area.bottom(); y++ ) {
+				for ( var x = area.x(); x < area.right(); x++ ) {
+					set( x, y, arguments.cell );
+				}
+			}
+			return this;
+		}
+		var cells = [];
+		for ( var x = 1; x <= area.width(); x++ ) {
+			cells.append( arguments.cell );
+		}
+		var whole = area.width() == variables.width;
 		for ( var y = area.y(); y < area.bottom(); y++ ) {
-			for ( var x = area.x(); x < area.right(); x++ ) {
-				set( x, y, arguments.cell );
+			putRun( y, area.x(), cells, true );
+			// a fill of the whole row leaves no wide symbol in it
+			if ( whole ) {
+				variables.wideRows[ y + 1 ] = false;
 			}
 		}
 		return this;
@@ -280,25 +432,24 @@ class {
 		var newHeight = max( 0, arguments.height );
 		var next = [];
 		for ( var y = 0; y < newHeight; y++ ) {
+			var row = [];
 			for ( var x = 0; x < newWidth; x++ ) {
-				if ( x < variables.width && y < variables.height ) {
-					next.append( variables.cells[ cellIndex( x, y ) ] );
-				} else {
-					next.append( variables.blank );
-				}
+				row.append( x < variables.width && y < variables.height ? variables.rows[ y + 1 ][ x + 1 ] : variables.blank );
 			}
+			next.append( row );
 		}
 		variables.width  = newWidth;
 		variables.height = newHeight;
-		variables.cells  = next;
+		variables.rows   = next;
 		variables.overlayList = [];
+		variables.wideRows    = Buffer::wideFlags( next );
 		// a wide symbol cut off at the new right edge must not be left without its other half
-		for ( var y = 0; y < variables.height; y++ ) {
-			if ( variables.width > 0 && variables.cells[ cellIndex( variables.width - 1, y ) ].isWide() ) {
-				variables.cells[ cellIndex( variables.width - 1, y ) ] = variables.blank;
+		for ( var row in variables.rows ) {
+			if ( variables.width > 0 && row[ variables.width ].isWide() ) {
+				row[ variables.width ] = variables.blank;
 			}
-			if ( variables.width > 0 && variables.cells[ cellIndex( 0, y ) ].isContinuation() ) {
-				variables.cells[ cellIndex( 0, y ) ] = variables.blank;
+			if ( variables.width > 0 && row[ 1 ].isContinuation() ) {
+				row[ 1 ] = variables.blank;
 			}
 		}
 		return this;
@@ -311,7 +462,11 @@ class {
 	 */
 	function copy() {
 		var other = new Buffer( variables.width, variables.height );
-		other.load( variables.cells );
+		var flat  = [];
+		for ( var row in variables.rows ) {
+			flat.append( row, true );
+		}
+		other.load( flat, variables.wideRows );
 		for ( var one in variables.overlayList ) {
 			other.overlay( one.x, one.y, one.width, one.height, one.bytes );
 		}
@@ -331,8 +486,7 @@ class {
 	function rowText( required numeric y ) {
 		requireInBounds( 0, arguments.y, true );
 		var line = "";
-		for ( var x = 0; x < variables.width; x++ ) {
-			var cell = variables.cells[ cellIndex( x, arguments.y ) ];
+		for ( var cell in variables.rows[ arguments.y + 1 ] ) {
 			if ( !cell.isContinuation() ) {
 				line &= cell.symbol();
 			}
@@ -373,8 +527,7 @@ class {
 		for ( var y = 0; y < variables.height; y++ ) {
 			var line    = "";
 			var current = "";
-			for ( var x = 0; x < variables.width; x++ ) {
-				var cell = variables.cells[ cellIndex( x, y ) ];
+			for ( var cell in variables.rows[ y + 1 ] ) {
 				if ( cell.isContinuation() ) {
 					continue;
 				}
@@ -404,50 +557,186 @@ class {
 	 * @return An array of structs { x, y, cell } in row order, with the cell as it is in the other buffer.
 	 */
 	function diff( required other ) {
-		var changes = [];
-		var sameSize = arguments.other.width() == variables.width && arguments.other.height() == variables.height;
+		var changes  = [];
+		var width    = arguments.other.width();
+		var sameSize = width == variables.width && arguments.other.height() == variables.height;
 		for ( var y = 0; y < arguments.other.height(); y++ ) {
-			for ( var x = 0; x < arguments.other.width(); x++ ) {
-				var next = arguments.other.get( x, y );
-				if ( next.isContinuation() ) {
+			var next = arguments.other.row( y );
+			var mine = sameSize ? variables.rows[ y + 1 ] : [];
+			// a row of the same cells (writing the same text again gives the same shared cells) is one comparison
+			if ( sameSize && mine == next ) {
+				continue;
+			}
+			for ( var x = 1; x <= width; x++ ) {
+				var cell = next[ x ];
+				if ( cell.isContinuation() ) {
 					continue;
 				}
-				if ( sameSize && variables.cells[ cellIndex( x, y ) ].equals( next ) ) {
+				// == is the same object, which shared cells often are; equals() compares the contents
+				if ( sameSize && ( mine[ x ] == cell || mine[ x ].equals( cell ) ) ) {
 					continue;
 				}
-				changes.append( { x : x, y : y, cell : next } );
+				changes.append( { x : x - 1, y : y, cell : cell } );
 			}
 		}
 		return changes;
 	}
 
 	/**
+	 * The cells of one row, for code that walks the whole grid at once, such as diff() and the engines. Read it, do not
+	 * change it: write through set(), write() and fill(), which keep wide symbols whole.
+	 *
+	 * @y The row.
+	 *
+	 * @throws BufferBounds When the row is outside the grid.
+	 *
+	 * @return The array of width Cells.
+	 */
+	function row( required numeric y ) {
+		requireInBounds( 0, arguments.y, true );
+		return variables.rows[ arguments.y + 1 ];
+	}
+
+	/**
 	 * Replace all cells at once. Only copy() uses this. It has to be public because it is called on another Buffer.
 	 *
 	 * @cells The new cells, in row order. The array must hold exactly width times height cells.
+	 * @wide  The wideRows flags of the buffer the cells come from. Without them every cell is looked at.
 	 *
 	 * @return This Buffer.
 	 */
-	function load( required array cells ) {
-		variables.cells = [];
-		for ( var cell in arguments.cells ) {
-			variables.cells.append( cell );
+	function load( required array cells, array wide ) {
+		variables.rows = [];
+		for ( var y = 0; y < variables.height; y++ ) {
+			variables.rows.append( Buffer::slice( arguments.cells, y * variables.width + 1, variables.width ) );
 		}
+		variables.wideRows = isNull( arguments.wide ) ? Buffer::wideFlags( variables.rows ) : duplicate( arguments.wide );
 		return this;
 	}
 
 	// ---- Internals
 
 	/**
-	 * The position of a cell in the cells array.
+	 * Put a run of cells into a row from a column on, in place of what was there. The run must fit in the row. A wide
+	 * symbol cut by either end of the run loses its other half, which becomes a blank.
 	 *
-	 * @x The column.
-	 * @y The row.
-	 *
-	 * @return A 1 based array index.
+	 * @y     The row.
+	 * @x     The first column.
+	 * @cells The Cells, none of them cut in half.
+	 * @plain True when no cell of the run is wide, so the row gains no wide symbol.
 	 */
-	private function cellIndex( required numeric x, required numeric y ) {
-		return arguments.y * variables.width + arguments.x + 1;
+	private function putRun( required numeric y, required numeric x, required array cells, required boolean plain ) {
+		var count = arrayLen( arguments.cells );
+		var stop  = arguments.x + count;
+		// only a row that holds a wide symbol can have one cut by the ends of the run
+		if ( variables.wideRows[ arguments.y + 1 ] ) {
+			breakWide( arguments.x, arguments.y );
+			if ( stop - 1 != arguments.x ) {
+				breakWide( stop - 1, arguments.y );
+			}
+		}
+		if ( !arguments.plain ) {
+			variables.wideRows[ arguments.y + 1 ] = true;
+		}
+		var old  = variables.rows[ arguments.y + 1 ];
+		var next = Buffer::slice( old, 1, arguments.x );
+		next.append( arguments.cells, true );
+		next.append( Buffer::slice( old, stop + 1, variables.width - stop ), true );
+		variables.rows[ arguments.y + 1 ] = next;
+	}
+
+	/**
+	 * The cells of a text in one style, from column 0: one Cell for each column, a wide symbol followed by its
+	 * continuation. Kept in runCache, so the same text is turned into cells once.
+	 *
+	 * @text  The text.
+	 * @style The Style.
+	 *
+	 * @return A struct { text, cells, plain }: the array of Cells, shared (copy it before changing it), and whether no cell is wide.
+	 */
+	private static function runOf( required string text, required style ) {
+		var name  = arguments.style.toString();
+		var texts = static.runCache[ name ] ?: javacast( "null", 0 );
+		if ( isNull( texts ) ) {
+			texts = {};
+			static.runCache[ name ] = texts;
+		}
+		var known = texts[ arguments.text ] ?: javacast( "null", 0 );
+		// struct keys ignore case: check it is the same text
+		if ( !isNull( known ) && compare( known.text, arguments.text ) == 0 ) {
+			return known;
+		}
+		var cells  = [];
+		var plain  = true;
+		var shared = bxModules.bxtui.core.Cell::sharedOf( arguments.style );
+		if ( bxModules.bxtui.core.Text::isPlainAscii( arguments.text ) ) {
+			for ( var c = 1; c <= len( arguments.text ); c++ ) {
+				var symbol = mid( arguments.text, c, 1 );
+				cells.append( shared[ "1:" & ascii( symbol ) ] ?: bxModules.bxtui.core.Cell::shared( symbol, arguments.style, 1 ) );
+			}
+		} else {
+			for ( var grapheme in bxModules.bxtui.core.Text::segments( arguments.text ) ) {
+				// a one character, one column symbol (a border, a bar) has the key of Cell.sharedKey(): look it up here
+				var single = grapheme.width == 1 && len( grapheme.symbol ) == 1 ? shared[ "1:" & ascii( grapheme.symbol ) ] ?: javacast( "null", 0 ) : javacast( "null", 0 );
+				if ( !isNull( single ) ) {
+					cells.append( single );
+					continue;
+				}
+				cells.append( bxModules.bxtui.core.Cell::shared( grapheme.symbol, arguments.style, grapheme.width ) );
+				if ( grapheme.width == 2 ) {
+					cells.append( bxModules.bxtui.core.Cell::continuation( arguments.style ) );
+					plain = false;
+				}
+			}
+		}
+		if ( static.runCount >= static.runLimit ) {
+			static.runCache = {};
+			static.runCount = 0;
+			texts = {};
+			static.runCache[ name ] = texts;
+		}
+		static.runCount++;
+		var entry = { text : arguments.text, cells : cells, plain : plain };
+		texts[ arguments.text ] = entry;
+		return entry;
+	}
+
+	/**
+	 * The wideRows flags of some rows: true for a row that holds a wide symbol or its right half.
+	 *
+	 * @rows The rows of Cells.
+	 *
+	 * @return An array of booleans, one for each row.
+	 */
+	private static function wideFlags( required array rows ) {
+		var flags = [];
+		for ( var row in arguments.rows ) {
+			var wide = false;
+			for ( var cell in row ) {
+				if ( cell.width() != 1 ) {
+					wide = true;
+					break;
+				}
+			}
+			flags.append( wide );
+		}
+		return flags;
+	}
+
+	/**
+	 * A copy of part of an array. Unlike arraySlice() it takes a length of 0 and gives an empty array.
+	 *
+	 * @items  The array.
+	 * @start  The first position, from 1.
+	 * @length How many items.
+	 *
+	 * @return A new array.
+	 */
+	private static function slice( required array items, required numeric start, required numeric length ) {
+		if ( arguments.length <= 0 ) {
+			return [];
+		}
+		return arraySlice( arguments.items, arguments.start, arguments.length );
 	}
 
 	/**
@@ -477,11 +766,12 @@ class {
 	 * @y The row.
 	 */
 	private function breakWide( required numeric x, required numeric y ) {
-		var existing = variables.cells[ cellIndex( arguments.x, arguments.y ) ];
+		var row = variables.rows[ arguments.y + 1 ];
+		var existing = row[ arguments.x + 1 ];
 		if ( existing.isContinuation() && arguments.x > 0 ) {
-			variables.cells[ cellIndex( arguments.x - 1, arguments.y ) ] = variables.blank;
+			row[ arguments.x ] = variables.blank;
 		} else if ( existing.isWide() && arguments.x + 1 < variables.width ) {
-			variables.cells[ cellIndex( arguments.x + 1, arguments.y ) ] = variables.blank;
+			row[ arguments.x + 2 ] = variables.blank;
 		}
 	}
 

@@ -16,8 +16,7 @@ class {
 	 */
 	static function available() {
 		var found = [];
-		// the server scope of BoxLang on the JVM has a java key, MatchBox has none
-		if ( structKeyExists( server, "java" ) ) {
+		if ( bxModules.bxtui.core.Runtime::isJvm() ) {
 			found.append( "tamboui" );
 		} else {
 			try {

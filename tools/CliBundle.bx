@@ -1,0 +1,105 @@
+/**
+ * Keeps the copy of the examples that the module ships (`src/main/bx/cli/bundle`) equal to `examples/`, the single source of
+ * truth. `bxtui new` builds its templates from the copy and `bxtui examples` lists and copies it. `tools/sync-cli-bundle.bxs`
+ * writes the copy, and `CliBundleSpec` fails when it differs from the examples.
+ *
+ * The bundled examples are the ones that are templates: counter, dashboard, todo and wizard. Generated folders (`baked`) are not copied, and neither is
+ * `Example.bx`: it is the factory the specs of this repository use (its class names start with `examples.`), so it means nothing in a copy.
+ */
+class {
+
+	/**
+	 * @return The names of the bundled examples
+	 */
+	static array function names() {
+		return [ "counter", "dashboard", "todo", "wizard" ]
+	}
+
+	/**
+	 * @return The folder of the repository, found from this file
+	 */
+	static string function root() {
+		return reReplace( replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ), "/tools/?$", "" )
+	}
+
+	/**
+	 * @return The folder of the copy
+	 */
+	static string function bundleFolder() {
+		return CliBundle::root() & "/src/main/bx/cli/bundle"
+	}
+
+	/**
+	 * The files of a folder, relative to it, with forward slashes, sorted. The generated `baked` folder and `Example.bx` are left out.
+	 *
+	 * @folder An absolute folder, or one that does not exist.
+	 *
+	 * @return An array of relative paths.
+	 */
+	static array function filesOf( required string folder ) {
+		var base = replace( arguments.folder, char( 92 ), "/", "all" )
+		var found = []
+		if ( !directoryExists( arguments.folder ) ) {
+			return found
+		}
+		for ( var path in directoryList( arguments.folder, true, "path" ) ) {
+			var normal = replace( path, char( 92 ), "/", "all" )
+			var relative = mid( normal, len( base ) + 2, len( normal ) )
+			if ( fileExists( path ) && listFirst( relative, "/" ) != "baked" && relative != "Example.bx" ) {
+				found.append( relative )
+			}
+		}
+		return found.sort( "text" )
+	}
+
+	/**
+	 * What differs between the examples and the copy.
+	 *
+	 * @return An array of sentences: a file that is missing from the copy, a file that is extra, a file whose text differs. Empty when they are equal.
+	 */
+	static array function drift() {
+		var problems = []
+		for ( var name in CliBundle::names() ) {
+			var source = CliBundle::root() & "/examples/" & name
+			var copy = CliBundle::bundleFolder() & "/" & name
+			var wanted = CliBundle::filesOf( source )
+			var have = CliBundle::filesOf( copy )
+			for ( var file in wanted ) {
+				if ( !have.contains( file ) ) {
+					problems.append( "#name#/#file# is missing from the copy" )
+				} else if ( fileRead( source & "/" & file, "utf-8" ) != fileRead( copy & "/" & file, "utf-8" ) ) {
+					problems.append( "#name#/#file# differs from the example" )
+				}
+			}
+			for ( var file in have ) {
+				if ( !wanted.contains( file ) ) {
+					problems.append( "#name#/#file# is in the copy but not in the example" )
+				}
+			}
+		}
+		return problems
+	}
+
+	/**
+	 * Replaces the copy with the examples.
+	 *
+	 * @return The number of files written.
+	 */
+	static numeric function sync() {
+		var count = 0
+		for ( var name in CliBundle::names() ) {
+			var source = CliBundle::root() & "/examples/" & name
+			var copy = CliBundle::bundleFolder() & "/" & name
+			if ( directoryExists( copy ) ) {
+				directoryDelete( copy, true )
+			}
+			for ( var file in CliBundle::filesOf( source ) ) {
+				directoryCreate( getDirectoryFromPath( copy & "/" & file ), true, true )
+				fileWrite( copy & "/" & file, fileRead( source & "/" & file, "utf-8" ), "utf-8" )
+				count++
+			}
+		}
+		return count
+	}
+
+}

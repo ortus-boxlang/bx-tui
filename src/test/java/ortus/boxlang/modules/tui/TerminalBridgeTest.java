@@ -26,6 +26,28 @@ import dev.tamboui.tui.event.ResizeEvent;
 class TerminalBridgeTest {
 
 	@Test
+	@DisplayName( "isInteractive is false, not an Error, when the JLine natives cannot be linked" )
+	void interactiveSurvivesLinkageError() {
+		assertThat( TerminalBridge.isInteractive( () -> {
+			throw new UnsatisfiedLinkError( "'void org.jline.nativ.Kernel32.init()'" );
+		} ) ).isFalse();
+		assertThat( TerminalBridge.isInteractive( () -> {
+			throw new NoClassDefFoundError( "org/jline/nativ/Kernel32" );
+		} ) ).isFalse();
+		assertThat( TerminalBridge.isInteractive( () -> {
+			throw new IOException( "no terminal" );
+		} ) ).isFalse();
+	}
+
+	@Test
+	@DisplayName( "isInteractive does not swallow an OutOfMemoryError" )
+	void interactiveKeepsOutOfMemory() {
+		assertThrows( OutOfMemoryError.class, () -> TerminalBridge.isInteractive( () -> {
+			throw new OutOfMemoryError();
+		} ) );
+	}
+
+	@Test
 	@DisplayName( "A sink reports its size and collects what is written" )
 	void sinkWritesAndReportsSize() throws IOException {
 		var	out		= new ByteArrayOutputStream();

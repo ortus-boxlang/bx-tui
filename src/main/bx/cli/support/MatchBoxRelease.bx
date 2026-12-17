@@ -1,0 +1,349 @@
+/**
+ * Finds the [MatchBox](https://matchbox.boxlang.io) (RUST) that a `.bvmrc` asks for, and downloads it when this machine does not have it.
+ *
+ * MatchBox publishes its command line programs at
+ *
+ * ```text
+ * https://downloads.ortussolutions.com/ortussolutions/matchbox/<version>/matchbox-<os>-<arch>   and SHA256SUMS next to it
+ * https://downloads.ortussolutions.com/ortussolutions/matchbox/latest/                           the newest stable release
+ * https://downloads.ortussolutions.com/ortussolutions/matchbox/snapshot/                         the newest development build
+ * ```
+ *
+ * The moving names are resolved to a version first, so the answer is the same however long the build takes:
+ *
+ * - `snapshot` reads `version-snapshot.properties`
+ * - `latest` reads `version-latest.properties`, and, because MatchBox has not published that file for a stable release yet,
+ *   falls back to `latest/version.json`
+ *
+ * A version that is already installed (the `matchbox` on the PATH answers `--version`) is used as it is. Any other is downloaded
+ * once into the cache (`~/.bxtui/matchbox/<version>/<download name>/`, or `BXTUI_HOME`), checked against the `SHA256SUMS` of the same folder
+ * and made executable. A download that does not match its checksum is deleted and the build stops.
+ *
+ * Specs replace the two network calls, so no spec touches the network: `setTextCaller( function( url ) -> { status, body } )`
+ * and `setDownloadCaller( function( url, destPath ) -> { status } )`. A fake download writes its own file to `destPath`.
+ */
+class {
+
+	/** A function that replaces the reading of a small text file. */
+	property name="textCaller";
+
+	/** A function that replaces the download of a program. */
+	property name="downloadCaller";
+
+	/** The folder the downloaded programs are kept in. */
+	property name="cacheFolder" type="string";
+
+	/** The Platforms of the machine: which download is for it. */
+	property name="platforms";
+
+	static {
+		/** Where MatchBox publishes its downloads. */
+		BASE = "https://downloads.ortussolutions.com/ortussolutions/matchbox"
+	}
+
+	/**
+	 * @platforms A Platforms. Defaults to this machine.
+	 * @cache The cache folder. Defaults to BXTUI_HOME or ~/.bxtui, plus /matchbox.
+	 */
+	function init( any platforms = "", string cache = "" ) {
+		variables.platforms = isObject( arguments.platforms ) ? arguments.platforms : new Platforms()
+		variables.cacheFolder = len( arguments.cache ) ? arguments.cache : defaultCache()
+		return this
+	}
+
+	/**
+	 * @caller function( url ) that gives { status, body } instead of reading the address.
+	 */
+	void function setTextCaller( required any caller ) {
+		variables.textCaller = arguments.caller
+	}
+
+	/**
+	 * @caller function( url, destPath ) that writes the program to destPath and gives { status } instead of downloading.
+	 */
+	void function setDownloadCaller( required any caller ) {
+		variables.downloadCaller = arguments.caller
+	}
+
+	/**
+	 * @return The folder downloads are kept in
+	 */
+	string function cache() {
+		return variables.cacheFolder
+	}
+
+	/**
+	 * Says which MatchBox a pin means, and where it comes from. It reads the network only for `latest` and `snapshot`.
+	 *
+	 * @pin What VersionPin.read() found: { kind, value }.
+	 *
+	 * @return { version, base, dir, asset, url, sumsUrl, via }. version is the full version (`1.0.0-snapshot+355`), base is the version without the build number (`1.0.0-snapshot`), via says how it was found.
+	 *
+	 * @throws BxTui.MatchBoxVersion When the platform has no MatchBox download, or a moving name cannot be resolved.
+	 */
+	struct function resolve( required struct pin ) {
+		var target = variables.platforms.hostTarget()
+		if ( !target.keyExists( "asset" ) ) {
+			var host = variables.platforms.host()
+			throw( type = "BxTui.MatchBoxVersion", message = "MatchBox publishes no download for #host.os# #host.arch#, so `bxtui build` cannot fetch the version in the .bvmrc. Install a matchbox for this machine and put it on the PATH." )
+		}
+		var dir = ""
+		var version = ""
+		var via = ""
+		if ( arguments.pin.kind == "version" ) {
+			dir = arguments.pin.value
+			version = arguments.pin.value
+			via = "the .bvmrc"
+		} else {
+			dir = arguments.pin.value
+			var found = channelVersion( arguments.pin.value )
+			version = found.version
+			via = found.via
+		}
+		return {
+			version : version,
+			base : listFirst( version, "+" ),
+			dir : dir,
+			asset : target.asset,
+			url : static.BASE & "/" & dir & "/" & target.asset,
+			sumsUrl : static.BASE & "/" & dir & "/SHA256SUMS",
+			via : via
+		}
+	}
+
+	/**
+	 * Asks a program for its version.
+	 *
+	 * @program The path of a matchbox.
+	 * @programs A Programs.
+	 *
+	 * @return The version it prints (`1.0.0-snapshot+331`), or an empty string when it does not say.
+	 */
+	string function installedVersion( required string program, required any programs ) {
+		try {
+			var answer = arguments.programs.run( [ arguments.program, "--version" ], getTempDirectory(), true )
+			var found = reFind( "version\s+([0-9][^\s]*)", answer.output, 1, true )
+			if ( answer.exitCode == 0 && found.pos.len() > 1 && found.pos[ 2 ] > 0 ) {
+				return mid( answer.output, found.pos[ 2 ], found.len[ 2 ] )
+			}
+		} catch ( any e ) {
+			// a program that cannot run does not have a version
+		}
+		return ""
+	}
+
+	/**
+	 * @pin What VersionPin.read() found.
+	 * @resolved What resolve() gave for it.
+	 * @installed The version of the installed matchbox, or an empty string.
+	 *
+	 * @return Whether the installed matchbox is the one the pin means. `snapshot` means the exact build; `latest` and a version mean the version, whatever its build number.
+	 */
+	boolean function satisfies( required struct pin, required struct resolved, required string installed ) {
+		if ( !len( arguments.installed ) ) {
+			return false
+		}
+		if ( arguments.pin.kind == "channel" && arguments.pin.value == "snapshot" ) {
+			return arguments.installed == arguments.resolved.version
+		}
+		return listFirst( arguments.installed, "+" ) == arguments.resolved.base
+	}
+
+	/**
+	 * Finds the program for a pin: the one on the PATH when it is that version, else the one in the cache. It does not download.
+	 *
+	 * @pin What VersionPin.read() found.
+	 * @resolved What resolve() gave for it.
+	 * @installedPath The matchbox on the PATH, or an empty string.
+	 * @programs A Programs.
+	 *
+	 * @return { path, source, installed }. source is `path`, `cache` or `download` (not there yet; path is empty).
+	 */
+	struct function locate( required struct pin, required struct resolved, required string installedPath, required any programs ) {
+		var installed = len( arguments.installedPath ) ? installedVersion( arguments.installedPath, arguments.programs ) : ""
+		if ( satisfies( arguments.pin, arguments.resolved, installed ) ) {
+			return { path : arguments.installedPath, source : "path", installed : installed }
+		}
+		var cached = cachedPath( arguments.resolved )
+		if ( fileExists( cached ) ) {
+			return { path : cached, source : "cache", installed : installed }
+		}
+		return { path : "", source : "download", installed : installed }
+	}
+
+	/**
+	 * Downloads a MatchBox, checks it against SHA256SUMS and keeps it in the cache.
+	 *
+	 * @resolved What resolve() gave.
+	 *
+	 * @return The path of the program in the cache.
+	 *
+	 * @throws BxTui.MatchBoxVersion When there is no such download, or it does not match its checksum.
+	 */
+	string function fetch( required struct resolved ) {
+		var cached = cachedPath( arguments.resolved )
+		var folder = getDirectoryFromPath( cached )
+		directoryCreate( folder, true, true )
+		// a name of its own, so two builds that download the same version never share a file
+		var partial = cached & "." & replace( createUUID(), "-", "", "all" ) & ".part"
+		try {
+			var sums = callText( arguments.resolved.sumsUrl )
+			if ( sums.status < 200 || sums.status >= 300 ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "MatchBox [#arguments.resolved.base#] is not published at #arguments.resolved.sumsUrl# (status #sums.status#). Check the .bvmrc, or install matchbox yourself." )
+			}
+			var expected = checksumOf( sums.body, arguments.resolved.asset )
+			if ( !len( expected ) ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "The SHA256SUMS of MatchBox [#arguments.resolved.base#] has no line for #arguments.resolved.asset#, so the download cannot be checked and is not used." )
+			}
+			var status = callDownload( arguments.resolved.url, partial )
+			if ( status < 200 || status >= 300 ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "Downloading #arguments.resolved.url# failed (status #status#)." )
+			}
+			var actual = lCase( hash( fileReadBinary( partial ), "SHA-256" ) )
+			if ( actual != expected ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "The download of #arguments.resolved.url# does not match its checksum (expected #expected#, got #actual#), so it was deleted and is not used." )
+			}
+			if ( getFileInfo( partial ).isModeSupported ) {
+				fileSetAccessMode( partial, "755" )
+			}
+			// the url of a moving channel can advance between resolving and downloading: the program has to be the version that was resolved
+			var reported = installedVersion( partial, new Programs() )
+			if ( len( reported ) && !sameVersion( arguments.resolved, reported ) ) {
+				throw( type = "BxTui.MatchBoxVersion", message = "#arguments.resolved.url# answered with MatchBox [#reported#], but [#arguments.resolved.version#] was resolved. The channel moved while it downloaded, so the file was deleted and is not used. Run the build again." )
+			}
+			publish( partial, cached )
+		} finally {
+			if ( fileExists( partial ) ) {
+				fileDelete( partial )
+			}
+		}
+		return cached
+	}
+
+	/**
+	 * @resolved What resolve() gave.
+	 * @reported The version a downloaded program prints.
+	 *
+	 * @return Whether it is the resolved one. A moving name (via is not the .bvmrc) must match the exact build, a pinned version matches whatever its build number.
+	 */
+	private boolean function sameVersion( required struct resolved, required string reported ) {
+		if ( arguments.resolved.via == "the .bvmrc" ) {
+			return listFirst( arguments.reported, "+" ) == arguments.resolved.base
+		}
+		return arguments.reported == arguments.resolved.version
+	}
+
+	/**
+	 * Puts a verified download in the cache. fileMove replaces a file that is already there, so a build that runs at the same time never sees half a file and never loses a good one.
+	 *
+	 * @from The verified download.
+	 * @to Where it is kept.
+	 */
+	private void function publish( required string from, required string to ) {
+		fileMove( arguments.from, arguments.to )
+	}
+
+	/**
+	 * @text The text of a SHA256SUMS file: lines of `<hash>  <file>`.
+	 * @file The file to look for.
+	 *
+	 * @return The hash in lower case, or an empty string
+	 */
+	string function checksumOf( required string text, required string file ) {
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ) ) ) {
+			var found = reFind( "^([0-9a-fA-F]{64})\s+\*?(\S+)\s*$", trim( line ), 1, true )
+			if ( found.pos.len() > 2 && found.pos[ 2 ] > 0 && mid( trim( line ), found.pos[ 3 ], found.len[ 3 ] ) == arguments.file ) {
+				return lCase( mid( trim( line ), found.pos[ 2 ], 64 ) )
+			}
+		}
+		return ""
+	}
+
+	/**
+	 * @resolved What resolve() gave.
+	 *
+	 * @return Where the program of that version is kept. The download name (matchbox-macos-aarch64, matchbox-macos-x64...) is part of it, so a program for one processor is never taken for another.
+	 */
+	string function cachedPath( required struct resolved ) {
+		var windows = variables.platforms.host().os == "windows"
+		return variables.cacheFolder & "/" & arguments.resolved.version & "/" & arguments.resolved.asset & "/matchbox" & ( windows ? ".exe" : "" )
+	}
+
+	/**
+	 * @channel latest or snapshot.
+	 *
+	 * @return { version, via }
+	 */
+	private struct function channelVersion( required string channel ) {
+		var base = static.BASE
+		var properties = callText( base & "/version-" & arguments.channel & ".properties" )
+		if ( properties.status >= 200 && properties.status < 300 ) {
+			var found = reFind( "(?m)^version=(\S+)", properties.body, 1, true )
+			if ( found.pos.len() > 1 && found.pos[ 2 ] > 0 ) {
+				return { version : mid( properties.body, found.pos[ 2 ], found.len[ 2 ] ), via : "version-#arguments.channel#.properties" }
+			}
+		}
+		var json = callText( base & "/" & arguments.channel & "/version.json" )
+		if ( json.status >= 200 && json.status < 300 ) {
+			try {
+				var data = jsonDeserialize( json.body )
+				var version = data.build_version ?: ( data.version ?: "" )
+				if ( len( version ) ) {
+					return { version : version, via : "#arguments.channel#/version.json" }
+				}
+			} catch ( any e ) {
+				// not JSON: the error below says what could not be read
+			}
+		}
+		throw( type = "BxTui.MatchBoxVersion", message = "Could not find out which MatchBox is [#arguments.channel#]: #base#/version-#arguments.channel#.properties answered #properties.status# and #base#/#arguments.channel#/version.json answered #json.status#. Pin a version in the .bvmrc, or install matchbox yourself." )
+	}
+
+	/**
+	 * @url An address.
+	 *
+	 * @return { status, body }
+	 */
+	private struct function callText( required string url ) {
+		if ( !isNull( variables.textCaller ) ) {
+			return variables.textCaller( arguments.url )
+		}
+		try {
+			bx:http url="#arguments.url#" method="GET" result="textResult" throwOnError="false" timeout="30";
+			return { status : val( listFirst( textResult.statusCode ?: "0", " " ) ), body : textResult.fileContent ?: "" }
+		} catch ( any e ) {
+			return { status : 0, body : "" }
+		}
+	}
+
+	/**
+	 * @url An address.
+	 * @destPath The file to write.
+	 *
+	 * @return The status
+	 */
+	private numeric function callDownload( required string url, required string destPath ) {
+		if ( !isNull( variables.downloadCaller ) ) {
+			return variables.downloadCaller( arguments.url, arguments.destPath ).status
+		}
+		try {
+			var destDir = getDirectoryFromPath( arguments.destPath )
+			var destFile = getFileFromPath( arguments.destPath )
+			bx:http url="#arguments.url#" method="GET" path="#destDir#" file="#destFile#" getAsBinary="yes" result="downloadResult" throwOnError="false" timeout="600";
+			return val( listFirst( downloadResult.statusCode ?: "0", " " ) )
+		} catch ( any e ) {
+			return 0
+		}
+	}
+
+	/**
+	 * @return BXTUI_HOME (or ~/.bxtui) plus /matchbox
+	 */
+	private string function defaultCache() {
+		var home = trim( getSystemSetting( "BXTUI_HOME", "" ) )
+		if ( !len( home ) ) {
+			home = createObject( "java", "java.lang.System" ).getProperty( "user.home" ) & "/.bxtui"
+		}
+		return reReplace( replace( home, char( 92 ), "/", "all" ), "/+$", "" ) & "/matchbox"
+	}
+
+}

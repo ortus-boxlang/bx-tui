@@ -52,6 +52,68 @@ class extends="testbox.system.BaseSpec" {
 				} );
 			} );
 
+			describe( "restyle", () => {
+				it( "merges a style into part of a row and keeps the symbols", () => {
+					var grid = new Buffer( 4, 1 );
+					grid.write( 0, 0, "abcd", new Style().italic() );
+					grid.restyle( 1, 0, 2, new Style().bold() );
+					expect( grid.rowText( 0 ) ).toBe( "abcd" );
+					expect( grid.get( 0, 0 ).style().flag( "bold" ) ).toBeFalse();
+					expect( grid.get( 1, 0 ).style().flag( "bold" ) ).toBeTrue();
+					expect( grid.get( 2, 0 ).style().flag( "italic" ) ).toBeTrue();
+					expect( grid.get( 3, 0 ).style().flag( "bold" ) ).toBeFalse();
+				} );
+
+				it( "gives the right half of a wide symbol the style of its left half", () => {
+					var grid = new Buffer( 4, 1 );
+					grid.write( 1, 0, "世" );
+					grid.restyle( 0, 0, 2, new Style().bold() );
+					expect( grid.get( 2, 0 ).isContinuation() ).toBeTrue();
+					expect( grid.get( 2, 0 ).style().flag( "bold" ) ).toBeTrue();
+					expect( grid.get( 3, 0 ).style().flag( "bold" ) ).toBeFalse();
+				} );
+
+				it( "leaves a right half alone when its left half is outside the part", () => {
+					var grid = new Buffer( 4, 1 );
+					grid.write( 0, 0, "世" );
+					grid.restyle( 1, 0, 3, new Style().bold() );
+					expect( grid.get( 0, 0 ).style().flag( "bold" ) ).toBeFalse();
+					expect( grid.get( 1, 0 ).style().flag( "bold" ) ).toBeFalse();
+					expect( grid.get( 2, 0 ).style().flag( "bold" ) ).toBeTrue();
+				} );
+
+				it( "ignores a row or a part outside the grid", () => {
+					var grid = new Buffer( 2, 1 );
+					grid.restyle( 0, 3, 2, new Style().bold() );
+					grid.restyle( 5, 0, 2, new Style().bold() );
+					expect( grid.get( 0, 0 ).style().flag( "bold" ) ).toBeFalse();
+				} );
+			} );
+
+			describe( "writeColumn", () => {
+				it( "writes one symbol down a column", () => {
+					var grid = new Buffer( 3, 3 );
+					grid.writeColumn( 1, 0, "│", 3, new Style().bold() );
+					expect( grid.toText() ).toBe( " │ " & char( 10 ) & " │ " & char( 10 ) & " │ " );
+					expect( grid.get( 1, 2 ).style().flag( "bold" ) ).toBeTrue();
+				} );
+
+				it( "skips rows and columns outside the grid", () => {
+					var grid = new Buffer( 2, 3 );
+					grid.writeColumn( 0, -1, "x", 3 );
+					grid.writeColumn( 5, 0, "y", 3 );
+					expect( grid.toText() ).toBe( "x " & char( 10 ) & "x " & char( 10 ) & "  " );
+				} );
+
+				it( "keeps wide symbols whole on the rows it crosses", () => {
+					var grid = new Buffer( 4, 2 );
+					grid.write( 0, 0, "世世" );
+					grid.writeColumn( 1, 0, "|", 2 );
+					expect( grid.rowText( 0 ) ).toBe( " |世" );
+					expect( grid.rowText( 1 ) ).toBe( " |  " );
+				} );
+			} );
+
 			describe( "write", () => {
 				it( "returns the columns written", () => {
 					expect( grid.write( 0, 0, "hello" ) ).toBe( 5 );
@@ -117,6 +179,32 @@ class extends="testbox.system.BaseSpec" {
 					over.write( 0, 0, "世世" );
 					over.set( 2, 0, new Cell( "y" ) );
 					expect( over.rowText( 0 ) ).toBe( "世y " );
+				} );
+
+				it( "blanks the other half when plain text covers half of a wide symbol", () => {
+					var mixed = new Buffer( 6, 1 );
+					mixed.write( 0, 0, "世世" );
+					mixed.write( 1, 0, "ab" );
+					expect( mixed.rowText( 0 ) ).toBe( " ab   " );
+					mixed.write( 0, 0, "世" );
+					mixed.write( 3, 0, "x" );
+					expect( mixed.rowText( 0 ) ).toBe( "世bx  " );
+				} );
+
+				it( "writes plain text over a row again after a fill of the whole row", () => {
+					var row = new Buffer( 4, 1 );
+					row.write( 0, 0, "世世" );
+					row.fill( row.area(), Cell::blank() );
+					row.write( 1, 0, "ab" );
+					expect( row.rowText( 0 ) ).toBe( " ab " );
+				} );
+
+				it( "keeps wide symbols whole in a copy", () => {
+					var original = new Buffer( 4, 1 );
+					original.write( 0, 0, "世世" );
+					var twin = original.copy();
+					twin.write( 1, 0, "z" );
+					expect( twin.rowText( 0 ) ).toBe( " z世" );
 				} );
 
 				it( "turns a wide cell in the last column into a blank", () => {

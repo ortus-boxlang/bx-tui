@@ -71,4 +71,19 @@ app.timers().advance( 60 );
 app.context().cancel( every );
 app.timers().advance( 100 );
 expect( hits.toList(), "tick,tick,once,tick", "timers" );
+
+// shallow(): a new value counts, a write inside it is not watched; other keys are still watched inside
+tracker = new bxModules.bxtui.mvc.Reactive();
+state = {};
+tracker.watch( state );
+tracker.shallow( "rows" );
+state.rows = [ { a : 1 } ];
+v1 = tracker.version();
+expect( v1 > 0, true, "shallow assignment counts" );
+state.rows[ 1 ].a = 2;
+expect( tracker.version(), v1, "shallow inside not watched" );
+state.other = [ { a : 1 } ];
+v2 = tracker.version();
+state.other[ 1 ].a = 2;
+expect( tracker.version() > v2, true, "deep inside watched" );
 println( "reactive ok" );

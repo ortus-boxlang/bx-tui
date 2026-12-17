@@ -1,0 +1,28 @@
+/**
+ * Small helpers over folders that several verbs share.
+ */
+class {
+
+	/**
+	 * The files under a folder, relative to it, with forward slashes, sorted.
+	 *
+	 * @folder An absolute folder. A missing folder gives an empty array.
+	 *
+	 * @return An array of relative paths.
+	 */
+	array function list( required string folder ) {
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		var found = []
+		if ( !directoryExists( arguments.folder ) ) {
+			return found
+		}
+		for ( var path in directoryList( arguments.folder, true, "path" ) ) {
+			if ( fileExists( path ) ) {
+				var normal = replace( path, char( 92 ), "/", "all" )
+				found.append( mid( normal, len( base ) + 2, len( normal ) ) )
+			}
+		}
+		return found.sort( "text" )
+	}
+
+}

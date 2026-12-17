@@ -1,0 +1,168 @@
+/**
+ * Writes and refreshes the instruction files that AI coding agents read (`AGENTS.md`, `CLAUDE.md`, `.cursorrules`) at the root of a
+ * project, for `bxtui agents sync`. The text is a short guide to this app and to the conventions of bx-tui, made from what the
+ * project really has (its handlers and actions, its views, its themes).
+ *
+ * The generated text sits between two markers:
+ *
+ *   <!-- bxtui:agents:start -->
+ *   ...
+ *   <!-- bxtui:agents:end -->
+ *
+ * so a later sync replaces only that block and keeps what a person wrote above or below it. A file that exists without the
+ * markers is left alone and reported as skipped.
+ */
+class {
+
+	static {
+		/** The target names and the file each one writes. */
+		TARGETS = { agents : "AGENTS.md", claude : "CLAUDE.md", cursor : ".cursorrules" }
+		/** The line that opens the generated block. */
+		START = "<!-- bxtui:agents:start -->"
+		/** The line that closes the generated block. */
+		END = "<!-- bxtui:agents:end -->"
+	}
+
+	/**
+	 * Turns the value of `--agents` into a list of target names.
+	 *
+	 * @raw The text typed, such as agents,claude. Empty means agents only.
+	 *
+	 * @return An array of target names.
+	 *
+	 * @throws BxTui.UnknownAgentTarget When a name is not one of agents, claude and cursor.
+	 */
+	array function resolveTargets( required any raw ) {
+		var text = trim( toString( arguments.raw ) )
+		if ( !len( text ) || text == "true" ) {
+			return [ "agents" ]
+		}
+		var requested = text.listToArray( "," ).map( t => lCase( trim( t ) ) )
+		var unknown = requested.filter( t => !static.TARGETS.keyExists( t ) )
+		if ( unknown.len() ) {
+			throw( type = "BxTui.UnknownAgentTarget", message = "Unknown --agents target [#unknown.toList( ', ' )#]. Use one or more of #static.TARGETS.keyArray().sort( 'text' ).toList( ', ' )#." )
+		}
+		return requested
+	}
+
+	/**
+	 * Creates or refreshes the files.
+	 *
+	 * @folder The project folder.
+	 * @targets Target names from resolveTargets().
+	 *
+	 * @return A struct { created, updated, skipped, unchanged } of file names relative to the folder.
+	 */
+	struct function sync( required string folder, required array targets ) {
+		var body = render( arguments.folder )
+		var result = { created : [], updated : [], skipped : [], unchanged : [] }
+		for ( var target in arguments.targets ) {
+			var name = static.TARGETS[ target ]
+			var path = arguments.folder & "/" & name
+			var block = static.START & char( 10 ) & body & static.END
+			if ( !fileExists( path ) ) {
+				fileWrite( path, block & char( 10 ) )
+				result.created.append( name )
+				continue
+			}
+			var existing = fileRead( path, "utf-8" )
+			var from = existing.find( static.START )
+			var to = existing.find( static.END )
+			if ( !from || !to || to < from ) {
+				result.skipped.append( name )
+				continue
+			}
+			var next = ( from > 1 ? left( existing, from - 1 ) : "" ) & block & mid( existing, to + len( static.END ), len( existing ) )
+			if ( next == existing ) {
+				result.unchanged.append( name )
+				continue
+			}
+			fileWrite( path, next )
+			result.updated.append( name )
+		}
+		return result
+	}
+
+	/**
+	 * Makes the text between the markers, from the project.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return The text, ending in a new line.
+	 */
+	string function render( required string folder ) {
+		var h1 = char( 35 )
+		var h2 = char( 35 ) & char( 35 )
+		var host = new bxModules.bxtui.cli.AppHost()
+		var appFolder = host.find( arguments.folder )
+		var name = listLast( arguments.folder, "/" )
+		var out = [
+			h1 & " Working on " & name & " (a bx-tui app)",
+			"",
+			"This is a terminal app made with the bx-tui BoxLang module. The generated part of this file is refreshed by `bxtui agents sync`. Write your own notes above or below the markers.",
+			"",
+			h2 & " Layout",
+			"",
+			"- `Launcher.bx` is the entry of the app: `bxtui run` and `bxtui build` start it. `Application.bx` has the settings of the application.",
+			"- `config/Tui.bx` has the settings, the theme, the keymap and the labels of the command palette.",
+			"- `models/` has the state: classes that extend `bxModules.bxtui.mvc.Model` and call `super.init()`.",
+			"- `handlers/` has the actions: every public method that takes the context is the action `handler.method`.",
+			"- `views/`, `layouts/` and `components/` have `.bxm` templates built from `<bx:...>` tags. `main` is the first view.",
+			"- `themes/` has theme files in JSON.",
+			"- `tests/specs/` has TestBox specs that run the app on the memory engine, and `tests/golden/` has the screens they compare.",
+			"",
+			h2 & " Rules",
+			"",
+			"- Bind keys and buttons to actions by name: `x-on:click=""counter.increment""`. Do not put logic in a view.",
+			"- Read a model in a view as `models.name`, and in a handler as `context.model( ""name"" )`.",
+			"- Never name a variable `session`: it is a reserved scope in BoxLang.",
+			"- Write no semicolons in BoxLang code, and document every class and function with a DocBox comment.",
+			"- Run `bxtui lint` after you change a view or the keymap, and `bxtui test` before you finish. Update the golden screens with `bxtui test --update-golden` only when the screen changed on purpose.",
+			"",
+			h2 & " Commands",
+			"",
+			"- `bxtui run` starts the app, `bxtui run --debug` adds the log and hot reload.",
+			"- `bxtui add model|handler|view|layout|component|theme <name>` writes a new file with the right shape.",
+			"- `bxtui actions` lists the actions with their keys and buttons, `bxtui themes` lists the themes.",
+			"- `bxtui build` makes a native binary with MatchBox (https://matchbox.boxlang.io).",
+			""
+		]
+		if ( len( appFolder ) ) {
+			var handlers = classNames( appFolder & "/handlers" )
+			var views = templateNames( appFolder & "/views" )
+			var themes = templateNames( appFolder & "/themes", "*.json" )
+			out.append( h2 & " This project" )
+			out.append( "" )
+			out.append( "- Handlers: " & ( handlers.len() ? handlers.map( n => "`" & n & "`" ).toList( ", " ) : "none yet" ) )
+			out.append( "- Models: " & ( classNames( appFolder & "/models" ).len() ? classNames( appFolder & "/models" ).map( n => "`" & n & "`" ).toList( ", " ) : "none yet" ) )
+			out.append( "- Views: " & ( views.len() ? views.map( n => "`" & n & "`" ).toList( ", " ) : "none yet" ) )
+			out.append( "- Theme files: " & ( themes.len() ? themes.map( n => "`" & n & "`" ).toList( ", " ) : "none" ) )
+			out.append( "" )
+		}
+		return out.toList( char( 10 ) )
+	}
+
+	/**
+	 * @folder A folder.
+	 *
+	 * @return The names of the .bx files in it, without the extension, sorted.
+	 */
+	private array function classNames( required string folder ) {
+		return templateNames( arguments.folder, "*.bx" )
+	}
+
+	/**
+	 * @folder A folder.
+	 * @filter The file pattern.
+	 *
+	 * @return The names of the matching files without the extension, sorted.
+	 */
+	private array function templateNames( required string folder, string filter = "*.bxm" ) {
+		if ( !directoryExists( arguments.folder ) ) {
+			return []
+		}
+		var base = arguments.folder
+		return directoryList( base, true, "path", arguments.filter ).map( p => reReplace( mid( replace( p, char( 92 ), "/", "all" ), len( base ) + 2, len( p ) ), "\.[a-z]+$", "" ) ).sort( "text" )
+	}
+
+}

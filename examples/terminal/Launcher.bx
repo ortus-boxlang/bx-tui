@@ -1,0 +1,61 @@
+/**
+ * The entry of the terminal example: two terminal panes, side by side or stacked. Run it with `bxtui run` or
+ * `boxlang Launcher.bx` in this folder.
+ *
+ * With Python 3 on Linux or macOS the panes run a live sh and cat in pseudo-terminals. Anywhere else, and when no terminal is
+ * attached, they replay the recordings in recordings/, so the example always runs. BXTUI_REPLAY=1 forces the replay.
+ * Type in the panes, tab switches between them, f2 stacks or splits them, ctrl+q quits.
+ *
+ * MatchBox (RUST) only creates classes it saw at compile time, so `classes()` names them.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "terminal" )
+		var app = launch.make( { factory : classes } )
+		var memory = app.terminal().engine().name() == "memory"
+		if ( memory || getSystemSetting( "BXTUI_REPLAY", "" ) == "1" ) {
+			app.store().model( "panes" ).setReplay( true )
+		}
+		app.run( "main" )
+		closePanes( app )
+		launch.show( app )
+	}
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The class name, relative to this folder.
+	 *
+	 * @return A new instance.
+	 */
+	private function classes( required string className ) {
+		switch ( arguments.className ) {
+			case "config.Tui": return new config.Tui()
+			case "models.Panes": return new models.Panes()
+			case "handlers.Panes": return new handlers.Panes()
+		}
+		throw( type = "UnknownClass", message = arguments.className )
+	}
+
+	/**
+	 * Ends the child processes of the live panes.
+	 *
+	 * @app The app that ran.
+	 */
+	private function closePanes( required app ) {
+		for ( var id in [ "sh", "cat" ] ) {
+			try {
+				arguments.app.interaction().stateOf( id ).pty.close()
+			} catch ( any problem ) {
+				// the pane never opened, or it replayed a recording
+			}
+		}
+	}
+
+}

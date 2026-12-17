@@ -27,13 +27,89 @@ class {
 	/** The columns the cell takes: 1, 2, or 0 for a continuation cell. */
 	property name="width" type="numeric";
 
+	/** symbol, width and style in one text, built the first time equals() or key() needs it. Empty until then. */
+	property name="identity" type="string";
+
+	static {
+		// The cells of shared(), by style text and then by width and character codes
+		sharedCells = {};
+		// The most styles sharedCells keeps before it starts again
+		sharedStyleLimit = 2000;
+	}
+
 	/**
 	 * An empty cell: a space with no style. A Buffer starts out filled with these.
 	 *
-	 * @return A new Cell.
+	 * @return The Cell, one shared instance: a Cell never changes.
 	 */
 	static function blank() {
-		return new Cell( " ", new bxModules.bxtui.core.Style() );
+		return Cell::shared( " ", new bxModules.bxtui.core.Style(), 1 );
+	}
+
+	/**
+	 * A Cell that is shared with every other caller that asks for the same symbol, style and width. A Cell never changes,
+	 * so a frame can use one object in many places, and finding one costs far less than building one. Use it where many
+	 * cells are made, such as writing text.
+	 *
+	 * @symbol The characters of one grapheme.
+	 * @style  The Style.
+	 * @width  The columns: 1 or 2, or 0 for a continuation.
+	 *
+	 * @return A Cell. Do not expect a new object.
+	 */
+	static function shared( required string symbol, required style, required numeric width ) {
+		// the same lookup as sharedOf(), on purpose not a call to it: on the JVM a class reached by its short name inside
+		// itself and by its full path from outside has two static scopes, so Cell::sharedOf() here would fill a struct that
+		// a caller of bxModules.bxtui.core.Cell::sharedOf() never sees
+		var styleName = arguments.style.toString();
+		if ( !static.sharedCells.keyExists( styleName ) ) {
+			if ( static.sharedCells.count() >= static.sharedStyleLimit ) {
+				static.sharedCells = {};
+			}
+			static.sharedCells[ styleName ] = {};
+		}
+		var known = static.sharedCells[ styleName ];
+		var name  = Cell::sharedKey( arguments.symbol, arguments.width );
+		if ( !known.keyExists( name ) ) {
+			known[ name ] = new Cell( arguments.symbol, arguments.style, arguments.width );
+		}
+		return known[ name ];
+	}
+
+	/**
+	 * The shared cells of one style, by sharedKey(). A loop that writes many cells in one style asks for this once and
+	 * then looks cells up itself, which is much cheaper than calling shared() for each. Add a missing cell with shared().
+	 *
+	 * @style The Style.
+	 *
+	 * @return The struct of Cells, shared: read it, do not change it.
+	 */
+	static function sharedOf( required style ) {
+		var name = arguments.style.toString();
+		if ( !static.sharedCells.keyExists( name ) ) {
+			if ( static.sharedCells.count() >= static.sharedStyleLimit ) {
+				static.sharedCells = {};
+			}
+			static.sharedCells[ name ] = {};
+		}
+		return static.sharedCells[ name ];
+	}
+
+	/**
+	 * The key of a symbol and width in sharedOf(): the width and the character codes. Struct keys ignore case, codes do not.
+	 * A one column printable ASCII character has the key "1:" and its code, such as "1:97" for a.
+	 *
+	 * @symbol The characters of one grapheme.
+	 * @width  The columns.
+	 *
+	 * @return The key.
+	 */
+	static function sharedKey( required string symbol, required numeric width ) {
+		var name = arguments.width & ":";
+		for ( var i = 1; i <= len( arguments.symbol ); i++ ) {
+			name &= ( i > 1 ? "." : "" ) & ascii( mid( arguments.symbol, i, 1 ) );
+		}
+		return name;
 	}
 
 	/**
@@ -41,10 +117,10 @@ class {
 	 *
 	 * @style The Style of the wide cell it belongs to. Defaults to no style.
 	 *
-	 * @return A new Cell.
+	 * @return The Cell, shared with every other continuation of the same style.
 	 */
 	static function continuation( any style ) {
-		return new Cell( "", isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style, 0 );
+		return Cell::shared( "", isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style, 0 );
 	}
 
 	/**
@@ -57,6 +133,7 @@ class {
 	 * @return The new Cell.
 	 */
 	function init( string symbol = " ", any style, numeric width ) {
+		variables.identity = "";
 		variables.symbol = arguments.symbol;
 		variables.style  = isNull( arguments.style ) ? new bxModules.bxtui.core.Style() : arguments.style;
 		if ( isNull( arguments.width ) ) {
@@ -122,9 +199,21 @@ class {
 	 * @return True when symbol, width and style all match.
 	 */
 	function equals( required other ) {
-		return variables.symbol == arguments.other.symbol()
-			&& variables.width == arguments.other.width()
-			&& variables.style.equals( arguments.other.style() );
+		// compare() is exact: == ignores case, so it would call "a" and "A" equal
+		return compare( key(), arguments.other.key() ) == 0;
+	}
+
+	/**
+	 * One text that is the same for two cells exactly when they are equal: the symbol, the width and the style. It is
+	 * built once, so comparing the cells of two frames is a comparison of two texts.
+	 *
+	 * @return The text.
+	 */
+	function key() {
+		if ( !len( variables.identity ) ) {
+			variables.identity = variables.width & ":" & variables.symbol & ":" & variables.style.toString();
+		}
+		return variables.identity;
 	}
 
 	/**

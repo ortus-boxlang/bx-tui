@@ -1,0 +1,56 @@
+/**
+ * The entry of bxtop, a live system monitor. Run it from the root of the repository, because the classes of this example have
+ * dotted names that start with `examples.bxtop`:
+ *
+ *   boxlang examples/bxtop/Launcher.bx
+ *
+ * `bin/build-native.sh examples.bxtop` bakes the app and compiles this file into a native binary with
+ * [MatchBox](https://matchbox.boxlang.io) (RUST); the binary needs no folder, no BoxLang and no module at run time.
+ *
+ * Environment variables (all optional):
+ *
+ *   BXTOP_PROVIDER  auto (default), linux, macos or fake. fake is seeded demo data that looks the same on every machine.
+ *   BXTOP_SEED      the seed of the fake provider, default 42
+ *   BXTOP_INTERVAL  milliseconds between samples, default 1000. 0 takes a sample only when r is pressed.
+ *   BXTOP_ENGINE    the terminal engine, default auto
+ *
+ * A recorder that wants the same frames every time runs: BXTOP_PROVIDER=fake BXTOP_INTERVAL=0 and presses r for each step.
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var options = { engine : getSystemSetting( "BXTOP_ENGINE", "auto" ), start : true, quick : true }
+		structAppend( options, bakedApp() )
+		var app = examples.bxtop.Example::make( options )
+		try {
+			app.run( "main" )
+		} finally {
+			// stops the background sampler and removes its temporary files
+			app.store().model( "sampler" ).provider().close()
+		}
+		// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+		if ( app.terminal().engine().name() == "memory" ) {
+			println( app.terminal().engine().toText( true ) )
+		}
+	}
+
+	/**
+	 * What `bin/build-native.sh` baked into the binary: the classes and the compiled views. There is nothing to bake when the app
+	 * runs from its folder.
+	 *
+	 * @return A struct { factory, manifest }, or an empty struct.
+	 */
+	private function bakedApp() {
+		try {
+			return { factory : examples.bxtop.baked.Baked::factory, manifest : examples.bxtop.baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return {}
+		}
+	}
+
+}

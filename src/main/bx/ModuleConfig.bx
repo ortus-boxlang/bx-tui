@@ -1,3 +1,5 @@
+import bxModules.bxtui.cli.BaseVerb;
+
 /**
  * The module descriptor and entry point of bx-tui, the terminal UI module for BoxLang.
  *
@@ -145,5 +147,194 @@ class {
 	 */
 	function afterModuleActivations(){
 		// nothing to do yet
+	}
+
+	/**
+	 * --------------------------------------------------------------------------
+	 * Command Line
+	 * --------------------------------------------------------------------------
+	 * `bxtui <verb> ...` runs `boxlang module:bxtui <verb> ...`, which calls `main()` with the words after the module name.
+	 * Each verb is a small class under cli/ (see BaseVerb) that says what it is in `meta()`; the help, the tab completion
+	 * scripts and docs/reference/cli.md are built from that. The command line runs on the BoxLang JVM only. The apps it
+	 * makes run on the JVM and on MatchBox.
+	 *
+	 * What is typed is parsed once, here, by the rules of BoxLang's own CLI: `--flag` is true, `--flag=value` is a value,
+	 * `--no-flag` is false, `-abc` is three short flags and anything else is a positional. A flag that needs a value and
+	 * has none (`--template counter`) is refused before the verb runs, because a space separated value would be read as a
+	 * folder.
+	 */
+
+	/**
+	 * The entry point of `bxtui`. A thin wrapper over dispatch() so that dispatch() can be called by a spec: only this
+	 * function ends the process, with the exit code.
+	 *
+	 * @args What was typed after `bxtui`.
+	 *
+	 * @return Nothing: the process exits with the exit code.
+	 */
+	function main( args = [] ) {
+		return CLIExit( dispatch( arguments.args ) )
+	}
+
+	/**
+	 * Runs one command and prints its output. Never ends the process.
+	 *
+	 * @args What was typed after `bxtui`.
+	 * @context Settings of the caller, for a spec: cwd (the folder the command was typed in), _interactive, _answers and _tty (see Terminal), and any other `_` seam a verb documents.
+	 *
+	 * @return The exit code: 0 done, 1 a usage or user error, 2 a problem of the environment.
+	 */
+	function dispatch( args = [], struct context = {} ) {
+		variables.sink = arguments.context._out ?: ""
+		var first = arguments.args.len() ? arguments.args[ 1 ] : ""
+		if ( first == "--version" || first == "-v" ) {
+			say( "bxtui v#this.version#" )
+			return 0
+		}
+		var wantsHelp = first == "help" || arguments.args.filter( token => token == "--help" || token == "-h" ).len() > 0
+		if ( wantsHelp ) {
+			var named = ""
+			if ( BaseVerb::isVerb( first ) ) {
+				named = first
+			} else if ( first == "help" && arguments.args.len() > 1 && BaseVerb::isVerb( arguments.args[ 2 ] ) ) {
+				named = arguments.args[ 2 ]
+			}
+			printUsage( named )
+			return 0
+		}
+		if ( !len( first ) ) {
+			printUsage()
+			return 1
+		}
+		if ( !BaseVerb::isVerb( first ) ) {
+			say( "Unknown verb [#first#]." )
+			say( "" )
+			printUsage()
+			return 1
+		}
+		var options = parseCliOptions( arguments.args.slice( 2 ) )
+		for ( var flag in BaseVerb::valueOptionsOf( first ) ) {
+			if ( options._valuelessFlags.keyExists( flag ) ) {
+				say( "Error: --#flag# needs a value, written as --#flag#=<value>." )
+				say( "bxtui follows the command line rules of BoxLang: a space separated `--#flag# <value>` is not supported." )
+				return 1
+			}
+		}
+		options.delete( "_valuelessFlags" )
+		options.append( arguments.context, true )
+		options.cwd = options.cwd ?: getSystemSetting( "user.dir", "." )
+		try {
+			var result = new "#BaseVerb::classOf( first )#"().run( options )
+			if ( len( result.message ?: "" ) ) {
+				say( result.message )
+			}
+			return result.exitCode ?: 0
+		} catch ( any e ) {
+			say( "Error: " & e.message )
+			if ( options.verbose ?: false ) {
+				say( e.stackTrace ?: "" )
+			}
+			return 1
+		}
+	}
+
+	/**
+	 * Prints the overview of the verbs, or the help page of one verb.
+	 *
+	 * @command A verb name, or an empty string for the overview.
+	 */
+	private void function printUsage( string command = "" ) {
+		var help = new bxModules.bxtui.cli.support.Help()
+		if ( len( arguments.command ) ) {
+			say( help.command( BaseVerb::definitionOf( arguments.command ) ) )
+		} else {
+			say( "bxtui v#this.version#: #this.description#" )
+			say( "" )
+			say( help.overview( BaseVerb::allDefinitions() ) )
+		}
+	}
+
+	/**
+	 * Shows a line: to the `_out` function of the caller when dispatch() was given one, else on the console.
+	 *
+	 * @text The line.
+	 */
+	private void function say( required string text ) {
+		if ( isClosure( variables.sink ?: "" ) || isCustomFunction( variables.sink ?: "" ) ) {
+			variables.sink( arguments.text )
+		} else {
+			println( arguments.text )
+		}
+	}
+
+	/**
+	 * Parses the words after the verb into a struct, by the rules of the BoxLang command line:
+	 * `--option` is true, `--option=value` is the value (one pair of quotes is removed), `--no-option` and `--!option` are
+	 * false, `-o=value` and `-o` are short forms, `-abc` is three short flags, and any other word is a positional. The
+	 * last one of a repeated flag wins. `_positional` is the first positional and `_positionals` all of them.
+	 * `_valuelessFlags` names the flags whose last form had no value, so dispatch() can refuse `--output` without one.
+	 *
+	 * @words The words after the verb.
+	 *
+	 * @return The options.
+	 */
+	private struct function parseCliOptions( required array words ) {
+		var options = {}
+		var valueless = {}
+		var positionals = []
+		for ( var token in arguments.words ) {
+			if ( token.startsWith( "--!" ) || token.startsWith( "--no-" ) ) {
+				var negated = token.startsWith( "--!" ) ? token.mid( 4, len( token ) ) : token.mid( 6, len( token ) )
+				options[ negated ] = false
+				valueless[ negated ] = true
+			} else if ( token.startsWith( "--" ) ) {
+				var body = token.mid( 3, len( token ) )
+				var equals = body.find( "=" )
+				if ( equals ) {
+					options[ body.left( equals - 1 ) ] = stripQuotes( body.mid( equals + 1, len( body ) ) )
+					valueless.delete( body.left( equals - 1 ) )
+				} else {
+					options[ body ] = true
+					valueless[ body ] = true
+				}
+			} else if ( token.startsWith( "-" ) && len( token ) > 1 ) {
+				var body = token.mid( 2, len( token ) )
+				var equals = body.find( "=" )
+				if ( equals ) {
+					options[ body.left( equals - 1 ) ] = stripQuotes( body.mid( equals + 1, len( body ) ) )
+					valueless.delete( body.left( equals - 1 ) )
+				} else {
+					for ( var n = 1; n <= len( body ); n++ ) {
+						options[ body.mid( n, 1 ) ] = true
+						valueless[ body.mid( n, 1 ) ] = true
+					}
+				}
+			} else {
+				positionals.append( token )
+			}
+		}
+		if ( positionals.len() ) {
+			options._positional = positionals[ 1 ]
+		}
+		options._positionals = positionals
+		options._valuelessFlags = valueless
+		return options
+	}
+
+	/**
+	 * Removes one pair of matching quotes around a value.
+	 *
+	 * @value The value as typed.
+	 *
+	 * @return The value without the pair.
+	 */
+	private string function stripQuotes( required string value ) {
+		if ( len( arguments.value ) >= 2 ) {
+			var first = arguments.value.left( 1 )
+			if ( ( first == '"' || first == "'" ) && arguments.value.right( 1 ) == first ) {
+				return arguments.value.mid( 2, len( arguments.value ) - 2 )
+			}
+		}
+		return arguments.value
 	}
 }

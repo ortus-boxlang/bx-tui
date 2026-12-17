@@ -1,0 +1,180 @@
+/**
+ * The task list: titles, a priority and a done flag. Saves itself to a JSON file and reads it back.
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts with three sample tasks, so the first screen is not empty.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.items    = [
+			{ id : 1, title : "Read the bx-tui guides", priority : "normal", done : true },
+			{ id : 2, title : "Run the examples on MatchBox", priority : "high", done : false },
+			{ id : 3, title : "Write a first app", priority : "normal", done : false }
+		];
+		variables.nextId   = 4;
+		variables.hideDone = false;
+		variables.cursorId = 0;
+		return this;
+	}
+
+	/**
+	 * Every task, oldest first.
+	 */
+	function items() { return variables.items; }
+
+	/**
+	 * Whether finished tasks are hidden from the list.
+	 */
+	function hideDone() { return variables.hideDone; }
+
+	/**
+	 * Hides or shows finished tasks.
+	 *
+	 * @value True to hide them.
+	 */
+	function setHideDone( required boolean value ) { variables.hideDone = arguments.value; }
+
+	/**
+	 * Remembers the task the list cursor is on.
+	 *
+	 * @id The task id.
+	 */
+	function setCursor( required numeric id ) { variables.cursorId = arguments.id; }
+
+	/**
+	 * The id of the task under the list cursor. When that task is hidden or gone it is the first one shown, and 0 when the list is empty.
+	 */
+	function cursor() {
+		var shown = visible();
+		for ( var item in shown ) {
+			if ( item.id == variables.cursorId ) {
+				return item.id;
+			}
+		}
+		return shown.len() ? shown[ 1 ].id : 0;
+	}
+
+	/**
+	 * The tasks the list shows now.
+	 *
+	 * @return An array of task structs.
+	 */
+	function visible() {
+		var hide = variables.hideDone;
+		return variables.items.filter( ( item ) => !( hide && item.done ) );
+	}
+
+	/**
+	 * The options of the list control: the id as value and a line with the check mark as label.
+	 *
+	 * @return An array of { value, label }.
+	 */
+	function options() {
+		return visible().map( ( item ) => {
+			return { value : item.id, label : ( item.done ? "[x] " : "[ ] " ) & item.title & ( item.priority == "high" ? "  !" : "" ) };
+		} );
+	}
+
+	/**
+	 * One task by id.
+	 *
+	 * @id The task id.
+	 *
+	 * @return The task struct, or an empty struct.
+	 */
+	function find( required numeric id ) {
+		for ( var item in variables.items ) {
+			if ( item.id == arguments.id ) {
+				return item;
+			}
+		}
+		return {};
+	}
+
+	/**
+	 * Adds a task.
+	 *
+	 * @title    The text.
+	 * @priority low, normal or high.
+	 *
+	 * @return The new id.
+	 */
+	function add( required string title, string priority = "normal" ) {
+		variables.items.append( { id : variables.nextId, title : arguments.title, priority : arguments.priority, done : false } );
+		variables.nextId++;
+		return variables.nextId - 1;
+	}
+
+	/**
+	 * Flips the done flag of a task.
+	 *
+	 * @id The task id.
+	 */
+	function toggle( required numeric id ) {
+		for ( var n = 1; n <= variables.items.len(); n++ ) {
+			if ( variables.items[ n ].id == arguments.id ) {
+				variables.items[ n ].done = !variables.items[ n ].done;
+			}
+		}
+	}
+
+	/**
+	 * Removes a task.
+	 *
+	 * @id The task id.
+	 */
+	function remove( required numeric id ) {
+		for ( var n = variables.items.len(); n >= 1; n-- ) {
+			if ( variables.items[ n ].id == arguments.id ) {
+				variables.items.deleteAt( n );
+			}
+		}
+	}
+
+	/**
+	 * How many tasks are done.
+	 */
+	function doneCount() {
+		return variables.items.filter( ( item ) => item.done ).len();
+	}
+
+	/**
+	 * Writes the tasks to todos.json in a folder.
+	 *
+	 * @folder The folder. It is created when it is missing.
+	 *
+	 * @return The path of the file.
+	 */
+	function save( required string folder ) {
+		if ( !directoryExists( arguments.folder ) ) {
+			directoryCreate( arguments.folder, true );
+		}
+		var file = arguments.folder & "/todos.json";
+		fileWrite( file, jsonSerialize( { next : variables.nextId, hide : variables.hideDone, items : variables.items } ) );
+		return file;
+	}
+
+	/**
+	 * Reads todos.json from a folder when it is there.
+	 *
+	 * @folder The folder.
+	 *
+	 * @return True when a file was read.
+	 */
+	function load( required string folder ) {
+		var file = arguments.folder & "/todos.json";
+		if ( !fileExists( file ) ) {
+			return false;
+		}
+		var data = jsonDeserialize( fileRead( file ) );
+		variables.items    = data.items;
+		variables.nextId   = data.next;
+		variables.hideDone = data.hide;
+		return true;
+	}
+
+}

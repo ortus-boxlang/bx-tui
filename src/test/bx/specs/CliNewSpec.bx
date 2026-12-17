@@ -1,0 +1,263 @@
+import src.test.bx.support.Cli;
+import tools.CliBundle;
+import tools.Showcase;
+
+/**
+ * Specs for `bxtui new`: every template, the refusals (an existing folder, no terminal, a wrong name), the plain prompts
+ * (answers are given through the seams of Terminal), `--repo` and `--forgebox` with a fake network, and the proof that the
+ * templates are the examples: the bundle that ships in the module matches `examples/`, and the first screen of each scaffolded app
+ * is the first screen of its example.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Makes a zip of a small bx-tui app in a temp folder, to stand in for a download.
+	 *
+	 * @folder A folder to work in.
+	 * @shape wrapped for a single top folder like GitHub makes, or flat.
+	 *
+	 * @return The path of the zip.
+	 */
+	private function makeArchive( required string folder, string shape = "wrapped" ) {
+		var source = arguments.folder & "/src"
+		var top = arguments.shape == "wrapped" ? source & "/repo-main" : source
+		directoryCreate( top & "/config", true, true )
+		directoryCreate( top & "/views", true, true )
+		fileWrite( top & "/config/Tui.bx", "/** A config. */" & char( 10 ) & "class {" & char( 10 ) & "	/** Config. */" & char( 10 ) & "	function configure() { return {} }" & char( 10 ) & "}" & char( 10 ) )
+		fileWrite( top & "/views/main.bxm", "<bx:label text=""hi"" />" & char( 10 ) )
+		var zip = arguments.folder & "/archive.zip"
+		compress( "zip", source, zip, false )
+		return zip
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "new", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "scaffolds every template with the files of a project", () => {
+				for ( var template in [ "blank", "counter", "dashboard", "todo", "wizard" ] ) {
+					var result = Cli::run( [ "new", "app-" & template, "--template=" & template, "--no-tui" ], { cwd : work } )
+					expect( result.exit ).toBe( 0, result.out )
+					var project = work & "/app-" & template
+					for ( var file in [ "Application.bx", "Launcher.bx", "box.json", "README.md", ".gitignore", "tests/specs/AppSpec.bx", "tests/golden/start.txt", "config/Tui.bx", "views/main.bxm" ] ) {
+						expect( fileExists( project & "/" & file ) ).toBeTrue( "#template# has no #file#" )
+					}
+					expect( directoryExists( project & "/models" ) ).toBeTrue()
+					expect( directoryExists( project & "/handlers" ) ).toBeTrue()
+					expect( fileRead( project & "/box.json" ) ).toInclude( "app-" & template )
+					// the old shape is gone: no run script, no app folder
+					expect( fileExists( project & "/run.bxs" ) ).toBeFalse()
+					expect( fileExists( project & "/run-native.bxs" ) ).toBeFalse()
+					expect( directoryExists( project & "/app" ) ).toBeFalse()
+				}
+			} );
+
+			it( "writes a Launcher.bx that is a class with a main method, and an Application.bx that names the app", () => {
+				for ( var template in [ "blank", "counter", "dashboard", "todo", "wizard" ] ) {
+					Cli::run( [ "new", "l-" & template, "--template=" & template ], { cwd : work } )
+					var launcher = fileRead( work & "/l-" & template & "/Launcher.bx", "utf-8" )
+					expect( launcher ).toInclude( "function main( args )" )
+					expect( launcher ).notToInclude( "static function main" )
+					expect( launcher ).toInclude( "bxModules.bxtui.mvc.Launch(" )
+					expect( launcher ).toInclude( "baked.Baked::factory" )
+					expect( launcher ).toInclude( """l-#template#""" )
+					var settingsText = fileRead( work & "/l-" & template & "/Application.bx", "utf-8" )
+					expect( settingsText ).toInclude( "this.name = ""l-#template#""" )
+					expect( settingsText ).toInclude( "MatchBox" )
+					// no generated code reaches a class through a mapping of Application.bx
+					expect( settingsText ).notToInclude( "this.mappings =" )
+				}
+				var dashboard = fileRead( work & "/l-dashboard/Launcher.bx", "utf-8" )
+				expect( dashboard ).toInclude( "dashboard.start" )
+				expect( fileRead( work & "/l-todo/Launcher.bx", "utf-8" ) ).toInclude( "model( ""todos"" ).load( folder )" )
+				expect( fileRead( work & "/l-counter/Launcher.bx", "utf-8" ) ).notToInclude( "runAction" )
+			} );
+
+			it( "takes --target=native like the default, and --target=module makes a module project", () => {
+				var native = Cli::run( [ "new", "t-native", "--template=blank", "--target=native" ], { cwd : work } )
+				expect( native.exit ).toBe( 0, native.out )
+				expect( fileExists( work & "/t-native/Launcher.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/t-native/ModuleConfig.bx" ) ).toBeFalse()
+				var module = Cli::run( [ "new", "t-module", "--template=blank", "--target=module" ], { cwd : work } )
+				expect( module.exit ).toBe( 0, module.out )
+				expect( module.out ).toInclude( "boxlang module:tmodule" )
+				expect( fileExists( work & "/t-module/ModuleConfig.bx" ) ).toBeTrue()
+				expect( fileExists( work & "/t-module/Application.bx" ) ).toBeFalse()
+				var unknown = Cli::run( [ "new", "t-zip", "--template=blank", "--target=zip" ], { cwd : work } )
+				expect( unknown.exit ).toBe( 1 )
+				expect( unknown.out ).toInclude( "[zip] is not a target. Use native or module." )
+				expect( directoryExists( work & "/t-zip" ) ).toBeFalse()
+			} );
+
+			it( "writes no semicolons at the end of a line and no em dash in a scaffold", () => {
+				var dash = char( 8212 )
+				for ( var template in [ "blank", "counter", "dashboard", "todo", "wizard" ] ) {
+					Cli::run( [ "new", "p-" & template, "--template=" & template ], { cwd : work } )
+					for ( var file in directoryList( work & "/p-" & template, true, "path" ) ) {
+						if ( !fileExists( file ) ) {
+							continue
+						}
+						var text = fileRead( file, "utf-8" )
+						expect( text ).notToInclude( dash )
+						if ( reFind( "\.(bx|bxm|bxs)$", file ) && !findNoCase( "/themes/", file ) ) {
+							expect( reFind( ";[ \t]*(\n|$)", text ) ).toBe( 0, "#file# has a semicolon at the end of a line" )
+						}
+					}
+				}
+			} );
+
+			it( "gives a golden screen that the app draws", () => {
+				Cli::run( [ "new", "golden", "--template=counter" ], { cwd : work } )
+				var golden = fileRead( work & "/golden/tests/golden/start.txt", "utf-8" )
+				expect( golden ).toInclude( "golden" )
+				expect( golden ).toInclude( "Count" )
+			} );
+
+			it( "refuses to write into a folder that has files, and --force writes", () => {
+				directoryCreate( work & "/taken" )
+				fileWrite( work & "/taken/keep.txt", "mine" )
+				var refused = Cli::run( [ "new", "taken", "--template=counter" ], { cwd : work } )
+				expect( refused.exit ).toBe( 1 )
+				expect( refused.out ).toInclude( "is not empty" )
+				expect( fileRead( work & "/taken/keep.txt" ) ).toBe( "mine" )
+				var forced = Cli::run( [ "new", "taken", "--template=counter", "--force" ], { cwd : work } )
+				expect( forced.exit ).toBe( 0, forced.out )
+				expect( fileExists( work & "/taken/Launcher.bx" ) ).toBeTrue()
+				expect( fileRead( work & "/taken/keep.txt" ) ).toBe( "mine" )
+			} );
+
+			it( "replaces the files of the scaffold with --force, and refuses without it", () => {
+				Cli::run( [ "new", "again", "--template=counter" ], { cwd : work } )
+				fileWrite( work & "/again/Launcher.bx", "edited" )
+				var refused = Cli::run( [ "new", "again", "--template=counter" ], { cwd : work } )
+				expect( refused.exit ).toBe( 1 )
+				expect( fileRead( work & "/again/Launcher.bx" ) ).toBe( "edited" )
+				var forced = Cli::run( [ "new", "again", "--template=counter", "--force" ], { cwd : work } )
+				expect( forced.exit ).toBe( 0, forced.out )
+				expect( fileRead( work & "/again/Launcher.bx" ) ).notToBe( "edited" )
+			} );
+
+			it( "refuses without a terminal when nothing says what to make", () => {
+				var result = Cli::run( [ "new", "nothing" ], { cwd : work, _tty : false } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "no terminal" )
+				expect( directoryExists( work & "/nothing" ) ).toBeFalse()
+			} );
+
+			it( "makes a blank app with --yes and no terminal", () => {
+				var result = Cli::run( [ "new", "plain", "--yes" ], { cwd : work, _tty : false } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( fileExists( work & "/plain/models/Greeting.bx" ) ).toBeTrue()
+			} );
+
+			it( "asks for the name and the template with plain prompts in a terminal", () => {
+				var result = Cli::run( [ "new", "asked" ], { cwd : work, _interactive : true, _answers : [ "Trail", "todo" ] } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( fileRead( work & "/asked/box.json" ) ).toInclude( "Trail" )
+				expect( fileExists( work & "/asked/models/Todos.bx" ) ).toBeTrue()
+			} );
+
+			it( "stops when the answers run out", () => {
+				var result = Cli::run( [ "new", "short" ], { cwd : work, _interactive : true, _answers : [] } )
+				expect( result.exit ).toBe( 1 )
+				expect( directoryExists( work & "/short" ) ).toBeFalse()
+			} );
+
+			it( "refuses a template that does not exist, two sources, and a bad name", () => {
+				expect( Cli::run( [ "new", "x", "--template=nope" ], { cwd : work } ).exit ).toBe( 1 )
+				expect( Cli::run( [ "new", "x", "--template=counter", "--repo=a/b" ], { cwd : work } ).exit ).toBe( 1 )
+				var bad = Cli::run( [ "new", "x", "--template=counter", "--name=1bad" ], { cwd : work } )
+				expect( bad.exit ).toBe( 1 )
+				expect( directoryExists( work & "/x" ) ).toBeFalse()
+			} );
+
+			it( "takes an app from a repository archive, with no network", () => {
+				var zip = makeArchive( work )
+				var asked = []
+				var download = ( url, path ) => {
+					asked.append( url )
+					fileCopy( zip, path )
+					return { status : 200 }
+				}
+				var result = Cli::run( [ "new", "fromrepo", "--repo=acme/habits@v1" ], { cwd : work, _download : download } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( asked[ 1 ] ).toInclude( "acme/habits" )
+				expect( asked[ 1 ] ).toInclude( "v1" )
+				expect( fileExists( work & "/fromrepo/config/Tui.bx" ) ).toBeTrue()
+			} );
+
+			it( "refuses a repository that holds no bx-tui app, and a failed download", () => {
+				var empty = work & "/emptysrc"
+				directoryCreate( empty & "/pkg", true, true )
+				fileWrite( empty & "/pkg/readme.txt", "no app" )
+				compress( "zip", empty, work & "/none.zip", false )
+				var result = Cli::run( [ "new", "noapp", "--repo=acme/none" ], { cwd : work, _download : ( url, path ) => { fileCopy( work & "/none.zip", path ); return { status : 200 } } } )
+				expect( result.exit ).toBe( 1 )
+				expect( directoryExists( work & "/noapp" ) ).toBeFalse()
+				var down = Cli::run( [ "new", "gone", "--repo=acme/gone" ], { cwd : work, _download : ( url, path ) => { return { status : 404 } } } )
+				expect( down.exit ).toBe( 2 )
+				expect( Cli::run( [ "new", "bad", "--repo=not a repo" ], { cwd : work } ).exit ).toBe( 1 )
+			} );
+
+			it( "takes an app from ForgeBox with a fake ForgeBox", () => {
+				var zip = makeArchive( work, "flat" )
+				var forgeBox = new bxModules.bxtui.cli.support.ForgeBoxClient()
+				forgeBox.setEntryCaller( ( slug ) => { return { status : 200, body : { error : false, data : { slug : slug, latestVersion : { downloadURL : "https://example.test/#slug#.zip" } } } } } )
+				forgeBox.setDownloadCaller( ( url, path ) => { fileCopy( zip, path ); return { status : 200 } } )
+				var result = Cli::run( [ "new", "fromforge", "--forgebox=my-tui-app" ], { cwd : work, _forgeBox : forgeBox } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( fileExists( work & "/fromforge/config/Tui.bx" ) ).toBeTrue()
+				var missing = new bxModules.bxtui.cli.support.ForgeBoxClient()
+				missing.setEntryCaller( ( slug ) => { return { status : 404, body : { error : true } } } )
+				var none = Cli::run( [ "new", "nopkg", "--forgebox=nothing-here" ], { cwd : work, _forgeBox : missing } )
+				expect( none.exit ).toBe( 1 )
+				expect( none.out ).toInclude( "not found" )
+			} );
+
+		} );
+
+		describe( "the templates are the examples", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "ships a bundle that matches examples/", () => {
+				expect( CliBundle::drift() ).toBe( [] )
+			} );
+
+			it( "draws the first screen of the example for each template", () => {
+				var sizes = { counter : [ 80, 24 ], dashboard : [ 100, 30 ], todo : [ 80, 24 ], wizard : [ 100, 30 ] }
+				for ( var template in [ "counter", "dashboard", "todo", "wizard" ] ) {
+					var size = new bxModules.bxtui.cli.Scaffolder().sizeOf( template )
+					var name = uCase( left( template, 1 ) ) & mid( template, 2, 20 )
+					var exampleApp = Showcase::make( template, size.width, size.height )
+					exampleApp.run( "main" )
+					var wanted = exampleApp.terminal().engine().toText( true )
+					Cli::run( [ "new", "t-" & template, "--template=" & template, "--name=" & name ], { cwd : work } )
+					var scaffolded = new bxModules.bxtui.cli.AppHost().make( work & "/t-" & template, { engine : "memory", width : size.width, height : size.height, environment : "test" } )
+					scaffolded.run( "main" )
+					var shown = scaffolded.terminal().engine().toText( true )
+					// the title is the name of the app, so the first row differs; every other row is the example
+					expect( listFirst( shown, char( 10 ) ) ).toInclude( name )
+					expect( listRest( shown, char( 10 ) ) ).toBe( listRest( wanted, char( 10 ) ), "the #template# template draws a different first screen than its example" )
+				}
+			} );
+
+			it( "has an example for every template that is not blank", () => {
+				var scaffolder = new bxModules.bxtui.cli.Scaffolder()
+				for ( var template in scaffolder.templates() ) {
+					if ( template.name != "blank" ) {
+						expect( directoryExists( CliBundle::root() & "/examples/" & template.example ) ).toBeTrue()
+					}
+				}
+			} );
+
+		} );
+	}
+
+}

@@ -1,34 +1,65 @@
-█▓▒▒░░░ TestBox v7.2.2+23 ░░░▒▒▓█
+█▓▒▒░░░ TestBox v7.3.0+24 ░░░▒▒▓█
 _____________________________________________________________
  
-√src.test.bx.specs.DocsSpec (3053 ms)
-[Passed: 12] [Failed: 0] [Errors: 0] [Skipped: 0] [Suites/Specs: 2/12]
+√src.test.bx.specs.BufferSpec (249 ms)
+[Passed: 36] [Failed: 0] [Errors: 0] [Skipped: 0] [Suites/Specs: 9/36]
  
-( √ ) DocBox coverage 
-    ( √ ) finds a function, a property and a class without a comment (229 ms) 
-    ( √ ) accepts a comment with annotations between it and the declaration (7 ms) 
-    ( √ ) does not accept a plain block comment (7 ms) 
-    ( √ ) maps every source folder in bxsites.yaml so the API reference has a page for it (7 ms) 
-    ( √ ) finds no class, property or function in src/main/bx without a DocBox comment (1530 ms) 
-( √ ) Documentation pages 
-    ( √ ) finds a broken link (57 ms) 
-    ( √ ) reports a link to a page that does not exist (14 ms) 
-    ( √ ) has no relative link that does not resolve (1072 ms) 
-    ( √ ) gives every page a title, an order and a summary (43 ms) 
-    ( √ ) maps every function of TuiKit in the migration guide (4 ms) 
-    ( √ ) lists every guide on the guide index (5 ms) 
-    ( √ ) lists every reference, help and project page on the index of its section (8 ms) 
+( √ ) Buffer 
+    ( √ ) basics 
+        ( √ ) reports its size (51 ms) 
+        ( √ ) starts with blank cells (5 ms) 
+        ( √ ) knows which positions are inside (4 ms) 
+        ( √ ) throws BufferBounds when reading outside (5 ms) 
+        ( √ ) throws BufferBounds when setting outside (12 ms) 
+        ( √ ) throws BufferBounds when reading a row outside (4 ms) 
+    ( √ ) restyle 
+        ( √ ) merges a style into part of a row and keeps the symbols (10 ms) 
+        ( √ ) gives the right half of a wide symbol the style of its left half (8 ms) 
+        ( √ ) leaves a right half alone when its left half is outside the part (5 ms) 
+        ( √ ) ignores a row or a part outside the grid (4 ms) 
+    ( √ ) writeColumn 
+        ( √ ) writes one symbol down a column (5 ms) 
+        ( √ ) skips rows and columns outside the grid (4 ms) 
+        ( √ ) keeps wide symbols whole on the rows it crosses (6 ms) 
+    ( √ ) write 
+        ( √ ) returns the columns written (11 ms) 
+        ( √ ) clips at the right edge (5 ms) 
+        ( √ ) clips at the left edge (4 ms) 
+        ( √ ) writes nothing on a row outside the grid (3 ms) 
+        ( √ ) applies the style to the cells it writes only (3 ms) 
+    ( √ ) wide characters 
+        ( √ ) stores the symbol in the left cell and a continuation in the right (5 ms) 
+        ( √ ) does not draw a wide character that does not fit (5 ms) 
+        ( √ ) blanks the visible half of a wide character cut by the left edge (5 ms) 
+        ( √ ) blanks the left half when the right half is overwritten (4 ms) 
+        ( √ ) blanks the right half when the left half is overwritten (4 ms) 
+        ( √ ) blanks the other half when plain text covers half of a wide symbol (5 ms) 
+        ( √ ) writes plain text over a row again after a fill of the whole row (10 ms) 
+        ( √ ) keeps wide symbols whole in a copy (5 ms) 
+        ( √ ) turns a wide cell in the last column into a blank (4 ms) 
+        ( √ ) refuses a continuation cell on its own (3 ms) 
+    ( √ ) fill and clear 
+        ( √ ) fills a Rect (5 ms) 
+        ( √ ) clips the Rect to the buffer (4 ms) 
+        ( √ ) ignores a Rect that is fully outside (3 ms) 
+        ( √ ) clears every cell (3 ms) 
+    ( √ ) resize 
+        ( √ ) keeps content and adds blanks when it grows (4 ms) 
+        ( √ ) drops content when it shrinks (3 ms) 
+        ( √ ) blanks a wide symbol cut by the new edge (4 ms) 
+    ( √ ) copy 
+        ( √ ) is independent of the original (5 ms) 
  
  
 =================================================================================
 Final Stats
 =================================================================================
  
-[Passed: 12] [Failed: 0] [Errors: 0] [Skipped: 0] [Bundles/Suites/Specs: 1/2/12]
+[Passed: 36] [Failed: 0] [Errors: 0] [Skipped: 0] [Bundles/Suites/Specs: 1/9/36]
  
-TestBox:        v7.2.2+23
-Duration:       4100 ms
-CFML Engine:    BoxLang 1.19.0+67
+TestBox:        v7.3.0+24
+Duration:       599 ms
+CFML Engine:    BoxLang 1.20.1+69
 Labels:         None
  
 √ Passed    - Skipped    !! Exception/Error    X Failure

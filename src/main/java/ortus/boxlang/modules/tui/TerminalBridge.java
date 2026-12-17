@@ -88,6 +88,9 @@ public final class TerminalBridge implements AutoCloseable {
 		ClassLoader		previous	= useModuleLoader();
 		try {
 			backend = new JLineBackend();
+		} catch ( LinkageError e ) {
+			// the JLine natives could not be bound, see isInteractive()
+			throw new IllegalStateException( "The terminal library could not be loaded: " + e, e );
 		} finally {
 			Thread.currentThread().setContextClassLoader( previous );
 		}
@@ -130,17 +133,45 @@ public final class TerminalBridge implements AutoCloseable {
 	/**
 	 * Whether the process is attached to a real terminal.
 	 *
-	 * @return True for a real terminal, false for a pipe, a file, CI or a dumb terminal
+	 * Creating a JLine terminal can fail with an {@link Error}, not only with an exception. The case that matters is
+	 * an {@link UnsatisfiedLinkError} when the JNI natives of JLine cannot be bound (for example a relocated
+	 * {@code org.jline.nativ} class on Windows). That means "no usable terminal", so it answers false instead of
+	 * killing startup. Only {@link LinkageError} is caught: an {@link OutOfMemoryError} or {@link ThreadDeath} is
+	 * never swallowed.
+	 *
+	 * @return True for a real terminal, false for a pipe, a file, CI, a dumb terminal or a terminal that cannot be created
 	 */
 	public static boolean isInteractive() {
 		ClassLoader previous = useModuleLoader();
-		try ( Terminal terminal = TerminalBuilder.builder().system( true ).dumb( true ).build() ) {
-			return ! ( terminal instanceof DumbTerminal ) && !Terminal.TYPE_DUMB.equals( terminal.getType() );
-		} catch ( IOException | RuntimeException e ) {
-			return false;
+		try {
+			return isInteractive( () -> TerminalBuilder.builder().system( true ).dumb( true ).build() );
 		} finally {
 			Thread.currentThread().setContextClassLoader( previous );
 		}
+	}
+
+	/**
+	 * The testable part of {@link #isInteractive()}: the terminal is created by the factory.
+	 *
+	 * @param factory Creates the terminal, may throw what JLine throws
+	 *
+	 * @return True for a real terminal, false when it is dumb or cannot be created
+	 */
+	static boolean isInteractive( TerminalFactory factory ) {
+		try ( Terminal terminal = factory.create() ) {
+			return ! ( terminal instanceof DumbTerminal ) && !Terminal.TYPE_DUMB.equals( terminal.getType() );
+		} catch ( IOException | RuntimeException | LinkageError e ) {
+			return false;
+		}
+	}
+
+	/**
+	 * Creates a JLine terminal. A seam so tests can make creation fail.
+	 */
+	@FunctionalInterface
+	interface TerminalFactory {
+
+		Terminal create() throws IOException;
 	}
 
 	/**

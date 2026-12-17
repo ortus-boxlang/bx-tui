@@ -9,10 +9,10 @@ summary: Named styles that controls ask for, and how to add your own.
 A control never holds a color. It asks the theme for a token such as `button.focus` and gets a `Style`.
 
 ```boxlang
-themes = new bxModules.bxtui.core.Themes();
-themes.register( "midnight", { primary : "##7aa2f7", danger : "##f7768e", "button.focus" : { reverse : true } } );
-themes.extend( "tokyo", "midnight", { accent : "##bb9af7" } );
-theme = themes.get( "tokyo" );
+themes = new bxModules.bxtui.core.Themes()
+themes.register( "midnight", { primary : "##7aa2f7", danger : "##f7768e", "button.focus" : { reverse : true } } )
+themes.extend( "tokyo", "midnight", { accent : "##bb9af7" } )
+theme = themes.get( "tokyo" )
 ```
 
 A token is a color string (the foreground) or a struct with `fg`, `bg`, `bold`, `dim`, `italic`, `underline`, `reverse` and `strike`. In BoxLang source a hash inside a string is written `##`.

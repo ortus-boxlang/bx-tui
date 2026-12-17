@@ -14,14 +14,14 @@ expect( app.mode(), "fullscreen", "mode" );
 // auto gives a real engine only with a terminal attached, which is never the case in CI
 expect( listFindNoCase( "memory,tamboui,ratatui", tui().engine().name() ) > 0, true, "auto engine" );
 // tamboui exists on the JVM only
-if ( structKeyExists( server, "java" ) ) {
+if ( bxModules.bxtui.core.Runtime::isJvm() ) {
     expect( tui( engine = "tamboui" ).engine().name(), "tamboui", "tamboui on the JVM" );
 } else {
     expectError( () => tui( engine = "tamboui" ), "EngineUnavailableException", "tamboui on MatchBox" );
 }
 // ratatui exists on a MatchBox built with the tui feature only
 hasRatatui = false;
-if ( !structKeyExists( server, "java" ) ) {
+if ( !bxModules.bxtui.core.Runtime::isJvm() ) {
     try { createObject( "rust", "tui.TUI" ); hasRatatui = true; } catch ( any e ) {}
 }
 if ( hasRatatui ) {

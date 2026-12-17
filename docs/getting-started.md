@@ -1,17 +1,17 @@
 ---
 title: Getting Started
 order: 2
-summary: Build the module, draw a first screen, run an example on BoxLang and MatchBox, and run the tests.
+summary: Build the module, draw a first screen, run an example on the JVM and natively, and run the tests.
 ---
 
 # Getting started
 
-bx-tui is a module for BoxLang. The same code runs on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://github.com/ortus-boxlang/matchbox). Nothing is published yet, so you build the module from the repository.
+bx-tui is a module for BoxLang. The same code runs on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://matchbox.boxlang.io) (RUST). Nothing is published yet, so you build the module from the repository.
 
 ## Requirements
 
 - BoxLang 1.20 or later on the JVM (the declared minimum, the specs also pass on 1.19), with JDK 21 to build
-- Optional: a MatchBox binary, to run the same code natively. The real terminal engine of MatchBox needs a build with the `tui` feature; the memory engine needs nothing
+- Optional: a [MatchBox](https://matchbox.boxlang.io) binary, to run the same code natively. The real terminal engine of [MatchBox](https://matchbox.boxlang.io) needs a build with the `tui` feature; the memory engine needs nothing
 - Optional: `python3` on Linux or macOS, for the [terminal pane](guides/terminal.md) and the [recorder tool](reference/bxtui-record.md)
 
 ## Build the module
@@ -32,7 +32,7 @@ ln -s "$PWD/build/module" /tmp/bxhome/modules/bxtui
 export BOXLANG_HOME=/tmp/bxhome
 ```
 
-**On MatchBox** pass the folder with `--module`:
+**On [MatchBox](https://matchbox.boxlang.io)** pass the folder with `--module`:
 
 ```bash
 matchbox --module build/module script.bxs
@@ -43,15 +43,15 @@ matchbox --module build/module script.bxs
 `tui()` is the one global function. It starts a session on the right engine: the real terminal when one is attached, otherwise the memory engine, which is what tests use. Save this as `hello.bxs`:
 
 ```boxlang
-import bxModules.bxtui.core.Style;
-import bxModules.bxtui.core.Color;
+import bxModules.bxtui.core.Style
+import bxModules.bxtui.core.Color
 
-session = tui();
-result = session.run(
+app = tui()
+result = app.run(
 	( frame ) => frame.write( 2, 1, "Hello from bx-tui. Press q.", new Style().bold().foreground( Color::named( "green" ) ) ),
 	( event ) => event.type() == "key" && event.keyName() == "q" ? "quit" : ""
-);
-println( "stopped: " & result.reason );
+)
+println( "stopped: " & result.reason )
 ```
 
 ```bash
@@ -66,17 +66,17 @@ The view function draws into a `Buffer` each frame. The event function sees ever
 A screen is usually a tree of controls. Draw one without a terminal and read it back as text:
 
 ```boxlang
-import bxModules.bxtui.core.Elements;
-import bxModules.bxtui.core.Interaction;
-import bxModules.bxtui.core.Buffer;
+import bxModules.bxtui.core.Elements
+import bxModules.bxtui.core.Interaction
+import bxModules.bxtui.core.Buffer
 
 root = Elements::make( "panel", { title : "Hello", border : "rounded" }, [
 	Elements::make( "label", { text : "Count: 3", height : 1 } ),
 	Elements::make( "button", { label : "Add", height : 1 } )
-] );
-frame = new Buffer( 24, 5 );
-new Interaction( root ).draw( frame );
-println( frame.toText( true ) );
+] )
+frame = new Buffer( 24, 5 )
+new Interaction( root ).draw( frame )
+println( frame.toText( true ) )
 ```
 
 ```text
@@ -94,8 +94,8 @@ Write the same tree as tags in a view and the app folder takes care of models, a
 Nine small apps live in `examples/`: a counter, a todo list, a dashboard, a wizard, a terminal pane, a chat, a settings screen, a system monitor (bxtop) and a minesweeper game. Each runs on both runtimes:
 
 ```bash
-boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
 ```
 
 See [Examples](guides/examples.md) for what each shows. Press `ctrl+c` to leave any app.

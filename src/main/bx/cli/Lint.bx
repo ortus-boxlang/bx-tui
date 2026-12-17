@@ -1,0 +1,47 @@
+/**
+ * `lint` checks an app without drawing it: every `.bxm` view, layout and component compiles with `ViewCompiler`, every view
+ * builds, every key of the keymap and every `x-on` target of a tag is an action that a handler has, and the theme files are valid.
+ * It prints `file:line: message` for each problem, and exits with 1 when there is one. See Linter for the rules.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "lint",
+			group : "BUILD & RUN",
+			position : 4,
+			description : "Check the views, keys and actions of the app",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "json", description : "Print the problems as JSON." }
+			],
+			examples : [ "lint", "lint habits --json" ],
+			note : "Exit code 1 when a problem is found."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, problems }
+	 */
+	function handle() {
+		var folder = resolvePath( firstArgument() )
+		var report = ""
+		try {
+			report = new bxModules.bxtui.cli.Linter().check( folder )
+		} catch ( BxTui.NoApp e ) {
+			return fail( e.message )
+		}
+		var text = function() {
+			var out = report.problems.map( p => "#p.file#:#p.line#: #p.message#" )
+			out.append( report.problems.len() ? "#report.problems.len()# problem#report.problems.len() == 1 ? '' : 's'# in #report.views# templates, #report.keys# keys and #report.targets# targets." : "No problems: #report.views# templates, #report.keys# keys and #report.targets# action targets checked." )
+			return out.toList( char( 10 ) )
+		}
+		var result = asJson( { ok : !report.problems.len(), problems : report.problems, views : report.views, keys : report.keys, targets : report.targets }, text, { problems : report.problems } )
+		result.exitCode = report.problems.len() ? 1 : 0
+		return result
+	}
+
+}

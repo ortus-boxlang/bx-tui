@@ -11,8 +11,8 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh m
 From the root of the repository, with the module installed or built (`build/module`):
 
 ```bash
-boxlang examples/minesweeper/run.bxs
-matchbox --module build/module examples/minesweeper/run.bxs
+boxlang examples/minesweeper/Launcher.bx
+matchbox --module build/module examples/minesweeper/Launcher.bx
 ```
 
 Without a terminal (a pipe, CI) the example draws one frame on the memory engine and prints it.
@@ -30,6 +30,7 @@ Sound needs the bx-audio module (`install-bx-module bx-audio`). bx-tui does not 
 | `BXMINES_LEVEL` | `easy` | `easy` (9 by 9, 10 mines), `medium` (16 by 16, 40), `hard` (16 by 30, 99) |
 | `BXMINES_SEED` | `0` | Seed of the mines. `0` gives a new field each game; any other number gives the same field every time |
 | `BXMINES_SOUND` | `speakers` | `speakers`, `memory` (plays to nothing, for tests), `off` |
+| `BXMINES_ENGINE` | `auto` | The terminal engine. `memory` prints one frame |
 
 ## What it shows
 
@@ -43,7 +44,7 @@ Sound needs the bx-audio module (`install-bx-module bx-audio`). bx-tui does not 
 | LED digits | `lib/Digits.bx` | Seven segment digits in three rows of text |
 | Timers | `handlers/Mines.bx` `start` | `context.every()` redraws the clock once a second while a game runs |
 | Theme | `themes/minefield.json` | Checkerboard tiles, a neon color for each number, the cursor and the LED counters are tokens |
-| Run on both | `Example.bx`, `run.bxs` | MatchBox only creates classes it saw at compile time, so `Example.factory` names them |
+| Run on both | `Example.bx`, `Launcher.bx` | MatchBox only creates classes it saw at compile time, so `Example.factory` names them |
 
 ## Keys
 

@@ -1,0 +1,44 @@
+# The tour of the todo example. bin/bxtui-record-examples.bxs plays it into docs/assets/recordings/todo.cast.
+title bx-tui todo example
+size 72 22
+set toast 2500
+wait 1500
+pace 400
+# move, check and uncheck
+key down
+key enter
+key down
+key enter
+wait 600
+key enter
+# hide the finished tasks and show them again
+key h
+wait 1200
+key h
+wait 500
+# a new task through the form
+key n
+wait 600
+type Record the tours
+wait 500
+key tab
+key enter
+wait 500
+key down down enter
+wait 700
+key tab
+key enter
+wait 1800
+# delete asks first
+key d
+wait 1200
+key y
+wait 1500
+# save, and the palette
+key s
+wait 1500
+key ctrl+p
+type task
+wait 1200
+key escape
+wait 1500

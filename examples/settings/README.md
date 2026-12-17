@@ -9,8 +9,8 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh s
 ## Run
 
 ```text
-boxlang examples/settings/run.bxs
-matchbox --module build/module examples/settings/run.bxs
+boxlang examples/settings/Launcher.bx
+matchbox --module build/module examples/settings/Launcher.bx
 ```
 
 At a terminal it opens the full screen app. With no terminal (a pipe, CI) it draws one frame on the memory engine and prints it.

@@ -104,6 +104,10 @@ class {
 			}
 			variables.stamps[ file ] = stamp;
 		}
+		// the renderer looks at its files at most every half second, so it is told to read them again now
+		if ( arrayLen( changed ) ) {
+			variables.renderer.reset();
+		}
 		if ( !isNull( variables.themeFiles ) ) {
 			for ( var file in variables.themeFiles.files() ) {
 				var stamp = variables.themeFiles.stampOf( file );

@@ -1,7 +1,7 @@
 ---
 title: Examples
 order: 17
-summary: Nine small apps that run on BoxLang and MatchBox, what each one shows and how it is built.
+summary: Nine small apps that run on the JVM and as native binaries, what each one shows and how it is built.
 ---
 
 # Examples
@@ -24,22 +24,23 @@ The readmes live in the repository, next to the code, so they are linked to GitH
 
 ## Run one
 
-From the repository root, with the module built (see [Getting started](../getting-started.md)):
+With the module built (see [Getting started](../getting-started.md)). The `bxtop` and `minesweeper` examples have dotted class names, so run those from the repository root:
 
 ```bash
-BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/run.bxs
-matchbox --module build/module examples/counter/run.bxs
+BOXLANG_HOME=/tmp/bxhome boxlang examples/counter/Launcher.bx
+matchbox --module build/module examples/counter/Launcher.bx
 ```
 
-`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `minesweeper` example plays sound when the bx-audio module is installed and is silent without it. The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The MatchBox debug build draws slowly, about a second a frame.
+`BOXLANG_HOME` is the home with `modules/bxtui` pointing at `build/module`. The `bxtop` example reads the real machine on Linux and macOS (`BXTOP_PROVIDER=fake` shows seeded data on any system, `BXTOP_INTERVAL=0` samples only when `r` is pressed). The `terminal` example needs `python3` for the pseudo-terminal, as the [terminal pane](terminal.md) does. The `minesweeper` example plays sound when the bx-audio module is installed and is silent without it.
 
 ## How an example is built
 
-Every example has the same shape, the [app folder](conventions.md):
+Every example has the same shape, the [app folder](conventions.md), and it is the shape of a project made by `bxtui new`:
 
 | Path | Holds |
 | --- | --- |
-| `run.bxs` | Starts the app. It works with `boxlang` and with `matchbox --module build/module` |
+| `Launcher.bx` | The entry: a class with a `main( args )` method. It works with `boxlang`, with `matchbox --module build/module` and, compiled by `bxtui build`, as a native binary |
+| `Application.bx` | The settings of the application: its name, and later its mappings and datasources |
 | `config/Tui.bx` | Settings, theme and keymap |
 | `models/` | Reactive models |
 | `handlers/` | Actions, one method each |
@@ -66,7 +67,7 @@ Each example has a recording: an animated GIF, an MP4 video (H.264, plays in bro
 
 ## They are tested
 
-Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws the app in the memory engine at a fixed size and compares the screen with a golden file in `src/test/resources/golden/examples/<name>/`. A parity script, `src/test/bx/parity/example<name>.bxs`, does the same on MatchBox with a few frames. A change to a control that breaks an example fails the build. See [Testing](testing.md).
+Each example has a spec, `src/test/bx/specs/Example<Name>Spec.bx`, that draws the app in the memory engine at a fixed size and compares the screen with a golden file in `src/test/resources/golden/examples/<name>/`. A parity script, `src/test/bx/parity/example<name>.bxs`, does the same on [MatchBox](https://matchbox.boxlang.io) with a few frames. A change to a control that breaks an example fails the build. See [Testing](testing.md).
 
 ## Where to start
 

@@ -1,0 +1,151 @@
+/**
+ * What the `module` target knows about a project: how a module is named, how to tell a module project from a native one, and
+ * what a module must have before `bxtui build --target=module` zips it.
+ *
+ * A module project is a native project (the app folders and a `Launcher.bx` in the root) plus two files that make BoxLang load
+ * it as a module:
+ *
+ * ```text
+ * ModuleConfig.bx   this.mapping, this.dependencies = [ "bxtui" ] and main( args ), which calls the Launcher
+ * box.json          type boxlang-modules, the slug, boxlang.moduleName (the same as this.mapping), boxlang.executable
+ * ```
+ *
+ * The name of the module is its mapping: lower case letters and digits, starting with a letter, because BoxLang makes the module
+ * reachable as `bxModules.<mapping>` and `boxlang module:<mapping>` looks it up by that name. The classes of the app are reached
+ * through that mapping (`bxModules.habits.models.Habit`), so the mapping is the dotted root the Launcher gives to `Launch`.
+ */
+class {
+
+	static {
+		/** The module names that cannot be used: they are taken by modules that an app module depends on. */
+		RESERVED = [ "bxtui" ]
+	}
+
+	/**
+	 * Turns the name of an app into the mapping of its module: lower case, with everything that is not a letter or a digit
+	 * removed (`My-Habits` becomes `myhabits`).
+	 *
+	 * @name The name of the app.
+	 *
+	 * @return A struct { mapping, problem }. problem is an empty string when the mapping is fine, else the sentence that says why not.
+	 */
+	struct function mappingFor( required string name ) {
+		var mapping = lCase( reReplace( arguments.name, "[^A-Za-z0-9]", "", "all" ) )
+		var problem = ""
+		if ( !len( mapping ) ) {
+			problem = "[#arguments.name#] cannot name a module: a module name is made of lower case letters and digits, and there are none in it. Pass --name=<name>."
+		} else if ( !reFind( "^[a-z]", mapping ) ) {
+			problem = "[#arguments.name#] cannot name a module: the name of a module starts with a letter (it is also the name of a BoxLang mapping, bxModules.<name>). Pass --name=<name>."
+		} else if ( static.RESERVED.contains( mapping ) ) {
+			problem = "[#mapping#] is the name of the bx-tui module itself, so it cannot be the name of your module. Pass --name=<name>."
+		}
+		return { mapping : mapping, problem : problem }
+	}
+
+	/**
+	 * @name The name of the app.
+	 *
+	 * @return The slug of the package: lower case, with dashes where the name has underscores (`My_Habits` is `my-habits`).
+	 */
+	string function slugFor( required string name ) {
+		return lCase( reReplace( arguments.name, "_+", "-", "all" ) )
+	}
+
+	/**
+	 * @folder A project folder.
+	 *
+	 * @return Whether it is a module project: it has a ModuleConfig.bx.
+	 */
+	boolean function isModule( required string folder ) {
+		return fileExists( reReplace( arguments.folder, "/+$", "" ) & "/ModuleConfig.bx" )
+	}
+
+	/**
+	 * Reads what the module says about itself and checks that it can be zipped.
+	 *
+	 * @folder A project folder.
+	 *
+	 * @return A struct { problems, mapping, slug, version, executable }. problems is an array of sentences; it is empty when the module is complete.
+	 */
+	struct function inspect( required string folder ) {
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		var found = { problems : [], mapping : "", slug : "", version : "", executable : "" }
+		if ( !fileExists( base & "/ModuleConfig.bx" ) ) {
+			found.problems.append( "There is no ModuleConfig.bx in [#base#]. It makes the folder a BoxLang module: `bxtui new --target=module` writes one." )
+			return found
+		}
+		var config = fileRead( base & "/ModuleConfig.bx", "utf-8" )
+		var mapping = valueOf( config, "this\.mapping" )
+		var version = valueOf( config, "this\.version" )
+		if ( !len( mapping ) ) {
+			found.problems.append( "ModuleConfig.bx has no this.mapping. It is the name of the module: this.mapping = ""habits""." )
+		} else if ( !reFind( "^[a-z][a-z0-9]*$", mapping ) ) {
+			found.problems.append( "this.mapping in ModuleConfig.bx is [#mapping#]: a module name is made of lower case letters and digits, and starts with a letter." )
+		}
+		if ( !fileExists( base & "/Launcher.bx" ) ) {
+			found.problems.append( "There is no Launcher.bx in [#base#]. ModuleConfig.main() calls it." )
+		}
+		if ( !len( new AppHost().find( base ) ) ) {
+			found.problems.append( "There is no app in [#base#]: expected config/Tui.bx, handlers/ or views/ next to the Launcher.bx." )
+		}
+		found.mapping = mapping
+		found.version = version
+		if ( !fileExists( base & "/box.json" ) ) {
+			found.problems.append( "There is no box.json in [#base#]. ForgeBox and `bx-module install` read the name, the version and the command from it." )
+			return found
+		}
+		var box = {}
+		try {
+			box = jsonDeserialize( fileRead( base & "/box.json", "utf-8" ) )
+		} catch ( any e ) {
+			found.problems.append( "box.json is not valid JSON: #e.message#" )
+			return found
+		}
+		found.slug = box.slug ?: ""
+		var boxVersion = box.version ?: ""
+		var runtime = box.boxlang ?: {}
+		found.executable = runtime.executable ?: ""
+		if ( ( box.type ?: "" ) != "boxlang-modules" ) {
+			found.problems.append( "box.json has type [#box.type ?: ''#]: a module has the type boxlang-modules." )
+		}
+		if ( !len( found.slug ) ) {
+			found.problems.append( "box.json has no slug. It names the package and the zip." )
+		} else if ( !reFind( "^[a-z0-9][a-z0-9._-]*$", found.slug ) ) {
+			found.problems.append( "The slug [#found.slug#] in box.json is not a good package name: use lower case letters, digits, dashes, dots and underscores." )
+		}
+		if ( !len( boxVersion ) ) {
+			found.problems.append( "box.json has no version." )
+		} else if ( len( version ) && version != boxVersion ) {
+			found.problems.append( "ModuleConfig.bx says version [#version#] and box.json says [#boxVersion#]. Make them the same." )
+		}
+		found.version = len( boxVersion ) ? boxVersion : version
+		if ( len( mapping ) && ( runtime.moduleName ?: "" ) != mapping ) {
+			found.problems.append( "boxlang.moduleName in box.json is [#runtime.moduleName ?: ''#] and this.mapping in ModuleConfig.bx is [#mapping#]. They must be the same: `boxlang module:<name>` looks the module up by it." )
+		}
+		if ( !len( found.executable ) ) {
+			found.problems.append( "box.json has no boxlang.executable. It is the command `bx-module install` makes for the module." )
+		}
+		var dependencies = box.dependencies ?: {}
+		if ( !dependencies.keyExists( "bx-tui" ) ) {
+			found.problems.append( "box.json does not list bx-tui in its dependencies, and the module needs it." )
+		}
+		if ( !reFind( "this\.dependencies\s*=\s*\[[^\]]*""bxtui""", config ) ) {
+			found.problems.append( "ModuleConfig.bx does not list bxtui in this.dependencies, so BoxLang may load the module before bx-tui." )
+		}
+		return found
+	}
+
+	/**
+	 * The text of a `this.<name> = "value"` line of a ModuleConfig.bx.
+	 *
+	 * @text The file.
+	 * @key The property, as a regular expression such as this\.mapping.
+	 *
+	 * @return The value, or an empty string.
+	 */
+	private string function valueOf( required string text, required string key ) {
+		var found = reFind( "(?m)^\s*" & arguments.key & "\s*=\s*""([^""]*)""", arguments.text, 1, true )
+		return found.pos.len() > 1 && found.pos[ 2 ] > 0 ? mid( arguments.text, found.pos[ 2 ], found.len[ 2 ] ) : ""
+	}
+
+}

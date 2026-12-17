@@ -52,7 +52,9 @@ class {
 	}
 
 	/**
-	 * The processes in order. The array that goes in is not changed.
+	 * The processes in order. The array that goes in is not changed. The order is the one compare() gives, but each process
+	 * gets one text key and listSort() sorts the keys, which both runtimes do natively: an array sort calls back into the
+	 * runtime for each comparison, about 50 milliseconds for the 500 processes of a Mac on MatchBox.
 	 *
 	 * @rows The processes.
 	 * @key  The sort key.
@@ -61,14 +63,48 @@ class {
 	 * @return A new array with the same structs.
 	 */
 	static function order( required array rows, required string key, required boolean desc ) {
-		var sorted = [];
-		for ( var row in arguments.rows ) {
-			sorted.append( row );
+		var count = arrayLen( arguments.rows );
+		var keys  = [];
+		for ( var n = 1; n <= count; n++ ) {
+			keys.append( Rank::sortKey( arguments.rows[ n ], arguments.key, arguments.desc ) & numberFormat( n, "0000000" ) );
 		}
-		var key  = arguments.key;
-		var desc = arguments.desc;
-		sorted.sort( ( a, b ) => Rank::compare( a, b, key, desc ) );
+		var nl     = char( 10 );
+		keys       = listToArray( listSort( keys.toList( nl ), "text", "asc", nl ), nl );
+		var sorted = [];
+		// a name in descending order is sorted ascending and read backwards, see sortKey()
+		var backwards = arguments.desc && arguments.key == "name";
+		for ( var n = 1; n <= count; n++ ) {
+			var k = keys[ backwards ? count - n + 1 : n ];
+			sorted.append( arguments.rows[ right( k, 7 ) + 0 ] );
+		}
 		return sorted;
+	}
+
+	/**
+	 * The text that sorts a process in place with a plain text sort, ascending. A number is padded to 15 digits, and
+	 * subtracted from 15 nines for descending order. The pid comes last so that a tie goes to the lower pid. A name cannot
+	 * be turned around, so for a descending name the pid is turned around instead and order() reads the result backwards.
+	 *
+	 * @row  A process.
+	 * @key  The sort key: cpu, mem, pid or name.
+	 * @desc True for descending order.
+	 *
+	 * @return The key text.
+	 */
+	private static function sortKey( required struct row, required string key, required boolean desc ) {
+		var top = 999999999999999;
+		var pid = max( 0, round( arguments.row.pid ) );
+		if ( arguments.key == "name" ) {
+			// a line break would split the key in listSort()
+			return lCase( replace( arguments.row.name, char( 10 ), " ", "all" ) ) & char( 1 ) & numberFormat( arguments.desc ? top - pid : pid, "000000000000000" );
+		}
+		var value = pid;
+		if ( arguments.key == "cpu" ) {
+			value = max( 0, round( arguments.row.cpu * 10 ) );
+		} else if ( arguments.key == "mem" ) {
+			value = max( 0, round( arguments.row.mem ) );
+		}
+		return numberFormat( arguments.desc ? top - value : value, "000000000000000" ) & numberFormat( pid, "000000000000000" );
 	}
 
 	/**
@@ -96,6 +132,12 @@ class {
 	 */
 	static function filter( required array rows, required string text ) {
 		var kept = [];
+		if ( !len( arguments.text ) ) {
+			for ( var row in arguments.rows ) {
+				kept.append( row );
+			}
+			return kept;
+		}
 		for ( var row in arguments.rows ) {
 			if ( Rank::matches( row, arguments.text ) ) {
 				kept.append( row );

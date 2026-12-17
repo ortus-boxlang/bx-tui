@@ -1,0 +1,118 @@
+/**
+ * The `.bvmrc` file of a native project: one line that says which [MatchBox](https://matchbox.boxlang.io) (RUST) builds it.
+ *
+ * ```text
+ * snapshot
+ * ```
+ *
+ * The line is one of:
+ *
+ * - a version, `1.0.0` (or a snapshot of one, `1.0.0-snapshot`): exactly that MatchBox
+ * - `latest`: the newest stable MatchBox
+ * - `snapshot`: the newest development MatchBox
+ *
+ * Blank lines and lines that start with `#` are ignored, a leading `v` on a version is ignored, and the words are not case
+ * sensitive. This class reads, checks and writes the file. It does not know where MatchBox is downloaded from (that is
+ * MatchBoxRelease) and it does not run anything.
+ *
+ * A module project has no `.bvmrc`: it is built by BoxLang, and the version it needs is the minimum version in its `box.json`.
+ */
+class {
+
+	static {
+		/** The name of the file, in the root of the project. */
+		FILE = ".bvmrc"
+		/** What `bxtui new` writes. `snapshot` until MatchBox 1.0.0 is published: the native build needs the class entry and the resource functions that the stable 0.13 release lacks. Change it here when 1.0.0 is out. */
+		DEFAULT = "snapshot"
+		/** The words that name a moving release. */
+		CHANNELS = [ "latest", "snapshot" ]
+	}
+
+	/**
+	 * @return The name of the file
+	 */
+	string function fileName() {
+		return static.FILE
+	}
+
+	/**
+	 * @return What a new native project is pinned to
+	 */
+	string function defaultValue() {
+		return static.DEFAULT
+	}
+
+	/**
+	 * @return What a line can say, as the sentence an error shows
+	 */
+	string function accepted() {
+		return "a version such as 1.0.0 (or 1.0.0-snapshot), or the word latest or snapshot"
+	}
+
+	/**
+	 * Reads the text of a `.bvmrc`.
+	 *
+	 * @text The text of the file.
+	 *
+	 * @return { valid, kind, value, problem }. kind is `version`, `channel` or `none` (when the text has no line). value is the
+	 * version without a leading v, or the channel word in lower case. problem is empty when valid.
+	 */
+	struct function parse( required string text ) {
+		var lines = []
+		for ( var line in listToArray( replace( arguments.text, char( 13 ), "", "all" ), char( 10 ), true ) ) {
+			var clean = trim( replace( line, char( 65279 ), "", "all" ) )
+			if ( len( clean ) && left( clean, 1 ) != "##" ) {
+				lines.append( clean )
+			}
+		}
+		if ( !lines.len() ) {
+			return { valid : false, kind : "none", value : "", problem : "it is empty: write #accepted()#" }
+		}
+		if ( lines.len() > 1 ) {
+			return { valid : false, kind : "none", value : "", problem : "it has #lines.len()# lines, and it is one line: write #accepted()#" }
+		}
+		var word = lCase( lines[ 1 ] )
+		if ( static.CHANNELS.contains( word ) ) {
+			return { valid : true, kind : "channel", value : word, problem : "" }
+		}
+		var version = reReplace( word, "^v", "" )
+		if ( reFind( "^[0-9]+\.[0-9]+\.[0-9]+(-snapshot)?$", version ) ) {
+			return { valid : true, kind : "version", value : version, problem : "" }
+		}
+		return { valid : false, kind : "none", value : "", problem : "[#left( lines[ 1 ], 40 )#] is not a MatchBox version: write #accepted()#" }
+	}
+
+	/**
+	 * Reads the `.bvmrc` of a project.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return { exists, valid, kind, value, problem, path }. A folder with no file is { exists: false }.
+	 */
+	struct function read( required string folder ) {
+		var path = reReplace( arguments.folder, "/+$", "" ) & "/" & static.FILE
+		if ( !fileExists( path ) ) {
+			return { exists : false, valid : false, kind : "none", value : "", problem : "", path : path }
+		}
+		var found = parse( fileRead( path, "utf-8" ) )
+		found.exists = true
+		found.path = path
+		return found
+	}
+
+	/**
+	 * @value What to pin: a version or a channel word.
+	 *
+	 * @return The text of the file: the value and a line break
+	 *
+	 * @throws BxTui.BadPin When the value is not one a `.bvmrc` can hold.
+	 */
+	string function render( required string value ) {
+		var found = parse( arguments.value )
+		if ( !found.valid ) {
+			throw( type = "BxTui.BadPin", message = "[#arguments.value#] cannot go in a .bvmrc: #found.problem#" )
+		}
+		return found.value & char( 10 )
+	}
+
+}

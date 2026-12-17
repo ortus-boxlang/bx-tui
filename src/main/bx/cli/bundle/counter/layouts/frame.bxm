@@ -1,0 +1,4 @@
+<bx:panel title="#settings.title#" border="rounded">
+	<bx:slot />
+	<bx:label text="up down  s step  r reset  t theme  ? keys  ctrl+p palette  q quit" height="1" style="muted" />
+</bx:panel>

@@ -1,0 +1,278 @@
+import bxModules.bxtui.cli.BaseVerb;
+
+/**
+ * Builds the bash, fish and PowerShell tab completion scripts of the `bxtui` command from what each verb says it is in its
+ * `meta()`, so they cannot drift away from the CLI. `tools/generate-completions.bxs` writes them to `completions/`;
+ * box.json's `boxlang.completions` points the module installer at the bash one, and all of them ship inside the module. zsh loads
+ * the bash script (see the `completions` verb). A spec fails when a file is out of date.
+ *
+ * The verbs, their descriptions, the flags, the flags that take a value and their choices all come from `meta()`. Only what no
+ * table knows is listed here: what follows a verb (a folder, a file or a few words).
+ */
+class {
+
+	static {
+		/** What each verb takes as its first word, when it is not a project folder. Missing verbs take a folder. */
+		POSITIONALS = {
+			"new" : { type : "none" },
+			"examples" : { type : "words", words : [ "counter", "dashboard", "todo", "wizard" ] },
+			"doctor" : { type : "none" },
+			"completions" : { type : "words", words : [ "bash", "zsh", "fish", "powershell" ] },
+			"add" : { type : "words", words : [ "model", "handler", "view", "layout", "component", "theme" ] },
+			"record" : { type : "path" },
+			"replay" : { type : "path" },
+			"agents" : { type : "words", words : [ "sync" ] },
+			"help" : { type : "verbs" }
+		}
+		/** The shells that have a script, in order. */
+		SHELL_LIST = [ "bash", "fish", "powershell" ]
+		/** The file each script is written to. */
+		FILE_NAMES = { "bash" : "bxtui.bash", "fish" : "bxtui.fish", "powershell" : "bxtui.ps1" }
+		/** A new line. */
+		NL = char( 10 )
+	}
+
+	/**
+	 * @return The shells that have a script
+	 */
+	static function shells() {
+		return static.SHELL_LIST
+	}
+
+	/**
+	 * @shell One of the shells.
+	 *
+	 * @return The file name of its script inside completions/
+	 */
+	static function fileName( required string shell ) {
+		return static.FILE_NAMES[ arguments.shell ]
+	}
+
+	/**
+	 * The completion script of one shell.
+	 *
+	 * @shell bash, fish or powershell.
+	 * @root The project root: where tools/templates/ is read from.
+	 *
+	 * @return The text of the script, with no trailing blank line.
+	 */
+	static function render( required string shell, required string root ) {
+		var model = static.buildModel()
+		var template = fileRead( arguments.root.reReplace( "[\\\/]+$", "" ) & "/tools/templates/" & arguments.shell & ".tpl", "utf-8" ).replace( char( 13 ), "", "all" )
+		switch ( arguments.shell ) {
+			case "bash": return static.bash( template, model )
+			case "fish": return static.fish( template, model )
+			case "powershell": return static.powershell( template, model )
+		}
+		throw( type = "BxTui.Completions", message = "Unknown shell [#arguments.shell#]. Use one of: #static.SHELL_LIST.toList( ', ' )#." )
+	}
+
+	/**
+	 * One entry per verb, sorted by name, and one for help.
+	 *
+	 * @return An array of { name, help, options : [ { name, flag, value, choices } ], positional : { type, words } }
+	 */
+	static function buildModel() {
+		var model = []
+		for ( var name in BaseVerb::verbNames().sort( "text" ) ) {
+			var definition = BaseVerb::definitionOf( name )
+			var options = []
+			for ( var option in definition.options.filter( o => !o.hidden ) ) {
+				options.append( { name : option.name, flag : listFirst( option.display, "=" ), value : option.takesValue, choices : option.choices } )
+			}
+			model.append( {
+				name : name,
+				help : static.shortHelp( definition.description ),
+				options : options.sort( ( a, b ) => compare( a.flag, b.flag ) ),
+				positional : static.POSITIONALS[ name ] ?: { type : "dir" }
+			} )
+		}
+		model.append( { name : "help", help : "Show the usage and the list of verbs", options : [], positional : static.POSITIONALS.help } )
+		return model
+	}
+
+	/**
+	 * @text A description.
+	 *
+	 * @return The description without backticks and cut at a readable length.
+	 */
+	private static function shortHelp( required string text ) {
+		var help = arguments.text.replace( "`", "", "all" ).reReplace( "\s+", " ", "all" ).trim()
+		if ( help.len() > 90 ) {
+			help = help.left( 90 ).reReplace( "\s+\S*$", "" ) & "..."
+		}
+		return help
+	}
+
+	/**
+	 * @items An array of words.
+	 *
+	 * @return The words separated by spaces.
+	 */
+	private static function words( required array items ) {
+		return arguments.items.toList( " " )
+	}
+
+	/**
+	 * The script of bash.
+	 *
+	 * @template The text of tools/templates/bash.tpl.
+	 * @model The model of buildModel().
+	 *
+	 * @return The script.
+	 */
+	private static function bash( required string template, required array model ) {
+		var t = char( 9 )
+		var flagCases = []
+		var valueCases = []
+		var positionalCases = []
+		for ( var verb in arguments.model ) {
+			var flags = []
+			for ( var option in verb.options ) {
+				flags.append( option.flag & ( option.value ? "=" : "" ) )
+				if ( option.choices.len() ) {
+					valueCases.append( t & t & t & '"#verb.name# #option.flag#") COMPREPLY=($(compgen -W "#static.words( option.choices )#" -- "$part")) ;;' )
+				} else if ( option.value && [ "dir", "output" ].contains( option.name ) ) {
+					valueCases.append( t & t & t & '"#verb.name# #option.flag#") COMPREPLY=($(compgen -#option.name == "dir" ? "d" : "f"# -- "$part")); compopt -o filenames 2>/dev/null ;;' )
+				}
+			}
+			if ( verb.name != "help" ) {
+				flagCases.append( t & t & t & '#verb.name#) flags="#static.words( flags )#" ;;' )
+			}
+			switch ( verb.positional.type ) {
+				case "dir":
+					positionalCases.append( t & t & '#verb.name#) COMPREPLY=($(compgen -d -- "$cur")); compopt -o filenames 2>/dev/null ;;' )
+					break
+				case "path":
+					positionalCases.append( t & t & '#verb.name#) COMPREPLY=($(compgen -f -- "$cur")); compopt -o filenames 2>/dev/null ;;' )
+					break
+				case "words":
+					positionalCases.append( t & t & '#verb.name#) COMPREPLY=($(compgen -W "#static.words( verb.positional.words )#" -- "$cur")) ;;' )
+					break
+				case "verbs":
+					positionalCases.append( t & t & '#verb.name#) COMPREPLY=($(compgen -W "$verbs" -- "$cur")) ;;' )
+					break
+			}
+		}
+		return static.fill( arguments.template, {
+			"VERBS" : static.words( arguments.model.map( v => v.name ) ),
+			"FLAG_CASES" : flagCases.toList( static.NL ),
+			"VALUE_CASES" : valueCases.toList( static.NL ),
+			"POSITIONAL_CASES" : positionalCases.toList( static.NL )
+		} )
+	}
+
+	/**
+	 * The script of fish.
+	 *
+	 * @template The text of tools/templates/fish.tpl.
+	 * @model The model of buildModel().
+	 *
+	 * @return The script.
+	 */
+	private static function fish( required string template, required array model ) {
+		var verbLines = []
+		var optionLines = []
+		for ( var verb in arguments.model ) {
+			verbLines.append( "complete -c $cmd -n __bxtui_needs_verb -a '#verb.name#' -d '#static.fishText( verb.help )#'" )
+			var condition = "'__bxtui_using_verb #verb.name#'"
+			for ( var option in verb.options ) {
+				var line = "complete -c $cmd -n #condition# -l #option.flag.reReplace( '^--', '' )#"
+				if ( option.choices.len() ) {
+					line &= " -x -a '#static.words( option.choices )#'"
+				} else if ( option.value && option.name == "dir" ) {
+					line &= " -x -a '(__fish_complete_directories)'"
+				} else if ( option.value ) {
+					line &= " -r"
+				}
+				optionLines.append( line )
+			}
+			switch ( verb.positional.type ) {
+				case "dir":
+					optionLines.append( "complete -c $cmd -n #condition# -a '(__fish_complete_directories)'" )
+					break
+				case "path":
+					optionLines.append( "complete -c $cmd -n #condition# -F" )
+					break
+				case "words":
+					optionLines.append( "complete -c $cmd -n #condition# -a '#static.words( verb.positional.words )#'" )
+					break
+				case "verbs":
+					optionLines.append( "complete -c $cmd -n #condition# -a '#static.words( arguments.model.map( v => v.name ) )#'" )
+					break
+			}
+		}
+		return static.fill( arguments.template, {
+			"VERBS" : verbLines.map( l => "    " & l ).toList( static.NL ),
+			"OPTIONS" : optionLines.map( l => "    " & l ).toList( static.NL )
+		} )
+	}
+
+	/**
+	 * @text A text for a single quoted fish string.
+	 *
+	 * @return The text, escaped.
+	 */
+	private static function fishText( required string text ) {
+		return arguments.text.replace( char( 92 ), char( 92 ) & char( 92 ), "all" ).replace( "'", char( 92 ) & "'", "all" )
+	}
+
+	/**
+	 * The script of PowerShell.
+	 *
+	 * @template The text of tools/templates/powershell.tpl.
+	 * @model The model of buildModel().
+	 *
+	 * @return The script.
+	 */
+	private static function powershell( required string template, required array model ) {
+		var t = char( 9 )
+		var verbLines = []
+		var optionLines = []
+		for ( var verb in arguments.model ) {
+			verbLines.append( t & t & "'#verb.name#' = '#static.psText( verb.help )#'" )
+			var items = []
+			for ( var option in verb.options ) {
+				var choices = option.choices.map( c => "'" & static.psText( c ) & "'" ).toList( ", " )
+				items.append( t & t & t & "@{ Name = '#static.psText( option.flag.reReplace( '^--', '' ) )#'; Value = $#option.value#; Choices = @(#choices#); Dir = $#option.value && option.name == 'dir' && !option.choices.len()# }" )
+			}
+			optionLines.append( t & t & "'#verb.name#' = @(" )
+			optionLines.append( items, true )
+			optionLines.append( t & t & ")" )
+			if ( verb.positional.type != "none" ) {
+				optionLines.append( t & t & "'#verb.name#:positional' = '#verb.positional.type#'" )
+			}
+			if ( verb.positional.type == "words" ) {
+				optionLines.append( t & t & "'#verb.name#:words' = @(" & verb.positional.words.map( w => "'" & static.psText( w ) & "'" ).toList( ", " ) & ")" )
+			}
+		}
+		return static.fill( arguments.template, {
+			"VERBS" : verbLines.toList( static.NL ),
+			"OPTIONS" : optionLines.toList( static.NL )
+		} )
+	}
+
+	/**
+	 * @text A text for a single quoted PowerShell string.
+	 *
+	 * @return The text, escaped.
+	 */
+	private static function psText( required string text ) {
+		return arguments.text.replace( "'", "''", "all" )
+	}
+
+	/**
+	 * @template A template.
+	 * @values A struct of marker name to text.
+	 *
+	 * @return The template with each @@NAME@@ replaced.
+	 */
+	private static function fill( required string template, required struct values ) {
+		var out = arguments.template
+		for ( var key in arguments.values ) {
+			out = out.replace( "@@" & key & "@@", arguments.values[ key ], "all" )
+		}
+		return out
+	}
+
+}

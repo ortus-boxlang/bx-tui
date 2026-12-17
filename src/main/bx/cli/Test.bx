@@ -1,0 +1,133 @@
+/**
+ * `test` runs the TestBox specs of an app (`tests/specs`) in this process, and the golden screens they compare.
+ *
+ * TestBox is looked for in the project (`testbox/`, installed by `box install`, or `lib/testbox/`) and then in the BoxLang
+ * mappings; when it is nowhere the command stops with exit code 2 and says how to install it. The specs of a scaffold build the app
+ * on the memory engine (see AppHost), so they need no terminal.
+ *
+ * `--update-golden` makes `Golden::check` write the screen instead of comparing, for every golden file the specs name, so
+ * a screen you changed on purpose becomes the new golden screen. Read the diff before you commit it.
+ *
+ * Exit code 0 when every spec passes, 1 when one fails or errors, 2 when TestBox is missing.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "test",
+			group : "BUILD & RUN",
+			position : 3,
+			description : "Run the specs and the golden screens",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "update-golden", description : "Write the golden screens instead of comparing with them." },
+				{ name : "json", description : "Print the result as JSON." }
+			],
+			examples : [ "test", "test --update-golden", "test habits --json" ],
+			note : "Specs are in tests/specs and extend testbox.system.BaseSpec. Install TestBox with `box install`."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, result }
+	 */
+	function handle() {
+		var folder = resolvePath( firstArgument() )
+		var specs = folder & "/tests/specs"
+		if ( !directoryExists( specs ) ) {
+			return fail( "There is no tests/specs folder in [#folder#]. `bxtui new` writes one; add specs there, written for TestBox." )
+		}
+		var located = locateTestBox( folder )
+		if ( !located.found ) {
+			return envFail( "TestBox is not installed. Run `box install` in [#folder#] (box.json lists it), or put TestBox in [#folder#/testbox]." )
+		}
+		var mappings = new bxModules.bxtui.cli.support.Mappings()
+		if ( len( located.folder ) ) {
+			mappings.register( "testbox", located.folder )
+		}
+		var name = "bxtuispecs_" & lCase( left( hash( specs, "MD5" ), 10 ) )
+		mappings.register( name, specs )
+		var system = createObject( "java", "java.lang.System" )
+		if ( isOptionSet( "update-golden" ) ) {
+			system.setProperty( "bxtui.updateGolden", "true" )
+		}
+		var results = ""
+		try {
+			results = new testbox.system.TestBox( directory = { mapping : name, recurse : true } ).runRaw()
+		} finally {
+			system.clearProperty( "bxtui.updateGolden" )
+		}
+		var summary = {
+			bundles : results.getTotalBundles(),
+			suites : results.getTotalSuites(),
+			specs : results.getTotalSpecs(),
+			passed : results.getTotalPass(),
+			failed : results.getTotalFail(),
+			errors : results.getTotalError(),
+			skipped : results.getTotalSkipped(),
+			failures : failuresOf( results )
+		}
+		var bad = summary.failed + summary.errors
+		var text = function() {
+			var out = [ "Bundles: #summary.bundles#, suites: #summary.suites#, specs: #summary.specs#", "Passed: #summary.passed#, failed: #summary.failed#, errors: #summary.errors#, skipped: #summary.skipped#" ]
+			for ( var failure in summary.failures ) {
+				out.append( "  [#failure.status#] #failure.suite# > #failure.spec#: #listFirst( failure.message, char( 10 ) )#" )
+			}
+			if ( isOptionSet( "update-golden" ) ) {
+				out.append( "Golden screens were written. Read the diff before you commit them." )
+			}
+			return out.toList( char( 10 ) )
+		}
+		var result = asJson( summary, text, { result : summary } )
+		result.exitCode = bad ? 1 : 0
+		return result
+	}
+
+	/**
+	 * Looks for TestBox: in the project, then where the runtime already finds it.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return A struct { found, folder }; folder is empty when the runtime already has a testbox mapping.
+	 */
+	private struct function locateTestBox( required string folder ) {
+		var wanted = trim( option( "_testbox", "" ) )
+		for ( var candidate in [ wanted, arguments.folder & "/testbox", arguments.folder & "/lib/testbox", getSystemSetting( "TESTBOX_HOME", "" ) ] ) {
+			if ( len( candidate ) && fileExists( candidate & "/system/BaseSpec.cfc" ) ) {
+				return { found : true, folder : candidate }
+			}
+		}
+		try {
+			createObject( "component", "testbox.system.BaseSpec" )
+			return { found : true, folder : "" }
+		} catch ( any e ) {
+			return { found : false, folder : "" }
+		}
+	}
+
+	/**
+	 * @results The TestBox results object.
+	 *
+	 * @return An array of { bundle, suite, spec, status, message } for every spec that failed or errored.
+	 */
+	private array function failuresOf( required results ) {
+		var found = []
+		for ( var bundle in arguments.results.getBundleStats() ) {
+			if ( ( bundle.globalException ?: "" ) != "" && isStruct( bundle.globalException ) ) {
+				found.append( { bundle : bundle.name, suite : "", spec : "", status : "Error", message : "The bundle could not run: " & ( bundle.globalException.message ?: "" ) } )
+			}
+			for ( var suite in bundle.suiteStats ) {
+				for ( var spec in suite.specStats ) {
+					if ( [ "Failed", "Error" ].contains( spec.status ) ) {
+						found.append( { bundle : bundle.name, suite : suite.name, spec : spec.name, status : spec.status, message : spec.status == "Error" ? ( spec.error.message ?: spec.failMessage ?: "" ) : ( spec.failMessage ?: "" ) } )
+					}
+				}
+			}
+		}
+		return found
+	}
+
+}

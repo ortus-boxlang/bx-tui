@@ -1,0 +1,12 @@
+/**
+ * The application settings of settings. The runtime reads this file when `Launcher.bx` starts, on the BoxLang JVM and in a
+ * native binary built with [MatchBox](https://matchbox.boxlang.io) (RUST).
+ */
+class {
+
+	this.name = "settings"
+
+	// Mappings and datasources are declared here (this.mappings, this.datasources) once MatchBox (RUST) honors them.
+	// Until then the app reaches its own classes by relative paths, such as new models.Settings().
+
+}

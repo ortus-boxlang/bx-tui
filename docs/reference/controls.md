@@ -6,7 +6,7 @@ summary: Every core control, its attributes, keys, mouse and actions.
 
 # Controls
 
-Every core control is a class in `src/main/bx/controls/`. An element is a struct `{ type, attributes, children }` and the type is the control name. The reference below is taken from the class comments, so it stays true to the code. Each control has a golden record in `src/test/resources/golden/controls/` that checks what it draws, its keys, its mouse and its disabled state on BoxLang and on MatchBox. See [testing](../guides/testing.md).
+Every core control is a class in `src/main/bx/controls/`. An element is a struct `{ type, attributes, children }` and the type is the control name. The reference below is taken from the class comments, so it stays true to the code. Each control has a golden record in `src/test/resources/golden/controls/` that checks what it draws, its keys, its mouse and its disabled state on BoxLang and on [MatchBox](https://matchbox.boxlang.io) (RUST). See [testing](../guides/testing.md).
 
 ## Common to every control
 
@@ -21,9 +21,9 @@ Every core control is a class in `src/main/bx/controls/`. An element is a struct
 Use `Interaction` to draw and to send events:
 
 ```boxlang
-ui = new bxModules.bxtui.core.Interaction( root, theme );
-ui.draw( frame );
-action = ui.handle( Event::key( "tab" ) );
+ui = new bxModules.bxtui.core.Interaction( root, theme )
+ui.draw( frame )
+action = ui.handle( Event::key( "tab" ) )
 ```
 
 ## Layout
@@ -254,7 +254,7 @@ The text area, number, masked and password inputs, slider, data grid, tree, date
 - Controls keep no state. `Interaction` keeps a struct per element id, so a redraw is deterministic.
 - `scroll` shows its content but the content is not interactive in M4.
 - `select` and `menubar` draw their open list inside their own area, so give them the height they need.
-- On MatchBox the ratatui object sends no mouse release or drag, so the split pane is moved with two presses.
+- On [MatchBox](https://matchbox.boxlang.io) the ratatui object sends no mouse release or drag, so the split pane is moved with two presses.
 
 ## More controls
 

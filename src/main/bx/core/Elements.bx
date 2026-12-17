@@ -11,6 +11,12 @@
  */
 class {
 
+	static {
+		// tagNames() as a struct of name to true, made on first use: every tag of a view asks container() for it
+		tagCache = {};
+	}
+
+
 	/**
 	 * Make an element.
 	 *
@@ -107,6 +113,22 @@ class {
 	}
 
 	/**
+	 * The names of tagNames() as a struct, made once. Struct keys ignore case, as tag names do.
+	 *
+	 * @return A struct of tag name to true. Read it, do not change it.
+	 */
+	private static function tagSet() {
+		if ( structIsEmpty( static.tagCache ) ) {
+			var found = {};
+			for ( var name in listToArray( Elements::tagNames() ) ) {
+				found[ name ] = true;
+			}
+			static.tagCache = found;
+		}
+		return static.tagCache;
+	}
+
+	/**
 	 * Give every element an id: its id attribute when it has one, otherwise its position such as "e0_2_1". Ids are what
 	 * Interaction keeps state and focus by.
 	 *
@@ -176,11 +198,11 @@ class {
 	static function container( required context ) {
 		// the first name is the running component itself, so start with the second
 		var names = listToArray( getBaseTagList() );
-		var known = bxModules.bxtui.core.Elements::tagNames();
+		var known = Elements::tagSet();
 		// inside a view only the tags opened since the render began count
 		var last  = arrayLen( names ) - ( bxModules.bxtui.core.Elements::rendering() ? request.bxtui.depth : 0 );
 		for ( var position = 2; position <= last; position++ ) {
-			if ( listFindNoCase( known, names[ position ] ) ) {
+			if ( known.keyExists( names[ position ] ) ) {
 				// a tag inside a tag of the same name (a panel in a panel, a use in a use) must reach the outer one, so skip the running tags that share the name
 				var skip = 0;
 				for ( var before = 1; before < position; before++ ) {

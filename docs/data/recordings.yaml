@@ -9,9 +9,11 @@
 #   source       the example folder, relative to the repository (linked on GitHub)
 #   tags         short labels shown on the card
 #   cols, rows   size of the recording (the header of the cast), used to reserve the space before it loads
+#   category     dashboards, forms or interactive: the filter of the gallery page
 #   idle         optional, seconds: longest pause that is played (default: idle_time_limit of the cast, else 1.5)
 #   poster       optional, 0 to 1: where in the recording the still frame is taken (default 0.5)
 - id: bxtop
+  category: dashboards
   title: bxtop
   description: A live system monitor in the style of btop. Cpu and memory gauges, history graphs, disks, network rates and a sortable, filterable process list. Also ships as one native binary.
   cast: bxtop.cast
@@ -30,6 +32,7 @@
   rows: 24
   poster: 0.45
 - id: dashboard
+  category: dashboards
   title: Dashboard
   description: Live fake machine metrics in tabs. Gauges, sparklines, progress bars, a table, a data grid and a log, moved by a timer.
   cast: dashboard.cast
@@ -39,6 +42,7 @@
   rows: 30
   poster: 0.15
 - id: chat
+  category: interactive
   title: Chat
   description: A chat terminal in the style of BxAgents. A scrolling transcript with Markdown and highlighted code, a text area prompt, slash commands, tool call rows and a scripted assistant that streams its answer.
   cast: chat.cast
@@ -48,6 +52,7 @@
   rows: 24
   poster: 0.8
 - id: settings
+  category: forms
   title: Settings
   description: A control center in the style of BxOS. Pages in tabs, toggles, lists, selects, a theme switcher built on theme files and confirm windows.
   cast: settings.cast
@@ -57,6 +62,7 @@
   rows: 24
   poster: 0.6
 - id: wizard
+  category: forms
   title: Wizard
   description: Component tags, the wizard, prompts, debug mode and hot reload in one small project setup app.
   cast: wizard.cast
@@ -66,6 +72,7 @@
   rows: 24
   poster: 0.5
 - id: todo
+  category: forms
   title: Todo
   description: A task list with a form, a list with check marks, a confirm prompt and persistence in a folder.
   cast: todo.cast
@@ -75,6 +82,7 @@
   rows: 22
   poster: 0.6
 - id: counter
+  category: interactive
   title: Counter
   description: The smallest app that uses the whole model. A store with one model, actions, a keymap, the command palette, windows and toasts, and two themes.
   cast: counter.cast
@@ -84,6 +92,7 @@
   rows: 22
   poster: 0.6
 - id: terminal
+  category: interactive
   title: Terminal pane
   description: Terminal panes inside an app. A real shell and cat in pseudo-terminals, drawn by the emulator, side by side or stacked.
   cast: terminal.cast

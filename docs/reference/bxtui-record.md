@@ -6,7 +6,7 @@ summary: bxtui-record records a program in a pseudo-terminal, prints the screen 
 
 # The recorder tool
 
-`bin/bxtui-record.bxs` is a command line tool over `Recorder` and `Recording` (see [Terminal pane](../guides/terminal.md)). It replaces the pty, key script and emulator part of the recorders that BxOS keeps in `tools/` (see [Migrating from TuiKit](../guides/migrating.md)). It runs on BoxLang and on MatchBox. The logic is in the `RecordTool` class, so the commands are tested without a process.
+`bin/bxtui-record.bxs` is a command line tool over `Recorder` and `Recording` (see [Terminal pane](../guides/terminal.md)). It replaces the pty, key script and emulator part of the recorders that BxOS keeps in `tools/` (see [Migrating from TuiKit](../guides/migrating.md)). It runs on BoxLang and on [MatchBox](https://matchbox.boxlang.io) (RUST). The logic is in the `RecordTool` class, so the commands are tested without a process.
 
 ```bash
 boxlang bin/bxtui-record.bxs record --out session.rec --cols 100 --rows 30 --shell ls -l
@@ -15,7 +15,7 @@ boxlang bin/bxtui-record.bxs info session.rec
 matchbox --module build/module bin/bxtui-record.bxs info session.rec
 ```
 
-The module has to resolve as `bxModules.bxtui`: on BoxLang through a home with `modules/bxtui` pointing at `build/module` (see [Getting started](../getting-started.md)), on MatchBox with `--module build/module`. On BoxLang the output encoding follows the locale: if accented or wide characters print as `?`, run with `LC_ALL=C.UTF-8`. Exit code 0 is success, 1 a bad call or file, 2 no pseudo-terminal here, 3 the program ran past `--timeout`.
+The module has to resolve as `bxModules.bxtui`: on BoxLang through a home with `modules/bxtui` pointing at `build/module` (see [Getting started](../getting-started.md)), on [MatchBox](https://matchbox.boxlang.io) with `--module build/module`. On BoxLang the output encoding follows the locale: if accented or wide characters print as `?`, run with `LC_ALL=C.UTF-8`. Exit code 0 is success, 1 a bad call or file, 2 no pseudo-terminal here, 3 the program ran past `--timeout`.
 
 ## record
 
@@ -39,7 +39,7 @@ record --out FILE ... --shell COMMAND LINE
 
 A pseudo-terminal needs Linux or macOS and `python3`, like the `Pty` class. Without them `record` says why and exits with 2.
 
-Use `--shell` on BoxLang for a command with spaces in one argument: the `boxlang` launcher splits its arguments at spaces, so `-- sh -c "read x; echo $x"` reaches the tool in pieces. MatchBox passes arguments as they were typed. The same goes for `--keys`: write a space as `\s`.
+Use `--shell` on BoxLang for a command with spaces in one argument: the `boxlang` launcher splits its arguments at spaces, so `-- sh -c "read x; echo $x"` reaches the tool in pieces. [MatchBox](https://matchbox.boxlang.io) passes arguments as they were typed. The same goes for `--keys`: write a space as `\s`.
 
 **Keys.** `--keys` takes text with these escapes: `\r` (enter), `\n`, `\t`, `\e` (escape), `\s` (space), `\\` and `\xNN` (a byte in hex). A script file has one step per line:
 
@@ -106,7 +106,7 @@ The recordings of the [examples](../guides/examples.md) (a `.cast`, a `.gif` and
 | `Tour`, `TourPlayer` and `Cast` (module classes, `bxModules.bxtui.terminal`) | `TourPlayer` runs the tour against the real app on the memory engine with a made up clock (timers, toasts and chords move on by the time the tour says) and keeps a frame whenever the screen changes. `Cast` writes the frames as an [asciicast v2](https://docs.asciinema.org/manual/asciicast/v2/) file |
 | `bin/cast2gif.py` | A standalone Python 3 script with Pillow: a small terminal emulator draws the cast with DejaVu Sans Mono into an animated GIF, or, when the output name ends in `.mp4`, into an H.264 video (yuv420p, even size, faststart, 10 frames a second, crf 24) through `ffmpeg` |
 
-Because the clock is made up and the app is the real one, the same tour gives the same `.cast` on every run, so a changed cast in a pull request means a changed example. The player and the driver run on BoxLang and on MatchBox (`matchbox --module build/module bin/bxtui-record-examples.bxs counter`; the debug build of MatchBox draws about a frame a second, so use BoxLang to record everything). The driver `tools/Showcase.bx`, which makes the example apps, needs the repository checkout. `bin/cast2gif.py` is the only part that needs Python.
+Because the clock is made up and the app is the real one, the same tour gives the same `.cast` on every run, so a changed cast in a pull request means a changed example. The player and the driver run on BoxLang and on [MatchBox](https://matchbox.boxlang.io) (`matchbox --module build/module bin/bxtui-record-examples.bxs counter`; the debug build of [MatchBox](https://matchbox.boxlang.io) draws about a frame a second, so use BoxLang to record everything). The driver `tools/Showcase.bx`, which makes the example apps, needs the repository checkout. `bin/cast2gif.py` is the only part that needs Python.
 
 ```bash
 bin/record-examples.sh all                 # every cast and GIF

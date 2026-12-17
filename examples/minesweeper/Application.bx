@@ -1,0 +1,11 @@
+/**
+ * The application settings of BxMineSweeper. The runtime reads this file when `Launcher.bx` starts, on the BoxLang JVM and in
+ * a native binary built with [MatchBox](https://matchbox.boxlang.io) (RUST).
+ */
+class {
+
+	this.name = "minesweeper"
+
+	// Mappings and datasources are declared here (this.mappings, this.datasources) once MatchBox (RUST) honors them.
+
+}

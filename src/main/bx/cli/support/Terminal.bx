@@ -1,0 +1,158 @@
+/**
+ * What the command line knows about the terminal it runs in, and the plain questions it asks there.
+ *
+ * Every question goes through one reader, so a spec gives answers with the `_answers` option (an array of lines) and
+ * `_interactive` (true or false) instead of a real terminal. Without a terminal to answer, `canAsk()` is false and a verb
+ * must refuse instead of guessing.
+ *
+ *   var terminal = new Terminal( options )
+ *   if ( terminal.canAsk() ) { name = terminal.ask( "App name?", "myapp" ) }
+ */
+class {
+
+	/** The options of the command: _interactive, _answers and _tty are the test seams. */
+	property name="options" type="struct";
+
+	/** The lines the questions still have to read, when a spec gave them. */
+	property name="pending" type="array";
+
+	/** The Java reader of the standard input, made when the first real question is asked. */
+	property name="reader";
+
+	/**
+	 * @options The options of the command.
+	 *
+	 * @return This object.
+	 */
+	function init( struct options = {} ) {
+		variables.options = arguments.options
+		variables.pending = arguments.options._answers ?: []
+		return this
+	}
+
+	/**
+	 * @return True when both the standard input and the standard output are a terminal
+	 */
+	boolean function isTerminal() {
+		if ( variables.options.keyExists( "_tty" ) ) {
+			return variables.options._tty == true
+		}
+		var console = createObject( "java", "java.lang.System" ).console()
+		if ( isNull( console ) ) {
+			return false
+		}
+		try {
+			return console.isTerminal()
+		} catch ( any e ) {
+			// JDK 21 and older: a console exists only when both streams are a terminal
+			return true
+		}
+	}
+
+	/**
+	 * @return True when a person can answer a question: a terminal, or the answers a spec gave
+	 */
+	boolean function canAsk() {
+		if ( variables.options.keyExists( "_interactive" ) ) {
+			return variables.options._interactive == true
+		}
+		return isTerminal()
+	}
+
+	/**
+	 * @return The width and the height of the terminal as { columns, rows }, or zeros when they cannot be told
+	 */
+	struct function size() {
+		var columns = val( getSystemSetting( "COLUMNS", "0" ) )
+		var rows = val( getSystemSetting( "LINES", "0" ) )
+		if ( ( !columns || !rows ) && isTerminal() ) {
+			try {
+				var process = createObject( "java", "java.lang.ProcessBuilder" ).init( [ "sh", "-c", "stty size < /dev/tty" ] ).redirectErrorStream( true ).start()
+				var text = trim( createObject( "java", "java.lang.String" ).init( process.getInputStream().readAllBytes(), "UTF-8" ) )
+				process.waitFor()
+				if ( reFind( "^\d+ \d+$", text ) ) {
+					rows = val( listFirst( text, " " ) )
+					columns = val( listLast( text, " " ) )
+				}
+			} catch ( any e ) {
+				// no size to report
+			}
+		}
+		return { columns : columns, rows : rows }
+	}
+
+	/**
+	 * @return True when COLORTERM says the terminal shows 24 bit color
+	 */
+	boolean function truecolor() {
+		return [ "truecolor", "24bit" ].contains( lCase( getSystemSetting( "COLORTERM", "" ) ) )
+	}
+
+	/**
+	 * Reads one answer line. A spec gives its lines through `_answers`; otherwise the standard input is read.
+	 *
+	 * @return The line without the line break, or null when the input has ended
+	 */
+	private any function readLine() {
+		if ( variables.options.keyExists( "_answers" ) ) {
+			if ( !variables.pending.len() ) {
+				return javacast( "null", 0 )
+			}
+			var line = variables.pending[ 1 ]
+			variables.pending.deleteAt( 1 )
+			return line
+		}
+		if ( isNull( variables.reader ) ) {
+			variables.reader = createObject( "java", "java.io.BufferedReader" ).init( createObject( "java", "java.io.InputStreamReader" ).init( createObject( "java", "java.lang.System" ).in, "UTF-8" ) )
+		}
+		return variables.reader.readLine()
+	}
+
+	/**
+	 * Asks a question and reads an answer. An empty answer gives the default.
+	 *
+	 * @question What to ask.
+	 * @default What an empty answer means.
+	 *
+	 * @return The answer, trimmed.
+	 *
+	 * @throws BxTui.NoAnswer When the input ended before an answer came.
+	 */
+	string function ask( required string question, string default = "" ) {
+		print( arguments.question & ( len( arguments.default ) ? " [" & arguments.default & "]" : "" ) & " " )
+		var line = readLine()
+		if ( isNull( line ) ) {
+			println( "" )
+			throw( type = "BxTui.NoAnswer", message = "There was no answer to [#arguments.question#]." )
+		}
+		return len( trim( line ) ) ? trim( line ) : arguments.default
+	}
+
+	/**
+	 * Asks to pick one of a few choices, by name or by number, until the answer is one of them.
+	 *
+	 * @question What to ask.
+	 * @choices The names to pick from.
+	 * @default The choice an empty answer means.
+	 *
+	 * @return The chosen name.
+	 */
+	string function choose( required string question, required array choices, string default = "" ) {
+		println( arguments.question )
+		for ( var n = 1; n <= arguments.choices.len(); n++ ) {
+			println( "  " & n & ") " & arguments.choices[ n ] )
+		}
+		for ( var attempt = 1; attempt <= 5; attempt++ ) {
+			var answer = ask( "Pick one", arguments.default )
+			if ( arguments.choices.contains( answer ) ) {
+				return answer
+			}
+			if ( isNumeric( answer ) && answer >= 1 && answer <= arguments.choices.len() && int( answer ) == answer ) {
+				return arguments.choices[ answer ]
+			}
+			println( "Please answer with a name or a number from the list." )
+		}
+		throw( type = "BxTui.NoAnswer", message = "There was no valid answer to [#arguments.question#]." )
+	}
+
+}

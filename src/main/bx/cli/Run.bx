@@ -1,0 +1,146 @@
+/**
+ * `run` starts the app of a folder on the BoxLang JVM.
+ *
+ * A project has a `Launcher.bx` next to its `Application.bx` and its app folders: that file is the entry of the app (it may start
+ * a timer or read saved state), so `run` runs it in a child BoxLang process that owns the terminal, with the project folder as
+ * its working folder. It is the same file that `build` compiles into a native binary. A folder without a `Launcher.bx` is not a
+ * project: `run` says so and names the file.
+ *
+ * A module project (it has a `ModuleConfig.bx`, see `new --target=module`) runs the way a person runs the module once it is
+ * installed: `boxlang module:<name>`. `run` makes a temporary folder with a link named after the module that points at the project
+ * (a copy where the system refuses links), adds that folder to the module folders of the child process, and starts it. The module
+ * runs from the project itself, so hot reload (`--debug`) sees the files you edit. Nothing is installed and nothing is left behind.
+ *
+ * `--debug` is the debug mode of the module: the log (`tui.log`), the `f12` overlay and hot reload of views, components,
+ * layouts and themes. `--engine` picks the engine: `tambo` (the real terminal), `memory` (no terminal: one frame is drawn and
+ * printed) or `auto`. The Launcher reads the choices from the environment variables `BXTUI_DEBUG` and `BXTUI_ENGINE`, which this
+ * verb sets, so `boxlang Launcher.bx` works with the same two variables.
+ */
+class extends="BaseVerb" {
+
+	static {
+		/** The engine names a person types, and the names of the module. */
+		ENGINES = { auto : "auto", tambo : "tamboui", tamboui : "tamboui", memory : "memory" }
+	}
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "run",
+			group : "BUILD & RUN",
+			position : 1,
+			description : "Run the app on the JVM",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "debug", description : "Debug mode: tui.log, the f12 overlay and hot reload of views." },
+				{ name : "engine", display : "--engine=<name>", description : "tambo (the terminal), memory (no terminal, one frame is printed) or auto. Default: auto.", takesValue : true, choices : [ "tambo", "memory", "auto" ] }
+			],
+			examples : [ "run", "run --debug", "run examples/counter --engine=memory" ],
+			note : "Runs the Launcher.bx of the project (a module project runs as boxlang module:<name>). Press q or ctrl+c to leave the app, unless its keymap says otherwise. The app runs on the JVM here; native binaries are made by `build`."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var folder = resolvePath( firstArgument() )
+		var engine = lCase( trim( option( "engine", "auto" ) ) )
+		if ( !static.ENGINES.keyExists( engine ) ) {
+			return fail( "[#engine#] is not an engine. Use tambo, memory or auto." )
+		}
+		var modules = new ModuleApp()
+		if ( modules.isModule( folder ) ) {
+			return runModule( folder, engine, modules )
+		}
+		if ( !fileExists( folder & "/Launcher.bx" ) ) {
+			return fail( "There is no Launcher.bx in [#folder#]. It is the entry of the app: run the command in a project made by `bxtui new`, or give its folder." )
+		}
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var command = []
+		try {
+			command = programs.boxlang()
+		} catch ( BxTui.NoRuntime e ) {
+			return envFail( e.message )
+		}
+		command.append( "Launcher.bx" )
+		var environment = { BXTUI_ENGINE : static.ENGINES[ engine ], BXTUI_DEBUG : isOptionSet( "debug" ) ? "1" : "0" }
+		if ( isOptionSet( "verbose" ) ) {
+			println( "Running " & command.toList( " " ) & " in " & folder )
+		}
+		var capture = option( "_capture", false ) == true
+		var result = programs.run( command, folder, capture, environment )
+		return exitWith( result.exitCode, trim( result.output ) )
+	}
+
+
+	/**
+	 * Runs a module project as `boxlang module:<name>` in a child process.
+	 *
+	 * @folder The project folder.
+	 * @engine The engine name from the options.
+	 * @modules The ModuleApp that reads the project.
+	 *
+	 * @return { exitCode, message }
+	 */
+	private struct function runModule( required string folder, required string engine, required any modules ) {
+		var module = arguments.modules.inspect( arguments.folder )
+		if ( module.problems.len() ) {
+			return fail( "[#arguments.folder#] is not a complete module:" & char( 10 ) & module.problems.map( problem => "  " & problem ).toList( char( 10 ) ) )
+		}
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var command = []
+		try {
+			command = programs.boxlang()
+		} catch ( BxTui.NoRuntime e ) {
+			return envFail( e.message )
+		}
+		var stage = getTempDirectory() & "bxtui-run-" & createUUID()
+		try {
+			directoryCreate( stage, true, true )
+			link( stage & "/" & module.mapping, arguments.folder )
+			// the child must keep every module folder the person has (bx-tui is in one of them), so the staged folder is added to them
+			var folders = []
+			for ( var known in getBoxRuntime().getConfiguration().modulesDirectory ) {
+				folders.append( toString( known ) )
+			}
+			folders.append( stage )
+			fileWrite( stage & "/boxlang.json", jsonSerialize( { modulesDirectory : folders } ), "utf-8" )
+			command.append( "--bx-config" )
+			command.append( stage & "/boxlang.json" )
+			command.append( "module:" & module.mapping )
+			var environment = { BXTUI_ENGINE : static.ENGINES[ arguments.engine ], BXTUI_DEBUG : isOptionSet( "debug" ) ? "1" : "0" }
+			if ( isOptionSet( "verbose" ) ) {
+				println( "Running " & command.toList( " " ) & " in " & arguments.folder )
+			}
+			var result = programs.run( command, arguments.folder, option( "_capture", false ) == true, environment )
+			return exitWith( result.exitCode, trim( result.output ) )
+		} finally {
+			if ( directoryExists( stage ) ) {
+				// a link is removed on its own, so the project behind it is never touched
+				var linked = stage & "/" & module.mapping
+				if ( createObject( "java", "java.nio.file.Files" ).isSymbolicLink( createObject( "java", "java.io.File" ).init( linked ).toPath() ) ) {
+					createObject( "java", "java.nio.file.Files" ).delete( createObject( "java", "java.io.File" ).init( linked ).toPath() )
+				}
+				directoryDelete( stage, true )
+			}
+		}
+	}
+
+	/**
+	 * Makes `link` point at `target`: a symbolic link, or a copy where links are not allowed (Windows without the right).
+	 *
+	 * @link The path of the link.
+	 * @target The folder it stands for.
+	 */
+	private function link( required string link, required string target ) {
+		try {
+			createObject( "java", "java.nio.file.Files" ).createSymbolicLink( createObject( "java", "java.io.File" ).init( arguments.link ).toPath(), createObject( "java", "java.io.File" ).init( arguments.target ).toPath() )
+		} catch ( any e ) {
+			directoryCopy( arguments.target, arguments.link, true )
+		}
+	}
+
+}

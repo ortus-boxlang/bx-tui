@@ -1,0 +1,25 @@
+import tools.CliBundle;
+
+/**
+ * Copies the examples that are templates (counter, dashboard, todo, wizard) into src/main/bx/cli/bundle, the copy the module
+ * ships so that `bxtui new` and `bxtui examples` work from an installed module.
+ *
+ *   boxlang tools/sync-cli-bundle.bxs           write the copy
+ *   boxlang tools/sync-cli-bundle.bxs --check   fail when the copy differs from the examples
+ *
+ * Run it after changing an example. Run it from the root of the repository.
+ */
+if ( server.cli.parsed.options.keyExists( "check" ) ) {
+	problems = CliBundle::drift()
+	if ( problems.len() ) {
+		println( "The bundle is out of date:" )
+		for ( problem in problems ) {
+			println( "  " & problem )
+		}
+		println( "Run tools/sync-cli-bundle.bxs and commit the result." )
+		cliExit( 1 )
+	}
+	println( "The bundle matches the examples." )
+} else {
+	println( "Wrote " & CliBundle::sync() & " files to src/main/bx/cli/bundle" )
+}

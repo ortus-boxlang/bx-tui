@@ -1,33 +1,311 @@
-<bx:include template="replay-helpers.bxm">
-<bx:script>
-	variables.hero = replayById( "bxtop" )
-</bx:script>
 <bx:output>
-<div class="bx-wide bx-home">
-	<section class="bx-hero" aria-labelledby="bx-hero-title">
-		<div class="bx-wrap bx-hero__grid">
-			<div class="bx-hero__copy">
-				<p class="bx-eyebrow">The terminal UI module for BoxLang</p>
-				<h1 id="bx-hero-title">Build <span class="bx-grad">terminal apps</span> once. Run them on the JVM and as native binaries.</h1>
-				<p class="bx-lede">bx-tui gives BoxLang a view tree, layout, controls, themes, windows, prompts and input handling. One design and one API behave the same on the JVM and on MatchBox.</p>
-				<div class="bx-cta">
-					<a class="bx-btn bx-btn--primary" href="#variables.basePath#getting-started/">Get started</a>
-					<a class="bx-btn" href="#variables.basePath#gallery/">Watch the gallery</a>
-				</div>
-				<ul class="bx-facts">
-					<li>JVM and native</li>
-					<li>Tested headless</li>
-					<li>Apache-2.0</li>
-				</ul>
-			</div>
-			<div class="bx-hero__demo">
-				<bx:if structCount( variables.hero )>
-					#renderReplay( variables.hero, true, true, true )#
-					<p class="bx-note">A recording of the <a href="#variables.basePath#gallery/##bxtop">bxtop example</a>. Play, pause and seek with the controls.</p>
-				</bx:if>
-			</div>
-		</div>
-	</section>
-	#variables.page.contentHtml#
+<div class="bt-page">
+<!-- hero -->
+<section class="bt-wrap" style="display:flex;flex-wrap:wrap;align-items:center;gap:48px;padding-top:80px;padding-bottom:20px">
+<div class="bt-rev" style="flex:1 1 480px;min-width:0">
+<div class="bt-eyebrow" style="color:var(--bt-c);border:1px solid rgba(var(--bt-cr),.4);border-radius:999px;padding:6px 14px"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-spark"/></svg>Models, views and handlers for the terminal</div>
+<h1 style="margin:22px 0 0;font-size:62px;line-height:1.04;font-weight:700;color:var(--bt-h)">MVC for the terminal, <span style="background:linear-gradient(to right top,##00dbff,##00ff78);-webkit-background-clip:text;background-clip:text;color:transparent">in BoxLang.</span></h1>
+<p style="margin:22px 0 0;font-size:19px;line-height:1.6;color:var(--bt-mut);max-width:580px">Write a screen as a template, keep state in models, run actions in handlers. The same app runs on the BoxLang JVM and as a native <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST) binary.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:30px">
+<a href="##quick" class="bt-btn bt-p"><svg class="bt-i" aria-hidden="true" style="font-size:20px"><use href="##i-rocket"/></svg>Get started</a>
+<a href="#variables.basePath#tour/" class="bt-btn bt-s"><svg class="bt-i" aria-hidden="true" style="font-size:20px"><use href="##i-spark"/></svg>Take the tour</a>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:26px">
+<span class="bt-mono" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--bt-g);border:1px solid rgba(var(--bt-gr),.35);border-radius:8px;padding:7px 12px"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-coffee"/></svg>BoxLang JVM</span>
+<span class="bt-mono" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--bt-c);border:1px solid rgba(var(--bt-cr),.35);border-radius:8px;padding:7px 12px"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-cpu"/></svg><a href="https://matchbox.boxlang.io">MatchBox</a> (RUST)</span>
+</div></div>
+
+<div style="flex:1 1 520px;min-width:0;position:relative">
+<div class="bt-fx bt-mono" style="position:absolute;top:-24px;right:12px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--bt-float);border:1px solid rgba(var(--bt-gr),.4);color:var(--bt-g);font-size:12px;padding:8px 12px;border-radius:8px"><svg class="bt-i" aria-hidden="true"><use href="##i-list"/></svg>table</div>
+<div class="bt-fx bt-mono" style="position:absolute;bottom:-20px;left:-14px;z-index:2;display:flex;align-items:center;gap:6px;background:var(--bt-float);border:1px solid rgba(var(--bt-cr),.4);color:var(--bt-c);font-size:12px;padding:8px 12px;border-radius:8px;animation-delay:-3s"><svg class="bt-i" aria-hidden="true"><use href="##i-gauge"/></svg>gauge</div>
+<div class="bt-term" style="animation:glow 5s ease-in-out infinite">
+<div class="bt-tbar"><i style="background:##e34e46"></i><i style="background:var(--bt-y)"></i><i style="background:var(--bt-g)"></i><span class="bt-mono" style="margin-left:10px;font-size:12px;color:var(--bt-mut2)">counter</span></div>
+<div class="bt-mono" style="padding:20px;font-size:14px;line-height:1.7;color:var(--bt-tx)">
+<div class="bt-ty" style="color:var(--bt-mut2)"><span style="color:var(--bt-g)">$</span> boxlang Launcher.bx</div>
+<div style="display:flex;gap:16px;margin-top:12px">
+<div style="flex:1;border:1px solid var(--bt-c);border-radius:8px;padding:10px 12px"><div style="color:var(--bt-mut2);font-size:12px">Count</div><div style="font-size:34px;color:var(--bt-g);font-weight:700"><span class="bt-cnt"></span></div><div style="color:var(--bt-mut2);font-size:12px">step 1</div></div>
+<div style="flex:1;border:1px solid rgba(var(--bt-w),.2);border-radius:8px;padding:10px 12px"><div style="color:var(--bt-mut2);font-size:12px">Goal 25</div><div class="bt-bar" style="margin-top:14px"><div class="bt-b1"></div></div><div style="margin-top:10px;color:var(--bt-c);font-size:12px">next milestone 10</div></div></div>
+<div style="display:flex;gap:10px;margin-top:12px;font-size:12px"><span style="border:1px solid var(--bt-g);color:var(--bt-g);border-radius:6px;padding:3px 10px" class="bt-pulse">+ Up</span><span style="border:1px solid rgba(var(--bt-w),.25);border-radius:6px;padding:3px 10px">- Down</span><span style="border:1px solid rgba(var(--bt-w),.25);border-radius:6px;padding:3px 10px">Reset</span></div>
+<div style="margin-top:12px;color:var(--bt-mut2);font-size:12px">up down  s step  r reset  q quit <span class="bt-cur"></span></div>
+</div></div></div>
+</section>
+
+<!-- two runtimes -->
+<section class="bt-wrap bt-sec">
+<div style="text-align:center"><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-code"/></svg>One design, two runtimes</div>
+<h2 class="bt-h2">The same code runs on the JVM and on Rust</h2>
+<p class="bt-lead" style="margin-left:auto;margin-right:auto">The JVM is the reference. <a href="https://matchbox.boxlang.io">MatchBox</a> follows it. Every behavior is proven by a TestBox spec on BoxLang and a small parity script on <a href="https://matchbox.boxlang.io">MatchBox</a>.</p></div>
+<div style="margin-top:48px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0">
+<div class="bt-card" style="padding:22px;min-width:min(230px,100%)"><div style="display:flex;align-items:center;gap:10px;color:var(--bt-h);font-weight:600"><span class="bt-chip bt-c" style="width:38px;height:38px;font-size:20px"><svg class="bt-i" aria-hidden="true"><use href="##i-code"/></svg></span>Your app</div>
+<div class="bt-mono" style="margin-top:14px;font-size:13px;line-height:1.8;color:var(--bt-mut)"><div><span class="bt-s1">models/</span> Counter.bx</div><div><span class="bt-s1">handlers/</span> Counter.bx</div><div><span class="bt-s1">views/</span> main.bxm</div><div><span class="bt-s1">config/</span> Tui.bx</div></div></div>
+<div style="display:flex;flex-direction:column;gap:46px;width:90px"><div class="bt-rail"><span class="bt-dot"></span></div><div class="bt-rail"><span class="bt-dot" style="animation-delay:-1.3s"></span></div></div>
+<div class="bt-card" style="padding:22px;min-width:min(200px,100%);text-align:center;border-color:rgba(var(--bt-gr),.4)"><svg class="bt-i" aria-hidden="true" style="font-size:30px;color:var(--bt-g)"><use href="##i-tree"/></svg><div style="font-weight:600;color:var(--bt-h);margin-top:8px">bx-tui</div><div class="bt-mono" style="font-size:12px;color:var(--bt-g);margin-top:4px">widget tree, buffer, diff</div></div>
+<div style="display:flex;flex-direction:column;gap:46px;width:90px"><div class="bt-rail"><span class="bt-dot" style="animation-delay:-.6s"></span></div><div class="bt-rail"><span class="bt-dot" style="animation-delay:-1.9s"></span></div></div>
+<div style="display:flex;flex-direction:column;gap:16px">
+<div class="bt-card" style="padding:18px 22px;min-width:min(300px,100%);border-color:rgba(var(--bt-gr),.4)"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-coffee"/></svg></span><div><div style="font-weight:600;color:var(--bt-h)">BoxLang JVM</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">$ boxlang app.bxs</div></div></div><div class="bt-mono" style="margin-top:10px;font-size:12px;color:var(--bt-g)">Tambo engine on JLine</div></div>
+<div class="bt-card" style="padding:18px 22px;min-width:min(300px,100%);border-color:rgba(var(--bt-cr),.4)"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip bt-c"><svg class="bt-i" aria-hidden="true"><use href="##i-cpu"/></svg></span><div><div style="font-weight:600;color:var(--bt-h)"><a href="https://matchbox.boxlang.io">MatchBox</a> (RUST)</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">$ matchbox --module build/module app.bxs</div></div></div><div class="bt-mono" style="margin-top:10px;font-size:12px;color:var(--bt-c)">Ratatui engine, one native binary</div></div>
+</div></div>
+<p class="bt-mono" style="text-align:center;margin:26px 0 0;font-size:13px;color:var(--bt-mut2)">Tests run the same app on a memory engine: no terminal needed.</p>
+</section>
+
+<!-- MVC -->
+<section class="bt-wrap bt-sec">
+<div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-cube"/></svg>MVC for the terminal</div>
+<h2 class="bt-h2">Models, handlers and views. In a terminal.</h2>
+<p class="bt-lead">Every key press and click becomes an action. A handler changes a model. The store marks itself dirty and the view draws again. You never write the redraw.</p>
+
+<div class="bt-card" style="margin-top:40px;padding:34px 30px;overflow:hidden">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0">
+<div style="text-align:center;min-width:min(120px,100%)"><span class="bt-chip bt-c" style="width:56px;height:56px;font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-term"/></svg></span><div style="margin-top:8px;color:var(--bt-h);font-weight:600">Key or click</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">"up" : "counter.increment"</div></div>
+<div class="bt-rail" style="width:70px"><span class="bt-dot"></span></div>
+<div style="text-align:center;min-width:min(120px,100%)"><span class="bt-chip" style="width:56px;height:56px;font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-bolt"/></svg></span><div style="margin-top:8px;color:var(--bt-h);font-weight:600">Handler</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">increment( context )</div></div>
+<div class="bt-rail" style="width:70px"><span class="bt-dot" style="animation-delay:-.8s"></span></div>
+<div style="text-align:center;min-width:min(120px,100%)"><span class="bt-chip bt-c" style="width:56px;height:56px;font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-cube"/></svg></span><div style="margin-top:8px;color:var(--bt-h);font-weight:600">Model</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">count changes, store is dirty</div></div>
+<div class="bt-rail" style="width:70px"><span class="bt-dot" style="animation-delay:-1.6s"></span></div>
+<div style="text-align:center;min-width:min(120px,100%)"><span class="bt-chip" style="width:56px;height:56px;font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-squares"/></svg></span><div style="margin-top:8px;color:var(--bt-h);font-weight:600">View</div><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">main.bxm draws again</div></div>
+</div></div>
+
+<div style="position:relative;margin-top:28px">
+<input class="bt-rd" type="radio" name="mvc" id="m1" checked><input class="bt-rd" type="radio" name="mvc" id="m2"><input class="bt-rd" type="radio" name="mvc" id="m3"><input class="bt-rd" type="radio" name="mvc" id="m4">
+<div class="bt-tabs" style="margin-top:0"><label for="m1"><svg class="bt-i" aria-hidden="true"><use href="##i-cube"/></svg>Model</label><label for="m2"><svg class="bt-i" aria-hidden="true"><use href="##i-bolt"/></svg>Handler</label><label for="m3"><svg class="bt-i" aria-hidden="true"><use href="##i-squares"/></svg>View</label><label for="m4"><svg class="bt-i" aria-hidden="true"><use href="##i-wand"/></svg>Keys</label></div>
+<div class="bt-panels" style="margin-top:18px">
+<div class="bt-pn bt-p1 bt-term"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">models/Counter.bx (excerpt)</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-c1">/**
+ * The counter model: the count, the step, and what the count was after each change. A change to any of it marks the
+ * store dirty, so the next frame draws again.
+ */</span>
+<span class="bt-k">class</span> <span class="bt-k">extends</span>=<span class="bt-s1">"bxModules.bxtui.mvc.Model"</span> {
+
+	<span class="bt-c1">/**
+	 * Starts at zero with a step of one.
+	 *
+	 * @return This model.
+	 */</span>
+	<span class="bt-k">function</span> init() {
+		<span class="bt-k">super</span>.init()
+		variables.count   = 0
+		variables.step    = 1
+		variables.history = [ 0 ]
+		<span class="bt-k">return</span> this
+	}
+
+	<span class="bt-c1">/**
+	 * The current count.
+	 */</span>
+	<span class="bt-k">function</span> count() { <span class="bt-k">return</span> variables.count }
+
+	<span class="bt-c1">/**
+	 * Adds the step times a direction to the count.
+	 *
+	 * @direction 1 to count up, -1 to count down.
+	 *
+	 * @return The new count.
+	 */</span>
+	<span class="bt-k">function</span> move( required numeric direction ) {
+		variables.count += variables.step * arguments.direction
+		variables.history.append( variables.count )
+		<span class="bt-k">return</span> variables.count
+	}
+
+}</pre></div>
+<div class="bt-pn bt-p2 bt-term"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">handlers/Counter.bx (excerpt)</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-c1">/**
+ * The actions of the counter example. Every public method is an action named counter.&lt;method&gt;, so a key, a button and
+ * the command palette all reach the same code.
+ */</span>
+<span class="bt-k">class</span> {
+
+	<span class="bt-c1">/**
+	 * Counts up by the step. A toast marks every milestone, as set in config/Tui.bx.
+	 *
+	 * @context The call context.
+	 */</span>
+	<span class="bt-k">function</span> increment( context ) {
+		<span class="bt-k">var</span> count = context.model( <span class="bt-s1">"counter"</span> ).move( 1 )
+		<span class="bt-k">var</span> every = context.getSetting( <span class="bt-s1">"milestone"</span> )
+		<span class="bt-k">if</span> ( count &gt; 0 &amp;&amp; count % every == 0 ) {
+			context.toast( <span class="bt-s1">"Milestone: "</span> &amp; count, <span class="bt-s1">"info"</span>, context.getSetting( <span class="bt-s1">"toast"</span> ) )
+		}
+	}
+
+	<span class="bt-c1">/**
+	 * Counts down by the step.
+	 *
+	 * @context The call context.
+	 */</span>
+	<span class="bt-k">function</span> decrement( context ) {
+		context.model( <span class="bt-s1">"counter"</span> ).move( -1 )
+	}
+
+}</pre></div>
+<div class="bt-pn bt-p3 bt-term"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">views/main.bxm (excerpt)</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code">&lt;<span class="bt-k">bx:script</span>&gt;
+	counter = models.counter
+	goal    = settings.goal
+&lt;/<span class="bt-k">bx:script</span>&gt;
+&lt;<span class="bt-k">bx:row</span> height="7" gap="1"&gt;
+	&lt;<span class="bt-k">bx:card</span> id="count" title="Count" border="rounded"&gt;
+		&lt;<span class="bt-k">bx:label</span> text=<span class="bt-s1">"##counter.big()[ 1 ]##"</span> align="center" style="primary" height="1" /&gt;
+		&lt;<span class="bt-k">bx:label</span> text=<span class="bt-s1">"step ##counter.step()##"</span> align="center" style="muted" height="1" /&gt;
+	&lt;/<span class="bt-k">bx:card</span>&gt;
+	&lt;<span class="bt-k">bx:card</span> id="goal" title=<span class="bt-s1">"Goal ##goal##"</span> border="rounded"&gt;
+		&lt;<span class="bt-k">bx:progress</span> value=<span class="bt-s1">"##max( 0, min( counter.count(), goal ) )##"</span> max=<span class="bt-s1">"##goal##"</span> height="1" style="success" /&gt;
+	&lt;/<span class="bt-k">bx:card</span>&gt;
+&lt;/<span class="bt-k">bx:row</span>&gt;
+&lt;<span class="bt-k">bx:row</span> height="1" gap="2"&gt;
+	&lt;<span class="bt-k">bx:button</span> id="down" label="- Down" <span class="bt-y">x-on:click</span>="counter.decrement" /&gt;
+	&lt;<span class="bt-k">bx:button</span> id="up" label="+ Up" <span class="bt-y">x-on:click</span>="counter.increment" /&gt;
+&lt;/<span class="bt-k">bx:row</span>&gt;</pre></div>
+<div class="bt-pn bt-p4 bt-term"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">config/Tui.bx (excerpt)</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code">keymap : {
+	<span class="bt-s1">"up"</span>   : <span class="bt-s1">"counter.increment"</span>,
+	<span class="bt-s1">"down"</span> : <span class="bt-s1">"counter.decrement"</span>,
+	<span class="bt-s1">"s"</span>    : <span class="bt-s1">"counter.step"</span>,
+	<span class="bt-s1">"r"</span>    : <span class="bt-s1">"counter.reset"</span>,
+	<span class="bt-s1">"q"</span>    : <span class="bt-s1">"app.quit"</span>
+}</pre></div>
+</div></div>
+<p style="margin:20px 0 0;color:var(--bt-mut);font-size:15px">A key, a button and the command palette all reach the same handler. Convention over configuration: views are included, handlers and models are instantiated. <a href="#variables.basePath#guides/mvc/">Read the MVC guide</a></p>
+</section>
+
+<!-- bxm templating -->
+<section class="bt-wrap bt-sec">
+<div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-tree"/></svg>bxm templates for the terminal</div>
+<h2 class="bt-h2">Write a screen like a web page</h2>
+<p class="bt-lead">Tags are named after the controls. <span class="bt-mono" style="color:var(--bt-g)">x-bind</span> and <span class="bt-mono" style="color:var(--bt-g)">x-on</span> wire them to your models and handlers. The terminal draws the result.</p>
+<div style="margin-top:40px;display:flex;flex-wrap:wrap;gap:28px;align-items:stretch">
+<div class="bt-term" style="flex:1 1 480px;min-width:0"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">views/main.bxm</span></div>
+<pre class="bt-code">&lt;<span class="bt-k">bx:row</span> height="5" gap="1"&gt;
+	&lt;<span class="bt-k">bx:card</span> title="Goal" border="rounded"&gt;
+		&lt;<span class="bt-k">bx:progress</span> <span class="bt-y">x-bind:value</span>="models.counter.count"
+			max="25" style="success" /&gt;
+		&lt;<span class="bt-k">bx:badge</span> text="ok" kind="success" /&gt;
+	&lt;/<span class="bt-k">bx:card</span>&gt;
+&lt;/<span class="bt-k">bx:row</span>&gt;
+&lt;<span class="bt-k">bx:table</span> id="items" rows=<span class="bt-s1">"##rows##"</span> selectable="true"&gt;
+	&lt;<span class="bt-k">bx:column</span> key="name" heading="Name" /&gt;
+&lt;/<span class="bt-k">bx:table</span>&gt;
+&lt;<span class="bt-k">bx:button</span> label="Add" <span class="bt-y">x-on:click</span>="counter.increment" /&gt;</pre></div>
+<div style="flex:0 0 40px;display:flex;align-items:center;justify-content:center;color:var(--bt-g);font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-arrow"/></svg></div>
+<div class="bt-term" style="flex:1 1 400px;min-width:0"><div class="bt-tbar"><i style="background:##e34e46"></i><i style="background:var(--bt-y)"></i><i style="background:var(--bt-g)"></i><span class="bt-mono" style="margin-left:10px;font-size:12px;color:var(--bt-mut2)">rendered</span></div>
+<div class="bt-mono" style="padding:20px;font-size:13px;line-height:1.7">
+<div style="border:1px solid var(--bt-c);border-radius:8px;padding:10px 12px"><div style="color:var(--bt-mut2);font-size:12px">Goal</div><div class="bt-bar" style="margin-top:8px"><div class="bt-b2"></div></div><span style="display:inline-block;margin-top:8px;background:rgba(var(--bt-gr),.16);color:var(--bt-g);border-radius:4px;padding:1px 8px">ok</span></div>
+<div style="margin-top:12px;display:grid;grid-template-columns:1fr 60px;color:var(--bt-mut2);font-size:12px;border-bottom:1px solid rgba(var(--bt-w),.1);padding-bottom:4px"><span>Name</span><span>Qty</span></div>
+<div class="bt-live" style="display:grid;grid-template-columns:1fr 60px;color:var(--bt-g)"><span>write docs</span><span>3</span></div>
+<div style="display:grid;grid-template-columns:1fr 60px"><span>ship module</span><span>1</span></div>
+<div style="margin-top:12px"><span class="bt-pulse" style="border:1px solid var(--bt-g);color:var(--bt-g);border-radius:6px;padding:3px 12px">Add</span></div>
+</div></div>
+</div>
+<div style="margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<div class="bt-card" style="padding:20px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-squares"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">A tag per control</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px;line-height:1.6">panel, row, table, tabs, gauge, window and more.</div></div>
+<div class="bt-card" style="padding:20px"><span class="bt-chip bt-c"><svg class="bt-i" aria-hidden="true"><use href="##i-bolt"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Bound to your models</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px;line-height:1.6">Change a model and the view updates itself.</div></div>
+<div class="bt-card" style="padding:20px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-flask"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Hot reload</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px;line-height:1.6">In debug mode a saved template redraws, state kept.</div></div>
+<div class="bt-card" style="padding:20px"><span class="bt-chip bt-c"><svg class="bt-i" aria-hidden="true"><use href="##i-coffee"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Same text, both runtimes</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px;line-height:1.6">One template runs on BoxLang and <a href="https://matchbox.boxlang.io">MatchBox</a>.</div></div>
+</div>
+</section>
+
+<!-- quick start -->
+<section class="bt-wrap bt-sec" id="quick">
+<div style="display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start">
+<div style="flex:1 1 320px;position:sticky;top:24px"><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-rocket"/></svg>Quick start</div>
+<h2 class="bt-h2">Three commands to a running screen</h2>
+<p class="bt-lead">Install the module, scaffold an app, run it on either runtime. The module is not on ForgeBox yet, so until the first release you build it from the repository.</p>
+<div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:28px"><a href="#variables.basePath#getting-started/" class="bt-btn bt-p">Getting started<svg class="bt-i" aria-hidden="true"><use href="##i-arrow"/></svg></a><a href="#variables.basePath#course/" class="bt-btn bt-s"><svg class="bt-i" aria-hidden="true"><use href="##i-grad"/></svg>Take the course</a></div>
+<p class="bt-mono" style="margin-top:22px;font-size:12px;color:var(--bt-mut2)">Needs BoxLang 1.20 or later, or <a href="https://matchbox.boxlang.io">MatchBox</a> (RUST).</p></div>
+<div style="flex:1.4 1 560px;min-width:0">
+<div style="display:flex;gap:28px">
+<div style="display:flex;flex-direction:column;align-items:center"><span class="bt-chip" style="width:48px;height:48px;font-weight:700;font-size:20px;flex:none">1</span><div class="bt-railv" style="flex:1;margin-top:8px;min-height:40px"><span class="bt-dot"></span></div></div>
+<div style="flex:1;min-width:0;padding-bottom:34px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Install the module</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">One command from the BoxLang module manager, once the first release is out. Until then, <a href="#variables.basePath#getting-started/##build-the-module">build the module</a>.</p><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> bx-module install bx-tui</pre></div></div></div>
+<div style="display:flex;gap:28px">
+<div style="display:flex;flex-direction:column;align-items:center"><span class="bt-chip bt-c" style="width:48px;height:48px;font-weight:700;font-size:20px;flex:none">2</span><div class="bt-railv" style="flex:1;margin-top:8px;min-height:40px"><span class="bt-dot"></span></div></div>
+<div style="flex:1;min-width:0;padding-bottom:34px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Scaffold an app</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">Makes an app from a template (blank, counter, dashboard, todo or wizard): a Launcher.bx, models, handlers, a bxm view, a layout, config and a spec. <a href="#variables.basePath#course/02-scaffold-with-bxtui-new/">Lesson 2</a> walks through it.</p><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> bxtui new myapp --template=counter
+
+<span class="bt-s1">+</span> myapp/
+<span class="bt-s1">+</span>   models/Counter.bx
+<span class="bt-s1">+</span>   handlers/Counter.bx
+<span class="bt-s1">+</span>   views/main.bxm
+<span class="bt-s1">+</span>   layouts/frame.bxm
+<span class="bt-s1">+</span>   config/Tui.bx
+<span class="bt-s1">+</span>   tests/specs/AppSpec.bx
+<span class="bt-s1">+</span>   Application.bx
+<span class="bt-s1">+</span>   Launcher.bx</pre></div></div></div>
+<div style="display:flex;gap:28px">
+<div style="display:flex;flex-direction:column;align-items:center"><span class="bt-chip" style="width:48px;height:48px;font-weight:700;font-size:20px;flex:none">3</span></div>
+<div style="flex:1;min-width:0;padding-bottom:0px"><div style="font-weight:600;color:var(--bt-h);font-size:22px;margin-top:8px">Run it on both</div><p style="margin:6px 0 0;color:var(--bt-mut);font-size:15px;line-height:1.6">The same files run on the JVM or compile to a native Rust binary.</p><div style="position:relative;margin-top:16px"><input class="bt-rd" type="radio" name="run" id="q1" checked><input class="bt-rd" type="radio" name="run" id="q2">
+<div class="bt-tabs" style="margin-top:0"><label for="q1"><svg class="bt-i" aria-hidden="true"><use href="##i-coffee"/></svg>BoxLang JVM</label><label for="q2"><svg class="bt-i" aria-hidden="true"><use href="##i-cpu"/></svg><a href="https://matchbox.boxlang.io">MatchBox</a> (RUST)</label></div>
+<div class="bt-panels" style="margin-top:14px"><div class="bt-pn bt-z1"><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> cd myapp
+<span class="bt-s1">$</span> bxtui run</pre></div></div><div class="bt-pn bt-z2"><div class="bt-term" style="margin-top:16px"><div class="bt-tbar"><span class="bt-mono" style="font-size:12px;color:var(--bt-mut2)">terminal</span><button type="button" class="bt-copy" data-copy>Copy</button></div><pre class="bt-code"><span class="bt-s1">$</span> cd myapp
+<span class="bt-c1">## compiles Launcher.bx to a native binary: see lesson 15</span>
+<span class="bt-s1">$</span> bxtui build
+<span class="bt-s1">$</span> build/myapp</pre></div></div></div></div></div></div>
+</div></div></section>
+
+<!-- course -->
+<section class="bt-wrap bt-sec" id="course">
+<div style="text-align:center"><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-grad"/></svg>Free course</div>
+<h2 class="bt-h2">Learn bx-tui in 15 lessons</h2>
+<p class="bt-lead" style="margin-left:auto;margin-right:auto">From a first screen to a shipped native binary. Short lessons, a working app at every step.</p></div>
+<div style="margin-top:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px"><div class="bt-card" style="padding:24px"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-rocket"/></svg></span><div style="font-weight:600;color:var(--bt-h);font-size:18px">Foundations</div><span class="bt-mono" style="margin-left:auto;white-space:nowrap;font-size:12px;color:var(--bt-mut2)">4 lessons</span></div><div style="margin-top:12px"><a href="#variables.basePath#course/01-hello-terminal/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">01</span><span><span style="font-size:15px;font-weight:500">Hello terminal</span><br><span style="font-size:13px;color:var(--bt-mut2)">Draw a first screen</span></span></a><a href="#variables.basePath#course/02-scaffold-with-bxtui-new/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">02</span><span><span style="font-size:15px;font-weight:500">Scaffold with bxtui new</span><br><span style="font-size:13px;color:var(--bt-mut2)">Your app, in one command</span></span></a><a href="#variables.basePath#course/03-the-frame-and-the-widget-tree/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">03</span><span><span style="font-size:15px;font-weight:500">The frame and the widget tree</span><br><span style="font-size:13px;color:var(--bt-mut2)">How a screen is built</span></span></a><a href="#variables.basePath#course/04-rows-columns-and-grids/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">04</span><span><span style="font-size:15px;font-weight:500">Rows, columns and grids</span><br><span style="font-size:13px;color:var(--bt-mut2)">Lay out any screen</span></span></a></div></div><div class="bt-card" style="padding:24px"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-cube"/></svg></span><div style="font-weight:600;color:var(--bt-h);font-size:18px">MVC</div><span class="bt-mono" style="margin-left:auto;white-space:nowrap;font-size:12px;color:var(--bt-mut2)">5 lessons</span></div><div style="margin-top:12px"><a href="#variables.basePath#course/05-models/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">05</span><span><span style="font-size:15px;font-weight:500">Models</span><br><span style="font-size:13px;color:var(--bt-mut2)">State that marks itself dirty</span></span></a><a href="#variables.basePath#course/06-handlers/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">06</span><span><span style="font-size:15px;font-weight:500">Handlers</span><br><span style="font-size:13px;color:var(--bt-mut2)">Actions behind every key</span></span></a><a href="#variables.basePath#course/07-bxm-views/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">07</span><span><span style="font-size:15px;font-weight:500">bxm views</span><br><span style="font-size:13px;color:var(--bt-mut2)">Write a screen as a template</span></span></a><a href="#variables.basePath#course/08-bindings-and-events/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">08</span><span><span style="font-size:15px;font-weight:500">Bindings and events</span><br><span style="font-size:13px;color:var(--bt-mut2)">Wire views to your code</span></span></a><a href="#variables.basePath#course/09-layouts-and-components/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">09</span><span><span style="font-size:15px;font-weight:500">Layouts and components</span><br><span style="font-size:13px;color:var(--bt-mut2)">Reuse a frame and a card</span></span></a></div></div><div class="bt-card" style="padding:24px"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-palette"/></svg></span><div style="font-weight:600;color:var(--bt-h);font-size:18px">Polish</div><span class="bt-mono" style="margin-left:auto;white-space:nowrap;font-size:12px;color:var(--bt-mut2)">4 lessons</span></div><div style="margin-top:12px"><a href="#variables.basePath#course/10-keymap-and-command-palette/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">10</span><span><span style="font-size:15px;font-weight:500">Keymap and command palette</span><br><span style="font-size:13px;color:var(--bt-mut2)">Keys, chords and the palette</span></span></a><a href="#variables.basePath#course/11-forms-and-inputs/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">11</span><span><span style="font-size:15px;font-weight:500">Forms and inputs</span><br><span style="font-size:13px;color:var(--bt-mut2)">Collect input in a window</span></span></a><a href="#variables.basePath#course/12-tables-lists-and-charts/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">12</span><span><span style="font-size:15px;font-weight:500">Tables, lists and charts</span><br><span style="font-size:13px;color:var(--bt-mut2)">Show data at a glance</span></span></a><a href="#variables.basePath#course/13-themes/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">13</span><span><span style="font-size:15px;font-weight:500">Themes</span><br><span style="font-size:13px;color:var(--bt-mut2)">Colors from a JSON file</span></span></a></div></div><div class="bt-card" style="padding:24px"><div style="display:flex;align-items:center;gap:12px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-box"/></svg></span><div style="font-weight:600;color:var(--bt-h);font-size:18px">Ship</div><span class="bt-mono" style="margin-left:auto;white-space:nowrap;font-size:12px;color:var(--bt-mut2)">2 lessons</span></div><div style="margin-top:12px"><a href="#variables.basePath#course/14-test-with-the-memory-engine/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">14</span><span><span style="font-size:15px;font-weight:500">Test with the memory engine</span><br><span style="font-size:13px;color:var(--bt-mut2)">Test an app headless</span></span></a><a href="#variables.basePath#course/15-ship-a-native-binary/" style="display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:var(--bt-tx)"><span class="bt-mono" style="color:var(--bt-g);font-size:12px;min-width:min(22px,100%);padding-top:3px">15</span><span><span style="font-size:15px;font-weight:500">Ship a native binary</span><br><span style="font-size:13px;color:var(--bt-mut2)">Build one native executable</span></span></a></div></div></div>
+<div style="text-align:center;margin-top:30px"><a href="#variables.basePath#course/01-hello-terminal/" class="bt-btn bt-p"><svg class="bt-i" aria-hidden="true" style="font-size:20px"><use href="##i-grad"/></svg>Start lesson 1</a></div>
+</section>
+
+<!-- tour teaser -->
+<section class="bt-wrap bt-sec">
+<div style="display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px"><div><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-palette"/></svg>Take the tour</div><h2 class="bt-h2">A real widget set, themes and all</h2></div><a href="#variables.basePath#tour/" style="display:inline-flex;align-items:center;gap:8px;font-size:16px">See every widget<svg class="bt-i" aria-hidden="true"><use href="##i-arrow"/></svg></a></div>
+<div style="margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">
+<a href="#variables.basePath#tour/" class="bt-card" style="display:block;padding:20px"><div class="bt-mono" style="font-size:12px;color:var(--bt-mut2);line-height:1.8"><div style="color:var(--bt-g)">Table</div><div style="display:grid;grid-template-columns:1fr 40px"><span>boxlang</span><span>12.4</span></div><div class="bt-live" style="display:grid;grid-template-columns:1fr 40px;color:var(--bt-g)"><span>matchbox</span><span>6.1</span></div><div style="display:grid;grid-template-columns:1fr 40px"><span>commandbox</span><span>2.7</span></div></div></a>
+<a href="#variables.basePath#tour/" class="bt-card" style="display:block;padding:20px"><div class="bt-mono" style="font-size:12px;color:var(--bt-g);margin-bottom:12px">Gauges</div><div class="bt-bar"><div class="bt-b1"></div></div><div class="bt-bar" style="margin-top:8px"><div class="bt-b2"></div></div><div class="bt-bar" style="margin-top:8px"><div class="bt-b3"></div></div></a>
+<a href="#variables.basePath#tour/" class="bt-card" style="display:block;padding:20px"><div class="bt-mono" style="font-size:12px;color:var(--bt-g);margin-bottom:12px">Tabs</div><div class="bt-mono" style="display:flex;gap:8px;font-size:12px"><span style="border-bottom:2px solid var(--bt-g);color:var(--bt-g);padding:2px 6px">Home</span><span style="padding:2px 6px;color:var(--bt-mut2)">Logs</span><span style="padding:2px 6px;color:var(--bt-mut2)">Settings</span></div><div style="margin-top:12px;display:flex;gap:6px;align-items:flex-end;height:34px"><i class="bt-b1" style="width:8px;height:60%;background:var(--bt-c);display:block;animation:none"></i><i style="width:8px;height:90%;background:var(--bt-g);display:block"></i><i style="width:8px;height:40%;background:var(--bt-c);display:block"></i><i style="width:8px;height:75%;background:var(--bt-g);display:block"></i><i style="width:8px;height:55%;background:var(--bt-c);display:block"></i></div></a>
+<a href="#variables.basePath#tour/" class="bt-card" style="display:block;padding:20px"><div class="bt-mono" style="font-size:12px;color:var(--bt-g);margin-bottom:12px">Themes</div><div style="display:flex;gap:8px"><i style="width:34px;height:34px;border-radius:8px;background:var(--bt-g);display:block"></i><i style="width:34px;height:34px;border-radius:8px;background:var(--bt-c);display:block"></i><i style="width:34px;height:34px;border-radius:8px;background:var(--bt-y);display:block"></i><i style="width:34px;height:34px;border-radius:8px;background:##e34e46;display:block"></i></div><div class="bt-mono" style="margin-top:12px;font-size:12px;color:var(--bt-mut2)">night, sunset, yours</div></a>
+</div></section>
+
+<!-- gallery strip -->
+<section class="bt-wrap bt-sec">
+<div style="display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px"><div><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-play"/></svg>Gallery</div><h2 class="bt-h2">See it move</h2></div><a href="#variables.basePath#gallery/" style="display:inline-flex;align-items:center;gap:8px;font-size:16px">Open the gallery<svg class="bt-i" aria-hidden="true"><use href="##i-arrow"/></svg></a></div>
+<p class="bt-lead">Recorded sessions of the eight examples. Press play, change the speed, read the source.</p>
+<div style="margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px">
+<a href="#variables.basePath#gallery/##counter" class="bt-card" style="display:block;overflow:hidden"><div class="bt-dk bt-dk bt-mono" style="position:relative;height:140px;background:var(--bt-term);padding:14px;font-size:12px;line-height:1.6;color:var(--bt-mut)"><div style="color:var(--bt-g)">Counter</div><div>Count: 3</div><div style="color:var(--bt-c)">[ + ] [ - ] [ reset ]</div><span style="position:absolute;right:12px;bottom:12px;display:flex;font-size:28px;color:var(--bt-g)"><svg class="bt-i" aria-hidden="true"><use href="##i-play"/></svg></span></div><div style="padding:14px 18px;font-weight:600;color:var(--bt-h)">counter</div></a>
+<a href="#variables.basePath#gallery/##todo" class="bt-card" style="display:block;overflow:hidden"><div class="bt-dk bt-dk bt-mono" style="position:relative;height:140px;background:var(--bt-term);padding:14px;font-size:12px;line-height:1.6;color:var(--bt-mut)"><div style="color:var(--bt-g)">Todo</div><div>[x] write docs</div><div>[ ] ship module</div><span style="position:absolute;right:12px;bottom:12px;display:flex;font-size:28px;color:var(--bt-g)"><svg class="bt-i" aria-hidden="true"><use href="##i-play"/></svg></span></div><div style="padding:14px 18px;font-weight:600;color:var(--bt-h)">todo</div></a>
+<a href="#variables.basePath#gallery/##dashboard" class="bt-card" style="display:block;overflow:hidden"><div class="bt-dk bt-dk" style="position:relative;height:140px;background:var(--bt-term);padding:14px"><div class="bt-bar bt-b1" style="margin-top:10px"><div></div></div><div class="bt-bar" style="margin-top:10px"><div class="bt-b2"></div></div><div class="bt-bar" style="margin-top:10px"><div class="bt-b3"></div></div><span style="position:absolute;right:12px;bottom:12px;display:flex;font-size:28px;color:var(--bt-g)"><svg class="bt-i" aria-hidden="true"><use href="##i-play"/></svg></span></div><div style="padding:14px 18px;font-weight:600;color:var(--bt-h)">dashboard</div></a>
+<a href="#variables.basePath#gallery/##wizard" class="bt-card" style="display:block;overflow:hidden"><div class="bt-dk bt-dk bt-mono" style="position:relative;height:140px;background:var(--bt-term);padding:14px;font-size:12px;line-height:1.6;color:var(--bt-mut)"><div style="color:var(--bt-g)">Wizard, step 2 of 4</div><div>Name: Ada</div><div style="color:var(--bt-c)">Next</div><span style="position:absolute;right:12px;bottom:12px;display:flex;font-size:28px;color:var(--bt-g)"><svg class="bt-i" aria-hidden="true"><use href="##i-play"/></svg></span></div><div style="padding:14px 18px;font-weight:600;color:var(--bt-h)">wizard</div></a>
+</div></section>
+
+<!-- bxtop callout -->
+<section class="bt-wrap bt-sec">
+<a href="#variables.basePath#bxtop/" class="bt-card" style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:28px 32px;border-color:rgba(var(--bt-gr),.3);background:linear-gradient(135deg,rgba(var(--bt-cr),.1),rgba(var(--bt-gr),.08))"><span class="bt-chip" style="width:56px;height:56px;font-size:30px"><svg class="bt-i" aria-hidden="true"><use href="##i-gauge"/></svg></span><div style="flex:1 1 320px"><div style="font-size:22px;font-weight:600;color:var(--bt-h)">bxtop, a system monitor built with bx-tui</div><div style="color:var(--bt-mut);margin-top:4px;font-size:15px">A tour of the app and native downloads for five platforms.</div></div><span style="display:inline-flex;align-items:center;gap:8px;color:var(--bt-g);font-weight:600">Open bxtop<svg class="bt-i" aria-hidden="true"><use href="##i-arrow"/></svg></span></a>
+</section>
+
+<!-- family -->
+<section class="bt-wrap bt-sec">
+<div style="text-align:center"><div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-users"/></svg>The BoxLang family</div>
+<h2 class="bt-h2">Part of the BoxLang ecosystem</h2>
+<p class="bt-lead" style="margin-left:auto;margin-right:auto">Works with everything you already use.</p></div>
+<div style="margin-top:36px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:16px">
+<a href="https://boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/boxlang.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">BoxLang<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">The modern JVM language.</span></span></a>
+<a href="https://ai.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/boxlang-ai.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">BoxLang AI<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">AI providers, agents and tools for BoxLang.</span></span></a>
+<a href="https://matchbox.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/matchbox.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">MatchBox (RUST)<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Compile BoxLang to native binaries.</span></span></a>
+<a href="https://www.coldbox.org" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/coldbox.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">ColdBox<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">The HMVC framework.</span></span></a>
+<a href="https://testbox.ortusbooks.com" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/testbox.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">TestBox<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">BDD and TDD testing.</span></span></a>
+<a href="https://www.forgebox.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/forgebox.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">ForgeBox<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">The package registry.</span></span></a>
+<a href="https://commandbox.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/commandbox.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">CommandBox<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">The CLI and package manager.</span></span></a>
+<a href="https://bxsites.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/bxsites.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">bxSites<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Markdown in, a fast site out. Builds this one.</span></span></a>
+<a href="https://bxagents.ai" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/bxagents.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">bxAgents<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Build AI agents by convention.</span></span></a>
+<a href="https://bxplaywright.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/bxplaywright.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">BxPlaywright<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Browser automation for BoxLang.</span></span></a>
+<a href="https://bxaudio.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/bxaudio.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">BxAudio<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Make and master audio from code.</span></span></a>
+<a href="https://bxlens.boxlang.io" rel="noopener" class="bt-card bt-eco" style="display:flex;align-items:center;gap:16px;padding:20px 22px"><span class="bt-logo"><img src="#variables.basePath#assets/ecosystem/bxlens.svg" alt="" width="32" height="32"></span><span style="min-width:0"><span style="display:flex;align-items:center;gap:6px;font-weight:600;color:var(--bt-h)">BxLens<svg class="bt-i" aria-hidden="true" style="font-size:12px;color:var(--bt-mut2)"><use href="##i-ext"/></svg></span><span style="display:block;font-size:13px;color:var(--bt-mut);margin-top:2px;line-height:1.5">Debug bar and ops console.</span></span></a>
+</div></section>
+
+<!-- professional services -->
+<section class="bt-wrap bt-sec" style="padding-bottom:96px">
+<div style="background:var(--bt-card);border:1px solid rgba(var(--bt-w),.1);border-radius:18px;padding:48px;position:relative;overflow:hidden">
+<div style="position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(var(--bt-gr),.16),transparent 70%)"></div>
+<div class="bt-eyebrow"><svg class="bt-i" aria-hidden="true" style="font-size:16px"><use href="##i-hand"/></svg>Professional open source</div>
+<h2 class="bt-h2" style="max-width:720px">Free and open source. Professional when you need it.</h2>
+<p class="bt-lead">bx-tui is open source and backed by Ortus Solutions. When you need more than the docs, you can talk to the people who build it.</p>
+<div style="margin-top:30px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;position:relative">
+<div style="background:var(--bt-bg);border:1px solid rgba(var(--bt-w),.08);border-radius:12px;padding:20px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-life"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Priority support</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px">Direct help from the people who build it.</div></div>
+<div style="background:var(--bt-bg);border:1px solid rgba(var(--bt-w),.08);border-radius:12px;padding:20px"><span class="bt-chip bt-c"><svg class="bt-i" aria-hidden="true"><use href="##i-code"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Custom development</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px">Terminal tools built to your needs.</div></div>
+<div style="background:var(--bt-bg);border:1px solid rgba(var(--bt-w),.08);border-radius:12px;padding:20px"><span class="bt-chip"><svg class="bt-i" aria-hidden="true"><use href="##i-grad"/></svg></span><div style="font-weight:600;color:var(--bt-h);margin-top:12px">Training and review</div><div style="font-size:14px;color:var(--bt-mut);margin-top:4px">Get your team productive faster.</div></div>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:30px;position:relative"><a href="https://www.ortussolutions.com/services" class="bt-btn bt-p"><svg class="bt-i" aria-hidden="true" style="font-size:20px"><use href="##i-hand"/></svg>Talk to Ortus</a><a href="https://boxlang.io/plans" class="bt-btn bt-s"><svg class="bt-i" aria-hidden="true" style="font-size:20px"><use href="##i-book"/></svg>See BoxLang+ plans</a><a href="mailto:consulting@ortussolutions.com" class="bt-mono" style="font-size:14px;margin-left:6px">consulting@ortussolutions.com</a></div>
+</div></section>
+
+
 </div>
 </bx:output>

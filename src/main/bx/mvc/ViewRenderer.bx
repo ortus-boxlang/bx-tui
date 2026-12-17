@@ -220,9 +220,16 @@ class {
 		if ( !isNull( variables.manifest ) ) {
 			return arguments.file;
 		}
+		// a view renders on every frame that changed something; the file is looked at on disk at most every half second
+		var known = variables.compiledFiles[ arguments.file ] ?: javacast( "null", 0 );
+		var now   = getTickCount();
+		if ( !isNull( known ) && now - known.checked < 500 ) {
+			return known.path;
+		}
 		var stamp = stampOf( arguments.file );
-		if ( variables.compiledFiles.keyExists( arguments.file ) && variables.compiledFiles[ arguments.file ].stamp == stamp ) {
-			return variables.compiledFiles[ arguments.file ].path;
+		if ( !isNull( known ) && known.stamp == stamp ) {
+			known.checked = now;
+			return known.path;
 		}
 		var text   = bxModules.bxtui.core.ViewCompiler::compile( fileRead( arguments.file ), variables.scopeNames );
 		var target = variables.cacheFolder & hash( text ) & ".bxm";
@@ -233,7 +240,7 @@ class {
 			fileWrite( target, text );
 		}
 		var path = relative( slashes( getDirectoryFromPath( getCurrentTemplatePath() ) ), target );
-		variables.compiledFiles[ arguments.file ] = { stamp : stamp, path : path };
+		variables.compiledFiles[ arguments.file ] = { stamp : stamp, path : path, checked : now };
 		return path;
 	}
 

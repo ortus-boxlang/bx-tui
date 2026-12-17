@@ -1,0 +1,463 @@
+/**
+ * `build` makes the project of a folder into the kind of thing `--target` names:
+ *
+ * - `native`: a native binary that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`
+ * - `module`: a zip of the project as a BoxLang module, named `<slug>-<version>.zip`, ready for ForgeBox (`box publish`) or a
+ *   downloads site. The files of the module sit at the top level of the zip, as in every module zip, because `bx-module install`
+ *   unzips it into `modules/<slug>`. It holds the module and its app, and no build output, no tests (unless `--tests`), no
+ *   `testbox/` and no hidden folders. The layout is checked first (see ModuleApp).
+ *
+ * The native target needs `matchbox`, the version the `.bvmrc` of the project pins (see VersionPin and MatchBoxRelease), or the one on the
+ * PATH when there is no `.bvmrc`; the module target needs nothing but this module.
+ *
+ * The native build works on a copy of the project, so the folder of the person is never filled with generated files, and `bxtui run`
+ * never finds a stale `baked/` folder next to the `Launcher.bx`. In the copy it
+ *
+ * 1. bakes the app (the views, layouts and components are compiled once, the theme files become resources and `baked/Baked.bx`
+ *    names the classes, see Baker)
+ * 2. copies the module into a folder named `bxtui` (MatchBox names a module after its folder)
+ * 3. runs `matchbox --target native --module <staged module> --resources baked/resources --output <name> Launcher.bx` in the copy
+ *
+ * The entry is the `Launcher.bx` class itself: a `.bxs` shim that instantiates it does not compile (MatchBox says "Can only
+ * instantiate classes"). `bin/build-native.sh` is the same recipe for the examples of this repository.
+ *
+ * Without `matchbox` on the PATH the command stops with exit code 2 and says where to get it.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "build",
+			group : "BUILD & RUN",
+			position : 2,
+			description : "Build the app as a native binary or a BoxLang module",
+			usage : "[dir] [options]",
+			options : [
+				{ name : "target", display : "--target=<kind>", description : "What to build: native (a binary) or module (a zip for ForgeBox). Default: native.", takesValue : true, choices : new Targets().names() },
+				{ name : "output", display : "--output=<name>", description : "native: the file to write. module: the folder to write the zip in, or a file that ends in .zip. Relative to the project folder. Default: build/<project name> and build/.", takesValue : true },
+				{ name : "os", display : "--os=<name>", description : "native only: the operating system to build for: linux, macos, windows or all. Default: this machine.", takesValue : true, choices : new bxModules.bxtui.cli.support.Platforms().osNames().append( "all" ) },
+				{ name : "arch", display : "--arch=<name>", description : "native only: the processor to build for: x86_64, aarch64 or all. Default: this machine. The pairs MatchBox has a runner for are linux x86_64 and aarch64, macos x86_64 and aarch64, and windows x86_64.", takesValue : true, choices : new bxModules.bxtui.cli.support.Platforms().archNames().append( "all" ) },
+				{ name : "dry-run", description : "native only: print what would be built and which MatchBox would be used, and build, download and sign nothing." },
+				{ name : "sign", description : "native only: sign the binaries (macOS: codesign and notarize, Windows: signtool or osslsigncode). The identity comes from environment variables, see the packaging guide. Linux binaries are not signed." },
+				{ name : "tests", description : "module only: put tests/ in the zip. Default: it is left out." }
+			],
+			examples : [ "build", "build --target=native", "build --output=bin/habits", "build --os=all --arch=all --output=dist", "build --os=macos --arch=aarch64 --sign", "build --os=all --arch=all --dry-run", "build --target=module", "build --target=module --output=dist", "build habits --verbose" ],
+			note : "native compiles the Launcher.bx of the project with MatchBox: the version the .bvmrc pins (the matchbox on the PATH when it is that version, else one it downloads and checks), or the matchbox on the PATH when there is no .bvmrc; the binary needs no BoxLang, no module folder and no app folder. module zips a project made by `bxtui new --target=module` as <slug>-<version>.zip, and needs nothing else."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var targets = new Targets()
+		var problem = targets.problem( trim( option( "target" ) ) )
+		if ( len( problem ) ) {
+			return fail( problem )
+		}
+		var folder = resolvePath( firstArgument() )
+		switch ( targets.pick( trim( option( "target" ) ) ) ) {
+			case "native":
+				return buildNative( folder )
+			case "module":
+				var misplaced = [ "os", "arch", "dry-run", "sign" ].filter( name => hasOption( name ) )
+				if ( misplaced.len() ) {
+					return fail( "#misplaced.map( name => '--' & name ).toList( ', ' )# only applies to the native target: a module is one zip for every platform, and BoxLang runs it." )
+				}
+				return buildModule( folder )
+		}
+		return fail( "There is no builder for the target." )
+	}
+
+	/**
+	 * Builds the native binaries of a project: one for each pair `--os` and `--arch` select (this machine by default).
+	 *
+	 * The checks that can fail come first, before anything is built or downloaded: the pairs, the signing tools and identities
+	 * (with `--sign`), the entry of the project and the MatchBox. Then the project is baked once in a copy, and `matchbox` runs once
+	 * for each pair in that copy: `--target native` for the pair of this machine, and `--target <Rust target>` (for example
+	 * `x86_64-apple-darwin`) for another. The second form works only when the `matchbox` carries the runner of that platform:
+	 * when it does not, the message says so and points at the CI recipe. With `--sign` each binary is signed (see Signer) before the
+	 * next one starts. With `--dry-run` it prints the plan and does none of this.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return { exitCode, message, output, outputs, command }
+	 */
+	private struct function buildNative( required string folder ) {
+		var folder = arguments.folder
+		if ( !fileExists( folder & "/Launcher.bx" ) ) {
+			return fail( "There is no Launcher.bx in [#folder#]. It is the entry of the binary: `build` expects a project made by `bxtui new`." )
+		}
+		if ( !len( new bxModules.bxtui.cli.AppHost().find( folder ) ) ) {
+			return fail( "There is no app in [#folder#]: expected config/Tui.bx, handlers/ or views/ next to the Launcher.bx." )
+		}
+		var platforms = new bxModules.bxtui.cli.support.Platforms( option( "_host", "" ) )
+		var plan = platforms.plan( trim( option( "os" ) ), trim( option( "arch" ) ) )
+		if ( len( plan.problem ) ) {
+			return fail( plan.problem )
+		}
+		var signing = isOptionSet( "sign" )
+		var signer = new bxModules.bxtui.cli.support.Signer( option( "_env", {} ), option( "_path", "" ), platforms.host().os )
+		if ( signing ) {
+			var problems = signer.check( plan.targets )
+			if ( problems.len() ) {
+				return envFail( "`build --sign` cannot sign here:" & char( 10 ) & problems.map( problem => "  " & problem ).toList( char( 10 ) ) )
+			}
+		}
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var dry = isOptionSet( "dry-run" )
+		var chosen = chooseMatchBox( folder, programs, dry )
+		if ( len( chosen.problem ) ) {
+			return chosen.exit == 1 ? fail( chosen.problem ) : envFail( chosen.problem )
+		}
+		var project = listLast( folder, "/" )
+		var outputs = outputPaths( folder, plan, platforms, project )
+		if ( !isArray( outputs ) ) {
+			return fail( outputs )
+		}
+		if ( dry ) {
+			return dryRun( folder, plan, platforms, outputs, chosen, signing ? signer : "" )
+		}
+		var capture = option( "_capture", false ) == true
+		var stage = getTempDirectory() & "bxtui-build-" & createUUID()
+		var lines = len( chosen.note ) ? [ chosen.note ] : []
+		var built = []
+		var failures = []
+		var commands = []
+		try {
+			directoryCreate( stage & "/bxtui", true, true )
+			directoryCopy( moduleFolder(), stage & "/bxtui", true )
+			copyProject( folder, stage & "/project" )
+			var baker = new bxModules.bxtui.mvc.Baker( "", stage & "/project", "baked", "/baked" )
+			var report = baker.bake()
+			if ( isOptionSet( "verbose" ) ) {
+				lines.append( "Baked " & ( report.views.len() + report.components.len() + report.layouts.len() ) & " templates, " & report.themes.len() & " themes" )
+			}
+			for ( var n = 1; n <= plan.targets.len(); n++ ) {
+				var pair = plan.targets[ n ]
+				var cross = !platforms.isHost( pair )
+				var file = outputs[ n ]
+				var command = commandFor( chosen.path, cross ? pair.triple : "native", stage, file )
+				commands.append( command )
+				directoryCreate( getDirectoryFromPath( file ), true, true )
+				if ( isOptionSet( "verbose" ) ) {
+					lines.append( "Running " & command.toList( " " ) & " in " & stage & "/project" )
+				}
+				// the output of a cross build is read to find out why matchbox refused, so it is always captured
+				var result = programs.run( command, stage & "/project", capture || cross )
+				if ( result.exitCode != 0 ) {
+					failures.append( cross && findNoCase( "runner stub for target", result.output ) ? noRunner( pair, result.output ) : trim( result.output & char( 10 ) & "matchbox failed with exit code #result.exitCode#" & ( plan.targets.len() > 1 ? " for #platforms.label( pair )#" : "" ) & "." ) )
+					continue
+				}
+				if ( !fileExists( file ) && fileExists( file & ".exe" ) ) {
+					file &= ".exe"
+				}
+				if ( !fileExists( file ) ) {
+					failures.append( "matchbox finished for #platforms.label( pair )# but wrote no file at #file#." )
+					continue
+				}
+				if ( len( trim( result.output ) ) ) {
+					lines.append( trim( result.output ) )
+				}
+				if ( signing ) {
+					var signed = signer.sign( pair, file, stage )
+					lines.append( signed.lines.map( line => "  " & line ), true )
+					if ( !signed.ok ) {
+						failures.append( signed.message )
+						continue
+					}
+				}
+				built.append( { pair : pair, file : file } )
+				lines.append( "Built " & ( plan.targets.len() > 1 ? platforms.label( pair ) & ": " : "" ) & file )
+			}
+		} finally {
+			if ( directoryExists( stage ) ) {
+				directoryDelete( stage, true )
+			}
+		}
+		if ( signing && !failures.len() ) {
+			lines.append( signer.notes( plan.targets ), true )
+		}
+		var data = { output : built.len() ? built[ 1 ].file : outputs[ 1 ], outputs : built.map( item => item.file ), command : commands[ 1 ] ?: [] }
+		if ( failures.len() ) {
+			lines.append( failures, true )
+			if ( plan.targets.len() > 1 ) {
+				lines.append( "Built #built.len()# of #plan.targets.len()# targets." )
+			}
+			return exitWith( 1, lines.toList( char( 10 ) ), data )
+		}
+		return done( lines.toList( char( 10 ) ), data )
+	}
+
+	/**
+	 * Says what `build` would do, and does none of it.
+	 *
+	 * @folder The project folder.
+	 * @plan What Platforms.plan() gave.
+	 * @platforms The Platforms.
+	 * @outputs The files that would be written, one for each target.
+	 * @chosen What chooseMatchBox() found.
+	 * @signer The Signer when `--sign` was typed, else an empty string.
+	 *
+	 * @return { exitCode, message, targets }
+	 */
+	private struct function dryRun( required string folder, required struct plan, required any platforms, required array outputs, required struct chosen, required any signer ) {
+		var plan = arguments.plan
+		var lines = [ "Dry run: nothing is built, downloaded or signed." ]
+		lines.append( "App:      #listLast( arguments.folder, '/' )# (Launcher.bx in #arguments.folder#)" )
+		lines.append( "MatchBox: " & ( len( arguments.chosen.note ) ? replace( arguments.chosen.note, char( 10 ), char( 10 ) & "          ", "all" ) : "the matchbox on the PATH, #arguments.chosen.path#" ) )
+		lines.append( "Targets:  #plan.targets.len()#" )
+		var data = []
+		for ( var n = 1; n <= plan.targets.len(); n++ ) {
+			var pair = plan.targets[ n ]
+			var cross = !arguments.platforms.isHost( pair )
+			lines.append( "  " & padRight( arguments.platforms.label( pair ), 15 ) & arguments.outputs[ n ] )
+			lines.append( "    " & padRight( "", 15 ) & "matchbox --target #cross ? pair.triple : 'native'# (#cross ? 'the runner of another platform: needs a matchbox that carries it' : 'this machine'#)" )
+			if ( isObject( arguments.signer ) ) {
+				if ( pair.os == "linux" ) {
+					lines.append( "    " & padRight( "", 15 ) & "not signed: Linux binaries have no signature to make" )
+				}
+				for ( var step in arguments.signer.describe( pair, arguments.outputs[ n ] ) ) {
+					lines.append( "    " & padRight( "", 15 ) & "sign " & step )
+				}
+			}
+			data.append( { os : pair.os, arch : pair.arch, triple : pair.triple, output : arguments.outputs[ n ], cross : cross } )
+		}
+		return done( lines.toList( char( 10 ) ), { targets : data } )
+	}
+
+	/**
+	 * The files a native build writes. One target writes `--output` as a file, and without it `build/<project>` (or
+	 * `build/<project>-<os>-<arch>` when `--os` or `--arch` was typed). More than one write into `--output` as a folder (default
+	 * `build/`), each as `<project>-<os>-<arch>`.
+	 *
+	 * @folder The project folder.
+	 * @plan What Platforms.plan() gave.
+	 * @platforms The Platforms.
+	 * @project The name of the project.
+	 *
+	 * @return An array of absolute paths, one for each target, or a sentence when `--output` cannot be used.
+	 */
+	private any function outputPaths( required string folder, required struct plan, required any platforms, required string project ) {
+		var given = trim( option( "output" ) )
+		var absolute = len( given ) ? ( reFind( "^(/|[A-Za-z]:)", given ) ? given : arguments.folder & "/" & given ) : ""
+		if ( arguments.plan.targets.len() == 1 ) {
+			if ( len( absolute ) ) {
+				return [ absolute ]
+			}
+			var name = arguments.plan.explicit ? arguments.platforms.outputName( arguments.plan.targets[ 1 ], arguments.project ) : arguments.project
+			return [ arguments.folder & "/build/" & name ]
+		}
+		var dir = reReplace( len( absolute ) ? absolute : arguments.folder & "/build", "/+$", "" )
+		if ( fileExists( dir ) ) {
+			return "--output [#given#] is a file, and #arguments.plan.targets.len()# targets are built: give a folder, which gets one file for each target."
+		}
+		var platforms = arguments.platforms
+		var project = arguments.project
+		return arguments.plan.targets.map( pair => dir & "/" & platforms.outputName( pair, project ) )
+	}
+
+	/**
+	 * @matchbox The matchbox to run.
+	 * @kind `native`, or a Rust target such as x86_64-apple-darwin.
+	 * @stage The folder of the build.
+	 * @output The file to write.
+	 *
+	 * @return The command, as an array
+	 */
+	private array function commandFor( required string matchbox, required string kind, required string stage, required string output ) {
+		return [ arguments.matchbox, "--target", arguments.kind, "--module", arguments.stage & "/bxtui", "--resources", "baked/resources", "--output", arguments.output, "Launcher.bx" ]
+	}
+
+	/**
+	 * What to say when this matchbox does not carry the runner of another platform.
+	 *
+	 * @pair The pair that was asked for.
+	 * @output What matchbox printed.
+	 *
+	 * @return The sentence
+	 */
+	private string function noRunner( required struct pair, required string output ) {
+		return "Cannot build #arguments.pair.os# #arguments.pair.arch# on this machine: this matchbox does not carry the runner for #arguments.pair.triple# (matchbox said: #trim( arguments.output )#)." & char( 10 )
+			& "A native binary is made from the runner of its own platform, and a matchbox only holds the runners it was built with. Build it on a #arguments.pair.os# machine, one job for each platform: docs/guides/packaging.md, the section Build every platform in CI."
+	}
+
+	/**
+	 * Chooses the matchbox that builds the project. Without a `.bvmrc` it is the one on the PATH. With one it is the version the
+	 * file pins: the one on the PATH when it is that version, else one kept in the cache, else one that is downloaded (see
+	 * MatchBoxRelease).
+	 *
+	 * @folder The project folder.
+	 * @programs A Programs.
+	 * @dryRun True looks, and does not download: a matchbox that is not there yet comes back with an empty path and a note that says where it would come from.
+	 *
+	 * @return { path, note, problem, exit }. problem is empty when a matchbox was found; exit is 1 for a mistake of the person and 2 for the environment.
+	 */
+	private struct function chooseMatchBox( required string folder, required any programs, boolean dryRun = false ) {
+		var found = arguments.programs.find( "matchbox", option( "_path", "" ) )
+		var pin = new bxModules.bxtui.cli.support.VersionPin().read( arguments.folder )
+		if ( !pin.exists ) {
+			if ( !len( found ) ) {
+				return { path : "", note : "", exit : 2, problem : "`build` needs matchbox on the PATH to make a native binary, and it is not there. Install MatchBox from https://matchbox.boxlang.io, or run the app with `bxtui run`." }
+			}
+			return { path : found, note : "", exit : 0, problem : "" }
+		}
+		if ( !pin.valid ) {
+			return { path : "", note : "", exit : 1, problem : "The .bvmrc of [#arguments.folder#] is not usable: #pin.problem#." }
+		}
+		var releases = new bxModules.bxtui.cli.support.MatchBoxRelease( new bxModules.bxtui.cli.support.Platforms( option( "_host", "" ) ), option( "_cache", "" ) )
+		if ( isCustomFunction( option( "_text", "" ) ) || isClosure( option( "_text", "" ) ) ) {
+			releases.setTextCaller( option( "_text" ) )
+		}
+		if ( isCustomFunction( option( "_download", "" ) ) || isClosure( option( "_download", "" ) ) ) {
+			releases.setDownloadCaller( option( "_download" ) )
+		}
+		try {
+			var resolved = releases.resolve( pin )
+			var where = releases.locate( pin, resolved, found, arguments.programs )
+			var note = ".bvmrc pins MatchBox #pin.value#" & ( pin.kind == "channel" ? " (#resolved.version#, from #resolved.via#)" : "" )
+			if ( where.source == "download" && arguments.dryRun ) {
+				note &= char( 10 ) & "Would download MatchBox #resolved.version# from #resolved.url# and check it against #resolved.sumsUrl#"
+			} else if ( where.source == "download" ) {
+				note &= char( 10 ) & "Downloading MatchBox #resolved.version# from #resolved.url#"
+				where.path = releases.fetch( resolved )
+				note &= char( 10 ) & "Checked its SHA256 against #resolved.sumsUrl# and kept it in #releases.cache()#"
+			} else {
+				note &= char( 10 ) & "Using the matchbox " & ( where.source == "path" ? "on the PATH (#where.installed#)" : "kept in #releases.cache()#" )
+			}
+			return { path : where.path, note : note, exit : 0, problem : "" }
+		} catch ( BxTui.MatchBoxVersion e ) {
+			return { path : "", note : "", exit : 2, problem : e.message }
+		}
+	}
+
+	/**
+	 * Zips a module project. The zip is written to a temporary file first and moved into place, so a failed build never leaves a
+	 * half written zip where the last good one was.
+	 *
+	 * @folder The project folder.
+	 *
+	 * @return { exitCode, message }
+	 */
+	private struct function buildModule( required string folder ) {
+		var folder = arguments.folder
+		var module = new ModuleApp().inspect( folder )
+		if ( module.problems.len() ) {
+			return fail( "[#folder#] is not a complete module:" & char( 10 ) & module.problems.map( problem => "  " & problem ).toList( char( 10 ) ) )
+		}
+		var output = trim( option( "output" ) )
+		var zipName = module.slug & "-" & module.version & ".zip"
+		var target = ""
+		if ( !len( output ) ) {
+			target = folder & "/build/" & zipName
+		} else {
+			var absolute = reFind( "^(/|[A-Za-z]:)", output ) ? output : folder & "/" & output
+			target = reFindNoCase( "\.zip$", absolute ) ? absolute : reReplace( absolute, "/+$", "" ) & "/" & zipName
+		}
+		var files = moduleFiles( folder, target, isOptionSet( "tests" ) )
+		directoryCreate( getDirectoryFromPath( target ), true, true )
+		var partial = target & ".part"
+		try {
+			writeZip( folder, files, partial )
+			if ( fileExists( target ) ) {
+				fileDelete( target )
+			}
+			fileMove( partial, target )
+		} finally {
+			if ( fileExists( partial ) ) {
+				fileDelete( partial )
+			}
+		}
+		var lines = []
+		if ( isOptionSet( "verbose" ) ) {
+			lines.append( files.map( file => "  " & file ), true )
+		}
+		lines.append( "Built the module [#module.mapping#] #module.version#: #files.len()# files in #target#" )
+		lines.append( "Install it with `bx-module install #module.slug#` once it is on ForgeBox (`box publish`), or unzip it into modules/#module.slug#." )
+		return done( lines.toList( char( 10 ) ), { output : target, files : files, mapping : module.mapping, slug : module.slug, version : module.version } )
+	}
+
+	/**
+	 * The files of a module zip: everything in the project except what a module does not ship (build output, TestBox, hidden
+	 * files and folders, the log, and `tests/` unless asked for).
+	 *
+	 * @folder The project folder.
+	 * @zip The zip that is being written, which is never part of itself.
+	 * @tests Whether tests/ goes in.
+	 *
+	 * @return Relative paths with forward slashes, sorted.
+	 */
+	private array function moduleFiles( required string folder, required string zip, required boolean tests ) {
+		var skipped = [ "build", "baked", "testbox", "node_modules", "boxlang_modules", "tui.log" ]
+		if ( !arguments.tests ) {
+			skipped.append( "tests" )
+		}
+		var base = reReplace( replace( arguments.folder, char( 92 ), "/", "all" ), "/+$", "" )
+		var zipPath = replace( arguments.zip, char( 92 ), "/", "all" )
+		return new bxModules.bxtui.cli.support.Files().list( arguments.folder ).filter( file => {
+			if ( base & "/" & file == zipPath ) {
+				return false
+			}
+			for ( var part in listToArray( file, "/" ) ) {
+				if ( left( part, 1 ) == "." ) {
+					return false
+				}
+			}
+			var top = listFirst( file, "/" )
+			return !skipped.contains( top )
+		} )
+	}
+
+	/**
+	 * Writes a zip with the files in the order given, forward slashes and a fixed time, so the same project gives the same zip.
+	 *
+	 * @folder The project folder.
+	 * @files Relative paths.
+	 * @target The zip file to write.
+	 */
+	private function writeZip( required string folder, required array files, required string target ) {
+		var out = createObject( "java", "java.io.FileOutputStream" ).init( arguments.target )
+		var zip = createObject( "java", "java.util.zip.ZipOutputStream" ).init( out )
+		try {
+			for ( var file in arguments.files ) {
+				var entry = createObject( "java", "java.util.zip.ZipEntry" ).init( file )
+				entry.setTime( javacast( "long", 315532800000 ) )
+				zip.putNextEntry( entry )
+				zip.write( fileReadBinary( arguments.folder & "/" & file ) )
+				zip.closeEntry()
+			}
+		} finally {
+			zip.close()
+		}
+	}
+
+	/**
+	 * Copies the files a build needs: the project without the folders it generates or does not ship (build, baked, tests,
+	 * testbox, and every folder that starts with a dot).
+	 *
+	 * @from The project folder.
+	 * @to The folder to write.
+	 */
+	private function copyProject( required string from, required string to ) {
+		var skipped = [ "build", "baked", "tests", "testbox", "node_modules" ]
+		for ( var file in new bxModules.bxtui.cli.support.Files().list( arguments.from ) ) {
+			var top = listFirst( file, "/" )
+			if ( top != file && ( skipped.contains( top ) || left( top, 1 ) == "." ) ) {
+				continue
+			}
+			directoryCreate( getDirectoryFromPath( arguments.to & "/" & file ), true, true )
+			fileCopy( arguments.from & "/" & file, arguments.to & "/" & file )
+		}
+	}
+
+	/**
+	 * @return The folder of the module that is running: the parent of the cli folder
+	 */
+	private string function moduleFolder() {
+		return reReplace( reReplace( replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ), "/+$", "" ), "/cli$", "" )
+	}
+
+}

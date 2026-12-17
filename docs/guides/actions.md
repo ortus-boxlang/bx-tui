@@ -13,11 +13,11 @@ app.action( "counter.reset", {
 	label : "Reset", group : "Counter",
 	when  : ( context ) => context.model( "counter" ).count() != 0,
 	run   : ( context ) => context.model( "counter" ).add( -context.model( "counter" ).count() )
-} );
-app.bind( "ctrl+k", "process.kill" );
-app.bind( "g g", "list.top" );                              // a chord
-app.bind( "enter", "dialog.ok", "window:confirm" );         // only while that window is on top
-app.runAction( "counter.reset" );                           // false when `when` says no
+} )
+app.bind( "ctrl+k", "process.kill" )
+app.bind( "g g", "list.top" )                              // a chord
+app.bind( "enter", "dialog.ok", "window:confirm" )         // only while that window is on top
+app.runAction( "counter.reset" )                           // false when `when` says no
 ```
 
 ## Where actions come from
@@ -48,8 +48,8 @@ A chord waits for its next key and gives up after one second. The run loop moves
 ## Saved keys
 
 ```boxlang
-app.save();     // ~/.config/<app>/tui.json, AppData on Windows. Keys and the theme name
-app.load();     // true when the file existed. Saved keys replace the defaults
+app.save()     // ~/.config/<app>/tui.json, AppData on Windows. Keys and the theme name
+app.load()     // true when the file existed. Saved keys replace the defaults
 ```
 
 Both take a folder, which is how the specs run without touching your home folder.

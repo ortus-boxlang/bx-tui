@@ -1,0 +1,86 @@
+import src.test.bx.support.Cli;
+
+/**
+ * Specs for `Launch`, the class that makes the `App` of a `Launcher.bx`, and for `Targets`, the one place that knows which
+ * targets `new` and `build` take. That the app of a project is found from the folder of its Launcher, with no dotted root, is
+ * proved where a Launcher really runs: `CliVerbsSpec` runs the scaffold with `bxtui run`, from another working folder, in a child
+ * BoxLang process, because the classes are found from the script that was started and a spec is not that script.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Launch", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "gives App the folder, the name and the engine of the environment, and lets the caller win", () => {
+				var launch = new bxModules.bxtui.mvc.Launch( work & "/", "habits" )
+				var options = launch.options( { width : 33 } )
+				expect( options.directory ).toBe( work & "/" )
+				expect( options.name ).toBe( "habits" )
+				expect( options.engine ).toBe( getSystemSetting( "BXTUI_ENGINE", "auto" ) )
+				expect( options.width ).toBe( 33 )
+				expect( options.keyExists( "factory" ) ).toBeFalse()
+				expect( launch.options( { engine : "memory" } ).engine ).toBe( "memory" )
+			} );
+
+			it( "gives App no dotted root by default, and the module mapping for the Launcher of a module", () => {
+				var plain = new bxModules.bxtui.mvc.Launch( work, "habits" )
+				expect( plain.getRoot() ).toBe( "" )
+				var inModule = new bxModules.bxtui.mvc.Launch( work, "habits", {}, "bxModules.habits" )
+				expect( inModule.getRoot() ).toBe( "bxModules.habits" )
+			} );
+
+			it( "passes the baked factory and manifest, and either alone", () => {
+				var factory = ( className ) => className
+				var both = new bxModules.bxtui.mvc.Launch( work, "habits", { factory : factory, manifest : { config : true } } ).options()
+				expect( both.factory( "x" ) ).toBe( "x" )
+				expect( both.manifest.config ).toBeTrue()
+				var only = new bxModules.bxtui.mvc.Launch( work, "habits", { factory : factory } ).options()
+				expect( only.keyExists( "manifest" ) ).toBeFalse()
+			} );
+
+			it( "prints a frame on the memory engine only", () => {
+				var launch = new bxModules.bxtui.mvc.Launch( work, "habits" )
+				var tambo = { terminal : () => { engine : () => { name : () => "tamboui", toText : () => throw( "not on a terminal" ) } } }
+				launch.show( tambo )
+				expect( true ).toBeTrue()
+			} );
+
+		} );
+
+		describe( "Targets", () => {
+
+			it( "knows native and module, and that both are ready", () => {
+				var targets = new bxModules.bxtui.cli.Targets()
+				expect( targets.names() ).toBe( [ "native", "module" ] )
+				expect( targets.defaultName() ).toBe( "native" )
+				expect( targets.isReady( "native" ) ).toBeTrue()
+				expect( targets.isReady( "module" ) ).toBeTrue()
+				expect( targets.pick( "" ) ).toBe( "native" )
+				expect( targets.pick( "module" ) ).toBe( "module" )
+			} );
+
+			it( "says what is wrong with a target", () => {
+				var targets = new bxModules.bxtui.cli.Targets()
+				expect( targets.problem( "" ) ).toBe( "" )
+				expect( targets.problem( "native" ) ).toBe( "" )
+				expect( targets.problem( "module" ) ).toBe( "" )
+				expect( targets.problem( "jar" ) ).toBe( "[jar] is not a target. Use native or module." )
+			} );
+
+			it( "makes the scaffold refuse a target that has no generator", () => {
+				var scaffolder = new bxModules.bxtui.cli.Scaffolder()
+				expect( () => scaffolder.render( "blank", "x", "jar" ) ).toThrow( "BxTui.TargetNotReady" )
+				expect( scaffolder.render( "blank", "x", "native" ).keyExists( "Launcher.bx" ) ).toBeTrue()
+				expect( scaffolder.render( "blank", "x", "module" ).keyExists( "ModuleConfig.bx" ) ).toBeTrue()
+			} );
+
+		} );
+	}
+
+}

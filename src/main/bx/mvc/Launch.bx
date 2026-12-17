@@ -1,0 +1,104 @@
+/**
+ * Makes the `App` for the `Launcher.bx` of a project. The `Launcher.bx` sits in the project folder, next to `config/`,
+ * `models/`, `handlers/` and `views/`, so the app has no dotted root: its classes are reached by a path relative to the
+ * Launcher (`config.Tui`, `models.Counter`). That works the same when the Launcher runs interpreted on the BoxLang JVM, and
+ * in a native binary built by `bxtui build` with [MatchBox](https://matchbox.boxlang.io) (RUST).
+ *
+ *   class {
+ *       function main( args ) {
+ *           var launch = new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), "habits", bakedApp() )
+ *           var app = launch.make()
+ *           app.run( "main" )
+ *           launch.show( app )
+ *       }
+ *   }
+ *
+ * What it decides, so a `Launcher.bx` stays short:
+ *
+ * - the engine and debug mode come from the environment variables `BXTUI_ENGINE` and `BXTUI_DEBUG`, which `bxtui run` sets
+ * - the classes come from the baked factory when `bxtui build` made one, and from the folder otherwise
+ * - without a terminal the memory engine draws one frame, which `show()` prints
+ *
+ * @see App
+ * @see Baker
+ */
+class {
+
+	/** The folder of the Launcher.bx, which is the folder of the app. */
+	property name="directory" type="string";
+
+	/** The name of the app: the folder of its saved keys and theme is named after it. */
+	property name="appName" type="string";
+
+	/** The dotted root of the app: empty for a native Launcher (relative class names), `bxModules.<name>` for the Launcher of a module. */
+	property name="root" type="string";
+
+	/** The baked app of a native build, a struct { factory, manifest }, or an empty struct when the app runs from its folder. */
+	property name="baked" type="struct";
+
+	/**
+	 * Create the helper of a Launcher.
+	 *
+	 * @directory The folder of the Launcher.bx: `getDirectoryFromPath( getCurrentTemplatePath() )` in it.
+	 * @name The name of the app.
+	 * @baked A struct { factory, manifest } from the baked app of a native build, or an empty struct to run from the folder. Without a manifest the folder is scanned.
+	 * @root The dotted root of the app. Empty (the default) when the app folders sit next to the Launcher.bx and the classes have relative names, as in a native binary. The Launcher.bx of a module gives `bxModules.<name>`: the runtime maps every module to that name, so the classes of the app are found through it whatever the working folder is.
+	 *
+	 * @return The helper.
+	 */
+	function init( required string directory, required string name, struct baked = {}, string root = "" ) {
+		variables.directory = arguments.directory
+		variables.appName = arguments.name
+		variables.baked = arguments.baked
+		variables.root = arguments.root
+		return this
+	}
+
+	/**
+	 * The options an `App` is made with for this Launcher: the engine and debug mode of the environment, the folder and name of
+	 * the app, and the baked factory and manifest when there are any.
+	 *
+	 * @more Options that win over these, such as width and height.
+	 *
+	 * @return A struct of App options.
+	 */
+	struct function options( struct more = {} ) {
+		var engine = getSystemSetting( "BXTUI_ENGINE", "auto" )
+		var all = { engine : engine, directory : variables.directory, name : variables.appName }
+		if ( getSystemSetting( "BXTUI_DEBUG", "" ) == "1" ) {
+			all.tui = tui( engine = engine, debug = true, logLevel = "debug" )
+		}
+		if ( variables.baked.keyExists( "factory" ) ) {
+			all.factory = variables.baked.factory
+		}
+		if ( variables.baked.keyExists( "manifest" ) ) {
+			all.manifest = variables.baked.manifest
+		}
+		structAppend( all, arguments.more, true )
+		return all
+	}
+
+	/**
+	 * Makes the app. Nothing is drawn yet.
+	 *
+	 * @more Options that win over the ones of the environment, such as width and height.
+	 *
+	 * @return An App.
+	 */
+	function make( struct more = {} ) {
+		return new bxModules.bxtui.mvc.App( variables.root, options( arguments.more ) )
+	}
+
+	/**
+	 * Prints the frame the memory engine drew. Without a terminal (a pipe, CI) the app draws one frame on the memory engine and
+	 * has nothing else to show it with; on a terminal this does nothing.
+	 *
+	 * @app The app that ran.
+	 */
+	function show( required app ) {
+		if ( arguments.app.terminal().engine().name() == "memory" ) {
+			println( arguments.app.terminal().engine().toText( true ) )
+		}
+	}
+
+}

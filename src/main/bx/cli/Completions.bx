@@ -1,0 +1,83 @@
+/**
+ * `completions` prints the tab completion script of a shell. The scripts are generated from the verb definitions by
+ * `tools/generate-completions.bxs` and ship in the module's `completions` folder; this verb reads them from there.
+ *
+ * `install-bx-module` registers the bash script when the module is installed (`boxlang.completions` of box.json), so bash
+ * has completion with no step of yours. For the other shells, and for a bash that was set up by hand, put the script where
+ * the shell reads it:
+ *
+ *   bxtui completions bash > ~/.local/share/bash-completion/completions/bxtui
+ *   bxtui completions zsh  > ~/.zsh/completions/_bxtui          (and: autoload -U compinit && compinit)
+ *   bxtui completions fish > ~/.config/fish/completions/bxtui.fish
+ *   bxtui completions powershell >> $PROFILE
+ *
+ * There is no `completions install`: where a shell reads its completions differs between systems and setups, and a command that
+ * writes into a home folder on a guess does more harm than a line to copy.
+ */
+class extends="BaseVerb" {
+
+	static {
+		/** The file of each shell in the completions folder. zsh reads the bash script through bashcompinit. */
+		FILES = { bash : "bxtui.bash", zsh : "bxtui.bash", fish : "bxtui.fish", powershell : "bxtui.ps1" }
+	}
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "completions",
+			group : "GET STARTED",
+			position : 4,
+			description : "Print the tab completion script of a shell",
+			usage : "[bash|zsh|fish|powershell]",
+			options : [],
+			examples : [ "completions bash", "completions zsh", "completions fish", "completions powershell" ],
+			note : "Without a shell, the shell of $SHELL is used. Redirect the output to the file your shell reads, see the CLI guide. `bxtui` installed with install-bx-module already has bash completion.",
+			subcommand : true
+		}
+	}
+
+	/**
+	 * @return The shells that have a script
+	 */
+	static array function shells() {
+		return [ "bash", "zsh", "fish", "powershell" ]
+	}
+
+	/**
+	 * @return { exitCode, message }
+	 */
+	function handle() {
+		var shell = lCase( firstArgument() )
+		if ( !len( shell ) ) {
+			var login = lCase( listLast( getSystemSetting( "SHELL", "" ), "/" ) )
+			shell = login == "pwsh" ? "powershell" : login
+		}
+		if ( !static.FILES.keyExists( shell ) ) {
+			return fail( "Say the shell: bxtui completions <#static.shells().toList( '|' )#>." & ( len( firstArgument() ) ? " [#firstArgument()#] is not one of them." : "" ) )
+		}
+		var file = completionsFolder() & "/" & static.FILES[ shell ]
+		if ( !fileExists( file ) ) {
+			return envFail( "The completion script [#file#] is missing from this install of the module." )
+		}
+		var text = fileRead( file, "utf-8" )
+		if ( shell == "zsh" ) {
+			text = "autoload -U +X compinit && compinit" & char( 10 ) & "autoload -U +X bashcompinit && bashcompinit" & char( 10 ) & text
+		}
+		return done( text )
+	}
+
+	/**
+	 * @return The folder with the scripts: next to the cli folder in an installed module, or in the repository.
+	 */
+	string function completionsFolder() {
+		var here = reReplace( replace( getDirectoryFromPath( getCurrentTemplatePath() ), char( 92 ), "/", "all" ), "/+$", "" )
+		var module = reReplace( here, "/cli$", "" )
+		if ( directoryExists( module & "/completions" ) ) {
+			return module & "/completions"
+		}
+		return reReplace( module, "/src/main/bx$", "" ) & "/completions"
+	}
+
+}

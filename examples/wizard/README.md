@@ -8,11 +8,12 @@ The recording is played from [`tour.txt`](tour.txt) by `bin/record-examples.sh w
 
 ## Run
 
-From the root of the repository:
+With the module installed or built (`build/module`):
 
 ```bash
-boxlang examples/wizard/run.bxs
-matchbox --module build/module examples/wizard/run.bxs
+boxlang examples/wizard/Launcher.bx
+matchbox --module build/module examples/wizard/Launcher.bx
+bxtui build examples/wizard     # a native binary with [MatchBox](https://matchbox.boxlang.io) (RUST)
 ```
 
 Three questions come first, in the scrollback (`Prompts`): a project name, a template and whether to open the wizard. Escape, or no terminal, skips them. Then the app starts in debug mode.
@@ -23,8 +24,8 @@ Three questions come first, in the scrollback (`Prompts`): a project name, a tem
 | --- | --- | --- |
 | Component tags | `views/main.bxm`, `components/` | `<bx:use component="section" ...>` with a `<bx:slot />`, and `kv` rows nested inside it. A layout in `layouts/frame.bxm` |
 | Wizard | `handlers/Setup.bx` | A four step wizard (three steps and a summary) with a required field, a validator, a select, a multiselect and a checkbox. `wizard.open( app, fn )` shows it as a modal window and gives the answers to `fn` |
-| Prompts | `Example.bx` `ask()` | `text` with a validator, `select`, `confirm`, and `cancelled()` |
-| Debug mode | `Example.bx` `make()` | `tui( debug = true )` writes a log to a file. `f12` shows the last lines over the screen. Log level `debug` adds every input event |
+| Prompts | `Launcher.bx` `ask()` | `text` with a validator, `select`, `confirm`, and `cancelled()` |
+| Debug mode | `Launcher.bx` `main()` | `tui( debug = true )` writes a log to a file. `f12` shows the last lines over the screen. Log level `debug` adds every input event |
 | Hot reload | any view, component, layout or theme | Leave the app running, edit `views/main.bxm` or a theme, save: the screen changes within half a second and the state stays |
 | Themes | `themes/` | `forest` and `plain`; the wizard picks one |
 
@@ -47,7 +48,7 @@ Try it: run the example, press `f12`, press `w`, finish the wizard, then change 
 
 ## Quirks
 
-- Run from the repository root.
+- The `Launcher.bx` finds its folders next to itself, so the example runs from any folder. The specs use `Example.bx`, whose class names start with `examples.`, so they run from the repository root.
 - A wizard window closes while the next frame is drawn, so the last frame after Finish or Escape still shows it. In a real terminal the next key or resize redraws; the cases send `f5` for that.
 - The step bar of a wizard with four steps is cut at the window width (`[ ] Summar`).
 - Keys of the keymap are off while the wizard modal is open, so `f12` works only outside it.

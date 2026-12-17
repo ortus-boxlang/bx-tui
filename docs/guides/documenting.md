@@ -14,14 +14,14 @@ Everything is documented: every class, every property, every function, public an
  *
  * Example:
  *
- *   new Rect( 0, 0, 10, 4 ).area();   // 40
+ *   new Rect( 0, 0, 10, 4 ).area()   // 40
  *
  * @see Size
  */
 class {
 
 	/** The first column. */
-	property name="x" type="numeric";
+	property name="x" type="numeric"
 
 	/**
 	 * Whether a cell is inside.
@@ -50,4 +50,4 @@ bxSites build
 
 ## The rule is a spec
 
-`src/test/bx/specs/DocsSpec.bx` fails when a class, a property or a function in `src/main/bx` has no comment that starts with `/**` right above it (blank lines, `//` lines and `@` annotation lines in between are fine). It also checks that every relative link between the pages of `docs/` resolves, that each page has `title`, `order` and `summary` in its front matter, and that every guide is on the [guide index](index.md). `src/test/bx/parity/docbox.bxs` runs the DocBox check on MatchBox. The `bxsites.yaml` file lists the source folders that `bxSites docbox` documents; a new folder under `src/main/bx` needs a line there.
+`src/test/bx/specs/DocsSpec.bx` fails when a class, a property or a function in `src/main/bx` has no comment that starts with `/**` right above it (blank lines, `//` lines and `@` annotation lines in between are fine). It also checks that every relative link between the pages of `docs/` resolves, that each page has `title`, `order` and `summary` in its front matter, and that every guide is on the [guide index](index.md). `src/test/bx/parity/docbox.bxs` runs the DocBox check on [MatchBox](https://matchbox.boxlang.io) (RUST). The `bxsites.yaml` file lists the source folders that `bxSites docbox` documents; a new folder under `src/main/bx` needs a line there.

@@ -1,13 +1,15 @@
 <!---
-	The standard Ortus product footer, on every page: the brand and social links, four link columns (Learn, Reference,
+	The Ortus product footer, on every page: the brand, tagline and social links, four link columns (Learn, Reference,
 	Project, Community) and the bottom bar. Styles: docs/assets/css/bxtui-site.css.
 --->
 <bx:script>
 	variables.bxFooterCols = [
 		{ title : "Learn", links : [
 			{ t : "Getting started", u : "getting-started/" },
-			{ t : "Guides", u : "guides/" },
+			{ t : "Course", u : "course/" },
+			{ t : "Tour", u : "tour/" },
 			{ t : "Gallery", u : "gallery/" },
+			{ t : "Guides", u : "guides/" },
 			{ t : "Examples", u : "guides/examples/" }
 		] },
 		{ title : "Reference", links : [
@@ -17,6 +19,7 @@
 			{ t : "API", u : "api/" }
 		] },
 		{ title : "Project", links : [
+			{ t : "bxtop", u : "bxtop/" },
 			{ t : "Design", u : "project/design/" },
 			{ t : "Release notes", u : "help/release-notes/" },
 			{ t : "Contributing", u : "help/contributing/" },
@@ -31,13 +34,13 @@
 		] }
 	];
 	variables.bxSocial = [
-		{ icon : "github", label : "bx-tui on GitHub", url : "https://github.com/ortus-boxlang/bx-tui" },
-		{ icon : "github", label : "BoxLang on GitHub", url : "https://github.com/ortus-boxlang/BoxLang" },
-		{ icon : "x", label : "BoxLang on X", url : "https://x.com/TryBoxLang" },
-		{ icon : "youtube", label : "Ortus Solutions on YouTube", url : "https://www.youtube.com/@OrtusSolutions" },
-		{ icon : "linkedin", label : "BoxLang on LinkedIn", url : "https://www.linkedin.com/company/tryboxlang" },
-		{ icon : "bluesky", label : "BoxLang on Bluesky", url : "https://bsky.app/profile/boxlang.bsky.social" },
-		{ icon : "slack", label : "The Ortus community on Slack", url : "https://www.ortussolutions.com/community/slack" }
+		{ icon : "gh", label : "bx-tui on GitHub", url : "https://github.com/ortus-boxlang/bx-tui" },
+		{ icon : "xlogo", label : "BoxLang on X", url : "https://x.com/TryBoxLang" },
+		{ icon : "yt", label : "Ortus Solutions on YouTube", url : "https://www.youtube.com/@OrtusSolutions" },
+		{ icon : "in", label : "BoxLang on LinkedIn", url : "https://www.linkedin.com/company/tryboxlang" },
+		{ icon : "bs", label : "BoxLang on Bluesky", url : "https://bsky.app/profile/boxlang.bsky.social" },
+		{ icon : "fb", label : "BoxLang on Facebook", url : "https://www.facebook.com/tryboxlang/" },
+		{ icon : "pt", label : "Ortus Solutions on Patreon", url : "https://www.patreon.com/ortussolutions" }
 	];
 	function bxFooterHref( required string u ) {
 		return encodeForHTMLAttribute( left( arguments.u, 4 ) == "http" ? arguments.u : variables.basePath & arguments.u );
@@ -50,11 +53,11 @@
 				<img class="bx-brand__logo" src="#variables.basePath#assets/img/logo.svg" alt="" width="28" height="28">
 				<span class="bx-brand__name">bx-tui</span>
 			</a>
-			<p>Terminal UIs for BoxLang. One design and one API on the JVM and on MatchBox.</p>
-			<p class="bx-footer__dev">Developed by <a href="https://www.ortussolutions.com" rel="noopener">Ortus Solutions</a>.</p>
+			<p>Terminal UIs for BoxLang. One design and one API on the JVM and on <a href="https://matchbox.boxlang.io" rel="noopener">MatchBox</a> (RUST).</p>
+			<p class="bx-footer__dev">Developed by <a href="https://www.ortussolutions.com" rel="noopener">Ortus Solutions</a></p>
 			<ul class="bx-social" aria-label="Social links">
 				<bx:loop array="#variables.bxSocial#" item="s">
-					<li><a href="#encodeForHTMLAttribute( s.url )#" rel="noopener" aria-label="#encodeForHTML( s.label )#" title="#encodeForHTML( s.label )#">#bxsitesIcon( s.icon )#</a></li>
+					<li><a href="#encodeForHTMLAttribute( s.url )#" rel="noopener" aria-label="#encodeForHTML( s.label )#" title="#encodeForHTML( s.label )#"><svg class="bt-i" aria-hidden="true"><use href="##i-#s.icon#"/></svg></a></li>
 				</bx:loop>
 			</ul>
 		</div>
@@ -71,8 +74,12 @@
 	</div>
 	<div class="bx-footer__bar">
 		<div class="bx-footer__bar-inner">
-			<span>&copy; #year( now() )# Ortus Solutions, Corp. Apache-2.0.</span>
-			<span><a href="https://boxlang.io" rel="noopener">Part of the BoxLang ecosystem</a> &middot; Built with <a href="https://bxsites.io" rel="noopener">BxSites</a></span>
+			<span>&copy; 2026 Ortus Solutions, Corp</span>
+			<div class="bx-footer__end">
+				<a class="bx-footer__verse" href="https://www.bible.com/bible/59/JHN.14.6.ESV" rel="noopener"><span class="bx-heart"><svg class="bt-i" aria-hidden="true"><use href="##i-heart"/></svg></span>He is the truth and the life</a>
+				<span class="bx-footer__rule" aria-hidden="true"></span>
+				<span class="bx-footer__eco">Part of the <a href="https://boxlang.io" rel="noopener"><b>BoxLang</b></a> ecosystem</span>
+			</div>
 		</div>
 	</div>
 </footer></bx:output>

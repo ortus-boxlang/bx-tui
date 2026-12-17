@@ -1,0 +1,277 @@
+import src.test.bx.support.Cli;
+
+/**
+ * Specs for the module target: `bxtui new --target=module` writes a BoxLang module that carries the app, `bxtui build
+ * --target=module` zips it for ForgeBox, and `bxtui run` runs it as `boxlang module:<name>` in a child process. The rest of the
+ * verbs (lint, actions, add, test, record) read only the app folders, which a module project keeps in its root, so they are
+ * checked here against a module project too.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Makes a module project in the work folder.
+	 *
+	 * @template The template name.
+	 * @name The app name.
+	 *
+	 * @return The project folder.
+	 */
+	private function scaffold( string template = "counter", string name = "habits" ) {
+		var result = Cli::run( [ "new", arguments.name, "--template=" & arguments.template, "--target=module" ], { cwd : variables.work } )
+		expect( result.exit ).toBe( 0, result.out )
+		return variables.work & "/" & arguments.name
+	}
+
+	/**
+	 * @zip A zip file.
+	 *
+	 * @return The names of its entries, sorted.
+	 */
+	private array function entries( required string zip ) {
+		var file = createObject( "java", "java.util.zip.ZipFile" ).init( arguments.zip )
+		var found = []
+		var list = file.entries()
+		while ( list.hasMoreElements() ) {
+			found.append( list.nextElement().getName() )
+		}
+		file.close()
+		return found.sort( "text" )
+	}
+
+	/**
+	 * Declares the suites and specs.
+	 */
+	function run( testResults, testBox ) {
+		describe( "new --target=module", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "writes the module files and the app folders for every template", () => {
+				for ( var template in [ "blank", "counter", "dashboard", "todo", "wizard" ] ) {
+					var project = scaffold( template, "m" & template )
+					for ( var file in [ "ModuleConfig.bx", "Launcher.bx", "box.json", "README.md", ".gitignore", "tests/specs/AppSpec.bx", "tests/golden/start.txt", "config/Tui.bx", "views/main.bxm" ] ) {
+						expect( fileExists( project & "/" & file ) ).toBeTrue( "#template# has no #file#" )
+					}
+					expect( directoryExists( project & "/models" ) ).toBeTrue()
+					expect( directoryExists( project & "/handlers" ) ).toBeTrue()
+					// a module has no Application.bx, no run script and no app folder
+					expect( fileExists( project & "/Application.bx" ) ).toBeFalse()
+					expect( fileExists( project & "/run.bxs" ) ).toBeFalse()
+					expect( directoryExists( project & "/app" ) ).toBeFalse()
+					var module = new bxModules.bxtui.cli.ModuleApp().inspect( project )
+					expect( module.problems ).toBe( [], template )
+				}
+			} );
+
+			it( "has a ModuleConfig that names the module, needs bx-tui and calls the Launcher", () => {
+				var project = scaffold( "counter", "habits" )
+				var config = fileRead( project & "/ModuleConfig.bx", "utf-8" )
+				expect( config ).toInclude( "this.mapping = ""habits""" )
+				expect( config ).toInclude( "this.version = ""0.1.0""" )
+				expect( config ).toInclude( "this.dependencies = [ ""bxtui"" ]" )
+				expect( config ).toInclude( "function main( args = [] )" )
+				expect( config ).toInclude( "new bxModules.habits.Launcher().main( arguments.args )" )
+				expect( config ).toInclude( "@args" )
+			} );
+
+			it( "has a Launcher that reaches the app through the module mapping, with the same shape as the native one", () => {
+				var module = fileRead( scaffold( "dashboard", "board" ) & "/Launcher.bx", "utf-8" )
+				expect( module ).toInclude( "function main( args )" )
+				expect( module ).toInclude( "new bxModules.bxtui.mvc.Launch( getDirectoryFromPath( getCurrentTemplatePath() ), ""board"", {}, ""bxModules.board"" )" )
+				expect( module ).toInclude( "dashboard.start" )
+				expect( module ).notToInclude( "baked" )
+				Cli::run( [ "new", "native", "--template=dashboard" ], { cwd : work } )
+				var native = fileRead( work & "/native/Launcher.bx", "utf-8" )
+				expect( native ).toInclude( "baked.Baked::factory" )
+				expect( native ).notToInclude( "bxModules.native" )
+			} );
+
+			it( "has a box.json of type boxlang-modules whose module name is the mapping", () => {
+				var project = scaffold( "counter", "habits" )
+				var box = jsonDeserialize( fileRead( project & "/box.json", "utf-8" ) )
+				expect( box.type ).toBe( "boxlang-modules" )
+				expect( box.slug ).toBe( "habits" )
+				expect( box.version ).toBe( "0.1.0" )
+				expect( box.boxlang.moduleName ).toBe( "habits" )
+				expect( box.boxlang.executable ).toBe( "habits" )
+				expect( box.boxlang.minimumVersion ).toBe( "1.20.0" )
+				expect( box.dependencies[ "bx-tui" ] ).toBe( "*" )
+				expect( box.devDependencies.testbox ).toBe( "*" )
+			} );
+
+			it( "turns the name into a module name of lower case letters and digits, and says so", () => {
+				var result = Cli::run( [ "new", "My_Habits-2", "--template=blank", "--target=module" ], { cwd : work } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "It is the module [myhabits2]" )
+				var box = jsonDeserialize( fileRead( work & "/My_Habits-2/box.json", "utf-8" ) )
+				expect( box.slug ).toBe( "my-habits-2" )
+				expect( box.boxlang.moduleName ).toBe( "myhabits2" )
+				expect( fileRead( work & "/My_Habits-2/ModuleConfig.bx", "utf-8" ) ).toInclude( "this.mapping = ""myhabits2""" )
+			} );
+
+			it( "refuses a name that cannot be a module name", () => {
+				var reserved = Cli::run( [ "new", "bxtui", "--template=blank", "--target=module", "--yes" ], { cwd : work } )
+				expect( reserved.exit ).toBe( 1 )
+				expect( reserved.out ).toInclude( "the name of the bx-tui module itself" )
+				expect( directoryExists( work & "/bxtui" ) ).toBeFalse()
+				var maps = new bxModules.bxtui.cli.ModuleApp()
+				expect( maps.mappingFor( "---" ).problem ).toInclude( "lower case letters and digits" )
+				expect( maps.mappingFor( "9lives" ).problem ).toInclude( "starts with a letter" )
+				expect( maps.mappingFor( "Tick_Tock" ) ).toBe( { mapping : "ticktock", problem : "" } )
+			} );
+
+			it( "writes no semicolons at the end of a line and no em dash", () => {
+				var dash = char( 8212 )
+				var project = scaffold( "todo", "listing" )
+				for ( var file in directoryList( project, true, "path" ) ) {
+					if ( fileExists( file ) && reFind( "\.(bx|bxm|md|json)$", file ) ) {
+						var text = fileRead( file, "utf-8" )
+						expect( text ).notToInclude( dash, file )
+						if ( reFind( "\.(bx|bxm)$", file ) ) {
+							for ( var line in listToArray( text, char( 10 ), true ) ) {
+								expect( reFind( ";\s*$", line ) && !reFind( "^\s*(\*|/\*|//)", line ) ).toBeFalse( file & ": " & line )
+							}
+						}
+					}
+				}
+			} );
+
+			it( "leaves lint, actions, add and test working on a module project", () => {
+				var project = scaffold( "counter", "habits" )
+				expect( Cli::run( [ "lint", project ] ).exit ).toBe( 0 )
+				expect( Cli::run( [ "actions", project ] ).out ).toInclude( "counter.increment" )
+				var added = Cli::run( [ "add", "handler", "orders" ], { cwd : project } )
+				expect( added.exit ).toBe( 0, added.out )
+				expect( fileExists( project & "/handlers/Orders.bx" ) ).toBeTrue()
+				// the specs of the scaffold build the app through AppHost, which finds the folders of the module in its root
+				var app = new bxModules.bxtui.cli.AppHost().make( project, { engine : "memory", width : 72, height : 22, environment : "test" } )
+				app.run( "main" )
+				expect( app.terminal().engine().toText( true ) ).toBe( fileRead( project & "/tests/golden/start.txt", "utf-8" ) )
+			} );
+
+			it( "records a tour of a module project", () => {
+				var project = scaffold( "counter", "habits" )
+				fileWrite( project & "/tour.txt", "title Habits" & char( 10 ) & "size 72 22" & char( 10 ) & "key up" & char( 10 ) & "wait 200" & char( 10 ) )
+				var result = Cli::run( [ "record", "tour.txt", "--output=tour.cast" ], { cwd : project } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( fileExists( project & "/tour.cast" ) ).toBeTrue()
+			} );
+
+		} );
+
+		describe( "build --target=module", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "writes build/<slug>-<version>.zip with the module at the top of the zip and nothing it does not ship", () => {
+				var project = scaffold( "counter", "habits" )
+				directoryCreate( project & "/testbox" )
+				fileWrite( project & "/testbox/x.txt", "x" )
+				directoryCreate( project & "/.git" )
+				fileWrite( project & "/.git/config", "x" )
+				fileWrite( project & "/tui.log", "x" )
+				var result = Cli::run( [ "build", "--target=module" ], { cwd : project } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "Built the module [habits] 0.1.0" )
+				expect( result.out ).toInclude( "bx-module install habits" )
+				var zip = project & "/build/habits-0.1.0.zip"
+				expect( fileExists( zip ) ).toBeTrue()
+				var names = entries( zip )
+				expect( names ).toInclude( "ModuleConfig.bx" )
+				expect( names ).toInclude( "Launcher.bx" )
+				expect( names ).toInclude( "box.json" )
+				expect( names ).toInclude( "config/Tui.bx" )
+				expect( names ).toInclude( "views/main.bxm" )
+				expect( names ).toInclude( "themes/night.json" )
+				expect( names.filter( name => reFind( "^(tests|testbox|build|\.git)/|^tui\.log$|^\.gitignore$", name ) ) ).toBe( [] )
+				// building again, with the zip already in build/, does not put the zip inside itself
+				expect( Cli::run( [ "build", "--target=module" ], { cwd : project } ).exit ).toBe( 0 )
+				expect( entries( zip ) ).toBe( names )
+			} );
+
+			it( "puts tests in the zip with --tests", () => {
+				var project = scaffold( "blank", "plain" )
+				expect( Cli::run( [ "build", "--target=module", "--tests" ], { cwd : project } ).exit ).toBe( 0 )
+				expect( entries( project & "/build/plain-0.1.0.zip" ) ).toInclude( "tests/specs/AppSpec.bx" )
+			} );
+
+			it( "writes to --output: a folder, or a file that ends in .zip", () => {
+				var project = scaffold( "blank", "plain" )
+				expect( Cli::run( [ "build", "--target=module", "--output=dist" ], { cwd : project } ).exit ).toBe( 0 )
+				expect( fileExists( project & "/dist/plain-0.1.0.zip" ) ).toBeTrue()
+				expect( Cli::run( [ "build", "--target=module", "--output=out/p.zip" ], { cwd : project } ).exit ).toBe( 0 )
+				expect( fileExists( project & "/out/p.zip" ) ).toBeTrue()
+				expect( directoryExists( project & "/build" ) ).toBeFalse()
+			} );
+
+			it( "makes the same zip for the same project", () => {
+				var project = scaffold( "blank", "plain" )
+				Cli::run( [ "build", "--target=module", "--output=" & work & "/a" ], { cwd : project } )
+				Cli::run( [ "build", "--target=module", "--output=" & work & "/b" ], { cwd : project } )
+				expect( hash( fileReadBinary( work & "/a/plain-0.1.0.zip" ), "MD5" ) ).toBe( hash( fileReadBinary( work & "/b/plain-0.1.0.zip" ), "MD5" ) )
+			} );
+
+			it( "says what is wrong with a module that is not complete, and writes nothing", () => {
+				var project = scaffold( "blank", "plain" )
+				var box = jsonDeserialize( fileRead( project & "/box.json", "utf-8" ) )
+				box.boxlang.moduleName = "other"
+				box.version = "0.2.0"
+				fileWrite( project & "/box.json", jsonSerialize( box ), "utf-8" )
+				fileDelete( project & "/Launcher.bx" )
+				var result = Cli::run( [ "build", "--target=module" ], { cwd : project } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "is not a complete module" )
+				expect( result.out ).toInclude( "There is no Launcher.bx" )
+				expect( result.out ).toInclude( "ModuleConfig.bx says version [0.1.0] and box.json says [0.2.0]" )
+				expect( result.out ).toInclude( "boxlang.moduleName in box.json is [other]" )
+				expect( directoryExists( project & "/build" ) ).toBeFalse()
+			} );
+
+			it( "refuses a folder that is a native project", () => {
+				Cli::run( [ "new", "nat", "--template=blank" ], { cwd : work } )
+				var result = Cli::run( [ "build", "--target=module" ], { cwd : work & "/nat" } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "There is no ModuleConfig.bx" )
+			} );
+
+		} );
+
+		describe( "run on a module project", () => {
+
+			beforeEach( () => { variables.work = Cli::tempFolder() } )
+			afterEach( () => { Cli::remove( variables.work ) } )
+
+			it( "runs it as boxlang module:<name>, from any folder, and leaves the project and no temporary folder behind", () => {
+				var project = scaffold( "counter", "habits" )
+				var result = Cli::run( [ "run", project, "--engine=memory" ], { cwd : work, _capture : true } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "Count" )
+				expect( fileExists( project & "/Launcher.bx" ) ).toBeTrue()
+				expect( fileExists( project & "/config/Tui.bx" ) ).toBeTrue()
+			} );
+
+			it( "runs the module that a built zip holds", () => {
+				var project = scaffold( "counter", "habits" )
+				Cli::run( [ "build", "--target=module" ], { cwd : project } )
+				var unpacked = work & "/unpacked"
+				directoryCreate( unpacked )
+				extract( source = project & "/build/habits-0.1.0.zip", destination = unpacked, format = "zip", overwrite = true )
+				var result = Cli::run( [ "run", unpacked, "--engine=memory" ], { cwd : work, _capture : true } )
+				expect( result.exit ).toBe( 0, result.out )
+				expect( result.out ).toInclude( "Count" )
+			} );
+
+			it( "fails with the problems of an incomplete module", () => {
+				var project = scaffold( "blank", "plain" )
+				fileDelete( project & "/box.json" )
+				var result = Cli::run( [ "run", project, "--engine=memory" ], { cwd : work, _capture : true } )
+				expect( result.exit ).toBe( 1 )
+				expect( result.out ).toInclude( "There is no box.json" )
+			} );
+
+		} );
+	}
+
+}

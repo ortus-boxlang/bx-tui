@@ -1,0 +1,437 @@
+/**
+ * Signs the native binaries `bxtui build --sign` makes, and notarizes the macOS ones. It carries out the process. It carries no
+ * certificate: every developer brings their own identity, and the identity comes from environment variables only, never from a
+ * command line argument (the shell would keep it in its history), and it is never written to a file or to a log.
+ *
+ * | Variable | For | Meaning |
+ * | --- | --- | --- |
+ * | `BXTUI_MACOS_SIGN_IDENTITY` | macOS | The signing identity: `Developer ID Application: Name (TEAMID)`, or the hash of the certificate in the keychain. |
+ * | `BXTUI_MACOS_NOTARY_PROFILE` | macOS | The keychain profile that `xcrun notarytool store-credentials` made. The best way to give notarytool its credentials. |
+ * | `BXTUI_MACOS_NOTARY_APPLE_ID`, `BXTUI_MACOS_NOTARY_TEAM_ID`, `BXTUI_MACOS_NOTARY_PASSWORD` | macOS | The other way: an Apple ID, its team and an app specific password. All three, or none. |
+ * | `BXTUI_WINDOWS_CERT_FILE` | Windows | A `.pfx` certificate file. |
+ * | `BXTUI_WINDOWS_CERT_PASSWORD` | Windows | The password of that file (leave it out when the file has none). |
+ * | `BXTUI_WINDOWS_CERT_THUMBPRINT` | Windows | The thumbprint of a certificate in the Windows certificate store (`signtool` only). Instead of the file. |
+ * | `BXTUI_TIMESTAMP_URL` | Windows | The RFC 3161 timestamp server. Default `http://timestamp.digicert.com`. |
+ *
+ * What it runs, in this order, for a binary:
+ *
+ * - macOS: `codesign --force --options runtime --timestamp --sign <identity> <binary>`, then `codesign --verify --strict`. With notarization
+ *   credentials: `ditto -c -k --keepParent <binary> <zip>` and `xcrun notarytool submit <zip> --wait`, which must answer `Accepted`. A bare Mach-O
+ *   program cannot be stapled (only an app, a package or a disk image can hold a ticket), so the ticket stays on Apple's servers and Gatekeeper
+ *   asks for it online. Last, `spctl --assess --type execute` is run and its answer is printed, but it does not decide: it often says
+ *   "does not seem to be an app" about a command line program that is signed and notarized.
+ * - Windows: `signtool sign /fd SHA256 /td SHA256 /tr <timestamp> ...`, then `signtool verify /pa`. On a host that is not Windows, `osslsigncode`
+ *   (`sign`, then `verify`), which needs the certificate as a file.
+ * - Linux: nothing is signed. The message says so.
+ *
+ * A signature changes the end of a file, and a native binary of [MatchBox](https://matchbox.boxlang.io) (RUST) finds its program by reading the
+ * end of its own file (the last bytes are the marker `MBMODS`). So after the step that signs, `sign()` checks that the marker is still the last
+ * thing in the file, and fails when it is not: the signed file would start and find no program. That check is a guard, not a fix. Whether a
+ * signed MatchBox binary keeps working is something only a real run on a Mac and a Windows machine can say, and if it does not, MatchBox has
+ * to store the program where a signature does not move it (see `docs/design/cross-target-native-builds.md`).
+ *
+ * The tools are looked up on the PATH, so a spec puts fake programs there. A binary of an operating system whose tools this machine
+ * does not have is refused before anything is built, and the message points at the CI recipe in `docs/guides/packaging.md`:
+ * it never skips a signature quietly and never leaves a binary that looks signed and is not. A binary that fails to sign is deleted.
+ * Every message goes through `redact()`, which replaces each secret and identity value with `***`.
+ *
+ * The real tools were not run when this was written (they need a Mac and a Windows machine with certificates): the commands, their order,
+ * the checks and the redaction are tested with fake programs.
+ */
+class {
+
+	/** The values that replace a variable of the process (a spec gives its own, so it never touches the real environment). */
+	property name="environment" type="struct";
+
+	/** The PATH to look for the tools on. Empty means the PATH of this process. */
+	property name="path" type="string";
+
+	/** The operating system of this machine: linux, macos or windows. */
+	property name="hostOs" type="string";
+
+	/** The Programs that finds and runs the tools. */
+	property name="programs";
+
+	static {
+		/** The variables the process reads, so a spec and the documentation use the same names. */
+		NAMES = {
+			macIdentity : "BXTUI_MACOS_SIGN_IDENTITY",
+			notaryProfile : "BXTUI_MACOS_NOTARY_PROFILE",
+			notaryAppleId : "BXTUI_MACOS_NOTARY_APPLE_ID",
+			notaryTeamId : "BXTUI_MACOS_NOTARY_TEAM_ID",
+			notaryPassword : "BXTUI_MACOS_NOTARY_PASSWORD",
+			windowsFile : "BXTUI_WINDOWS_CERT_FILE",
+			windowsPassword : "BXTUI_WINDOWS_CERT_PASSWORD",
+			windowsThumbprint : "BXTUI_WINDOWS_CERT_THUMBPRINT",
+			timestamp : "BXTUI_TIMESTAMP_URL"
+		}
+		/** The timestamp server of Windows signatures when the variable is not set. */
+		TIMESTAMP = "http://timestamp.digicert.com"
+		/** Where the CI recipe is written. */
+		RECIPE = "docs/guides/packaging.md, the section Sign in CI"
+	}
+
+	/**
+	 * @environment Values of the variables to use instead of the environment of the process.
+	 * @path The PATH to search for the tools.
+	 * @hostOs The operating system of this machine.
+	 * @programs A Programs.
+	 */
+	function init( struct environment = {}, string path = "", string hostOs = "linux", any programs = "" ) {
+		variables.environment = arguments.environment
+		variables.path = arguments.path
+		variables.hostOs = arguments.hostOs
+		variables.programs = isObject( arguments.programs ) ? arguments.programs : new Programs()
+		return this
+	}
+
+	/**
+	 * @return The names of the variables, as { key : name }
+	 */
+	static struct function variableNames() {
+		return duplicate( static.NAMES )
+	}
+
+	/**
+	 * Checks that every binary can be signed on this machine, before anything is built.
+	 *
+	 * @targets The pairs that will be built (from Platforms).
+	 *
+	 * @return The problems, one sentence each. Empty means all of them can be signed.
+	 */
+	array function check( required array targets ) {
+		var problems = []
+		var oses = []
+		for ( var target in arguments.targets ) {
+			if ( !oses.contains( target.os ) ) {
+				oses.append( target.os )
+			}
+		}
+		if ( oses.contains( "macos" ) ) {
+			problems.append( checkMacos(), true )
+		}
+		if ( oses.contains( "windows" ) ) {
+			problems.append( checkWindows(), true )
+		}
+		return problems.map( problem => redact( problem ) )
+	}
+
+	/**
+	 * The notes about what `--sign` does not do for the targets: Linux binaries are not signed.
+	 *
+	 * @targets The pairs that will be built.
+	 *
+	 * @return One sentence per operating system that is not signed. Empty when every target is signed.
+	 */
+	array function notes( required array targets ) {
+		var out = []
+		for ( var target in arguments.targets ) {
+			if ( target.os == "linux" && !out.len() ) {
+				out.append( "Linux binaries are not signed: there is no signature for a bare Linux program that the system checks. Publish a SHA256SUMS next to them, or sign them with your own tool (cosign or gpg)." )
+			}
+		}
+		return out
+	}
+
+	/**
+	 * What would run for a target, with every secret hidden. A dry run prints it.
+	 *
+	 * @target A pair.
+	 * @file The path of the binary.
+	 *
+	 * @return The lines: one command per step, as the command line a person would type.
+	 */
+	array function describe( required struct target, required string file ) {
+		return steps( arguments.target, arguments.file, "<zip>" ).map( step => step.name & ": " & redact( step.command.toList( " " ) ) )
+	}
+
+	/**
+	 * Signs one binary.
+	 *
+	 * @target A pair { os, arch }.
+	 * @file The path of the binary.
+	 * @work A folder to work in, for the zip the notarization needs. It is cleaned up.
+	 *
+	 * @return { ok, lines, message }. lines say what ran and what each tool answered (every secret hidden). ok is false when a step failed, and then the binary has been deleted.
+	 */
+	struct function sign( required struct target, required string file, required string work ) {
+		var lines = []
+		if ( arguments.target.os == "linux" ) {
+			return { ok : true, lines : notes( [ arguments.target ] ), message : "" }
+		}
+		var zip = arguments.work & "/" & getFileFromPath( arguments.file ) & ".zip"
+		var hadPayload = endsWithPayload( arguments.file )
+		if ( !hadPayload ) {
+			lines.append( "payload: the file does not end with the MatchBox marker, so it is not checked after signing" )
+		}
+		try {
+			for ( var step in steps( arguments.target, arguments.file, zip ) ) {
+				var tool = variables.programs.find( step.command[ 1 ], variables.path )
+				if ( !len( tool ) ) {
+					if ( step.optional ) {
+						lines.append( step.name & ": skipped, " & step.command[ 1 ] & " is not on the PATH" )
+						continue
+					}
+					return failed( arguments.file, lines, step.command[ 1 ] & " is not on the PATH" )
+				}
+				var command = duplicate( step.command )
+				command[ 1 ] = tool
+				lines.append( step.name & ": " & redact( step.command.toList( " " ) ) )
+				var answer = variables.programs.run( command, arguments.work, true )
+				var shown = trim( redact( answer.output ) )
+				if ( len( shown ) ) {
+					lines.append( shown.listToArray( char( 10 ) ).map( line => "    " & line ), true )
+				}
+				if ( answer.exitCode != 0 && !step.informational ) {
+					return failed( arguments.file, lines, step.name & " failed with exit code " & answer.exitCode )
+				}
+				if ( structKeyExists( step, "expect" ) && !reFindNoCase( step.expect, answer.output ) ) {
+					return failed( arguments.file, lines, step.name & " did not answer " & step.expectLabel )
+				}
+				if ( structKeyExists( step, "replaces" ) ) {
+					// osslsigncode writes the signed copy beside the original: the signed one takes its place
+					fileDelete( arguments.file )
+					fileMove( step.replaces, arguments.file )
+				}
+				if ( step.signs && hadPayload && !endsWithPayload( arguments.file ) ) {
+					return failed( arguments.file, lines, "after #step.name# the MatchBox program is no longer at the end of the file, so the binary would start and find nothing to run. MatchBox reads its program from the end of the file and a signature changes it: this needs a change in MatchBox (docs/design/cross-target-native-builds.md)" )
+				}
+			}
+		} catch ( any e ) {
+			// a tool that cannot start must not leave the unsigned binary behind either
+			return failed( arguments.file, lines, e.message )
+		} finally {
+			if ( fileExists( zip ) ) {
+				fileDelete( zip )
+			}
+		}
+		lines.append( finishLine( arguments.target ) )
+		return { ok : true, lines : lines, message : "" }
+	}
+
+	/**
+	 * Replaces every secret and identity value in a text with `***`.
+	 *
+	 * @text Anything that is about to be shown.
+	 *
+	 * @return The text without them.
+	 */
+	string function redact( required string text ) {
+		var out = arguments.text
+		var secrets = []
+		for ( var key in [ "macIdentity", "notaryProfile", "notaryAppleId", "notaryTeamId", "notaryPassword", "windowsPassword", "windowsThumbprint" ] ) {
+			var value = variable( key )
+			if ( len( value ) ) {
+				secrets.append( value )
+			}
+		}
+		// the longest first, so a value that contains another is hidden whole
+		secrets.sort( ( a, b ) => len( b ) - len( a ) )
+		for ( var secret in secrets ) {
+			out = replace( out, secret, "***", "all" )
+		}
+		return out
+	}
+
+	/**
+	 * @return The problems that stop macOS binaries from being signed here
+	 */
+	private array function checkMacos() {
+		var problems = []
+		var recipe = "Build and sign the macOS binaries on a macOS runner (" & static.RECIPE & ")."
+		if ( variables.hostOs != "macos" ) {
+			return [ "macOS binaries can only be signed on macOS: codesign and notarytool exist only there, and this machine is #variables.hostOs#. " & recipe ]
+		}
+		for ( var tool in [ "codesign" ] ) {
+			if ( !len( variables.programs.find( tool, variables.path ) ) ) {
+				problems.append( "#tool# is not on the PATH. Install the Xcode command line tools: xcode-select --install." )
+			}
+		}
+		if ( !len( variable( "macIdentity" ) ) ) {
+			problems.append( "Set #static.NAMES.macIdentity# to your signing identity (for example Developer ID Application: Name (TEAMID)). It is read from the environment only, never from an argument." )
+		}
+		var haveProfile = len( variable( "notaryProfile" ) ) > 0
+		var triple = [ "notaryAppleId", "notaryTeamId", "notaryPassword" ].filter( key => len( variable( key ) ) > 0 )
+		if ( !haveProfile && triple.len() > 0 && triple.len() < 3 ) {
+			var missing = [ "notaryAppleId", "notaryTeamId", "notaryPassword" ].filter( key => !len( variable( key ) ) ).map( key => static.NAMES[ key ] )
+			problems.append( "Notarization with an Apple ID needs all three variables: #missing.toList( ' and ' )# is missing. Or set #static.NAMES.notaryProfile# to a keychain profile." )
+		}
+		if ( notarizing() ) {
+			for ( var tool in [ "xcrun", "ditto" ] ) {
+				if ( !len( variables.programs.find( tool, variables.path ) ) ) {
+					problems.append( "#tool# is not on the PATH, and notarization needs it." )
+				}
+			}
+		}
+		return problems
+	}
+
+	/**
+	 * @return The problems that stop Windows binaries from being signed here
+	 */
+	private array function checkWindows() {
+		var recipe = "Build and sign the Windows binaries on a Windows runner (" & static.RECIPE & ")."
+		var tool = windowsTool()
+		var haveFile = len( variable( "windowsFile" ) ) > 0
+		var haveThumb = len( variable( "windowsThumbprint" ) ) > 0
+		if ( !len( tool ) ) {
+			if ( variables.hostOs == "windows" ) {
+				return [ "signtool is not on the PATH (it comes with the Windows SDK), and osslsigncode is not either. " & recipe ]
+			}
+			return [ "Windows binaries are signed with signtool on Windows, or with osslsigncode on another system, and this machine (#variables.hostOs#) has neither on the PATH. " & recipe ]
+		}
+		if ( !haveFile && !haveThumb ) {
+			return [ "Set #static.NAMES.windowsFile# (a .pfx file) and #static.NAMES.windowsPassword#, or on Windows #static.NAMES.windowsThumbprint# (a certificate in the store). They are read from the environment only." ]
+		}
+		if ( haveFile && !fileExists( windowsCertificate() ) ) {
+			return [ "#static.NAMES.windowsFile# points at a file that does not exist." ]
+		}
+		if ( tool == "osslsigncode" && !haveFile ) {
+			return [ "osslsigncode needs the certificate as a file: set #static.NAMES.windowsFile#. A thumbprint works with signtool on Windows only. " & recipe ]
+		}
+		return []
+	}
+
+	/**
+	 * @return The certificate file as an absolute path, so the tools find it from the folder they run in
+	 */
+	private string function windowsCertificate() {
+		return expandPath( variable( "windowsFile" ) )
+	}
+
+	/**
+	 * @return signtool on Windows when it is there, else osslsigncode, else an empty string
+	 */
+	private string function windowsTool() {
+		if ( variables.hostOs == "windows" && len( variables.programs.find( "signtool", variables.path ) ) ) {
+			return "signtool"
+		}
+		return len( variables.programs.find( "osslsigncode", variables.path ) ) ? "osslsigncode" : ""
+	}
+
+	/**
+	 * @return Whether notarization credentials are set (a profile, or the Apple ID, team and password)
+	 */
+	private boolean function notarizing() {
+		return len( variable( "notaryProfile" ) ) > 0 || ( len( variable( "notaryAppleId" ) ) > 0 && len( variable( "notaryTeamId" ) ) > 0 && len( variable( "notaryPassword" ) ) > 0 )
+	}
+
+	/**
+	 * The steps for a target, in the order they run.
+	 *
+	 * @target A pair.
+	 * @file The binary.
+	 * @zip The zip that holds it for notarization.
+	 *
+	 * @return An array of { name, command, optional, informational, signs, expect, expectLabel }. signs is true for the step that changes the file, and replaces names the file it writes that takes the place of the binary.
+	 */
+	private array function steps( required struct target, required string file, required string zip ) {
+		var out = []
+		if ( arguments.target.os == "macos" ) {
+			out.append( { name : "codesign", command : [ "codesign", "--force", "--options", "runtime", "--timestamp", "--sign", variable( "macIdentity" ), arguments.file ], optional : false, informational : false, signs : true } )
+			out.append( { name : "verify", command : [ "codesign", "--verify", "--strict", "--verbose=2", arguments.file ], optional : false, informational : false, signs : false } )
+			if ( notarizing() ) {
+				out.append( { name : "zip", command : [ "ditto", "-c", "-k", "--keepParent", arguments.file, arguments.zip ], optional : false, informational : false, signs : false } )
+				var submit = [ "xcrun", "notarytool", "submit", arguments.zip, "--wait" ]
+				if ( len( variable( "notaryProfile" ) ) ) {
+					submit.append( [ "--keychain-profile", variable( "notaryProfile" ) ], true )
+				} else {
+					submit.append( [ "--apple-id", variable( "notaryAppleId" ), "--team-id", variable( "notaryTeamId" ), "--password", variable( "notaryPassword" ) ], true )
+				}
+				out.append( { name : "notarize", command : submit, optional : false, informational : false, signs : false, expect : "status:\s*Accepted", expectLabel : "Accepted" } )
+			}
+			out.append( { name : "spctl", command : [ "spctl", "--assess", "--type", "execute", "--verbose", arguments.file ], optional : true, informational : true, signs : false } )
+		} else if ( arguments.target.os == "windows" ) {
+			var stamp = len( variable( "timestamp" ) ) ? variable( "timestamp" ) : static.TIMESTAMP
+			if ( windowsTool() == "osslsigncode" ) {
+				var signed = arguments.file & ".signed"
+				var sign = [ "osslsigncode", "sign", "-h", "sha256", "-ts", stamp, "-pkcs12", windowsCertificate() ]
+				if ( len( variable( "windowsPassword" ) ) ) {
+					sign.append( [ "-pass", variable( "windowsPassword" ) ], true )
+				}
+				sign.append( [ "-in", arguments.file, "-out", signed ], true )
+				out.append( { name : "osslsigncode", command : sign, optional : false, informational : false, signs : true, replaces : signed } )
+				out.append( { name : "verify", command : [ "osslsigncode", "verify", "-in", arguments.file ], optional : false, informational : false, signs : false } )
+			} else {
+				var sign = [ "signtool", "sign", "/fd", "SHA256", "/td", "SHA256", "/tr", stamp ]
+				if ( len( variable( "windowsFile" ) ) ) {
+					sign.append( [ "/f", windowsCertificate() ], true )
+					if ( len( variable( "windowsPassword" ) ) ) {
+						sign.append( [ "/p", variable( "windowsPassword" ) ], true )
+					}
+				} else {
+					sign.append( [ "/sha1", variable( "windowsThumbprint" ) ], true )
+				}
+				sign.append( arguments.file )
+				out.append( { name : "signtool", command : sign, optional : false, informational : false, signs : true } )
+				out.append( { name : "verify", command : [ "signtool", "verify", "/pa", arguments.file ], optional : false, informational : false, signs : false } )
+			}
+		}
+		return out
+	}
+
+	/**
+	 * @file A file.
+	 *
+	 * @return Whether the last bytes of the file are the marker of a MatchBox program (`MBMODS`, a zero and a version byte)
+	 */
+	private boolean function endsWithPayload( required string file ) {
+		var wanted = [ 77, 66, 77, 79, 68, 83, 0 ]
+		var access = createObject( "java", "java.io.RandomAccessFile" ).init( arguments.file, "r" )
+		try {
+			if ( access.length() < 8 ) {
+				return false
+			}
+			access.seek( access.length() - 8 )
+			for ( var expected in wanted ) {
+				if ( access.readUnsignedByte() != expected ) {
+					return false
+				}
+			}
+			return true
+		} finally {
+			access.close()
+		}
+	}
+
+	/**
+	 * @file The binary that failed.
+	 * @lines What ran so far.
+	 * @reason Why it stopped.
+	 *
+	 * @return The failed result. The binary is deleted, so an unsigned file is not shipped by mistake.
+	 */
+	private struct function failed( required string file, required array lines, required string reason ) {
+		if ( fileExists( arguments.file ) ) {
+			fileDelete( arguments.file )
+		}
+		return { ok : false, lines : arguments.lines, message : "Signing #getFileFromPath( arguments.file )# failed: #redact( arguments.reason )#. The binary was deleted so that an unsigned file is not shipped by mistake." }
+	}
+
+	/**
+	 * @target A pair.
+	 *
+	 * @return What to tell the person when every step passed
+	 */
+	private string function finishLine( required struct target ) {
+		if ( arguments.target.os == "macos" ) {
+			return notarizing()
+				? "Signed, verified and notarized. A bare command line binary cannot be stapled, so Gatekeeper checks the ticket online the first time it runs."
+				: "Signed and verified. It is NOT notarized (no notarization credentials were set), so Gatekeeper still warns about a downloaded copy."
+		}
+		return "Signed with a timestamp and verified."
+	}
+
+	/**
+	 * @key A key of the variables.
+	 *
+	 * @return Its value from the given environment, else from the process, else an empty string
+	 */
+	private string function variable( required string key ) {
+		var name = static.NAMES[ arguments.key ]
+		var value = variables.environment.keyExists( name ) ? variables.environment[ name ] : getSystemSetting( name, "" )
+		// a password is kept exactly as it was set: spaces at its ends can belong to it
+		return arguments.key.findNoCase( "password" ) ? value : trim( value )
+	}
+
+}

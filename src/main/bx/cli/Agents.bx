@@ -1,0 +1,60 @@
+/**
+ * `agents` keeps the instruction files for AI coding agents of a project: `AGENTS.md` and, if asked, `CLAUDE.md` and
+ * `.cursorrules`. `agents sync` writes a short guide made from the project (its layout, its rules, its handlers and views) between
+ * two markers, and on a later run replaces only the text between the markers, so notes you wrote stay. A file that exists
+ * without the markers is left alone. See AgentsFile.
+ *
+ * There is no `skills` verb: bx-agents installs skills from a registry it owns and bx-sites calls an npm tool, and bx-tui has
+ * neither, so the guide is the one file an agent reads.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "agents",
+			group : "AGENT FILES",
+			position : 1,
+			description : "Write the instruction files for AI coding agents",
+			usage : "sync [dir] [options]",
+			actions : [
+				{ name : "sync", description : "Create or refresh AGENTS.md (and CLAUDE.md, .cursorrules) from the project" }
+			],
+			options : [
+				{ name : "agents", display : "--agents=<list>", description : "Which files: agents (AGENTS.md), claude (CLAUDE.md), cursor (.cursorrules). Default: agents.", takesValue : true, choices : [ "agents", "claude", "cursor" ] },
+				{ name : "json", description : "Print the files written as JSON." }
+			],
+			examples : [ "agents sync", "agents sync habits --agents=agents,claude,cursor" ],
+			note : "The text between <!-- bxtui:agents:start --> and <!-- bxtui:agents:end --> is replaced on every sync."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, created, updated, unchanged, skipped }
+	 */
+	function handleSync() {
+		var typed = variables.options._positionals ?: []
+		var folder = resolvePath( typed.len() > 1 ? typed[ 2 ] : "" )
+		if ( !directoryExists( folder ) ) {
+			return fail( "There is no folder [#folder#]." )
+		}
+		var file = new bxModules.bxtui.cli.support.AgentsFile()
+		var targets = []
+		try {
+			targets = file.resolveTargets( option( "agents", "" ) )
+		} catch ( BxTui.UnknownAgentTarget e ) {
+			return fail( e.message )
+		}
+		var result = file.sync( folder, targets )
+		var lines = []
+		for ( var kind in [ "created", "updated", "unchanged", "skipped" ] ) {
+			for ( var name in result[ kind ] ) {
+				lines.append( ( { created : "Created ", updated : "Updated ", unchanged : "Unchanged ", skipped : "Skipped " }[ kind ] ) & name & ( kind == "skipped" ? " (it has no bxtui markers, so it was left alone)" : "" ) )
+			}
+		}
+		return asJson( result, lines.toList( char( 10 ) ), result )
+	}
+
+}

@@ -1,0 +1,9 @@
+// Platforms.host() names this machine the same way on BoxLang and MatchBox, from server.os without the Java bridge.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+
+host = new bxModules.bxtui.cli.support.Platforms().host();
+expect( listFindNoCase( "linux,macos,windows", host.os ) > 0, true, "os " & host.os );
+expect( listFindNoCase( "x86_64,aarch64", host.arch ) > 0, true, "arch " & host.arch );
+println( "platforms ok" );

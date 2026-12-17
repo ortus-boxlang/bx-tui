@@ -157,23 +157,42 @@ class {
 	}
 
 	/**
-	 * Fill an area with one style, keeping its text. Used for highlights and bars. The right half of a wide symbol, such
-	 * as an emoji, is skipped: the style of the left half covers both columns.
+	 * Write one symbol down a column inside an area: the same symbol on count rows. Rows outside the area are skipped.
+	 *
+	 * @area   The Rect.
+	 * @dx     The column inside the area, counted from 0.
+	 * @dy     The first row inside the area, counted from 0.
+	 * @symbol The symbol for each row, one column wide, such as a border line.
+	 * @count  How many rows.
+	 * @style  The Style, or leave out for none.
+	 */
+	function putColumn( required area, required numeric dx, required numeric dy, required string symbol, required numeric count, any style ) {
+		if ( arguments.dx < 0 || arguments.dx >= arguments.area.width() ) {
+			return;
+		}
+		var first = max( 0, arguments.dy );
+		var last  = min( arguments.area.height(), arguments.dy + arguments.count );
+		if ( first >= last ) {
+			return;
+		}
+		if ( !isNull( arguments.style ) ) {
+			variables.buffer.writeColumn( arguments.area.x() + arguments.dx, arguments.area.y() + first, arguments.symbol, last - first, arguments.style );
+		} else {
+			variables.buffer.writeColumn( arguments.area.x() + arguments.dx, arguments.area.y() + first, arguments.symbol, last - first );
+		}
+	}
+
+	/**
+	 * Fill an area with one style, keeping its text. Used for highlights and bars.
 	 *
 	 * @area  The Rect.
 	 * @style The Style to put on every cell.
 	 */
 	function paint( required area, required style ) {
+		var x     = arguments.area.x();
+		var count = arguments.area.width();
 		for ( var row = arguments.area.y(); row < arguments.area.bottom(); row++ ) {
-			for ( var column = arguments.area.x(); column < arguments.area.right(); column++ ) {
-				if ( variables.buffer.inBounds( column, row ) ) {
-					var cell = variables.buffer.get( column, row );
-					if ( cell.isContinuation() ) {
-						continue;
-					}
-					variables.buffer.set( column, row, cell.withStyle( cell.style().merge( arguments.style ) ) );
-				}
-			}
+			variables.buffer.restyle( x, row, count, arguments.style );
 		}
 	}
 

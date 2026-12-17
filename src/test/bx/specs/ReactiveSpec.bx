@@ -34,6 +34,34 @@ class extends="testbox.system.BaseSpec" {
 				expect( seen ).toInclude( "count" );
 			} );
 
+			it( "shallow() counts a new value but does not watch inside it", () => {
+				var tracker = new bxModules.bxtui.mvc.Reactive();
+				var state   = {};
+				tracker.watch( state );
+				tracker.shallow( "rows" );
+				state.rows = [ { a : 1 } ];
+				var assigned = tracker.version();
+				expect( assigned ).toBeGT( 0 );
+				state.rows[ 1 ].a = 2;
+				expect( tracker.version() ).toBe( assigned );
+				state.other = [ { a : 1 } ];
+				var other = tracker.version();
+				state.other[ 1 ].a = 2;
+				expect( tracker.version() ).toBeGT( other );
+			} );
+
+			it( "watches the structs and arrays among plain values, and only them", () => {
+				var tracker = new bxModules.bxtui.mvc.Reactive();
+				var state   = { rows : [ { pid : 1, name : "a", cpu : 0.5, tags : [ "x" ] } ], title : "top", count : 1 };
+				tracker.watch( state );
+				var before = tracker.version();
+				state.rows[ 1 ].cpu = 0.7;
+				expect( tracker.version() ).toBeGT( before );
+				var inner = tracker.version();
+				state.rows[ 1 ].tags.append( "y" );
+				expect( tracker.version() ).toBeGT( inner );
+			} );
+
 			it( "touch() bumps the version by hand", () => {
 				var counter = new src.test.resources.demoapp.models.Counter();
 				var before  = counter.version();

@@ -1,0 +1,178 @@
+/**
+ * Fetches an app from somewhere else than the built-in templates, for `bxtui new --repo` and `bxtui new --forgebox`: a GitHub
+ * repository (its archive, so no `git` program is needed) or a ForgeBox package. Both are unpacked into a temporary folder
+ * first, checked, and only then copied into the target, so a bad source leaves nothing behind.
+ *
+ * A source is accepted when it holds a bx-tui app: `config/Tui.bx`, `handlers/` or `views/` at its top, or in an `app` folder
+ * (see `AppHost.find()`). A source that holds anything else is refused with a message.
+ *
+ * The network can be replaced for a spec: `download` is a function( url, destPath ) -> { status } that writes the file, and
+ * `forgeBox` is a `ForgeBoxClient`.
+ */
+class {
+
+	/** A function that downloads an archive, or null to download for real. */
+	property name="download";
+
+	/** The ForgeBox client. */
+	property name="forgeBox";
+
+	/**
+	 * @download A function( url, destPath ) that writes the archive and gives { status }, in place of a real download.
+	 * @forgeBox A ForgeBoxClient, in place of the real one.
+	 *
+	 * @return This object.
+	 */
+	function init( any download, any forgeBox ) {
+		if ( !isNull( arguments.download ) ) {
+			variables.download = arguments.download
+		}
+		variables.forgeBox = !isNull( arguments.forgeBox ) ? arguments.forgeBox : new bxModules.bxtui.cli.support.ForgeBoxClient()
+		return this
+	}
+
+	/**
+	 * The address of the archive of a GitHub repository.
+	 *
+	 * @spec `owner/repo`, `owner/repo@ref` or the address of the repository (`https://github.com/owner/repo`, with or without `.git`).
+	 *
+	 * @return A struct { owner, repo, ref, url }.
+	 *
+	 * @throws BxTui.BadRepo When the text is not one of those forms.
+	 */
+	struct function parseRepo( required string spec ) {
+		var text = trim( arguments.spec )
+		text = reReplace( text, "^https?://(www\.)?github\.com/", "" )
+		text = reReplace( text, "\.git$", "" )
+		text = reReplace( text, "/+$", "" )
+		var ref = "HEAD"
+		if ( find( "@", text ) ) {
+			ref = listLast( text, "@" )
+			text = listFirst( text, "@" )
+		}
+		if ( !reFind( "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", text ) || !reFind( "^[A-Za-z0-9_./-]+$", ref ) ) {
+			throw( type = "BxTui.BadRepo", message = "[#arguments.spec#] is not a GitHub repository. Write it as owner/repo, owner/repo@branch or https://github.com/owner/repo." )
+		}
+		var owner = listFirst( text, "/" )
+		var repo = listLast( text, "/" )
+		return { owner : owner, repo : repo, ref : ref, url : "https://github.com/#owner#/#repo#/archive/#ref#.zip" }
+	}
+
+	/**
+	 * Fetches a GitHub repository into a folder.
+	 *
+	 * @spec See parseRepo().
+	 * @target The project folder, as an absolute path.
+	 * @force Whether files that exist in the target may be replaced.
+	 *
+	 * @return A struct { folder, source }.
+	 */
+	struct function fromRepo( required string spec, required string target, boolean force = false ) {
+		var repo = parseRepo( arguments.spec )
+		return install( repo.url, arguments.target, arguments.force, "the repository [#repo.owner#/#repo.repo#]" )
+	}
+
+	/**
+	 * Fetches a ForgeBox package into a folder.
+	 *
+	 * @slug The ForgeBox slug.
+	 * @target The project folder, as an absolute path.
+	 * @force Whether files that exist in the target may be replaced.
+	 *
+	 * @return A struct { folder, source }.
+	 */
+	struct function fromForgeBox( required string slug, required string target, boolean force = false ) {
+		if ( !reFind( "^[A-Za-z0-9_.-]+$", trim( arguments.slug ) ) ) {
+			throw( type = "BxTui.BadSlug", message = "[#arguments.slug#] is not a ForgeBox slug." )
+		}
+		var entry = variables.forgeBox.getEntry( trim( arguments.slug ) )
+		return install( variables.forgeBox.resolveDownloadUrl( entry ), arguments.target, arguments.force, "the ForgeBox package [#trim( arguments.slug )#]", true )
+	}
+
+	/**
+	 * Downloads an archive, unpacks it in a temporary folder, checks that it holds an app and copies it into the target.
+	 *
+	 * @url The address of the archive.
+	 * @target The project folder.
+	 * @force Whether files that exist may be replaced.
+	 * @label What the source is called in a message.
+	 * @viaForgeBox Whether the ForgeBox client downloads it.
+	 *
+	 * @return A struct { folder, source }.
+	 */
+	private struct function install( required string url, required string target, required boolean force, required string label, boolean viaForgeBox = false ) {
+		var work = getTempDirectory() & "bxtui-source-" & createUUID()
+		var zip = work & ".zip"
+		try {
+			directoryCreate( work, true, true )
+			if ( arguments.viaForgeBox ) {
+				variables.forgeBox.downloadZip( arguments.url, zip )
+			} else {
+				fetch( arguments.url, zip )
+			}
+			extract( source = zip, destination = work, format = "zip", overwrite = true )
+			unwrap( work )
+			if ( !len( new bxModules.bxtui.cli.AppHost().find( work ) ) ) {
+				throw( type = "BxTui.NotAnApp", message = "Downloaded #arguments.label#, but it holds no bx-tui app: expected config/Tui.bx, handlers/ or views/ at its top or in its app folder." )
+			}
+			directoryCreate( arguments.target, true, true )
+			directoryCopy( work, arguments.target, true )
+		} finally {
+			if ( directoryExists( work ) ) {
+				directoryDelete( work, true )
+			}
+			if ( fileExists( zip ) ) {
+				fileDelete( zip )
+			}
+		}
+		return { folder : arguments.target, source : arguments.label }
+	}
+
+	/**
+	 * Downloads a file, through the replacement when there is one.
+	 *
+	 * @url The address.
+	 * @destPath The file to write.
+	 *
+	 * @throws BxTui.DownloadFailed When the answer is not a success.
+	 */
+	private void function fetch( required string url, required string destPath ) {
+		var status = 0
+		if ( !isNull( variables.download ) ) {
+			status = variables.download( arguments.url, arguments.destPath ).status
+		} else {
+			variables.forgeBox.downloadZip( arguments.url, arguments.destPath )
+			return
+		}
+		if ( status < 200 || status >= 300 ) {
+			throw( type = "BxTui.DownloadFailed", message = "Downloading [#arguments.url#] failed (status #status#)." )
+		}
+	}
+
+	/**
+	 * A GitHub archive keeps everything in one top folder (`repo-main/`). When the unpacked folder holds exactly one folder and
+	 * no app of its own, its content moves up one level.
+	 *
+	 * @folder The folder the archive was unpacked into.
+	 */
+	private void function unwrap( required string folder ) {
+		if ( len( new bxModules.bxtui.cli.AppHost().find( arguments.folder ) ) ) {
+			return
+		}
+		var entries = directoryList( arguments.folder, false, "path" )
+		if ( entries.len() != 1 || !directoryExists( entries[ 1 ] ) ) {
+			return
+		}
+		var inner = entries[ 1 ]
+		for ( var child in directoryList( inner, false, "path" ) ) {
+			var destination = arguments.folder & "/" & getFileFromPath( child )
+			if ( directoryExists( child ) ) {
+				directoryMove( child, destination )
+			} else {
+				fileMove( child, destination )
+			}
+		}
+		directoryDelete( inner, true )
+	}
+
+}

@@ -72,7 +72,8 @@ class {
 	 * Run the draw and input loop until the app quits.
 	 *
 	 * Each pass draws the view into a fresh Buffer the size of the screen, sends only the cells that changed to the
-	 * engine, and then waits for one Event. The loop ends when:
+	 * engine, and then waits for one Event. A pass draws only when a frame is due: the first pass, after any event, and
+	 * when wanted returns true. Without wanted every pass draws. The loop ends when:
 	 *
 	 *   - the user presses ctrl+c (always),
 	 *   - onEvent returns "quit", or
@@ -84,10 +85,12 @@ class {
 	 *
 	 * @view    A function that takes the frame Buffer and draws into it.
 	 * @onEvent A function that takes an Event and returns "quit" to stop. Optional.
+	 * @wanted  A function with no arguments, called once every pass, that returns true when the screen should be drawn
+	 *          again though no event arrived, such as after a timer changed the data. Optional.
 	 *
 	 * @return A struct { frames, reason }. frames is how many frames were drawn. reason is "quit" or "drained".
 	 */
-	function run( required view, onEvent ) {
+	function run( required view, onEvent, wanted ) {
 		var engine   = variables.engineInstance;
 		var previous = new bxModules.bxtui.core.Buffer( 0, 0 );
 		var frames   = 0;
@@ -102,20 +105,27 @@ class {
 			hints.kitty = false;
 		}
 		log.info( "run start", { engine : variables.settings.engine, mode : variables.settings.mode, width : engine.size().width(), height : engine.size().height(), color : caps.color } );
+		var due = true;
 		try {
 			while ( reason == "" ) {
-				var size  = engine.size();
-				// an inline app uses only as many rows as its height option, so it does not push the whole scrollback away
-				var rows  = variables.settings.mode == "inline" ? min( size.height(), variables.settings.height ?: size.height() ) : size.height();
-				var frame = new bxModules.bxtui.core.Buffer( size.width(), rows );
-				frame.setHints( hints );
-				arguments.view( frame );
-				var changes = previous.diff( frame );
-				engine.present( frame, changes );
-				Tui::sendOverlays( engine, previous, frame, changes );
-				previous = frame;
-				frames++;
-				log.trace( "frame", { number : frames, changed : arrayLen( changes ) } );
+				if ( isNull( arguments.wanted ) || arguments.wanted() ) {
+					due = true;
+				}
+				if ( due ) {
+					due = false;
+					var size  = engine.size();
+					// an inline app uses only as many rows as its height option, so it does not push the whole scrollback away
+					var rows  = variables.settings.mode == "inline" ? min( size.height(), variables.settings.height ?: size.height() ) : size.height();
+					var frame = new bxModules.bxtui.core.Buffer( size.width(), rows );
+					frame.setHints( hints );
+					arguments.view( frame );
+					var changes = previous.diff( frame );
+					engine.present( frame, changes );
+					Tui::sendOverlays( engine, previous, frame, changes );
+					previous = frame;
+					frames++;
+					log.trace( "frame", { number : frames, changed : arrayLen( changes ) } );
+				}
 
 				var event = engine.poll( 50 );
 				if ( isNull( event ) ) {
@@ -124,12 +134,8 @@ class {
 					}
 					continue;
 				}
-				log.debug( "event", { event : event.toString() } );
-				if ( event.type() == "key" && event.keyName() == "c" && event.has( "ctrl" ) ) {
-					reason = "quit";
-				} else if ( !isNull( arguments.onEvent ) && arguments.onEvent( event ) == "quit" ) {
-					reason = "quit";
-				}
+				due = true;
+				reason = Tui::answer( event, arguments.onEvent ?: javacast( "null", 0 ), log );
 			}
 		} catch ( any problem ) {
 			log.failure( "run", problem );
@@ -139,6 +145,26 @@ class {
 			log.info( "run end", { frames : frames, reason : reason } );
 		}
 		return { frames : frames, reason : reason };
+	}
+
+	/**
+	 * Hand one event to the app: ctrl+c always quits, otherwise onEvent decides.
+	 *
+	 * @event   The Event.
+	 * @onEvent The function of run(), or null.
+	 * @log     The DebugLog.
+	 *
+	 * @return "quit" to stop the loop, or an empty string.
+	 */
+	private static function answer( required event, onEvent, required log ) {
+		arguments.log.debug( "event", { event : arguments.event.toString() } );
+		if ( arguments.event.type() == "key" && arguments.event.keyName() == "c" && arguments.event.has( "ctrl" ) ) {
+			return "quit";
+		}
+		if ( !isNull( arguments.onEvent ) && arguments.onEvent( arguments.event ) == "quit" ) {
+			return "quit";
+		}
+		return "";
 	}
 
 	/**

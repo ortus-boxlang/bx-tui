@@ -1,5 +1,5 @@
 /**
- * Starts the counter example. run.bxs and the specs both go through here, so MatchBox, which only creates classes it saw
+ * Starts the counter example. The specs go through here (`Launcher.bx` is the entry of the example), so MatchBox, which only creates classes it saw
  * at compile time, gets its class names from one place.
  */
 class {

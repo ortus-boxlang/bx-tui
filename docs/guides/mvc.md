@@ -6,21 +6,21 @@ summary: Reactive models, the store, the context handed to every call, component
 
 # Models, store and context
 
-A model is a class that extends `bxModules.bxtui.mvc.Model`. Changing anything inside it bumps its version and marks the store dirty, so the next frame draws again. This uses `$bx.registerChangeListener`, which BoxLang 1.19 and the MatchBox `develop` branch both have.
+A model is a class that extends `bxModules.bxtui.mvc.Model`. Changing anything inside it bumps its version and marks the store dirty, so the next frame draws again. This uses `$bx.registerChangeListener`, which BoxLang 1.19 and the [MatchBox](https://matchbox.boxlang.io) (RUST) `develop` branch both have.
 
 ```boxlang
 class extends="bxModules.bxtui.mvc.Model" {
 
 	function init() {
-		super.init();           // required: starts watching
-		variables.count = 0;
-		variables.log   = [];
-		return this;
+		super.init()           // required: starts watching
+		variables.count = 0
+		variables.log   = []
+		return this
 	}
 
 	function add( n ) {
-		variables.count += n;
-		variables.log.append( "add #n#" );   // a change inside a nested array counts too
+		variables.count += n
+		variables.log.append( "add #n#" )   // a change inside a nested array counts too
 	}
 
 }
@@ -34,18 +34,22 @@ class extends="bxModules.bxtui.mvc.Model" {
 | `touch()` | Goes up by hand, for changes the listener cannot see |
 | `onChange( ( key, newValue, oldValue ) => ... )` | Called after a change |
 | `cached( name, producer )` | Runs `producer` again only when the version changed |
+| `shallow( "rows,shown" )` | Tracks these variables by assignment only: a new value is a change, a write inside it is not seen |
 
 Reads are not tracked. A cached value depends on the whole model version.
+
+Every struct and array inside a model is watched, and watching costs time each time a value is assigned: about 20 ms on MatchBox and 25 ms on the JVM for an array of 500 structs of eight keys. A model that replaces a big list whole on each update, such as the rows of a table, calls `shallow()` in `init()` for it.
 
 ## Store
 
 ```boxlang
-store = new bxModules.bxtui.mvc.Store();
-store.register( "counter", model );     // name is kept in lower case
-store.model( "counter" );               // UnknownModel when missing
-store.state.title = "hello";            // plain values, writes also mark dirty
-store.dirty();  store.clean();          // the run loop cleans after each frame
-store.version();                        // sum of the model versions and the state version
+store = new bxModules.bxtui.mvc.Store()
+store.register( "counter", model )     // name is kept in lower case
+store.model( "counter" )               // UnknownModel when missing
+store.state.title = "hello"            // plain values, writes also mark dirty
+store.dirty()
+store.clean()                              // the run loop cleans after each frame
+store.version()                        // sum of the model versions and the state version
 ```
 
 ## Context
@@ -70,24 +74,24 @@ store.version();                        // sum of the model versions and the sta
 
 ## Timers
 
-Time moves only when the run loop calls `timers.advance( ms )`. The run loop does this before every frame with the elapsed milliseconds, so timers never run on another thread and tests can move time by hand. A jump of 350 ms runs an `every( 100 )` timer three times.
+Time moves only when the run loop calls `timers.advance( ms )`. The run loop does this on every pass with the elapsed milliseconds, so timers never run on another thread and tests can move time by hand. A jump of 350 ms runs an `every( 100 )` timer three times. `advance()` returns true when a timer ran, and the next frame is drawn then.
 
 ## Components
 
 ```boxlang
-component = new bxModules.bxtui.mvc.Component( { title : "hi" }, parent, app );
-component.properties();   // a copy of what the parent passed
-component.state();        // local reactive state, a change marks the store dirty
-component.emit( "picked", { id : 4 } );   // goes to the parent only
-component.mount();        // calls mounted() once
+component = new bxModules.bxtui.mvc.Component( { title : "hi" }, parent, app )
+component.properties()   // a copy of what the parent passed
+component.state()        // local reactive state, a change marks the store dirty
+component.emit( "picked", { id : 4 } )   // goes to the parent only
+component.mount()        // calls mounted() once
 ```
 
 ## App
 
 ```boxlang
-app = new bxModules.bxtui.mvc.App( "myapp", { engine : "memory" } );
-app.runAction( "counter.increment" );
-app.run( ( frame, context ) => { ... } );   // returns { frames, reason, exitCode }
+app = new bxModules.bxtui.mvc.App( "myapp", { engine : "memory" } )
+app.runAction( "counter.increment" )
+app.run( ( frame, context ) => { ... } )   // returns { frames, reason, exitCode }
 ```
 
 Options: `directory`, `environment`, `factory`, `engine`, `mode`, `width`, `height`, `tui`. See [Conventions](conventions.md) for how the folder is read.

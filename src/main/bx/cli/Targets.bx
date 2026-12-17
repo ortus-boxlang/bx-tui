@@ -1,0 +1,83 @@
+/**
+ * The targets of `bxtui new` and `bxtui build`: what kind of thing a project becomes.
+ *
+ * - `native`: a program that [MatchBox](https://matchbox.boxlang.io) (RUST) compiles from `Launcher.bx`, with no BoxLang and no app folder at run time
+ * - `module`: a BoxLang module that carries the app: the same `Launcher.bx` and app folders, plus a `ModuleConfig.bx` whose
+ *   `main( args )` calls the Launcher, so `boxlang module:<name>` runs it (see ModuleApp)
+ *
+ * This class is the one place that knows which targets exist and which of them are ready, so the verbs, the help text and the
+ * specs ask it. A target has one generator for `new` (see Scaffolder) and one builder for `build` (see Build).
+ */
+class {
+
+	static {
+		/** The targets: name, what it is, and whether the command line can make it yet. */
+		CATALOG = [
+			{ name : "native", description : "A native binary compiled by MatchBox (RUST) from Launcher.bx.", ready : true },
+			{ name : "module", description : "A BoxLang module that carries the app, as a zip for ForgeBox.", ready : true }
+		]
+	}
+
+	/**
+	 * @return The names of the targets, in the order they are offered
+	 */
+	array function names() {
+		return static.CATALOG.map( entry => entry.name )
+	}
+
+	/**
+	 * @return The target that is used when `--target` is not given
+	 */
+	string function defaultName() {
+		return "native"
+	}
+
+	/**
+	 * @name A target name.
+	 *
+	 * @return Whether it is a target.
+	 */
+	boolean function has( required string name ) {
+		return names().contains( arguments.name )
+	}
+
+	/**
+	 * @name A target name.
+	 *
+	 * @return Whether the command line can make it yet.
+	 */
+	boolean function isReady( required string name ) {
+		var wanted = arguments.name
+		return static.CATALOG.filter( entry => entry.name == wanted && entry.ready ).len() > 0
+	}
+
+	/**
+	 * Checks the value of `--target` for a verb.
+	 *
+	 * @value What was typed, or an empty string when the flag was not given.
+	 *
+	 * @return An empty string when the target is fine, else the sentence that tells the person what is wrong.
+	 */
+	string function problem( string value = "" ) {
+		var wanted = len( arguments.value ) ? arguments.value : defaultName()
+		if ( !has( wanted ) ) {
+			return "[#wanted#] is not a target. Use #names().toList( ' or ' )#."
+		}
+		if ( !isReady( wanted ) ) {
+			return "The #wanted# target is not available yet: it arrives in a follow up. Use --target=#defaultName()# (the default) for now."
+		}
+		return ""
+	}
+
+	/**
+	 * The target of a verb: the flag, or the default.
+	 *
+	 * @value What was typed, or an empty string.
+	 *
+	 * @return The target name.
+	 */
+	string function pick( string value = "" ) {
+		return len( arguments.value ) ? arguments.value : defaultName()
+	}
+
+}

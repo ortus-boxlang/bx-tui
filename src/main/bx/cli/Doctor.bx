@@ -1,0 +1,174 @@
+/**
+ * `doctor` checks the environment the command line and the apps need, and says how to fix what is missing. It changes nothing.
+ *
+ * - BoxLang: the module declares 1.20 as the oldest version it supports
+ * - the module: the classes load and the memory engine starts
+ * - MatchBox: `matchbox` on the PATH, which `build` needs to make a native binary (a warning, because running apps does not need it)
+ * - the `.bvmrc` of the folder, when there is one: the MatchBox version it pins, and what `build` will do about it (see VersionPin)
+ * - the terminal: whether there is one, its size, and 24 bit color (COLORTERM)
+ *
+ * A check is `ok`, `warn` or `fail`. Only a `fail` makes the exit code 2.
+ */
+class extends="BaseVerb" {
+
+	/**
+	 * What this verb is: read by the dispatcher, the help, the completions and the reference page.
+	 */
+	struct function meta() {
+		return {
+			name : "doctor",
+			group : "GET STARTED",
+			position : 3,
+			description : "Check the environment and say how to fix it",
+			usage : "[options]",
+			options : [
+				{ name : "json", description : "Print the checks as JSON." }
+			],
+			examples : [ "doctor", "doctor --json" ],
+			note : "Read-only. Exit code 2 when a check fails; warnings do not change it."
+		}
+	}
+
+	/**
+	 * @return { exitCode, message, checks }
+	 */
+	function handle() {
+		var checks = []
+		checkBoxLang( checks )
+		checkModule( checks )
+		checkMatchBox( checks )
+		checkVersionPin( checks )
+		checkTerminal( checks )
+		var failed = checks.filter( c => c.status == "fail" ).len()
+		var data = { ok : failed == 0, checks : checks }
+		var result = asJson( data, () => render( checks ), { checks : checks } )
+		result.exitCode = failed ? 2 : 0
+		return result
+	}
+
+	/**
+	 * @checks The checks to add to.
+	 */
+	private void function checkBoxLang( required array checks ) {
+		var wanted = "1.20.0"
+		var have = option( "_boxlangVersion", server.boxlang.version ?: "0" )
+		var clean = reReplace( have, "[^0-9.].*$", "" )
+		if ( compareVersions( clean, wanted ) >= 0 ) {
+			arguments.checks.append( { name : "BoxLang", status : "ok", message : "BoxLang #have# (the module needs #wanted# or newer)", fix : "" } )
+		} else {
+			arguments.checks.append( { name : "BoxLang", status : "fail", message : "BoxLang #have# is older than #wanted#, which the module needs", fix : "Update BoxLang: https://boxlang.io" } )
+		}
+	}
+
+	/**
+	 * @checks The checks to add to.
+	 */
+	private void function checkModule( required array checks ) {
+		try {
+			var probe = tui( engine = "memory", width = 10, height = 2 )
+			arguments.checks.append( { name : "Module", status : "ok", message : "bx-tui is loaded and the memory engine starts (engine #probe.engine().name()#)", fix : "" } )
+		} catch ( any e ) {
+			arguments.checks.append( { name : "Module", status : "fail", message : "bx-tui did not start: #e.message#", fix : "Reinstall the module: install-bx-module bx-tui" } )
+		}
+	}
+
+	/**
+	 * @checks The checks to add to.
+	 */
+	private void function checkMatchBox( required array checks ) {
+		var programs = new bxModules.bxtui.cli.support.Programs()
+		var found = programs.find( "matchbox", option( "_path", "" ) )
+		if ( len( found ) ) {
+			var version = new bxModules.bxtui.cli.support.MatchBoxRelease().installedVersion( found, programs )
+			arguments.checks.append( { name : "MatchBox", status : "ok", message : "matchbox found at #found#" & ( len( version ) ? " (#version#)" : "" ), fix : "" } )
+		} else {
+			arguments.checks.append( { name : "MatchBox", status : "warn", message : "matchbox is not on the PATH, so `bxtui build` cannot make a native binary", fix : "Install MatchBox (https://matchbox.boxlang.io) and put matchbox on the PATH" } )
+		}
+	}
+
+	/**
+	 * Reads the `.bvmrc` of the folder the command was typed in. A folder without one adds no check: a project is not required.
+	 *
+	 * @checks The checks to add to.
+	 */
+	private void function checkVersionPin( required array checks ) {
+		var pin = new bxModules.bxtui.cli.support.VersionPin().read( workingDirectory() )
+		if ( !pin.exists ) {
+			return
+		}
+		if ( !pin.valid ) {
+			arguments.checks.append( { name : ".bvmrc", status : "warn", message : "the .bvmrc is not usable: #pin.problem#", fix : "Write one line in .bvmrc: #new bxModules.bxtui.cli.support.VersionPin().accepted()#" } )
+			return
+		}
+		var message = "pins MatchBox #pin.value#"
+		if ( pin.kind == "channel" ) {
+			message &= " (the version is looked up when `bxtui build` runs)"
+		} else {
+			var programs = new bxModules.bxtui.cli.support.Programs()
+			var found = programs.find( "matchbox", option( "_path", "" ) )
+			var version = len( found ) ? new bxModules.bxtui.cli.support.MatchBoxRelease().installedVersion( found, programs ) : ""
+			message &= !len( version ) ? ": `bxtui build` downloads it the first time" : ( listFirst( version, "+" ) == pin.value ? ": the matchbox on the PATH is that version" : ": the matchbox on the PATH is #version#, so `bxtui build` downloads #pin.value# the first time" )
+		}
+		arguments.checks.append( { name : ".bvmrc", status : "ok", message : message, fix : "" } )
+	}
+
+	/**
+	 * @checks The checks to add to.
+	 */
+	private void function checkTerminal( required array checks ) {
+		var terminal = terminal()
+		if ( !terminal.isTerminal() ) {
+			arguments.checks.append( { name : "Terminal", status : "warn", message : "no terminal here (output is piped or redirected), so apps draw on the memory engine", fix : "Run the command in a terminal to see the real screen" } )
+		} else {
+			var size = terminal.size()
+			if ( size.columns > 0 && size.rows > 0 ) {
+				var small = size.columns < 80 || size.rows < 24
+				arguments.checks.append( { name : "Terminal size", status : small ? "warn" : "ok", message : "#size.columns# columns by #size.rows# rows", fix : small ? "Make the terminal at least 80 by 24: most examples are drawn for that" : "" } )
+			} else {
+				arguments.checks.append( { name : "Terminal size", status : "warn", message : "the size of the terminal could not be read", fix : "" } )
+			}
+		}
+		if ( terminal.truecolor() ) {
+			arguments.checks.append( { name : "Color", status : "ok", message : "24 bit color (COLORTERM=#getSystemSetting( 'COLORTERM', '' )#)", fix : "" } )
+		} else {
+			arguments.checks.append( { name : "Color", status : "warn", message : "COLORTERM does not say truecolor, so themes use the nearest of 256 colors", fix : "Use a terminal with 24 bit color and export COLORTERM=truecolor" } )
+		}
+	}
+
+	/**
+	 * @checks The checks.
+	 *
+	 * @return The text form.
+	 */
+	private string function render( required array checks ) {
+		var out = []
+		var marks = { ok : "ok  ", warn : "warn", fail : "FAIL" }
+		for ( var check in arguments.checks ) {
+			out.append( "[#marks[ check.status ]#] #padRight( check.name, 14 )# #check.message#" )
+			if ( len( check.fix ) ) {
+				out.append( "       fix: #check.fix#" )
+			}
+		}
+		return out.toList( char( 10 ) )
+	}
+
+	/**
+	 * @a A version such as 1.19.0.
+	 * @b A version such as 1.20.0.
+	 *
+	 * @return -1, 0 or 1.
+	 */
+	private numeric function compareVersions( required string a, required string b ) {
+		var left = listToArray( arguments.a, "." )
+		var right = listToArray( arguments.b, "." )
+		for ( var n = 1; n <= max( left.len(), right.len() ); n++ ) {
+			var x = n <= left.len() ? val( left[ n ] ) : 0
+			var y = n <= right.len() ? val( right[ n ] ) : 0
+			if ( x != y ) {
+				return x < y ? -1 : 1
+			}
+		}
+		return 0
+	}
+
+}

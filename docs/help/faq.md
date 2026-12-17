@@ -8,11 +8,11 @@ summary: Short answers about runtimes, colors, tests, tags, windows and native b
 
 ## What is bx-tui?
 
-A terminal UI module for BoxLang. One design and one API run on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://github.com/ortus-boxlang/matchbox). See [Getting started](../getting-started.md).
+A terminal UI module for BoxLang. One design and one API run on the JVM (`boxlang`) and on native binaries built with [MatchBox](https://matchbox.boxlang.io) (RUST). See [Getting started](../getting-started.md).
 
 ## Which BoxLang version do I need?
 
-BoxLang 1.20 or later on the JVM is the declared minimum, and the specs also pass on 1.19. Building the module needs JDK 21. A MatchBox binary is optional. The real terminal engine of MatchBox needs a build with the `tui` feature, and the memory engine needs nothing.
+BoxLang 1.20 or later on the JVM is the declared minimum, and the specs also pass on 1.19. Building the module needs JDK 21. A [MatchBox](https://matchbox.boxlang.io) binary is optional. The real terminal engine of [MatchBox](https://matchbox.boxlang.io) needs a build with the `tui` feature, and the memory engine needs nothing.
 
 ## Is the module published?
 
@@ -20,7 +20,7 @@ The module is built from the repository (`./gradlew shadowJar`, see [Getting sta
 
 ## Which engine does `tui()` use?
 
-With `engine = "auto"` it picks the real terminal engine of the runtime when the process is attached to a terminal (TamboUI on the JVM, ratatui on MatchBox), and the memory engine otherwise. Tests use `engine = "memory"`. See [Running an app](../guides/running-an-app.md) and [Engines](../guides/engines.md).
+With `engine = "auto"` it picks the real terminal engine of the runtime when the process is attached to a terminal (TamboUI on the JVM, ratatui on [MatchBox](https://matchbox.boxlang.io)), and the memory engine otherwise. Tests use `engine = "memory"`. See [Running an app](../guides/running-an-app.md) and [Engines](../guides/engines.md).
 
 ## Can I test an app without a terminal?
 
@@ -52,7 +52,7 @@ BoxLang 1.19 does not parse `:name` and `@name` attributes in tags. `ViewCompile
 
 ## Can an app run as one native binary?
 
-Yes. The baker writes the compiled templates and theme files into the app, and MatchBox builds one binary. See [Native binaries](../guides/native-binaries.md).
+Yes. The baker writes the compiled templates and theme files into the app, and [MatchBox](https://matchbox.boxlang.io) builds one binary. See [Native binaries](../guides/native-binaries.md).
 
 ## How do I record an app for the docs?
 
