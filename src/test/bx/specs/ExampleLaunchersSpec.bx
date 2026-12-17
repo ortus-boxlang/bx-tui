@@ -14,7 +14,7 @@ class extends="testbox.system.BaseSpec" {
 		describe( "the examples have a Launcher.bx", () => {
 
 			it( "has a Launcher.bx that is a class with an instance main, and an Application.bx, and no run script", () => {
-				for ( var name in [ "counter", "dashboard", "todo", "wizard", "terminal", "chat", "settings", "bxtop" ] ) {
+				for ( var name in [ "counter", "dashboard", "todo", "wizard", "terminal", "chat", "settings", "bxtop", "minesweeper" ] ) {
 					var folder = Cli::root() & "/examples/" & name
 					var launcher = fileRead( folder & "/Launcher.bx", "utf-8" )
 					expect( launcher ).toInclude( "function main( args )", name )

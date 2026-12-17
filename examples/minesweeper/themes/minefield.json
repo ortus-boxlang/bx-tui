@@ -1,0 +1,33 @@
+{
+	"name": "minefield",
+	"extends": "default",
+	"tokens": {
+		"text": "#e0def4",
+		"primary": { "fg": "#00e5ff", "bold": true },
+		"success": { "fg": "#39ff14", "bold": true },
+		"warning": { "fg": "#ffcc00", "bold": true },
+		"danger": { "fg": "#ff2a6d", "bold": true },
+		"muted": "#6e6a86",
+		"border": "#3d2b6b",
+		"border.focus": "#ff00ff",
+		"title": { "fg": "#00e5ff", "bold": true },
+		"selected": { "fg": "#0b0b12", "bg": "#ff00ff", "bold": true },
+		"cellgrid": { "fg": "#e0def4", "bg": "#11121d" },
+		"cellgrid.cursor": { "fg": "#0b0b12", "bg": "#ff00ff", "bold": true },
+		"mines.led": { "fg": "#ff2a6d", "bg": "#0b0b12", "bold": true },
+		"mines.closed.a": { "fg": "#ff2a6d", "bg": "#24346b" },
+		"mines.closed.b": { "fg": "#ff2a6d", "bg": "#2e448a" },
+		"mines.open": { "bg": "#11121d" },
+		"mines.mine": { "fg": "#e0def4", "bg": "#4a1030" },
+		"mines.boom": { "fg": "#ffffff", "bg": "#ff2a6d", "bold": true },
+		"mines.wrong": { "fg": "#ffcc00", "bg": "#3a2a00" },
+		"mines.n1": { "fg": "#00e5ff", "bg": "#11121d", "bold": true },
+		"mines.n2": { "fg": "#39ff14", "bg": "#11121d", "bold": true },
+		"mines.n3": { "fg": "#ff2a6d", "bg": "#11121d", "bold": true },
+		"mines.n4": { "fg": "#b967ff", "bg": "#11121d", "bold": true },
+		"mines.n5": { "fg": "#ff9e00", "bg": "#11121d", "bold": true },
+		"mines.n6": { "fg": "#05ffa1", "bg": "#11121d", "bold": true },
+		"mines.n7": { "fg": "#fffb96", "bg": "#11121d", "bold": true },
+		"mines.n8": { "fg": "#ffffff", "bg": "#11121d", "bold": true }
+	}
+}

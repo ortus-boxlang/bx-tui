@@ -1,0 +1,119 @@
+/**
+ * The sound of BxMineSweeper through a bx-audio mixer: the theme loops on the music bus, effects play on the sfx bus.
+ * As the field clears the theme plays faster and higher, and in the last tenth it crossfades to the tense theme.
+ *
+ * @see SilentSound
+ * @see ChipTunes
+ */
+class {
+
+	/**
+	 * Makes the sound.
+	 *
+	 * @mixer A bx-audio mixer with music and sfx buses.
+	 * @tunes The ChipTunes.
+	 *
+	 * @return This object.
+	 */
+	function init( required mixer, required tunes ) {
+		variables.mixer = arguments.mixer;
+		variables.tunes = arguments.tunes;
+		variables.track = javacast( "null", 0 );
+		variables.mood  = "";
+		return this;
+	}
+
+	/**
+	 * What plays the sound.
+	 *
+	 * @return "chip".
+	 */
+	function name() { return "chip"; }
+
+	/**
+	 * Why there is no sound: there is.
+	 *
+	 * @return An empty string.
+	 */
+	function reason() { return ""; }
+
+	/**
+	 * Whether sound is heard.
+	 *
+	 * @return True.
+	 */
+	function playing() { return true; }
+
+	/**
+	 * The mixer, for a spec that renders it.
+	 *
+	 * @return The mixer.
+	 */
+	function mixer() { return variables.mixer; }
+
+	/**
+	 * Play a sound effect.
+	 *
+	 * @name The effect: move, reveal, flag, unflag, chord, invalid, start, boom or win.
+	 */
+	function effect( required string name ) {
+		variables.mixer.play( variables.tunes.effect( arguments.name ), { bus : "sfx" } );
+	}
+
+	/**
+	 * Play the run of a cascade.
+	 *
+	 * @opened The cells opened.
+	 */
+	function cascade( required numeric opened ) {
+		variables.mixer.play( variables.tunes.cascade( arguments.opened ), { bus : "sfx" } );
+	}
+
+	/**
+	 * Start the theme, or follow the game: faster and higher as it clears, the tense theme near the end.
+	 *
+	 * @progress How much of the field is open, from 0 to 1.
+	 */
+	function music( required numeric progress ) {
+		var wanted = arguments.progress >= 0.9 ? "tense" : "theme";
+		var pitch  = wanted == "tense" ? 1 : 1 + 0.2 * max( 0, min( 1, arguments.progress / 0.9 ) );
+		if ( isNull( variables.track ) ) {
+			variables.track = variables.mixer.play( wanted == "tense" ? variables.tunes.tense() : variables.tunes.theme(), { bus : "music", loop : true, fadeIn : 0.3 } );
+		} else if ( wanted != variables.mood ) {
+			variables.track = variables.mixer.crossfade( variables.track, wanted == "tense" ? variables.tunes.tense() : variables.tunes.theme(), 0.6, { bus : "music", loop : true } );
+		}
+		variables.mood = wanted;
+		variables.track.setPitch( pitch );
+	}
+
+	/**
+	 * Stop the music.
+	 *
+	 * @fade Seconds of fade.
+	 */
+	function stopMusic( numeric fade = 0.5 ) {
+		if ( !isNull( variables.track ) ) {
+			variables.track.stop( arguments.fade );
+			variables.track = javacast( "null", 0 );
+			variables.mood  = "";
+		}
+	}
+
+	/**
+	 * Mute or unmute everything.
+	 *
+	 * @muted True to mute.
+	 */
+	function setMuted( required boolean muted ) {
+		variables.mixer.setVolume( arguments.muted ? 0 : 1 );
+	}
+
+	/**
+	 * Stop every sound and close the mixer.
+	 */
+	function close() {
+		stopMusic( 0 );
+		variables.mixer.close();
+	}
+
+}

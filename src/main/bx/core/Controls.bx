@@ -105,6 +105,7 @@ class {
 			{ class : "MultiSelect" }, { class : "TextInput", aliases : [ "input" ] },
 			{ class : "Table" }, { class : "Tabs" }, { class : "MenuBar" },
 			{ class : "Progress" }, { class : "Spinner" }, { class : "Gauge" }, { class : "Sparkline" }, { class : "Heat" },
+			{ class : "CellGrid" },
 			{ class : "Badge" }, { class : "Toast" }, { class : "Tooltip" },
 			// polyfill controls (M8)
 			{ class : "TextArea" }, { class : "NumberInput", aliases : [ "numberinput", "stepper" ] }, { class : "MaskedInput", aliases : [ "maskedinput" ] },

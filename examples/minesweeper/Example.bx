@@ -1,0 +1,50 @@
+/**
+ * Starts BxMineSweeper. `Launcher.bx` and the specs both go through here, so MatchBox, which only creates classes it saw at
+ * compile time, gets its class names from one place.
+ */
+class {
+
+	/**
+	 * Makes one of the classes of the app.
+	 *
+	 * @className The dotted class name.
+	 *
+	 * @return A new instance.
+	 */
+	static function factory( required string className ) {
+		switch ( arguments.className ) {
+			case "examples.minesweeper.config.Tui": return new examples.minesweeper.config.Tui();
+			case "examples.minesweeper.models.Board": return new examples.minesweeper.models.Board();
+			case "examples.minesweeper.models.Audio": return new examples.minesweeper.models.Audio();
+			case "examples.minesweeper.handlers.Mines": return new examples.minesweeper.handlers.Mines();
+		}
+		throw( type = "UnknownClass", message = arguments.className );
+	}
+
+	/**
+	 * Makes the app.
+	 *
+	 * @options More options for the App: engine, width, height, tui, environment, and these of the example: level (easy,
+	 *          medium or hard, or BXMINES_LEVEL), seed (of the mines, 0 for a new one each game, or BXMINES_SEED), sound
+	 *          (a sound object, or speakers, null, memory or off; the default is BXMINES_SOUND, else the setting), and
+	 *          start (true starts the music and the clock, as `Launcher.bx` does).
+	 *
+	 * @return An App.
+	 */
+	static function make( struct options = {} ) {
+		var all = { factory : Example::factory };
+		structAppend( all, arguments.options, true );
+		var app   = new bxModules.bxtui.mvc.App( "examples.minesweeper", all );
+		var level = arguments.options.level ?: getSystemSetting( "BXMINES_LEVEL", "easy" );
+		var seed  = arguments.options.seed ?: val( getSystemSetting( "BXMINES_SEED", "0" ) );
+		app.settings().seed = seed;
+		app.store().model( "board" ).newGame( level, seed );
+		var wanted = arguments.options.sound ?: getSystemSetting( "BXMINES_SOUND", app.settings().sound );
+		app.store().model( "audio" ).use( isObject( wanted ) ? wanted : examples.minesweeper.lib.Speakers::open( wanted ) );
+		if ( arguments.options.start ?: false ) {
+			app.runAction( "mines.start" );
+		}
+		return app;
+	}
+
+}

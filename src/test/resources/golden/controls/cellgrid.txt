@@ -1,0 +1,65 @@
+== cellgrid 12x3
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key right => {name:change,target:e0,value:{col:2,row:1}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key down => {name:change,target:e0,value:{col:2,row:2}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key end => {name:change,target:e0,value:{col:3,row:2}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key home => {name:change,target:e0,value:{col:1,row:2}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key up => {name:change,target:e0,value:{col:1,row:1}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key left => none
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key space => {name:activate,target:e0,value:{button:left,col:1,row:1}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key enter => {name:activate,target:e0,value:{button:left,col:1,row:1}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> press 7 1 => {name:activate,target:e0,value:{button:left,col:3,row:2}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> rpress 2 2 => {name:activate,target:e0,value:{button:right,col:1,row:3}}
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> press 11 2 => none
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z
+> key x => none
+focus e0
+ a 💣  c
+ 1  2  3
+ x  y  z

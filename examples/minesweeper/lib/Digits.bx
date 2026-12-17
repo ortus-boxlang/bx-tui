@@ -1,0 +1,47 @@
+/**
+ * Seven segment digits for the counters of BxMineSweeper: a number as three rows of text, each digit three columns
+ * wide with a space after it, like the LED counters of an arcade cabinet.
+ */
+class {
+
+	/**
+	 * A number as three rows of seven segment digits, padded with zeros to a width. A negative number gets a minus
+	 * sign in place of its first digit.
+	 *
+	 * @value  The number.
+	 * @digits How many digits to show, 3 by default. A larger number shows all of its digits.
+	 *
+	 * @return An array of three strings.
+	 */
+	static function big( required numeric value, numeric digits = 3 ) {
+		var font = {
+			"0" : [ " _ ", "| |", "|_|" ],
+			"1" : [ "   ", "  |", "  |" ],
+			"2" : [ " _ ", " _|", "|_ " ],
+			"3" : [ " _ ", " _|", " _|" ],
+			"4" : [ "   ", "|_|", "  |" ],
+			"5" : [ " _ ", "|_ ", " _|" ],
+			"6" : [ " _ ", "|_ ", "|_|" ],
+			"7" : [ " _ ", "  |", "  |" ],
+			"8" : [ " _ ", "|_|", "|_|" ],
+			"9" : [ " _ ", "|_|", " _|" ],
+			"-" : [ "   ", " _ ", "   " ]
+		};
+		var number = toString( abs( int( arguments.value ) ) );
+		var room   = arguments.value < 0 ? arguments.digits - 1 : arguments.digits;
+		if ( len( number ) < room ) {
+			number = repeatString( "0", room - len( number ) ) & number;
+		}
+		if ( arguments.value < 0 ) {
+			number = "-" & number;
+		}
+		var rows = [ "", "", "" ];
+		for ( var character in listToArray( number, "" ) ) {
+			for ( var n = 1; n <= 3; n++ ) {
+				rows[ n ] &= font[ character ][ n ] & " ";
+			}
+		}
+		return rows;
+	}
+
+}

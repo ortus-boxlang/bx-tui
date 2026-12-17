@@ -300,6 +300,13 @@ class {
 	function listbox() { return build( "listbox", "options", arguments ); }
 
 	/**
+	 * A board of cells with a cursor. An array of rows is the cells.
+	 *
+	 * @return The element.
+	 */
+	function cellgrid() { return build( "cellgrid", "cells", arguments ); }
+
+	/**
 	 * The same control as listbox.
 	 *
 	 * @return The element.

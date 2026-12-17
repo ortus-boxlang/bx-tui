@@ -1,0 +1,83 @@
+/**
+ * The sound of the game as the view and the handlers see it: what plays it, why it is silent, and whether it is
+ * muted. The sound itself is a ChipSound or a SilentSound, set once by Example.make.
+ *
+ * @see examples.minesweeper.lib.Speakers
+ */
+class extends="bxModules.bxtui.mvc.Model" {
+
+	/**
+	 * Starts silent until a sound is set.
+	 *
+	 * @return This model.
+	 */
+	function init() {
+		super.init();
+		variables.player = new examples.minesweeper.lib.SilentSound( "sound is not set up" );
+		variables.muted  = false;
+		return this;
+	}
+
+	/**
+	 * Use a sound.
+	 *
+	 * @sound A ChipSound, a SilentSound, or a fake with the same functions.
+	 */
+	function use( required sound ) {
+		variables.player = arguments.sound;
+	}
+
+	/**
+	 * The sound.
+	 *
+	 * @return The sound object.
+	 */
+	function player() { return variables.player; }
+
+	/**
+	 * Whether sound is heard: there is a sound card and it is not muted.
+	 *
+	 * @return True or false.
+	 */
+	function audible() { return variables.player.playing() && !variables.muted; }
+
+	/**
+	 * Whether the sound is muted.
+	 *
+	 * @return True or false.
+	 */
+	function muted() { return variables.muted; }
+
+	/**
+	 * A short line for the side panel, at most 12 columns.
+	 *
+	 * @return The text.
+	 */
+	function label() {
+		if ( !variables.player.playing() ) {
+			return "🔇 no sound";
+		}
+		return variables.muted ? "🔇 muted" : "🔊 sound on";
+	}
+
+	/**
+	 * A longer line for the help window: the label, and why there is no sound when there is none.
+	 *
+	 * @return The text.
+	 */
+	function describe() {
+		return variables.player.playing() ? label() : "🔇 " & variables.player.reason();
+	}
+
+	/**
+	 * Mute or unmute.
+	 *
+	 * @return True when now muted.
+	 */
+	function toggle() {
+		variables.muted = !variables.muted;
+		variables.player.setMuted( variables.muted );
+		return variables.muted;
+	}
+
+}

@@ -22,6 +22,15 @@
   cols: 100
   rows: 30
   poster: 0.25
+- id: minesweeper
+  title: BxMineSweeper
+  description: A minesweeper game with keyboard and mouse, emoji tiles and big LED counters. With bx-audio installed it plays a chiptune that speeds up as the field clears.
+  cast: minesweeper.cast
+  source: examples/minesweeper
+  tags: [ game, cellgrid, mouse, sound ]
+  cols: 80
+  rows: 24
+  poster: 0.45
 - id: dashboard
   category: dashboards
   title: Dashboard

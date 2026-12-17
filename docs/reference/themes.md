@@ -31,6 +31,7 @@ Tokens are dotted. `button.focus` falls back to `button`, then to `text`, then t
 | `button`, `button.focus`, `button.disabled` | Button, tabs, menu bar |
 | `input`, `input.focus`, `input.disabled` | Check boxes, groups, select, text input |
 | `selected` | The chosen row in lists, tables, menus |
+| `cellgrid`, `cellgrid.cursor` | The cells of a cell grid with no style of their own, and its cursor (falls back to `selected`) |
 | `header` | Table headings |
 | `tooltip` | Tooltip |
 | `syntax.*`, `md.*`, `error`, `calendar.*` | The [polyfill controls](polyfill-controls.md). They have built in defaults, so a theme only sets them to change them |

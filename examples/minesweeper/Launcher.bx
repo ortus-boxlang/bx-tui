@@ -1,0 +1,51 @@
+/**
+ * The entry of BxMineSweeper. Run it from the root of the repository, because the classes of this example have dotted names
+ * that start with `examples.minesweeper`:
+ *
+ *   boxlang examples/minesweeper/Launcher.bx
+ *
+ * With bx-audio installed it plays a chiptune theme and sound effects. Environment variables (all optional):
+ *
+ *   BXMINES_LEVEL   easy (default), medium or hard
+ *   BXMINES_SEED    a number for the same field every game, 0 (default) for a new one
+ *   BXMINES_SOUND   speakers (default), memory, null or off
+ *   BXMINES_ENGINE  the terminal engine, default auto
+ */
+class {
+
+	/**
+	 * Starts the app and runs its main view. Without a terminal (a pipe, CI) the memory engine draws one frame, and it is printed.
+	 *
+	 * @args The arguments of the command line. The app takes none.
+	 */
+	function main( args ) {
+		var options = { engine : getSystemSetting( "BXMINES_ENGINE", "auto" ), start : true }
+		structAppend( options, bakedApp() )
+		var app = examples.minesweeper.Example::make( options )
+		try {
+			app.run( "main" )
+		} finally {
+			// stops the music and closes the sound device
+			app.store().model( "audio" ).player().close()
+		}
+		// Without a terminal (a pipe, CI) the memory engine draws one frame: print it
+		if ( app.terminal().engine().name() == "memory" ) {
+			println( app.terminal().engine().toText( true ) )
+		}
+	}
+
+	/**
+	 * What a native build baked into the binary: the classes and the compiled views. There is nothing to bake when the app runs
+	 * from its folder.
+	 *
+	 * @return A struct { factory, manifest }, or an empty struct.
+	 */
+	private function bakedApp() {
+		try {
+			return { factory : examples.minesweeper.baked.Baked::factory, manifest : examples.minesweeper.baked.Baked::manifest() }
+		} catch ( any problem ) {
+			return {}
+		}
+	}
+
+}

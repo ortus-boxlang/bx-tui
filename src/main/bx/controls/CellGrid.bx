@@ -1,0 +1,197 @@
+/**
+ * A board of cells in rows and columns with a cursor, for games, calendars and pixel editors. Attributes: cells (an array
+ * of rows, each an array of cells; a cell is a string or { text, style } where style is a theme token), cellWidth (the
+ * columns one cell takes, default 2), cursor ({ row, col }, where the cursor starts; a new value moves it). Keys: up,
+ * down, left, right, home and end move the cursor (action "change" with { row, col }), enter and space activate the
+ * cell under it (action "activate" with { row, col, button : "left" }). Mouse: a press on a cell moves the cursor there
+ * and activates it, with the button pressed ("left", "middle" or "right"). Other keys are not used, so the keymap gets
+ * them. Theme tokens: cellgrid, cellgrid.cursor (falls back to selected).
+ *
+ * @see Control
+ * @see Interaction
+ */
+class {
+
+	/**
+	 * The element type of this control.
+	 *
+	 * @return "cellgrid".
+	 */
+	function name() { return "cellgrid"; }
+
+	/**
+	 * Whether Tab can move focus to this element.
+	 *
+	 * @element The element.
+	 *
+	 * @return True or false.
+	 */
+	function focusable( required element ) { return true; }
+
+	/**
+	 * Draw the element: one cell after another, each centered in its width, and the cursor on top when focused.
+	 *
+	 * @element The element.
+	 * @area    The Rect it may draw in.
+	 * @scene   The Scene.
+	 */
+	function draw( required element, required area, required scene ) {
+		var state = scene.state( element );
+		var cells = cellsOf( element );
+		follow( element, state, cells );
+		var width = widthOf( element );
+		var theme = scene.theme();
+		var base  = theme.style( "cellgrid" );
+		for ( var row = 1; row <= arrayLen( cells ) && row <= area.height(); row++ ) {
+			for ( var col = 1; col <= arrayLen( cells[ row ] ); col++ ) {
+				var cell = cellAt( cells, row, col );
+				var dx   = ( col - 1 ) * width;
+				if ( dx >= area.width() ) {
+					break;
+				}
+				var style = len( cell.style ) ? theme.style( cell.style ) : base;
+				scene.put( area, dx, row - 1, bxModules.bxtui.core.Ui::fit( cell.text, width, "center" ), style );
+			}
+		}
+		if ( scene.isFocused( element ) && arrayLen( cells ) && state.row <= area.height() ) {
+			var cursor = new bxModules.bxtui.core.Rect( area.x() + ( state.col - 1 ) * width, area.y() + state.row - 1, min( width, max( 0, area.width() - ( state.col - 1 ) * width ) ), 1 );
+			scene.paint( cursor, theme.has( "cellgrid.cursor" ) ? theme.style( "cellgrid.cursor" ) : theme.style( "selected" ) );
+		}
+	}
+
+	/**
+	 * Handle a key press while the element has the focus.
+	 *
+	 * @element The element.
+	 * @event   The key Event.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the key is not used.
+	 */
+	function key( required element, required event, required struct state ) {
+		var cells = cellsOf( element );
+		if ( !arrayLen( cells ) ) {
+			return javacast( "null", 0 );
+		}
+		follow( element, state, cells );
+		var name = event.keyName();
+		if ( name == "enter" || name == "space" ) {
+			return bxModules.bxtui.core.Ui::action( "activate", { row : state.row, col : state.col, button : "left" }, element.id );
+		}
+		var row = state.row;
+		var col = state.col;
+		switch ( name ) {
+			case "up": row = max( 1, row - 1 ); break;
+			case "down": row = min( arrayLen( cells ), row + 1 ); break;
+			case "left": col = max( 1, col - 1 ); break;
+			case "right": col = col + 1; break;
+			case "home": col = 1; break;
+			case "end": col = arrayLen( cells[ row ] ); break;
+			default: return javacast( "null", 0 );
+		}
+		col = max( 1, min( col, arrayLen( cells[ row ] ) ) );
+		if ( row == state.row && col == state.col ) {
+			return javacast( "null", 0 );
+		}
+		state.row = row;
+		state.col = col;
+		return bxModules.bxtui.core.Ui::action( "change", { row : row, col : col }, element.id );
+	}
+
+	/**
+	 * Handle a mouse event inside the element. A press on a cell moves the cursor there and activates it.
+	 *
+	 * @element The element.
+	 * @event   The mouse Event.
+	 * @area    The Rect the element was drawn in.
+	 * @state   The state struct of the element.
+	 *
+	 * @return An action struct, or null when the event is not used.
+	 */
+	function mouse( required element, required event, required area, required struct state ) {
+		if ( event.mouseType() != "press" ) {
+			return javacast( "null", 0 );
+		}
+		var cells = cellsOf( element );
+		follow( element, state, cells );
+		var row = event.y() - area.y() + 1;
+		var col = int( ( event.x() - area.x() ) / widthOf( element ) ) + 1;
+		if ( row < 1 || row > arrayLen( cells ) || col < 1 || col > arrayLen( cells[ row ] ) ) {
+			return javacast( "null", 0 );
+		}
+		state.row = row;
+		state.col = col;
+		var button = event.button() == "none" ? "left" : event.button();
+		return bxModules.bxtui.core.Ui::action( "activate", { row : row, col : col, button : button }, element.id );
+	}
+
+	/**
+	 * Advance time by one tick.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 */
+	function tick( required element, required struct state ) {}
+
+	/**
+	 * Keep the cursor inside the board, and move it when the cursor attribute changed since the last look.
+	 *
+	 * @element The element.
+	 * @state   The state struct of the element.
+	 * @cells   The rows of cells.
+	 */
+	private function follow( required element, required struct state, required array cells ) {
+		var wanted = arguments.element.attributes.cursor ?: {};
+		var mark   = isStruct( wanted ) ? ( wanted.row ?: 1 ) & "," & ( wanted.col ?: 1 ) : "";
+		if ( !arguments.state.keyExists( "row" ) || ( len( mark ) && mark != ( arguments.state.seen ?: "" ) ) ) {
+			arguments.state.row = isStruct( wanted ) ? val( wanted.row ?: 1 ) : 1;
+			arguments.state.col = isStruct( wanted ) ? val( wanted.col ?: 1 ) : 1;
+			arguments.state.seen = mark;
+		}
+		var rows = max( 1, arrayLen( arguments.cells ) );
+		arguments.state.row = max( 1, min( arguments.state.row, rows ) );
+		var cols = arrayLen( arguments.cells ) ? max( 1, arrayLen( arguments.cells[ arguments.state.row ] ) ) : 1;
+		arguments.state.col = max( 1, min( arguments.state.col, cols ) );
+	}
+
+	/**
+	 * The rows of cells of the element.
+	 *
+	 * @element The element.
+	 *
+	 * @return An array of arrays.
+	 */
+	private function cellsOf( required element ) {
+		var cells = arguments.element.attributes.cells ?: [];
+		return isArray( cells ) ? cells : [];
+	}
+
+	/**
+	 * The columns one cell takes.
+	 *
+	 * @element The element.
+	 *
+	 * @return A number, at least 1.
+	 */
+	private function widthOf( required element ) {
+		return max( 1, bxModules.bxtui.core.Ui::number( arguments.element.attributes, "cellWidth", 2 ) );
+	}
+
+	/**
+	 * One cell as { text, style }.
+	 *
+	 * @cells The rows of cells.
+	 * @row   The row, from 1.
+	 * @col   The column, from 1.
+	 *
+	 * @return A struct { text, style }.
+	 */
+	private function cellAt( required array cells, required numeric row, required numeric col ) {
+		var cell = arguments.cells[ arguments.row ][ arguments.col ];
+		if ( isStruct( cell ) ) {
+			return { text : toString( cell.text ?: "" ), style : toString( cell.style ?: "" ) };
+		}
+		return { text : toString( cell ), style : "" };
+	}
+
+}

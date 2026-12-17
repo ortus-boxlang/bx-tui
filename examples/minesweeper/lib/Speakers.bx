@@ -1,0 +1,35 @@
+/**
+ * Opens the sound of BxMineSweeper. It finds out whether bx-audio is there by calling audioMixer, never by the name of
+ * the runtime: bx-audio runs on the JVM and, with its native backend, on MatchBox. Without it, or without a sound
+ * card, the game is silent and says why.
+ *
+ * @see ChipSound
+ * @see SilentSound
+ */
+class {
+
+	/**
+	 * Opens a sound.
+	 *
+	 * @output speakers (the default), null (keeps time, no sound), memory (for specs) or off.
+	 *
+	 * @return A ChipSound, or a SilentSound when the output is off or bx-audio cannot open it.
+	 */
+	static function open( string output = "speakers" ) {
+		if ( arguments.output == "off" ) {
+			return new examples.minesweeper.lib.SilentSound( "sound is off" );
+		}
+		try {
+			var mixer = audioMixer( output = arguments.output, buses = { music : 0.55, sfx : 1.0 } );
+		} catch ( any problem ) {
+			return new examples.minesweeper.lib.SilentSound( "no sound: " & problem.message );
+		}
+		try {
+			return new examples.minesweeper.lib.ChipSound( mixer, new examples.minesweeper.lib.ChipTunes() );
+		} catch ( any problem ) {
+			mixer.close();
+			return new examples.minesweeper.lib.SilentSound( "no sound: " & problem.message );
+		}
+	}
+
+}

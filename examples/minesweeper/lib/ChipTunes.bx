@@ -1,0 +1,264 @@
+/**
+ * The sounds of BxMineSweeper, made from code with bx-audio: an original chiptune theme in A minor (a pulse lead, a
+ * triangle bass and noise drums), a tense version of it for the end of a game, and the sound effects. Nothing is read
+ * from disk. Every buffer is mono at the sample rate given, built once when the class is made.
+ */
+class {
+
+	/**
+	 * Makes the theme, the tense theme and the effects.
+	 *
+	 * @sampleRate The sample rate of every buffer.
+	 *
+	 * @return This object.
+	 */
+	function init( numeric sampleRate = 22050 ) {
+		variables.rate    = arguments.sampleRate;
+		variables.theme   = compose( 150, 0, 0.25, false );
+		variables.tense   = compose( 176, 12, 0.125, true );
+		variables.effects = {
+			move    : blip( "pulse", 1760, 0.012, 0.125, -26 ),
+			reveal  : blip( "pulse", 880, 0.05, 0.25, -14 ),
+			flag    : run( [ "E5", "B5" ], 0.04, "pulse", 0.125, -14 ),
+			unflag  : run( [ "B5", "E5" ], 0.04, "pulse", 0.125, -16 ),
+			chord   : run( [ "A4", "C5", "E5" ], 0.03, "pulse", 0.25, -14 ),
+			invalid : blip( "square", 110, 0.09, 0.5, -16 ),
+			start   : glide( 220, 880, 0.25, -16 ),
+			boom    : explosion(),
+			win     : fanfare()
+		};
+		return this;
+	}
+
+	/**
+	 * The theme loop.
+	 *
+	 * @return A buffer.
+	 */
+	function theme() { return variables.theme; }
+
+	/**
+	 * The faster, higher theme for the last tenth of a game.
+	 *
+	 * @return A buffer.
+	 */
+	function tense() { return variables.tense; }
+
+	/**
+	 * A sound effect by name: move, reveal, flag, unflag, chord, invalid, start, boom or win.
+	 *
+	 * @name The name.
+	 *
+	 * @return A buffer.
+	 */
+	function effect( required string name ) {
+		return variables.effects[ arguments.name ];
+	}
+
+	/**
+	 * The names of the sound effects.
+	 *
+	 * @return An array of names.
+	 */
+	function effectNames() {
+		return structKeyArray( variables.effects ).sort( "text" );
+	}
+
+	/**
+	 * A rising run of notes for a cascade: more notes the more cells opened, up the A minor pentatonic.
+	 *
+	 * @opened The cells a move opened.
+	 *
+	 * @return A buffer.
+	 */
+	function cascade( required numeric opened ) {
+		var scale = [ "A4", "C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6", "G6", "A6" ];
+		var count = max( 2, min( arrayLen( scale ), 2 + int( arguments.opened / 6 ) ) );
+		return run( scale.slice( 1, count ), 0.035, "pulse", 0.25, -15 );
+	}
+
+	/**
+	 * Eight bars of the theme: lead, bass and drums mixed, peaks at -3 dB, with the end blended into the start so it loops cleanly.
+	 *
+	 * @bpm       The tempo.
+	 * @transpose Semitones to move the lead.
+	 * @width     The pulse width of the lead.
+	 * @busy      True for hats on every sixteenth and a bass in sixteenths.
+	 *
+	 * @return A buffer.
+	 */
+	private function compose( required numeric bpm, required numeric transpose, required numeric width, required boolean busy ) {
+		var beat = 60 / arguments.bpm;
+		// an original melody: [ note, beats ], "-" is a rest
+		var melody = [
+			[ "A4", 1 ], [ "C5", 0.5 ], [ "B4", 0.5 ], [ "A4", 1 ], [ "E4", 1 ],
+			[ "F4", 1 ], [ "A4", 0.5 ], [ "G##4", 0.5 ], [ "A4", 2 ],
+			[ "C5", 1 ], [ "E5", 0.5 ], [ "D5", 0.5 ], [ "C5", 1 ], [ "B4", 1 ],
+			[ "A4", 0.5 ], [ "B4", 0.5 ], [ "C5", 0.5 ], [ "D5", 0.5 ], [ "E5", 2 ],
+			[ "F5", 1 ], [ "E5", 0.5 ], [ "D5", 0.5 ], [ "C5", 1 ], [ "A4", 1 ],
+			[ "B4", 1 ], [ "G##4", 0.5 ], [ "B4", 0.5 ], [ "E5", 2 ],
+			[ "D5", 0.5 ], [ "C5", 0.5 ], [ "B4", 0.5 ], [ "A4", 0.5 ], [ "G##4", 1 ], [ "B4", 1 ],
+			[ "A4", 2 ], [ "-", 2 ]
+		];
+		var lead = [];
+		for ( var item in melody ) {
+			var seconds = item[ 2 ] * beat;
+			if ( item[ 1 ] == "-" ) {
+				lead.append( rest( seconds ) );
+			} else {
+				var hz = audioFreq( note = item[ 1 ] ) * 2 ^ ( arguments.transpose / 12 );
+				lead.append( tone( "pulse", hz, seconds, arguments.width, seconds * 0.6 ) );
+			}
+		}
+		var roots = [ "A2", "D2", "A2", "C3", "D2", "E2", "E2", "A2" ];
+		var bass  = [];
+		var steps = arguments.busy ? 16 : 8;
+		for ( var root in roots ) {
+			var low  = audioFreq( note = root );
+			for ( var n = 1; n <= steps; n++ ) {
+				bass.append( tone( "triangle", n % 2 == 1 ? low : low * 2, beat * 4 / steps, 0.5, beat * 0.3 ) );
+			}
+		}
+		var kick  = audioGain( audio = audioDrum( type = "kick", sampleRate = variables.rate ), gainDb = -6 );
+		var hat   = audioGain( audio = audioDrum( type = "hat", sampleRate = variables.rate ), gainDb = -18 );
+		var drums = [];
+		var ticks = arguments.busy ? 4 : 2;
+		for ( var bar = 1; bar <= 8; bar++ ) {
+			for ( var b = 1; b <= 4; b++ ) {
+				for ( var t = 1; t <= ticks; t++ ) {
+					var slot = beat / ticks;
+					var hit  = ( t == 1 && ( b == 1 || b == 3 ) ) ? kick : hat;
+					drums.append( fit( hit, slot ) );
+				}
+			}
+		}
+		var mixed = audioMix( audios = [
+			audioGain( audio = audioConcat( audios = lead ), gainDb = -10 ),
+			audioGain( audio = audioConcat( audios = bass ), gainDb = -9 ),
+			audioConcat( audios = drums )
+		] );
+		return audioLoopify( audio = audioNormalize( audio = mixed, targetDb = -3 ), crossfade = 0.05 );
+	}
+
+	/**
+	 * The explosion: a noise burst through a falling low pass, a falling sweep and a kick.
+	 *
+	 * @return A buffer.
+	 */
+	private function explosion() {
+		var noise = audioFilter( audio = audioNoise( seconds = 0.9, sampleRate = variables.rate, seed = 7, color = "brown" ), type = "lowpass", cutoff = 900 );
+		noise = audioEnvelope( audio = noise, attack = 0.002, decay = 0.25 );
+		var sweep = audioEnvelope( audio = audioSweep( startHz = 220, endHz = 35, seconds = 0.7, sampleRate = variables.rate ), attack = 0.002, decay = 0.3 );
+		var kick  = audioDrum( type = "kick", sampleRate = variables.rate, pitch = 0.7, decay = 1.5 );
+		return audioGain( audio = audioMix( audios = [ noise, sweep, kick ] ), gainDb = -4 );
+	}
+
+	/**
+	 * The win fanfare: a rising A major arpeggio and a held chord.
+	 *
+	 * @return A buffer.
+	 */
+	private function fanfare() {
+		var up    = run( [ "A4", "C##5", "E5", "A5" ], 0.09, "pulse", 0.25, -12 );
+		var chord = audioMix( audios = [
+			tone( "pulse", audioFreq( note = "A5" ), 0.7, 0.25, 0.4 ),
+			tone( "pulse", audioFreq( note = "C##6" ), 0.7, 0.125, 0.4 ),
+			tone( "triangle", audioFreq( note = "A3" ), 0.7, 0.5, 0.4 )
+		] );
+		return audioConcat( audios = [ up, audioGain( audio = chord, gainDb = -14 ) ] );
+	}
+
+	/**
+	 * Notes one after another, each the same length.
+	 *
+	 * @notes   Note names.
+	 * @seconds The length of each.
+	 * @shape   The wave shape.
+	 * @width   The pulse width.
+	 * @gainDb  The level.
+	 *
+	 * @return A buffer.
+	 */
+	private function run( required array notes, required numeric seconds, required string shape, required numeric width, required numeric gainDb ) {
+		var parts = [];
+		for ( var name in arguments.notes ) {
+			parts.append( tone( arguments.shape, audioFreq( note = name ), arguments.seconds, arguments.width, arguments.seconds ) );
+		}
+		return audioGain( audio = audioConcat( audios = parts ), gainDb = arguments.gainDb );
+	}
+
+	/**
+	 * One short tone at a level.
+	 *
+	 * @shape   The wave shape.
+	 * @hz      The pitch.
+	 * @seconds The length.
+	 * @width   The pulse width.
+	 * @gainDb  The level.
+	 *
+	 * @return A buffer.
+	 */
+	private function blip( required string shape, required numeric hz, required numeric seconds, required numeric width, required numeric gainDb ) {
+		return audioGain( audio = tone( arguments.shape, arguments.hz, arguments.seconds, arguments.width, arguments.seconds ), gainDb = arguments.gainDb );
+	}
+
+	/**
+	 * A rising sweep at a level.
+	 *
+	 * @fromHz  The start pitch.
+	 * @toHz    The end pitch.
+	 * @seconds The length.
+	 * @gainDb  The level.
+	 *
+	 * @return A buffer.
+	 */
+	private function glide( required numeric fromHz, required numeric toHz, required numeric seconds, required numeric gainDb ) {
+		var sweep = audioSweep( startHz = arguments.fromHz, endHz = arguments.toHz, seconds = arguments.seconds, sampleRate = variables.rate );
+		return audioGain( audio = audioFade( audio = sweep, fadeIn = 0.005, fadeOut = 0.05 ), gainDb = arguments.gainDb );
+	}
+
+	/**
+	 * A tone with an instant attack, a decay and a short fade so it never clicks.
+	 *
+	 * @shape   The wave shape.
+	 * @hz      The pitch.
+	 * @seconds The length.
+	 * @width   The pulse width.
+	 * @decay   The decay time constant.
+	 *
+	 * @return A buffer.
+	 */
+	private function tone( required string shape, required numeric hz, required numeric seconds, required numeric width, required numeric decay ) {
+		var wave = audioOsc( shape = arguments.shape, freq = arguments.hz, seconds = arguments.seconds, sampleRate = variables.rate, width = arguments.width );
+		wave = audioEnvelope( audio = wave, attack = 0.002, decay = arguments.decay );
+		return audioFade( audio = wave, fadeIn = 0, fadeOut = min( 0.01, arguments.seconds / 2 ) );
+	}
+
+	/**
+	 * Silence.
+	 *
+	 * @seconds The length.
+	 *
+	 * @return A buffer.
+	 */
+	private function rest( required numeric seconds ) {
+		return audioSilence( seconds = arguments.seconds, channels = 1, sampleRate = variables.rate );
+	}
+
+	/**
+	 * A sound cut or padded to an exact length, so the drum track stays on the beat.
+	 *
+	 * @sound   The sound.
+	 * @seconds The length.
+	 *
+	 * @return A buffer.
+	 */
+	private function fit( required sound, required numeric seconds ) {
+		var length = audioInfo( source = arguments.sound ).seconds;
+		if ( length >= arguments.seconds ) {
+			return audioTrim( audio = arguments.sound, start = 0, end = arguments.seconds );
+		}
+		return audioConcat( audios = [ arguments.sound, rest( arguments.seconds - length ) ] );
+	}
+
+}

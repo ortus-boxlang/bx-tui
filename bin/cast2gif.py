@@ -13,6 +13,7 @@ the time between frames is at least 100 ms (10 frames a second at most) and a pa
 
 Needs Python 3 and Pillow. The font is looked for in the usual folders, or given with --font and --font-bold.
 Box drawing and block characters are drawn as shapes, not from the font, so lines meet without gaps at any size.
+Emoji are drawn from a color emoji font (Noto Color Emoji or Apple Color Emoji) when one is installed.
 """
 import argparse
 import json
@@ -319,6 +320,31 @@ def timeline(shots, max_idle=1.5, min_step=0.1):
 # -- drawing ------------------------------------------------------------------------------------------------------
 
 
+EMOJI_FONTS = [
+    "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf", "/usr/share/fonts/noto/NotoColorEmoji.ttf",
+    "/usr/share/fonts/google-noto-emoji/NotoColorEmoji.ttf", "/System/Library/Fonts/Apple Color Emoji.ttc",
+]
+
+
+def is_emoji(symbol):
+    """Whether a symbol is an emoji: a code point from U+1F000 up, or any symbol in emoji presentation (U+FE0F)."""
+    return any(ord(c) >= 0x1F000 for c in symbol) or "\ufe0f" in symbol
+
+
+def find_emoji_font():
+    """A color emoji font, or None. Color bitmap fonts only open at the sizes they hold, so a few are tried."""
+    from PIL import ImageFont
+    for path in EMOJI_FONTS:
+        if not os.path.exists(path):
+            continue
+        for size in (109, 160, 96, 64, 48):
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                continue
+    return None
+
+
 def find_font(name, given):
     if given:
         return given
@@ -382,6 +408,30 @@ class Painter:
         self.base = ascent + (self.ch - ascent - descent) // 2
         self.width, self.height = cols * self.cw, rows * self.ch
         self.cache = {}
+        # emoji are drawn from a color emoji font when there is one, scaled into their two cells
+        self.emoji_font = find_emoji_font()
+        self.emoji_cache = {}
+
+    def emoji(self, symbol):
+        """A picture of an emoji that fits two cells, with its alpha channel, or None when the font has no such glyph."""
+        hit = self.emoji_cache.get(symbol, False)
+        if hit is not False:
+            return hit
+        picture = None
+        if self.emoji_font is not None:
+            canvas = self.Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+            try:
+                self.ImageDraw.Draw(canvas).text((16, 16), symbol, font=self.emoji_font, embedded_color=True)
+            except (OSError, ValueError):
+                canvas = None
+            box = canvas.getbbox() if canvas is not None else None
+            if box:
+                glyph = canvas.crop(box)
+                room_w, room_h = 2 * self.cw - 2, self.ch - 2
+                ratio = min(room_w / glyph.width, room_h / glyph.height)
+                picture = glyph.resize((max(1, int(glyph.width * ratio)), max(1, int(glyph.height * ratio))), self.Image.LANCZOS)
+        self.emoji_cache[symbol] = picture
+        return picture
 
     def row_image(self, row):
         key = tuple(row)
@@ -390,6 +440,7 @@ class Painter:
             return hit
         img = self.Image.new("RGB", (self.width, self.ch), DEFAULT_BG)
         draw = self.ImageDraw.Draw(img)
+        later = []
         for x, (symbol, fg, bg, flags) in enumerate(row):
             fg = fg or DEFAULT_FG
             bg = bg or DEFAULT_BG
@@ -401,10 +452,17 @@ class Painter:
             if bg != DEFAULT_BG:
                 draw.rectangle([left, 0, left + self.cw - 1, self.ch - 1], fill=bg)
             if symbol and symbol != " ":
-                self.glyph(draw, symbol, left, fg, bg, flags)
+                picture = self.emoji(symbol) if is_emoji(symbol) else None
+                if picture is not None:
+                    # pasted once the row is drawn, so the background of the right half does not cover it
+                    later.append((picture, left))
+                else:
+                    self.glyph(draw, symbol, left, fg, bg, flags)
             if flags & 4:
                 y = self.base + 2
                 draw.line([left, y, left + self.cw - 1, y], fill=fg)
+        for picture, left in later:
+            img.paste(picture, (left + (2 * self.cw - picture.width) // 2, (self.ch - picture.height) // 2), picture)
         if len(self.cache) > 4000:
             self.cache.clear()
         self.cache[key] = img
