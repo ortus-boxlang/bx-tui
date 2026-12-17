@@ -26,7 +26,7 @@ tags: [api, docbox]
 | [`cli.support`](cli/support/index.md) | 12 |
 | [`components`](components/index.md) | 66 |
 | [`controls`](controls/index.md) | 56 |
-| [`core`](core/index.md) | 28 |
+| [`core`](core/index.md) | 29 |
 | [`engines`](engines/index.md) | 4 |
 | [`mvc`](mvc/index.md) | 22 |
 | [`polyfill`](polyfill/index.md) | 8 |
@@ -220,6 +220,7 @@ tags: [api, docbox]
 - [`Painter`](core/Painter.md)
 - [`Rect`](core/Rect.md)
 - [`Renderer`](core/Renderer.md)
+- [`Runtime`](core/Runtime.md)
 - [`Scene`](core/Scene.md)
 - [`Size`](core/Size.md)
 - [`Style`](core/Style.md)

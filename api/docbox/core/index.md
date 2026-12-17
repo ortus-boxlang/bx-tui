@@ -23,6 +23,7 @@ tags: [api, docbox]
 - [`Painter`](Painter.md)
 - [`Rect`](Rect.md)
 - [`Renderer`](Renderer.md)
+- [`Runtime`](Runtime.md)
 - [`Scene`](Scene.md)
 - [`Size`](Size.md)
 - [`Style`](Style.md)

@@ -248,6 +248,7 @@
 	<url><loc>https://bxtui.boxlang.io/api/docbox/components/Row/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/controls/Row/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Run/index.html</loc></url>
+	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Runtime/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/cli/Scaffolder/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/core/Scene/index.html</loc></url>
 	<url><loc>https://bxtui.boxlang.io/api/docbox/terminal/ScriptedPty/index.html</loc></url>

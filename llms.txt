@@ -252,6 +252,7 @@
 - [Row](https://bxtui.boxlang.io/api/docbox/components/Row.md) ([HTML](https://bxtui.boxlang.io/api/docbox/components/Row/index.html))
 - [Row](https://bxtui.boxlang.io/api/docbox/controls/Row.md) ([HTML](https://bxtui.boxlang.io/api/docbox/controls/Row/index.html))
 - [Run](https://bxtui.boxlang.io/api/docbox/cli/Run.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/Run/index.html))
+- [Runtime](https://bxtui.boxlang.io/api/docbox/core/Runtime.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Runtime/index.html))
 - [Scaffolder](https://bxtui.boxlang.io/api/docbox/cli/Scaffolder.md) ([HTML](https://bxtui.boxlang.io/api/docbox/cli/Scaffolder/index.html))
 - [Scene](https://bxtui.boxlang.io/api/docbox/core/Scene.md) ([HTML](https://bxtui.boxlang.io/api/docbox/core/Scene/index.html))
 - [ScriptedPty](https://bxtui.boxlang.io/api/docbox/terminal/ScriptedPty.md) ([HTML](https://bxtui.boxlang.io/api/docbox/terminal/ScriptedPty/index.html))
