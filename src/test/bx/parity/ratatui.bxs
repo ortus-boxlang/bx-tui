@@ -2,7 +2,7 @@
 import src.test.bx.support.Conformance;
 import bxModules.bxtui.engines.RatatuiEngine;
 
-if ( structKeyExists( server, "java" ) ) {
+if ( bxModules.bxtui.core.Runtime::isJvm() ) {
     println( "ratatui skipped: JVM" );
 } else {
     available = true;

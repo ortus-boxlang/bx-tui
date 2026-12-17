@@ -12,7 +12,7 @@ import bxModules.bxtui.terminal.RecordTool;
 code = RecordTool::run( server.cli.args );
 if ( code != 0 ) {
     // BoxLang has no exit() function, MatchBox has no java.lang.System
-    if ( structKeyExists( server, "java" ) ) {
+    if ( bxModules.bxtui.core.Runtime::isJvm() ) {
         createObject( "java", "java.lang.System" ).exit( code );
     } else {
         exit( code );

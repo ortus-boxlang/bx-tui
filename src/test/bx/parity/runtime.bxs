@@ -1,0 +1,10 @@
+// Runtime::isJvm() tells BoxLang on the JVM from MatchBox, and the engines follow it. MatchBox has an empty server.java,
+// so a check on server.java would call MatchBox a JVM.
+function expect( actual, expected, label ) {
+    if ( actual != expected ) { throw( "failed: " & label & " expected [" & expected & "] got [" & actual & "]" ); }
+}
+
+onMatchBox = server.boxlang.compiler == "matchbox";
+expect( bxModules.bxtui.core.Runtime::isJvm(), !onMatchBox, "isJvm" );
+expect( arrayFindNoCase( bxModules.bxtui.core.Engines::available(), "tamboui" ) > 0, !onMatchBox, "tamboui only on the JVM" );
+println( "runtime ok" );

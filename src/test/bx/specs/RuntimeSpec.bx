@@ -1,0 +1,28 @@
+import bxModules.bxtui.core.Runtime;
+
+/**
+ * Specs for Runtime: which runtime runs bx-tui.
+ *
+ * Run with src/test/run.sh. The MatchBox side is checked through src/test/bx/parity/runtime.bxs.
+ */
+class extends="testbox.system.BaseSpec" {
+
+	/**
+	 * Declares the suites and specs. TestBox calls this once to collect them.
+	 */
+	function run( testResults, testBox ) {
+		describe( "Runtime.isJvm", () => {
+
+			it( "is true on BoxLang, which has no server.rust", () => {
+				expect( structKeyExists( server, "rust" ) ).toBeFalse();
+				expect( Runtime::isJvm() ).toBeTrue();
+			} );
+
+			it( "offers the JVM engine where it says JVM", () => {
+				expect( bxModules.bxtui.core.Engines::available() ).toInclude( "tamboui" );
+			} );
+
+		} );
+	}
+
+}

@@ -57,7 +57,7 @@ class {
 			? new bxModules.bxtui.core.DebugLog( arguments.logFile, arguments.logLevel )
 			: bxModules.bxtui.core.DebugLog::disabled();
 		var interactive = false;
-		if ( structKeyExists( server, "java" ) ) {
+		if ( bxModules.bxtui.core.Runtime::isJvm() ) {
 			interactive = createObject( "java", "ortus.boxlang.modules.tui.TerminalBridge" ).isInteractive();
 		} else {
 			interactive = cliIsTerminal();

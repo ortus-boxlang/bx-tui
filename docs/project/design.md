@@ -410,12 +410,12 @@ Found while building M7 and M8. Each is worked around in bx-tui.
 | [MatchBox](https://matchbox.boxlang.io) | An array literal of arrays (`[ a, b ]`) iterates copies, so `.sort()` on the loop variable is lost | `arraySort( arr, cb )` on the real variable (file picker) |
 | [MatchBox](https://matchbox.boxlang.io) | `getFunctionList()` throws and `isDefined( "imageDecode" )` is false for a BIF | `Decoder` probes by calling the BIF on a missing file and reading the error text |
 | [MatchBox](https://matchbox.boxlang.io) | A missing BIF reads "key [name] was not located in any scope" (or "Can only call functions" with arguments) | The probe matches both texts |
-| Both | `server.java` exists only on the JVM | `structKeyExists( server, "java" )` picks ImageIO and the streaming Pty |
+| Both | `server.rust` exists only on MatchBox (MatchBox has an empty `server.java` too) | `core.Runtime::isJvm()` is the one check; it picks ImageIO, the streaming Pty and the TamboUI engine |
 | Both | BoxLang file BIFs and `getCanonicalPath` resolve relative paths against the script folder, Java `File` against the working folder | Tests and the file picker use absolute paths |
 | Both | In specs `session` is a reserved scope, and a function declared inside `describe` cannot see sibling `var`s | Other names and closure variables |
 | BoxLang | A static called through a variable alias (`E = Event; E::key`) fails in a script | Call the class by its full name |
 | BoxLang 1.19 | The `boxlang` launcher splits script arguments at spaces, so `-- sh -c "read x; echo $x"` reaches `server.cli.args` in pieces | `bxtui-record` takes `--shell` (the rest joined and run with `sh -c`) and `\s` for a space in `--keys` |
-| BoxLang 1.19 | `server.cli.args` starts with the script path, [MatchBox](https://matchbox.boxlang.io)'s does not; there is no `exit()` function and no `asc()` | `RecordTool::parse` drops a leading `.bxs` argument, the script calls `java.lang.System.exit` when `server.java` exists, and ctrl keys use `find( letter, alphabet )` |
+| BoxLang 1.19 | `server.cli.args` starts with the script path, [MatchBox](https://matchbox.boxlang.io)'s does not; there is no `exit()` function and no `asc()` | `RecordTool::parse` drops a leading `.bxs` argument, the script calls `java.lang.System.exit` on the JVM (`Runtime::isJvm()`), and ctrl keys use `find( letter, alphabet )` |
 | [MatchBox](https://matchbox.boxlang.io) | A variable named `case` does not parse | Another name |
 | [MatchBox](https://matchbox.boxlang.io) | A class that makes `new Itself()` inside its own static function is a circular class reference | Put the code that makes the object in another class (`TuiKitChecks` makes `TuiKitCompat`) |
 | [MatchBox](https://matchbox.boxlang.io) | `variables.keyExists( name )` is not found (the variables scope has no member functions) | `structKeyExists( variables, name )` |

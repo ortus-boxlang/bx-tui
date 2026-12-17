@@ -1,0 +1,19 @@
+/**
+ * Tells which runtime runs bx-tui: BoxLang on the JVM or MatchBox. It is the one place that decides it; the other classes
+ * ask here instead of reading the server scope themselves.
+ *
+ *   if ( bxModules.bxtui.core.Runtime::isJvm() ) { ... }
+ */
+class {
+
+	/**
+	 * Whether this is BoxLang on the JVM. MatchBox fills server.rust, which the JVM does not have. (server.java is no
+	 * test: MatchBox has it too, empty.)
+	 *
+	 * @return True on the JVM, false on MatchBox.
+	 */
+	static boolean function isJvm() {
+		return !structKeyExists( server, "rust" );
+	}
+
+}

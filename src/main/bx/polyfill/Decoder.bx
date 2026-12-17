@@ -35,7 +35,7 @@ class {
 	 * @return "imageio" on the JVM, "bif" on MatchBox with the imageDecode BIF, "none" otherwise.
 	 */
 	static function backend() {
-		if ( structKeyExists( server, "java" ) ) {
+		if ( bxModules.bxtui.core.Runtime::isJvm() ) {
 			return "imageio";
 		}
 		return Decoder::hasBif() ? "bif" : "none";
